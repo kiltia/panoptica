@@ -12,15 +12,15 @@ const (
 
 type CacheStorageType uint8
 
-func (t CacheStorageType) CacheStorageTypeToString(s CacheStorageType) string {
-	if b, err := t.MarshalCacheStorageType(); err == nil {
+func (t CacheStorageType) String() string {
+	if b, err := t.MarshalText(); err == nil {
 		return string(b)
 	} else {
 		return "unknown"
 	}
 }
 
-func ParseCacheStorageType(s string) (CacheStorageType, error) {
+func Parse(s string) (CacheStorageType, error) {
 	switch strings.ToLower(s) {
 	case "mongodb":
 		return Mongodb, nil
@@ -30,7 +30,7 @@ func ParseCacheStorageType(s string) (CacheStorageType, error) {
 	return t, fmt.Errorf("not a valid cache storage: %q", s)
 }
 
-func (t CacheStorageType) MarshalCacheStorageType() ([]byte, error) {
+func (t CacheStorageType) MarshalText() ([]byte, error) {
 	switch t {
 	case Mongodb:
 		return []byte("mongodb"), nil
@@ -40,7 +40,7 @@ func (t CacheStorageType) MarshalCacheStorageType() ([]byte, error) {
 }
 
 func (t *CacheStorageType) UnmarshalText(text []byte) error {
-	parsed, err := ParseCacheStorageType(string(text))
+	parsed, err := Parse(string(text))
 	if err != nil {
 		return err
 	}

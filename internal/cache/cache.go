@@ -9,33 +9,33 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-func Startup(config *config.Config) {
-    if !config.Crawler.Cache.Use {
-        log.Infoln("Crawler configured to not use cache")
-        state.AppState.CacheClient = nil
-        return
-    }
+func Startup() {
+	if !config.AppConfig.Crawler.Cache.Use {
+		log.Infoln("Crawler configured to not use cache")
+		state.AppState.CacheClient = nil
+		return
+	}
 
-    log.WithField(
-        "storage",
-        config.Crawler.Cache.Storage,
-    ).Infoln("Initializing cache storage")
-    if config.Crawler.Cache.Storage == stype.Mongodb {
-        state.AppState.CacheClient = mongoclient.New()
-    }
+	log.WithField(
+		"storage",
+		config.AppConfig.Crawler.Cache.Storage.String(),
+	).Infoln("Initializing cache storage")
+	if config.AppConfig.Crawler.Cache.Storage == stype.Mongodb {
+		state.AppState.CacheClient = mongoclient.New()
+	}
 
-    // TODO(evgenymng): Open real connection
-    // state.AppState.CacheClient.Open()
+	// TODO(evgenymng): Open real connection
+	// state.AppState.CacheClient.Open()
 
-    log.Infoln("Cache storage initialization done")
+	log.Infoln("Cache storage initialization done")
 }
 
-func Shutdown(config *config.Config) {
-    if !config.Crawler.Cache.Use {
-        return
-    }
+func Shutdown() {
+	if !config.AppConfig.Crawler.Cache.Use {
+		return
+	}
 
-    log.Infoln("Cache storage shutdown")
-    // TODO(evgenymng): Close real connection
-    // state.AppState.CacheClient.Close()
+	log.Infoln("Cache storage shutdown")
+	// TODO(evgenymng): Close real connection
+	// state.AppState.CacheClient.Close()
 }

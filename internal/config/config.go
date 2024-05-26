@@ -1,67 +1,72 @@
 package config
 
 import (
-	"crawler/internal/cache/storage/stype"
 	"os"
 
+	"crawler/internal/cache/storage/stype"
+
 	"github.com/gin-gonic/gin"
-	"github.com/joho/godotenv"
 	log "github.com/sirupsen/logrus"
 	"gopkg.in/yaml.v3"
 )
 
+var AppConfig appConfig
+
 /*
 Loads config from a file.
-
-File name is specified in the CONFIG_FILE environment
-variable, which is loaded either directly, or using the .env file.
 */
-func Load() *Config {
-	godotenv.Load() // loaded values have lower priority
-
-	configFile, status := os.LookupEnv("CONFIG_FILE")
-	if !status {
-		log.Info("`CONFIG_FILE` env variable not set, using default values")
-		return Default()
-	}
-
+func Load(configFile string) appConfig {
 	f, err := os.Open(configFile)
 	if err != nil {
 		log.WithFields(log.Fields{
 			"err":  err,
 			"file": configFile,
-		}).Fatal("Failed to load application config file")
+		}).Fatalln("Failed to load application config file")
 	}
 	defer f.Close()
 
-	var cfg Config
+	var cfg appConfig
 	decoder := yaml.NewDecoder(f)
 	err = decoder.Decode(&cfg)
 	if err != nil {
 		log.WithFields(log.Fields{
 			"err": err,
-		}).Fatal("Failed to decode config file")
+		}).Fatalln("Failed to decode config file")
 	}
-	return &cfg
+	return cfg
 }
 
 /*
-Creates [Config] instance with default values.
+Creates [appConfig] instance with default values.
 */
-func Default() *Config {
-	return &Config{
+func Default() appConfig {
+	return appConfig{
+		Version: "n/a",
 		Log: logConfig{
-			Level: log.InfoLevel,
+			Level:        log.InfoLevel,
+			Pretty:       false,
+			ReportCaller: false,
 		},
 		Server: serverConfig{
-			Mode: gin.DebugMode,
-			Host: "0.0.0.0",
-			Port: 8080,
+			Mode:            gin.ReleaseMode,
+			Host:            "0.0.0.0",
+			Port:            8080,
+			ShutdownTimeout: 5,
 		},
 		Crawler: crawlerConfig{
 			Cache: cacheConfig{
 				Use:     true,
 				Storage: stype.Mongodb,
+			},
+			Headless:       false,
+			HeadlessConfig: nil,
+			Http: httpConfig{
+				Timeout:          20,
+				KeepAliveTimeout: 30,
+				MaxConnections:   100,
+				HandshakeTimeout: 10,
+				MaxRetries:       3,
+				UserAgent:        "Mozilla/5.0 (compatible; Orbbot/1.1;)",
 			},
 		},
 	}

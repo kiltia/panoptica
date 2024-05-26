@@ -1,10 +1,22 @@
+version: Crawler-2024.05.14.delay
 server:
   mode: debug
   host: 127.0.0.1
   port: 8080
+  shutdown_timeout: 10
 log:
   level: debug
+  pretty: true
+  report_caller: true
 crawler:
   cache:
     use: true
     storage: mongodb
+  headless: false
+  http:
+    timeout: 20
+    keep_alive_timeout: 30
+    max_connections: 100
+    handshake_timeout: 10
+    max_retries: 3
+    user_agent: Mozilla/5.0 (compatible; Orbbot/1.1;)

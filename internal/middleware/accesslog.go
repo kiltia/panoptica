@@ -1,8 +1,9 @@
 package middleware
 
 import (
-	"crawler/internal"
 	"time"
+
+	"crawler/internal"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -39,7 +40,7 @@ func AccessLogMiddleware(ctx *gin.Context) {
 	if errorInfo, ok := ctx.Get("error"); ok {
 		fields["error"] = errorInfo
 	}
-	fields["process_time"] = time.Since(startTime)
+	fields["process_time"] = time.Since(startTime).Seconds()
 
 	log.WithFields(fields).Infoln("Http access result")
 }
