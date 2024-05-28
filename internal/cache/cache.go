@@ -6,20 +6,18 @@ import (
 	"crawler/internal/config"
 	"crawler/internal/state"
 
-	log "github.com/sirupsen/logrus"
+	"go.uber.org/zap"
 )
 
 func Startup() {
 	if !config.AppConfig.Crawler.Cache.Use {
-		log.Infoln("Crawler configured to not use cache")
+		zap.S().Info("Crawler configured to not use cache")
 		state.AppState.CacheClient = nil
 		return
 	}
 
-	log.WithField(
-		"storage",
-		config.AppConfig.Crawler.Cache.Storage.String(),
-	).Infoln("Initializing cache storage")
+	zap.S().
+		Debugw("Initializing cache storage", "storage", config.AppConfig.Crawler.Cache.Storage.String())
 	if config.AppConfig.Crawler.Cache.Storage == stype.Mongodb {
 		state.AppState.CacheClient = mongoclient.New()
 	}
@@ -27,7 +25,7 @@ func Startup() {
 	// TODO(evgenymng): Open real connection
 	// state.AppState.CacheClient.Open()
 
-	log.Infoln("Cache storage initialization done")
+	zap.S().Debug("Cache storage initialization done")
 }
 
 func Shutdown() {
@@ -35,7 +33,8 @@ func Shutdown() {
 		return
 	}
 
-	log.Infoln("Cache storage shutdown")
+	zap.S().Info("Cache storage shutdown")
+
 	// TODO(evgenymng): Close real connection
 	// state.AppState.CacheClient.Close()
 }

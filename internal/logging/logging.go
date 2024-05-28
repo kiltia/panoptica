@@ -2,14 +2,30 @@ package logging
 
 import (
 	"crawler/internal/config"
-	log "github.com/sirupsen/logrus"
+
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
-func Init() {
-	formatter := &log.JSONFormatter{
-		PrettyPrint: config.AppConfig.Log.Pretty,
+/*
+Configures the global logger.
+*/
+func Init() error {
+	var zapConfig zap.Config
+	if config.AppConfig.Log.Pretty {
+		zapConfig = zap.NewDevelopmentConfig()
+	} else {
+		zapConfig = zap.NewProductionConfig()
 	}
-	log.SetFormatter(formatter)
-	log.SetLevel(config.AppConfig.Log.Level)
-	log.SetReportCaller(config.AppConfig.Log.ReportCaller)
+
+	zapConfig.Level.SetLevel(config.AppConfig.Log.Level)
+	zapConfig.EncoderConfig.EncodeCaller = zapcore.ShortCallerEncoder
+
+	logger, err := zapConfig.Build()
+	if err != nil {
+		return err
+	}
+
+	zap.ReplaceGlobals(logger)
+	return nil
 }

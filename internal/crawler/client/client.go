@@ -13,7 +13,7 @@ import (
 	"github.com/go-resty/resty/v2"
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/launcher"
-	log "github.com/sirupsen/logrus"
+	"go.uber.org/zap"
 )
 
 type CrawlerClient struct {
@@ -42,7 +42,7 @@ func (cc *CrawlerClient) InitHttpSession() {
 	// TODO(evgenymng): custom DNS resolver?
 
 	// TODO(evgenymng): there might be problems here, needs testing
-	log.Debugln("Initializing and configuring HTTP client")
+	zap.S().Debug("Initializing and configuring HTTP client")
 
 	// default headers
 	headers := map[string]string{
@@ -85,7 +85,7 @@ func (cc *CrawlerClient) InitHttpSession() {
 	if !config.AppConfig.Crawler.Headless {
 		// TODO(evgenymng): maybe we need a separate configuration?
 		// configure internal HTTP session
-		log.Debugln("Initializing and configuring internal HTTP client")
+		zap.S().Debug("Initializing and configuring internal HTTP client")
 		cc.internalHttpSession = resty.New().
 			SetTimeout(
 				time.Duration(config.AppConfig.Crawler.Http.Timeout*
@@ -104,10 +104,11 @@ func (cc *CrawlerClient) InitHttpSession() {
 
 func (cc *CrawlerClient) InitBrowser() error {
 	// start browser instance with specified parameters
-	log.WithFields(log.Fields{
-		"show_browser": config.AppConfig.Crawler.HeadlessConfig.ShowBrowser,
-		"exec_path":    config.AppConfig.Crawler.HeadlessConfig.ExecutablePath,
-	}).Debugln("Launching a browser instance")
+	zap.S().Debugw(
+		"Launching a browser instance",
+		"show_browser", config.AppConfig.Crawler.HeadlessConfig.ShowBrowser,
+		"exec_path", config.AppConfig.Crawler.HeadlessConfig.ExecutablePath,
+	)
 	l, err := launcher.New().
 		Bin(config.AppConfig.Crawler.HeadlessConfig.ExecutablePath).
 		NoSandbox(true).
@@ -119,10 +120,10 @@ func (cc *CrawlerClient) InitBrowser() error {
 	}
 
 	// connect via the debug URL
-	log.WithField("debug_url", l).Debugln("Attaching to running browser")
+	zap.S().Debugw("Attaching to running browser", "debug_url", l)
 	cc.browser = rod.New().ControlURL(l)
 
-	log.Debugln("Closing any open pages")
+	zap.S().Debug("Closing any open pages")
 	for _, page := range cc.browser.MustPages() {
 		page.MustClose()
 	}
@@ -132,16 +133,15 @@ func (cc *CrawlerClient) InitBrowser() error {
 	cc.browserUserAgent = page.MustEval(`navigator.userAgent`).String()
 	page.MustClose()
 
-	log.WithField("user_agent", cc.browserUserAgent).
-		Debugln("Retrieved browser User-Agent")
+	zap.S().
+		Debugw("Retrieved browser User-Agent", "user_agent", cc.browserUserAgent)
 	return nil
 }
 
 func (cc *CrawlerClient) Close() error {
 	// NOTE(evgenymng): there is no need to "close" the HTTP client
 	if config.AppConfig.Crawler.Headless {
-		err := cc.browser.Close()
-		if err != nil {
+		if err := cc.browser.Close(); err != nil {
 			return err
 		}
 	}

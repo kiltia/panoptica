@@ -3,13 +3,13 @@ package config
 import (
 	"crawler/internal/cache/storage/stype"
 
-	log "github.com/sirupsen/logrus"
+	"go.uber.org/zap/zapcore"
 )
 
 type logConfig struct {
-	Level        log.Level `yaml:"level"`
-	Pretty       bool      `yaml:"pretty"`
-	ReportCaller bool      `yaml:"report_caller"`
+	Level        zapcore.Level `yaml:"level"`
+	Pretty       bool          `yaml:"pretty"`
+	ReportCaller bool          `yaml:"report_caller"`
 }
 
 type serverConfig struct {
@@ -24,6 +24,7 @@ type crawlerConfig struct {
 	Headless       bool            `yaml:"headless"`
 	Http           httpConfig      `yaml:"http"`
 	HeadlessConfig *headlessConfig `yaml:"headless_config"`
+	ModelThreshold float64         `yaml:"model_threshold"`
 }
 
 type cacheConfig struct {

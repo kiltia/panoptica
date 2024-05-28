@@ -6,7 +6,7 @@ import (
 	"crawler/internal/cache/storage/stype"
 
 	"github.com/gin-gonic/gin"
-	log "github.com/sirupsen/logrus"
+	"go.uber.org/zap"
 	"gopkg.in/yaml.v3"
 )
 
@@ -18,20 +18,18 @@ Loads config from a file.
 func Load(configFile string) appConfig {
 	f, err := os.Open(configFile)
 	if err != nil {
-		log.WithFields(log.Fields{
-			"err":  err,
-			"file": configFile,
-		}).Fatalln("Failed to load application config file")
+		zap.S().Fatalw(
+			"Failed to load application config file",
+			"err", err,
+			"file", configFile,
+		)
 	}
 	defer f.Close()
 
 	var cfg appConfig
 	decoder := yaml.NewDecoder(f)
-	err = decoder.Decode(&cfg)
-	if err != nil {
-		log.WithFields(log.Fields{
-			"err": err,
-		}).Fatalln("Failed to decode config file")
+	if err = decoder.Decode(&cfg); err != nil {
+		zap.S().Fatalw("Failed to decode config file", "err", err)
 	}
 	return cfg
 }
@@ -43,7 +41,7 @@ func Default() appConfig {
 	return appConfig{
 		Version: "n/a",
 		Log: logConfig{
-			Level:        log.InfoLevel,
+			Level:        zap.InfoLevel,
 			Pretty:       false,
 			ReportCaller: false,
 		},
@@ -60,6 +58,7 @@ func Default() appConfig {
 			},
 			Headless:       false,
 			HeadlessConfig: nil,
+			ModelThreshold: 0.05,
 			Http: httpConfig{
 				Timeout:          20,
 				KeepAliveTimeout: 30,

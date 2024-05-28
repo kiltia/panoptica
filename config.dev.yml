@@ -13,6 +13,7 @@ crawler:
     use: true
     storage: mongodb
   headless: false
+  model_threshold: 0.05
   http:
     timeout: 20
     keep_alive_timeout: 30

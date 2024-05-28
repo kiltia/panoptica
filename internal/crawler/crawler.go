@@ -5,30 +5,28 @@ import (
 	"crawler/internal/crawler/client"
 	"crawler/internal/state"
 
-	log "github.com/sirupsen/logrus"
+	"go.uber.org/zap"
 )
 
 func Startup() {
-	log.Debugln("Initializing Crawler")
+	zap.S().Debug("Initializing Crawler")
 	state.AppState.Crawler = client.CrawlerClient{}
 	state.AppState.Crawler.InitHttpSession()
 
 	if config.AppConfig.Crawler.Headless {
-		err := state.AppState.Crawler.InitBrowser()
-		if err != nil {
-			log.WithError(err).Fatalln("Error in browser initialization")
+		if err := state.AppState.Crawler.InitBrowser(); err != nil {
+			zap.S().Fatalw("Error in browser initialization", "err", err)
 		}
 	}
 
-	log.Debugln("Crawler initialization complete")
+	zap.S().Debug("Crawler initialization complete")
 }
 
 func Shutdown() {
-	log.Debugln("Shutting down Crawler")
-	err := state.AppState.Crawler.Close()
-	if err != nil {
-		log.WithError(err).
-			Errorln("Failed to close the browser, trying to continue anyway")
+	zap.S().Debug("Shutting down Crawler")
+	if err := state.AppState.Crawler.Close(); err != nil {
+		zap.S().
+			Error("Failed to close the browser, trying to continue anyway", "err", err)
 	}
-	log.Debugln("Crawler shutdown complete")
+	zap.S().Debug("Crawler shutdown complete")
 }

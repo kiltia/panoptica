@@ -16,7 +16,7 @@ import (
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
-	log "github.com/sirupsen/logrus"
+	"go.uber.org/zap"
 )
 
 func Launch() {
@@ -40,6 +40,10 @@ func Launch() {
 	routes := map[string][]RouteInfo{
 		"GET": {
 			{
+				"/parse",
+				routes.GetParse,
+			},
+			{
 				"/ping",
 				routes.GetPing,
 			},
@@ -47,15 +51,15 @@ func Launch() {
 				"/version",
 				routes.GetVersion,
 			},
-            {
-                "/delay",
-                routes.GetDelay,
-            },
+			{
+				"/delay",
+				routes.GetDelay,
+			},
 		},
 	}
 	AttachRoutes(r, routes)
 
-	// Disable trusted proxy warning.
+	// disable trusted proxy warning
 	r.SetTrustedProxies(nil)
 
 	srv := &http.Server{
@@ -75,8 +79,9 @@ func Launch() {
 	go func() {
 		if err := srv.ListenAndServe(); err != nil &&
 			err != http.ErrServerClosed {
-			log.WithError(err).Fatalln(
+			zap.S().Fatalw(
 				"An error occurred, cannot listen for requests anymore",
+				"err", err,
 			)
 		}
 	}()
@@ -86,8 +91,10 @@ func Launch() {
 
 	// restore default behavior on the interrupt signal and notify user of shutdown
 	stop()
-	log.WithField("timeout", config.AppConfig.Server.ShutdownTimeout).
-		Infoln("Shutting down gracefully, press Ctrl+C to force")
+	zap.S().Infow(
+		"Shutting down gracefully, press Ctrl+C to force",
+		"timeout", config.AppConfig.Server.ShutdownTimeout,
+	)
 
 	ctx, cancel := context.WithTimeout(
 		context.Background(),
@@ -99,6 +106,6 @@ func Launch() {
 	cache.Shutdown()
 
 	if err := srv.Shutdown(ctx); err != nil {
-		log.WithError(err).Errorln("Server forced to shutdown")
+		zap.S().Errorw("Server forced to shutdown", "err", err)
 	}
 }
