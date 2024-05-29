@@ -69,15 +69,56 @@ func NewNetworkError(
 	)
 }
 
+// Constructor for address errors.
+func NewAddressError(
+	reason *string,
+	context *map[string]any,
+	errorRepr *string,
+) *CrawlerError {
+	return NewNetworkError(
+		ecodes.AddressError,
+		reason,
+		context,
+		errorRepr,
+	)
+}
+
+// Constructor for network operation failure errors.
+func NewNetworkOperationError(
+	reason *string,
+	context *map[string]any,
+	errorRepr *string,
+) *CrawlerError {
+	return NewNetworkError(
+		ecodes.NetworkOperationFailed,
+		reason,
+		context,
+		errorRepr,
+	)
+}
+
+// Constructor for network operation failure errors.
+func NewAddressFailedError(
+	reason *string,
+	context *map[string]any,
+	errorRepr *string,
+) *CrawlerError {
+	return NewNetworkError(
+		ecodes.NetworkOperationFailed,
+		reason,
+		context,
+		errorRepr,
+	)
+}
+
 // Constructor for DNS-related errors.
 func NewDnsError(
 	context *map[string]any,
 	errorRepr *string,
 ) *CrawlerError {
 	reason := "DNS name not found"
-	return New(
-		etypes.NetworkTransport,
-		ecodes.DecodeError,
+	return NewNetworkError(
+		ecodes.DnsNotFound,
 		&reason,
 		context,
 		errorRepr,

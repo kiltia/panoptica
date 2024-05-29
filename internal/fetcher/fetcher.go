@@ -45,32 +45,67 @@ func New() *Fetcher {
 	return &f
 }
 
+// Simple fetching request.
 func (f *Fetcher) Fetch(url string) (string, int, error) {
 	resp, err := f.httpSession.R().Get(url)
 	if err != nil {
+		context := map[string]any{
+			"from": "resty",
+			"url":  url,
+		}
+
+		// NOTE: writing in Go be like
 		var dnsErr *net.DNSError
+		var opErr *net.OpError
+		var addrErr *net.AddrError
+		var unknownNetErr *net.UnknownNetworkError
+
 		if stderrors.As(err, &dnsErr) {
 			repr := dnsErr.Error()
-			return "", -1,
-				errors.NewDnsError(
-					&map[string]any{
-						"url": url,
-					},
-					&repr,
-				)
+			return "", -1, errors.NewDnsError(
+				&context,
+				&repr,
+			)
+		} else if stderrors.As(err, &opErr) {
+			opFields := context
+			opFields["op"] = opErr.Op
+			opFields["net"] = opErr.Net
+			opFields["source"] = opErr.Source
+			opFields["address"] = opErr.Addr
+			repr := opErr.Error()
+			return "", -1, errors.NewNetworkOperationError(
+				nil,
+				&opFields,
+				&repr,
+			)
+		} else if stderrors.As(err, &addrErr) {
+			addrFields := context
+			addrFields["address"] = addrErr.Addr
+			repr := addrErr.Error()
+			return "", -1, errors.NewAddressError(
+				nil,
+				&addrFields,
+				&repr,
+			)
+		} else if stderrors.As(err, &unknownNetErr) {
+			netFields := context
+			netFields["network"] = unknownNetErr
+			repr := unknownNetErr.Error()
+			return "", -1, errors.NewNetworkError(
+				ecodes.Unexpected,
+				nil,
+				&netFields,
+				&repr,
+			)
 		}
 
 		repr := err.Error()
-		return "", -1,
-			errors.NewNetworkError(
-				ecodes.Unexpected,
-				nil,
-				&map[string]any{
-					"from": "resty",
-					"url":  url,
-				},
-				&repr,
-			)
+		return "", -1, errors.NewNetworkError(
+			ecodes.Unexpected,
+			nil,
+			&context,
+			&repr,
+		)
 	}
 	return resp.String(), resp.StatusCode(), nil
 }

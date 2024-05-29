@@ -112,6 +112,7 @@ type Subject struct {
 }
 
 func (r *CrawlerRequest) UnmarshalJSON(data []byte) error {
+	// NOTE(evgenymng): nice
 	type Alias CrawlerRequest
 	aux := &struct {
 		Mode            *string `json:"mode"`

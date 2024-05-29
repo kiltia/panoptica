@@ -12,18 +12,24 @@ const (
 	Unexpected ErrorCode = iota
 	DecodeError
 	DnsNotFound
+	NetworkOperationFailed
+	AddressError
 )
 
 var errorCodeToString = map[ErrorCode]string{
-	Unexpected:  "unexpected",
-	DecodeError: "decode_error",
-	DnsNotFound: "dns_not_found",
+	Unexpected:             "unexpected",
+	DecodeError:            "decode_error",
+	DnsNotFound:            "dns_not_found",
+	NetworkOperationFailed: "network_operation_failed",
+	AddressError:           "address_error",
 }
 
 var stringToErrorCode = map[string]ErrorCode{
-	"unexpected":    Unexpected,
-	"decode_error":  DecodeError,
-	"dns_not_found": DnsNotFound,
+	"unexpected":               Unexpected,
+	"decode_error":             DecodeError,
+	"dns_not_found":            DnsNotFound,
+	"network_operation_failed": NetworkOperationFailed,
+	"address_error":            AddressError,
 }
 
 // Implement the [fmt.Stringer] interface.
