@@ -1,0 +1,35 @@
+package middleware
+
+import (
+	"fmt"
+	"net/http"
+
+	"crawler/internal/errors"
+
+	"github.com/gin-gonic/gin"
+)
+
+// Middleware to perform custom error-handling logic, and to
+// return uniform responses, whenever error happens.
+//
+// Use [gin.Context.Error] to register a new error during
+// the request processing.
+func ErrorHandler(c *gin.Context) {
+	c.Next()
+
+	// check if there were any errors
+	for _, err := range c.Errors {
+		if err.Type == gin.ErrorTypeBind {
+			c.JSON(http.StatusUnprocessableEntity, gin.H{
+				"detail": fmt.Sprintf(
+					"Request parameter binding error: %s",
+					err.Error(),
+				),
+			})
+			return
+		} else if err, ok := err.Err.(*errors.CrawlerError); ok {
+			c.JSON(http.StatusOK, err)
+			return
+		}
+	}
+}

@@ -48,14 +48,16 @@ func Launch() {
 	// new gin server engine
 	r := gin.New()
 	r.Use(
-		middleware.AccessLogMiddleware,
 		gzip.Gzip(gzip.DefaultCompression),
+		middleware.ErrorHandler,
+		middleware.AccessLogMiddleware,
 	)
 
 	// register handlers
 	r.GET("/ping", routes.GetPing)
 	r.GET("/version", routes.GetVersion)
 	r.GET("/delay", routes.GetDelay)
+	r.GET("/fetch", routes.GetFetch)
 
 	// disable trusted proxy warning
 	r.SetTrustedProxies(nil)

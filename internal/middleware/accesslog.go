@@ -9,6 +9,7 @@ import (
 	"go.uber.org/zap"
 )
 
+// Middleware to log every processed request.
 func AccessLogMiddleware(ctx *gin.Context) {
 	if ctx.Request.URL.Path == "/ping" {
 		ctx.Next()

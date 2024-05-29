@@ -7,9 +7,7 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-/*
-Configures the global logger.
-*/
+// Configures the global logger.
 func Init() error {
 	var zapConfig zap.Config
 	if config.AppConfig.Log.Pretty {

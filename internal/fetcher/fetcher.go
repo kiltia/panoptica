@@ -2,12 +2,15 @@ package fetcher
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
 	"net"
 	"net/http"
 	"time"
 
 	"crawler/internal/config"
+	"crawler/internal/errors"
+	"crawler/internal/errors/ecodes"
 
 	"github.com/go-resty/resty/v2"
 	"github.com/go-rod/rod"
@@ -42,7 +45,37 @@ func New() *Fetcher {
 	return &f
 }
 
-func (fc *Fetcher) initHttpSession() {
+func (f *Fetcher) Fetch(url string) (string, int, error) {
+	resp, err := f.httpSession.R().Get(url)
+	if err != nil {
+		var dnsErr *net.DNSError
+		if stderrors.As(err, &dnsErr) {
+			repr := dnsErr.Error()
+			return "", -1,
+				errors.NewDnsError(
+					&map[string]any{
+						"url": url,
+					},
+					&repr,
+				)
+		}
+
+		repr := err.Error()
+		return "", -1,
+			errors.NewNetworkError(
+				ecodes.Unexpected,
+				nil,
+				&map[string]any{
+					"from": "resty",
+					"url":  url,
+				},
+				&repr,
+			)
+	}
+	return resp.String(), resp.StatusCode(), nil
+}
+
+func (f *Fetcher) initHttpSession() {
 	// TODO(evgenymng): custom DNS resolver?
 
 	// TODO(evgenymng): there might be problems here, needs testing
@@ -75,7 +108,7 @@ func (fc *Fetcher) initHttpSession() {
 	}
 
 	// main HTTP client
-	fc.httpSession = resty.New().
+	f.httpSession = resty.New().
 		SetTimeout(time.Duration(config.AppConfig.Fetcher.Http.Timeout) * time.Second).
 		SetHeaders(headers).
 		SetRedirectPolicy(resty.FlexibleRedirectPolicy(10)).
@@ -84,10 +117,10 @@ func (fc *Fetcher) initHttpSession() {
 		// NOTE(evgenymng): is that correct?
 		SetCloseConnection(true)
 
-	fc.httpSession.SetTransport(transport)
+	f.httpSession.SetTransport(transport)
 }
 
-func (fc *Fetcher) initBrowser() error {
+func (f *Fetcher) initBrowser() error {
 	// start browser instance with specified parameters
 	zap.S().Debugw(
 		"Launching a browser instance",
@@ -106,26 +139,26 @@ func (fc *Fetcher) initBrowser() error {
 
 	// connect via the debug URL
 	zap.S().Debugw("Attaching to running browser", "debug_url", l)
-	fc.browser = rod.New().ControlURL(l)
+	f.browser = rod.New().ControlURL(l)
 
 	zap.S().Debug("Closing any open pages")
-	for _, page := range fc.browser.MustPages() {
+	for _, page := range f.browser.MustPages() {
 		page.MustClose()
 	}
 
 	// retrieve browser user agent
-	page := fc.browser.MustPage("")
-	fc.browserUserAgent = page.MustEval(`navigator.userAgent`).String()
+	page := f.browser.MustPage("")
+	f.browserUserAgent = page.MustEval(`navigator.userAgent`).String()
 	page.MustClose()
 
 	zap.S().
-		Debugw("Retrieved browser User-Agent", "user_agent", fc.browserUserAgent)
+		Debugw("Retrieved browser User-Agent", "user_agent", f.browserUserAgent)
 	return nil
 }
 
-func (fc *Fetcher) Close() error {
+func (f *Fetcher) Close() error {
 	if config.AppConfig.Fetcher.EnableHeadless {
-		if err := fc.browser.Close(); err != nil {
+		if err := f.browser.Close(); err != nil {
 			return err
 		}
 	}

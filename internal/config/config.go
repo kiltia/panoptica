@@ -10,9 +10,7 @@ import (
 
 var AppConfig appConfig
 
-/*
-Loads config from a file.
-*/
+// Loads config from a file.
 func Load(configFile string) appConfig {
 	f, err := os.Open(configFile)
 	if err != nil {
@@ -29,13 +27,11 @@ func Load(configFile string) appConfig {
 	if err = decoder.Decode(&cfg); err != nil {
 		zap.S().Fatalw("Failed to decode config file", "err", err)
 	}
-    zap.S().Infow("Config loaded", "file", configFile)
+	zap.S().Infow("Config loaded", "file", configFile)
 	return cfg
 }
 
-/*
-Creates [appConfig] instance with default values.
-*/
+// Creates [appConfig] instance with default values.
 func Default() appConfig {
 	return appConfig{
 		Version: "n/a",

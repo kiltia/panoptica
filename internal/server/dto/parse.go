@@ -5,9 +5,7 @@ import (
 	"time"
 )
 
-/*
-The main Crawler response that a client should expect to get from it.
-*/
+// The main Crawler response that a client should expect to get from it.
 type CrawlerResponse struct {
 	OriginalUrl string `json:"original_url"`
 	// Request     CrawlerRequest `json:"request"` // NOTE(evgenymng): Let's not do that
@@ -26,9 +24,7 @@ type CrawlerResponse struct {
 	TriedUrlOptions  []string           `json:"tried_url_options"`
 }
 
-/*
-The actual data that was parsed from the page.
-*/
+// The actual data that was parsed from the page.
 type ParsedData struct {
 	Title       *string        `json:"title"`
 	Header      *string        `json:"header"`
@@ -70,9 +66,7 @@ type TwitterProperties struct {
 	Description *string `json:"description"`
 }
 
-/*
-Additional information sent on error.
-*/
+// Additional information sent on error.
 type ErrorInfo struct {
 	ErrorType string         `json:"error_type"`
 	Code      string         `json:"timed_out"`
@@ -81,9 +75,7 @@ type ErrorInfo struct {
 	Context   map[string]any `json:"context"` // NOTE(evgenymng): not sure about the type
 }
 
-/*
-SSL certificate information.
-*/
+// SSL certificate information.
 type CertificateInfo struct {
 	SerialNumber string     `json:"serial_number"`
 	NotBefore    string     `json:"not_before"`
@@ -93,9 +85,7 @@ type CertificateInfo struct {
 	AltNameOther [][]string `json:"alt_name_other"`
 }
 
-/*
-SSL certificate subject.
-*/
+// SSL certificate subject.
 type Subject struct {
 	CommonName                      *string    `json:"common_name"`
 	SerialNumber                    *string    `json:"serial_number"`
@@ -148,9 +138,7 @@ func (r *CrawlerRequest) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-/*
-The query parameters, which are sent to the Crawler.
-*/
+// The query parameters, which are sent to the Crawler.
 type CrawlerRequest struct {
 	ApiKey string `form:"api_key" binding:"required"`
 	Url    string `form:"url"     binding:"required"`
@@ -207,9 +195,7 @@ type CrawlerRequest struct {
 	DebugSleep *int `form:"debug_sleep" binding:"omitempty,min=0,max=100"`
 }
 
-/*
-Information about the cache usage.
-*/
+// Information about the cache usage.
 type CacheInfo struct {
 	IsFromCache  bool       `json:"is_from_cache"`
 	LastModified *time.Time `json:"last_modified"`

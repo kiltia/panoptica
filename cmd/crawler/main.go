@@ -17,7 +17,7 @@ func main() {
 
 	configFile, status := os.LookupEnv("CONFIG_FILE")
 	if !status {
-        fmt.Printf("`CONFIG_FILE` env variable not set, using default values")
+		fmt.Printf("`CONFIG_FILE` env variable not set, using default values")
 		config.AppConfig = config.Default()
 	} else {
 		config.AppConfig = config.Load(configFile)
