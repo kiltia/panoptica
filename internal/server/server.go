@@ -12,6 +12,7 @@ import (
 	"crawler/internal/fetcher"
 	"crawler/internal/middleware"
 	"crawler/internal/server/routes"
+	"crawler/internal/state"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
@@ -19,11 +20,18 @@ import (
 )
 
 func onStartup() {
-	fetcher.Startup()
+	zap.S().Debug("Initializing Fetcher")
+	state.AppState.Fetcher = fetcher.New()
+	zap.S().Debug("Fetcher initialization complete")
 }
 
 func onShutdown() {
-	fetcher.Shutdown()
+	zap.S().Debug("Shutting down Fetcher")
+	if err := state.AppState.Fetcher.Close(); err != nil {
+		zap.S().
+			Error("Failed to close the browser, trying to continue anyway", "err", err)
+	}
+	zap.S().Debug("Fetcher shutdown complete")
 }
 
 func Launch() {

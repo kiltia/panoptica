@@ -1,11 +1,11 @@
 package state
 
 import (
-	"crawler/internal/fetcher/client"
+	"crawler/internal/fetcher"
 )
 
 type appState struct {
-	Fetcher client.FetcherClient
+	Fetcher *fetcher.Fetcher
 }
 
 var AppState = appState{}

@@ -3,8 +3,6 @@ package dto
 import (
 	"encoding/json"
 	"time"
-
-	"crawler/internal/config"
 )
 
 /*

@@ -29,6 +29,7 @@ func Load(configFile string) appConfig {
 	if err = decoder.Decode(&cfg); err != nil {
 		zap.S().Fatalw("Failed to decode config file", "err", err)
 	}
+    zap.S().Infow("Config loaded", "file", configFile)
 	return cfg
 }
 

@@ -9,6 +9,10 @@ log:
   pretty: true
   report_caller: true
 fetcher:
+  enable_headless: false
+  # headless_config:
+  #   show_browser: false
+  #   executable: google-chrome
   http:
     timeout: 20
     keep_alive_timeout: 30

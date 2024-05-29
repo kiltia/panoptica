@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 
 	"crawler/internal/config"
@@ -16,8 +17,7 @@ func main() {
 
 	configFile, status := os.LookupEnv("CONFIG_FILE")
 	if !status {
-		zap.S().
-			Warn("`CONFIG_FILE` env variable not set, using default values")
+        fmt.Printf("`CONFIG_FILE` env variable not set, using default values")
 		config.AppConfig = config.Default()
 	} else {
 		config.AppConfig = config.Load(configFile)

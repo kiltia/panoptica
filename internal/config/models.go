@@ -19,6 +19,7 @@ type serverConfig struct {
 
 type fetcherConfig struct {
 	Http           httpConfig      `yaml:"http"`
+	EnableHeadless bool            `yaml:"enable_headless"`
 	HeadlessConfig *headlessConfig `yaml:"headless_config"`
 }
 
