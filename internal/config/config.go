@@ -3,8 +3,6 @@ package config
 import (
 	"os"
 
-	"crawler/internal/cache/storage/stype"
-
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"gopkg.in/yaml.v3"
@@ -51,14 +49,8 @@ func Default() appConfig {
 			Port:            8080,
 			ShutdownTimeout: 5,
 		},
-		Crawler: crawlerConfig{
-			Cache: cacheConfig{
-				Use:     true,
-				Storage: stype.Mongodb,
-			},
-			Headless:       false,
+		Fetcher: fetcherConfig{
 			HeadlessConfig: nil,
-			ModelThreshold: 0.05,
 			Http: httpConfig{
 				Timeout:          20,
 				KeepAliveTimeout: 30,

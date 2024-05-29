@@ -8,9 +8,8 @@ import (
 	"syscall"
 	"time"
 
-	"crawler/internal/cache"
 	"crawler/internal/config"
-	"crawler/internal/crawler"
+	"crawler/internal/fetcher"
 	"crawler/internal/middleware"
 	"crawler/internal/server/routes"
 
@@ -18,6 +17,14 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
+
+func onStartup() {
+	fetcher.Startup()
+}
+
+func onShutdown() {
+	fetcher.Shutdown()
+}
 
 func Launch() {
 	gin.SetMode(config.AppConfig.Server.Mode)
@@ -37,31 +44,15 @@ func Launch() {
 		gzip.Gzip(gzip.DefaultCompression),
 	)
 
-	routes := map[string][]RouteInfo{
-		"GET": {
-			{
-				"/parse",
-				routes.GetParse,
-			},
-			{
-				"/ping",
-				routes.GetPing,
-			},
-			{
-				"/version",
-				routes.GetVersion,
-			},
-			{
-				"/delay",
-				routes.GetDelay,
-			},
-		},
-	}
-	AttachRoutes(r, routes)
+	// register handlers
+	r.GET("/ping", routes.GetPing)
+	r.GET("/version", routes.GetVersion)
+	r.GET("/delay", routes.GetDelay)
 
 	// disable trusted proxy warning
 	r.SetTrustedProxies(nil)
 
+	// create new server
 	srv := &http.Server{
 		Addr: fmt.Sprintf(
 			"%s:%d",
@@ -71,9 +62,7 @@ func Launch() {
 		Handler: r,
 	}
 
-	// TODO(evgenymng): other setups
-	cache.Startup()
-	crawler.Startup()
+	onStartup()
 
 	// server runs in a goroutine
 	go func() {
@@ -95,15 +84,13 @@ func Launch() {
 		"Shutting down gracefully, press Ctrl+C to force",
 		"timeout", config.AppConfig.Server.ShutdownTimeout,
 	)
-
 	ctx, cancel := context.WithTimeout(
 		context.Background(),
 		time.Duration(config.AppConfig.Server.ShutdownTimeout)*time.Second,
 	)
 	defer cancel()
 
-	crawler.Shutdown()
-	cache.Shutdown()
+	onShutdown()
 
 	if err := srv.Shutdown(ctx); err != nil {
 		zap.S().Errorw("Server forced to shutdown", "err", err)

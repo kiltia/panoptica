@@ -8,12 +8,7 @@ log:
   level: debug
   pretty: true
   report_caller: true
-crawler:
-  cache:
-    use: true
-    storage: mongodb
-  headless: false
-  model_threshold: 0.05
+fetcher:
   http:
     timeout: 20
     keep_alive_timeout: 30

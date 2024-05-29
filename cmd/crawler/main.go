@@ -26,6 +26,7 @@ func main() {
 		zap.S().Panicw("Logger initialization failed", "err", err)
 	}
 	defer zap.S().Sync()
+
 	server.Launch()
 	zap.S().Info("Server process exited")
 }

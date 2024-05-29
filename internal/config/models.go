@@ -1,8 +1,6 @@
 package config
 
 import (
-	"crawler/internal/cache/storage/stype"
-
 	"go.uber.org/zap/zapcore"
 )
 
@@ -19,17 +17,9 @@ type serverConfig struct {
 	ShutdownTimeout uint   `yaml:"shutdown_timeout"`
 }
 
-type crawlerConfig struct {
-	Cache          cacheConfig     `yaml:"cache"`
-	Headless       bool            `yaml:"headless"`
+type fetcherConfig struct {
 	Http           httpConfig      `yaml:"http"`
 	HeadlessConfig *headlessConfig `yaml:"headless_config"`
-	ModelThreshold float64         `yaml:"model_threshold"`
-}
-
-type cacheConfig struct {
-	Use     bool                   `yaml:"use"`
-	Storage stype.CacheStorageType `yaml:"storage"`
 }
 
 type httpConfig struct {
@@ -50,5 +40,5 @@ type appConfig struct {
 	Version string        `yaml:"version"`
 	Log     logConfig     `yaml:"log"`
 	Server  serverConfig  `yaml:"server"`
-	Crawler crawlerConfig `yaml:"crawler"`
+	Fetcher fetcherConfig `yaml:"fetcher"`
 }

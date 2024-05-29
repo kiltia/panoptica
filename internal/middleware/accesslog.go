@@ -22,25 +22,25 @@ func AccessLogMiddleware(ctx *gin.Context) {
 		"request_path", ctx.Request.URL.Path,
 		"request_params", query,
 		"request_host", ctx.Request.URL.Hostname(),
-        "url", query.Get("url"),
+		"url", query.Get("url"),
 		"trace_id", ctx.Request.Header.Get(internal.TRACE_ID_HEADER),
 	}
 
 	ctx.Next()
 
 	status := ctx.Writer.Status()
-    fields = append(fields, "status_code", status)
+	fields = append(fields, "status_code", status)
 	if status >= 400 {
-        fields = append(fields, "exc_info", true)
+		fields = append(fields, "exc_info", true)
 	}
 
 	if metaInfo, ok := ctx.Get("meta"); ok {
-        fields = append(fields, "meta", metaInfo)
+		fields = append(fields, "meta", metaInfo)
 	}
 	if errorInfo, ok := ctx.Get("error"); ok {
-        fields = append(fields, "error", errorInfo)
+		fields = append(fields, "error", errorInfo)
 	}
-    fields = append(fields, "process_time", time.Since(startTime).Seconds())
+	fields = append(fields, "process_time", time.Since(startTime).Seconds())
 
 	zap.S().Infow("Http access result", fields...)
 }
