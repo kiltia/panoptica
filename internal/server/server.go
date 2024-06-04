@@ -19,31 +19,29 @@ import (
 	"go.uber.org/zap"
 )
 
-func onStartup() {
+func onStartup(ctx context.Context) {
 	zap.S().Debug("Initializing Fetcher")
-	state.AppState.Fetcher = fetcher.New()
+	state.AppState.Fetcher = fetcher.New(ctx)
 	zap.S().Debug("Fetcher initialization complete")
 }
 
 func onShutdown() {
 	zap.S().Debug("Shutting down Fetcher")
-	if err := state.AppState.Fetcher.Close(); err != nil {
-		zap.S().
-			Error("Failed to close the browser, trying to continue anyway", "err", err)
-	}
+	state.AppState.Fetcher.Close()
 	zap.S().Debug("Fetcher shutdown complete")
 }
 
 func Launch() {
+	// debug or release
 	gin.SetMode(config.AppConfig.Server.Mode)
 
 	// server will run using this context
-	ctx, stop := signal.NotifyContext(
+	ctx, cancel := signal.NotifyContext(
 		context.Background(),
 		syscall.SIGINT,
 		syscall.SIGTERM,
 	)
-	defer stop()
+	defer cancel()
 
 	// new gin server engine
 	r := gin.New()
@@ -60,7 +58,12 @@ func Launch() {
 	r.GET("/fetch", routes.GetFetch)
 
 	// disable trusted proxy warning
-	r.SetTrustedProxies(nil)
+	if err := r.SetTrustedProxies(nil); err != nil {
+		zap.S().Fatalw(
+			"Failed to configure trusted proxies settings",
+			"err", err,
+		)
+	}
 
 	// create new server
 	srv := &http.Server{
@@ -72,7 +75,8 @@ func Launch() {
 		Handler: r,
 	}
 
-	onStartup()
+	// perform startup logic
+	onStartup(ctx)
 
 	// server runs in a goroutine
 	go func() {
@@ -89,19 +93,19 @@ func Launch() {
 	<-ctx.Done()
 
 	// restore default behavior on the interrupt signal and notify user of shutdown
-	stop()
+	cancel()
 	zap.S().Infow(
 		"Shutting down gracefully, press Ctrl+C to force",
 		"timeout", config.AppConfig.Server.ShutdownTimeout,
 	)
-	ctx, cancel := context.WithTimeout(
+	ctx, cancel = context.WithTimeout(
 		context.Background(),
 		time.Duration(config.AppConfig.Server.ShutdownTimeout)*time.Second,
 	)
 	defer cancel()
 
+	// perform shutdown logic
 	onShutdown()
-
 	if err := srv.Shutdown(ctx); err != nil {
 		zap.S().Errorw("Server forced to shutdown", "err", err)
 	}

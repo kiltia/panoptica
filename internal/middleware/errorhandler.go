@@ -26,10 +26,13 @@ func ErrorHandler(c *gin.Context) {
 					err.Error(),
 				),
 			})
-			return
-		} else if err, ok := err.Err.(*errors.CrawlerError); ok {
-			c.JSON(http.StatusOK, err)
-			return
+		} else if cerr, ok := err.Err.(*errors.CrawlerError); ok {
+			c.JSON(http.StatusOK, cerr)
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"detail": "Unexpected error",
+				"error":  err.Error(),
+			})
 		}
 	}
 }

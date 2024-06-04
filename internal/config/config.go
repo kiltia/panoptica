@@ -47,7 +47,7 @@ func Default() appConfig {
 			ShutdownTimeout: 5,
 		},
 		Fetcher: fetcherConfig{
-			HeadlessConfig: nil,
+			EnableHeadless: false,
 			Http: httpConfig{
 				Timeout:          20,
 				KeepAliveTimeout: 30,

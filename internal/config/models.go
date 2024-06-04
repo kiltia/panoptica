@@ -18,9 +18,9 @@ type serverConfig struct {
 }
 
 type fetcherConfig struct {
-	Http           httpConfig      `yaml:"http"`
-	EnableHeadless bool            `yaml:"enable_headless"`
-	HeadlessConfig *headlessConfig `yaml:"headless_config"`
+	Http           httpConfig     `yaml:"http"`
+	EnableHeadless bool           `yaml:"enable_headless"`
+	HeadlessConfig headlessConfig `yaml:"headless_config"`
 }
 
 type httpConfig struct {
@@ -33,8 +33,13 @@ type httpConfig struct {
 }
 
 type headlessConfig struct {
-	ShowBrowser    bool   `yaml:"show_browser"`
-	ExecutablePath string `yaml:"executable"`
+	Timeout        int    `yaml:"timeout"         json:"timeout"`
+	ShowBrowser    bool   `yaml:"show_browser"    json:"show_browser"`
+	ShowImages     bool   `yaml:"show_images"     json:"show_images"`
+	Incognito      bool   `yaml:"incognito"       json:"incognito"`
+	ExecutablePath string `yaml:"executable"      json:"executable"`
+	JsWaitTimeout  int    `yaml:"js_wait_timeout" json:"js_wait_timeout"`
+	MaxRedirects   int    `yaml:"max_redirects"   json:"max_redirects"`
 }
 
 type appConfig struct {

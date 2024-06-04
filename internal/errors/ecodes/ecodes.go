@@ -14,6 +14,8 @@ const (
 	DnsNotFound
 	NetworkOperationFailed
 	AddressError
+	TooManyRedirects
+	HeadlessTimeout
 )
 
 var errorCodeToString = map[ErrorCode]string{
@@ -22,6 +24,8 @@ var errorCodeToString = map[ErrorCode]string{
 	DnsNotFound:            "dns_not_found",
 	NetworkOperationFailed: "network_operation_failed",
 	AddressError:           "address_error",
+	TooManyRedirects:       "too_many_redirects",
+	HeadlessTimeout:        "headless_timeout",
 }
 
 var stringToErrorCode = map[string]ErrorCode{
@@ -30,6 +34,8 @@ var stringToErrorCode = map[string]ErrorCode{
 	"dns_not_found":            DnsNotFound,
 	"network_operation_failed": NetworkOperationFailed,
 	"address_error":            AddressError,
+	"too_many_redirects":       TooManyRedirects,
+	"headless_timeout":         HeadlessTimeout,
 }
 
 // Implement the [fmt.Stringer] interface.

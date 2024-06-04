@@ -9,10 +9,15 @@ log:
   pretty: true
   report_caller: true
 fetcher:
-  enable_headless: false
-  # headless_config:
-  #   show_browser: false
-  #   executable: google-chrome
+  enable_headless: true
+  headless_config:
+    timeout: 20
+    js_wait_timeout: 10
+    show_browser: true
+    show_images: false
+    incognito: false
+    # executable: google-chrome
+    max_redirects: 10 # NOTE: chrome's limit for redirects is 20
   http:
     timeout: 20
     keep_alive_timeout: 30

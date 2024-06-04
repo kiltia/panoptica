@@ -10,17 +10,20 @@ type ErrorType int16
 
 const (
 	NetworkTransport ErrorType = iota
+	Timeout
 	Content
 )
 
 var errorTypeToString = map[ErrorType]string{
 	NetworkTransport: "network/transport",
 	Content:          "content",
+	Timeout:          "timeout",
 }
 
 var stringToErrorType = map[string]ErrorType{
 	"network/transport": NetworkTransport,
 	"content":           Content,
+	"timeout":           Timeout,
 }
 
 // Implement the [fmt.Stringer] interface.

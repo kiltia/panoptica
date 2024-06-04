@@ -3,6 +3,7 @@ package errors
 import (
 	"fmt"
 
+	"crawler/internal/config"
 	"crawler/internal/errors/ecodes"
 	"crawler/internal/errors/etypes"
 )
@@ -13,11 +14,12 @@ type CrawlerError struct {
 	Reason    *string          `json:"reason"`
 	Context   *map[string]any  `json:"context"`
 	ErrorRepr *string          `json:"error_repr"`
+	Inner     []error          `json:"-"`
 }
 
 func (e *CrawlerError) Error() string {
 	s := fmt.Sprintf(
-		"crawler error. type: %q, code: %q",
+		"crawler error, type: %q, code: %q",
 		e.Type, e.Code,
 	)
 	if e.Reason != nil {
@@ -27,9 +29,21 @@ func (e *CrawlerError) Error() string {
 		s += fmt.Sprintf(", context: %+v", *e.Context)
 	}
 	if e.ErrorRepr != nil {
-		s += fmt.Sprintf(", error_repr: %q", *e.ErrorRepr)
+		s += fmt.Sprintf(", error repr: %q", *e.ErrorRepr)
+	}
+	if e.Inner != nil {
+		s += ", caused by"
+		delim := ": "
+		for _, ie := range e.Inner {
+			s += delim + ie.Error()
+			delim = "; "
+		}
 	}
 	return s
+}
+
+func (e *CrawlerError) Unwrap() []error {
+	return e.Inner
 }
 
 // Constructor of the CrawlerError struct.
@@ -43,6 +57,7 @@ func New(
 	reason *string,
 	context *map[string]any,
 	errorRepr *string,
+	inner ...error,
 ) *CrawlerError {
 	return &CrawlerError{
 		Type:      etype,
@@ -50,6 +65,7 @@ func New(
 		Reason:    reason,
 		Context:   context,
 		ErrorRepr: errorRepr,
+		Inner:     inner,
 	}
 }
 
@@ -59,6 +75,7 @@ func NewNetworkError(
 	reason *string,
 	context *map[string]any,
 	errorRepr *string,
+	inner ...error,
 ) *CrawlerError {
 	return New(
 		etypes.NetworkTransport,
@@ -66,6 +83,7 @@ func NewNetworkError(
 		reason,
 		context,
 		errorRepr,
+		inner...,
 	)
 }
 
@@ -74,12 +92,14 @@ func NewAddressError(
 	reason *string,
 	context *map[string]any,
 	errorRepr *string,
+	inner ...error,
 ) *CrawlerError {
 	return NewNetworkError(
 		ecodes.AddressError,
 		reason,
 		context,
 		errorRepr,
+		inner...,
 	)
 }
 
@@ -88,26 +108,14 @@ func NewNetworkOperationError(
 	reason *string,
 	context *map[string]any,
 	errorRepr *string,
+	inner ...error,
 ) *CrawlerError {
 	return NewNetworkError(
 		ecodes.NetworkOperationFailed,
 		reason,
 		context,
 		errorRepr,
-	)
-}
-
-// Constructor for network operation failure errors.
-func NewAddressFailedError(
-	reason *string,
-	context *map[string]any,
-	errorRepr *string,
-) *CrawlerError {
-	return NewNetworkError(
-		ecodes.NetworkOperationFailed,
-		reason,
-		context,
-		errorRepr,
+		inner...,
 	)
 }
 
@@ -115,6 +123,7 @@ func NewAddressFailedError(
 func NewDnsError(
 	context *map[string]any,
 	errorRepr *string,
+	inner ...error,
 ) *CrawlerError {
 	reason := "DNS name not found"
 	return NewNetworkError(
@@ -122,6 +131,26 @@ func NewDnsError(
 		&reason,
 		context,
 		errorRepr,
+		inner...,
+	)
+}
+
+// Constructor for "too many redirects" errors.
+func NewTooManyRedirectsError(
+	context *map[string]any,
+	errorRepr *string,
+	inner ...error,
+) *CrawlerError {
+	reason := fmt.Sprintf(
+		"Max redirects limit of %d was reached",
+		config.AppConfig.Fetcher.HeadlessConfig.MaxRedirects,
+	)
+	return NewNetworkError(
+		ecodes.TooManyRedirects,
+		&reason,
+		context,
+		errorRepr,
+		inner...,
 	)
 }
 
@@ -131,6 +160,7 @@ func NewContentError(
 	reason *string,
 	context *map[string]any,
 	errorRepr *string,
+	inner ...error,
 ) *CrawlerError {
 	return New(
 		etypes.Content,
@@ -138,6 +168,7 @@ func NewContentError(
 		reason,
 		context,
 		errorRepr,
+		inner...,
 	)
 }
 
@@ -145,6 +176,7 @@ func NewContentError(
 func NewContentDecodeError(
 	context *map[string]any,
 	errorRepr *string,
+	inner ...error,
 ) *CrawlerError {
 	r := "Could not decode site contents"
 	return NewContentError(
@@ -152,5 +184,41 @@ func NewContentDecodeError(
 		&r,
 		context,
 		errorRepr,
+		inner...,
+	)
+}
+
+// Constructor for timeout errors. For example, when
+// context were cancelled due to timeout.
+func NewTimeoutError(
+	code ecodes.ErrorCode,
+	reason *string,
+	context *map[string]any,
+	errorRepr *string,
+	inner ...error,
+) *CrawlerError {
+	return New(
+		etypes.Timeout,
+		code,
+		reason,
+		context,
+		errorRepr,
+		inner...,
+	)
+}
+
+// Constructor for headless browser timeout errors.
+func NewHeadlessTimeoutError(
+	reason *string,
+	context *map[string]any,
+	errorRepr *string,
+	inner ...error,
+) *CrawlerError {
+	return NewTimeoutError(
+		ecodes.HeadlessTimeout,
+		reason,
+		context,
+		errorRepr,
+		inner...,
 	)
 }

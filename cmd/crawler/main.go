@@ -13,7 +13,14 @@ import (
 )
 
 func main() {
-	godotenv.Load() // loaded values have lower priority
+	// loaded values have lower priority
+	if err := godotenv.Load(); err != nil {
+		fmt.Printf(
+			"godotenv failed to load .env file, err: %v\n"+
+				"continuing...\n",
+			err,
+		)
+	}
 
 	configFile, status := os.LookupEnv("CONFIG_FILE")
 	if !status {
@@ -25,7 +32,7 @@ func main() {
 	if err := logging.Init(); err != nil {
 		zap.S().Panicw("Logger initialization failed", "err", err)
 	}
-	defer zap.S().Sync()
+	defer zap.S().Sync() //nolint:errcheck
 
 	server.Launch()
 	zap.S().Info("Server process exited")

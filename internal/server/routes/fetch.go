@@ -12,15 +12,23 @@ import (
 func GetFetch(c *gin.Context) {
 	var query dto.FetchQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
-		c.Error(err)
+		_ = c.Error(err)
 		return
 	}
 
-	text, _, err := state.AppState.Fetcher.Fetch(query.Url)
-	if err != nil {
-		c.Error(err)
-		return
+	if query.Headless {
+		data, err := state.AppState.Fetcher.HeadlessFetch(query.Url)
+		if err != nil {
+			_ = c.Error(err)
+			return
+		}
+		c.JSON(http.StatusOK, data)
+	} else {
+		text, _, err := state.AppState.Fetcher.SimpleFetch(query.Url)
+		if err != nil {
+			_ = c.Error(err)
+			return
+		}
+		c.JSON(http.StatusOK, text)
 	}
-
-	c.JSON(http.StatusOK, gin.H{"text": text})
 }
