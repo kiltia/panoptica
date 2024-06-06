@@ -20,7 +20,7 @@ func ErrorHandler(c *gin.Context) {
 
 	// check if there were any errors
 	for _, err := range c.Errors {
-        zap.S().Debugw("Error type", "type", err.Type)
+		zap.S().Debugw("Error type", "type", err.Type)
 		if err.Type == gin.ErrorTypeBind {
 			c.JSON(http.StatusUnprocessableEntity, gin.H{
 				"detail": fmt.Sprintf(

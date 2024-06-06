@@ -85,18 +85,18 @@ const (
 type CrawlerResponse struct {
 	OriginalUrl string `json:"original_url"`
 	// Request     CrawlerRequest `json:"request"` // NOTE(evgenymng): Let's not do that
-	Cache            CacheInfo                   `json:"cache"`
-    Parser           contparser.ContentParserType `json:"parser"`
-	FinalUrl         string                      `json:"final_url"`
-	Status           int16                      `json:"status"`
-	ResponseSize     int                        `json:"response_size"`
-	Headers          map[string]string          `json:"headers"`
-	Encoding         *string                     `json:"encoding"`
-	Certificate      *certparser.CertificateInfo `json:"certificate"`
-	HeadlessUsed     bool                        `json:"headless_used"`
-	RequestUserAgent string                      `json:"request_user_agent"`
-	Parsed           contparser.ParsedData      `json:"parsed"`
-	TriedUrlOptions  []string                    `json:"tried_url_options"`
+	Cache            CacheInfo                    `json:"cache"`
+	Parser           contparser.ContentParserType `json:"parser"`
+	FinalUrl         string                       `json:"final_url"`
+	Status           int16                        `json:"status"`
+	ResponseSize     int                          `json:"response_size"`
+	Headers          map[string]string            `json:"headers"`
+	Encoding         *string                      `json:"encoding"`
+	Certificate      *certparser.CertificateInfo  `json:"certificate"`
+	HeadlessUsed     bool                         `json:"headless_used"`
+	RequestUserAgent string                       `json:"request_user_agent"`
+	Parsed           contparser.ParsedData        `json:"parsed"`
+	TriedUrlOptions  []string                     `json:"tried_url_options"`
 }
 
 // Additional information sent on error.
