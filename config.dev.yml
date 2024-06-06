@@ -10,7 +10,7 @@ log:
   report_caller: true
 fetcher:
   enable_headless: true
-  headless_config:
+  headless:
     timeout: 20
     js_wait_timeout: 10
     show_browser: true
@@ -18,10 +18,12 @@ fetcher:
     incognito: false
     # executable: google-chrome
     max_redirects: 10 # NOTE: chrome's limit for redirects is 20
-  http:
+    user_agent: Mozilla/5.0 (compatible; Orbbot/1.1;)
+  simple:
     timeout: 20
     keep_alive_timeout: 30
     max_connections: 100
     handshake_timeout: 10
     max_retries: 3
+    max_redirects: 10
     user_agent: Mozilla/5.0 (compatible; Orbbot/1.1;)

@@ -9,12 +9,19 @@ import (
 type ErrorCode int16
 
 const (
+	// type: Any
 	Unexpected ErrorCode = iota
+
+	// type: Content
 	DecodeError
+
+	// type: Network
 	DnsNotFound
 	NetworkOperationFailed
 	AddressError
 	TooManyRedirects
+
+	// type: Timeout
 	HeadlessTimeout
 )
 

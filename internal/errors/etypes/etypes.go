@@ -9,12 +9,14 @@ import (
 type ErrorType int16
 
 const (
-	NetworkTransport ErrorType = iota
+	Unexpected ErrorType = iota
+	NetworkTransport
 	Timeout
 	Content
 )
 
 var errorTypeToString = map[ErrorType]string{
+	Unexpected:       "unexpected",
 	NetworkTransport: "network/transport",
 	Content:          "content",
 	Timeout:          "timeout",
@@ -24,6 +26,7 @@ var stringToErrorType = map[string]ErrorType{
 	"network/transport": NetworkTransport,
 	"content":           Content,
 	"timeout":           Timeout,
+	"unexpected":        Unexpected,
 }
 
 // Implement the [fmt.Stringer] interface.

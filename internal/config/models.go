@@ -18,18 +18,19 @@ type serverConfig struct {
 }
 
 type fetcherConfig struct {
-	Http           httpConfig     `yaml:"http"`
+	Simple         simpleConfig   `yaml:"simple"`
 	EnableHeadless bool           `yaml:"enable_headless"`
-	HeadlessConfig headlessConfig `yaml:"headless_config"`
+	Headless       headlessConfig `yaml:"headless"`
 }
 
-type httpConfig struct {
+type simpleConfig struct {
 	Timeout          int    `yaml:"timeout"`
 	KeepAliveTimeout int    `yaml:"keep_alive_timeout"`
 	MaxConnections   int    `yaml:"max_connections"`
 	HandshakeTimeout int    `yaml:"handshake_timeout"`
 	MaxRetries       int    `yaml:"max_retries"`
 	UserAgent        string `yaml:"user_agent"`
+	MaxRedirects     int    `yaml:"max_redirects"`
 }
 
 type headlessConfig struct {
@@ -40,6 +41,7 @@ type headlessConfig struct {
 	ExecutablePath string `yaml:"executable"      json:"executable"`
 	JsWaitTimeout  int    `yaml:"js_wait_timeout" json:"js_wait_timeout"`
 	MaxRedirects   int    `yaml:"max_redirects"   json:"max_redirects"`
+	UserAgent      string `yaml:"user_agent"`
 }
 
 type appConfig struct {

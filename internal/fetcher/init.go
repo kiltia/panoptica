@@ -26,46 +26,42 @@ func (f *Fetcher) initHttpSession() {
 		"Connection": "keep-alive",
 		"Keep-Alive": fmt.Sprintf(
 			"timeout=%d, max=%d",
-			config.AppConfig.Fetcher.Http.KeepAliveTimeout,
-			config.AppConfig.Fetcher.Http.MaxConnections,
+			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
+			config.AppConfig.Fetcher.Simple.MaxConnections,
 		),
-		"User-Agent": config.AppConfig.Fetcher.Http.UserAgent,
+		"User-Agent": config.AppConfig.Fetcher.Simple.UserAgent,
 	}
 
 	// transport settings: connection pooling and keep-alive
 	transport := &http.Transport{
-		MaxIdleConns: config.AppConfig.Fetcher.Http.MaxConnections,
+		MaxIdleConns: config.AppConfig.Fetcher.Simple.MaxConnections,
 		IdleConnTimeout: time.Duration(
-			config.AppConfig.Fetcher.Http.KeepAliveTimeout,
+			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
 		) * time.Second,
 		TLSHandshakeTimeout: time.Duration(
-			config.AppConfig.Fetcher.Http.HandshakeTimeout,
+			config.AppConfig.Fetcher.Simple.HandshakeTimeout,
 		) * time.Second,
 		DialContext: (&net.Dialer{
-			KeepAlive: time.Duration(config.AppConfig.Fetcher.Http.KeepAliveTimeout) * time.Second,
-			Timeout:   time.Duration(config.AppConfig.Fetcher.Http.Timeout) * time.Second,
+			KeepAlive: time.Duration(config.AppConfig.Fetcher.Simple.KeepAliveTimeout) * time.Second,
+			Timeout:   time.Duration(config.AppConfig.Fetcher.Simple.Timeout) * time.Second,
 		}).DialContext,
 	}
 
 	// main HTTP client
 	f.httpSession = resty.New().
-		SetTimeout(time.Duration(config.AppConfig.Fetcher.Http.Timeout) * time.Second).
+		SetTimeout(time.Duration(config.AppConfig.Fetcher.Simple.Timeout) * time.Second).
 		SetHeaders(headers).
-		SetRedirectPolicy(resty.FlexibleRedirectPolicy(10)).
-		// NOTE(evgenymng): is that correct?
-		SetRetryCount(3).
-		// NOTE(evgenymng): is that correct?
-		SetCloseConnection(true)
+		SetRetryCount(config.AppConfig.Fetcher.Simple.MaxRetries).
+		SetCloseConnection(true). // NOTE(evgenymng): is that correct?
+		SetRedirectPolicy(resty.FlexibleRedirectPolicy(config.AppConfig.Fetcher.Simple.MaxRedirects))
 
 	f.httpSession.SetTransport(transport)
 }
 
 func (f *Fetcher) initBrowser(parent context.Context) error {
-	// TODO(evgenymng): ability to set user-agent?
-
 	zap.S().Debugw(
 		"Initializing browser controls",
-		"config", config.AppConfig.Fetcher.HeadlessConfig,
+		"config", config.AppConfig.Fetcher.Headless,
 	)
 
 	// define options for the allocator
@@ -74,19 +70,20 @@ func (f *Fetcher) initBrowser(parent context.Context) error {
 		chromedp.NoSandbox,
 		chromedp.Flag(
 			"headless",
-			!config.AppConfig.Fetcher.HeadlessConfig.ShowBrowser,
+			!config.AppConfig.Fetcher.Headless.ShowBrowser,
 		),
 		chromedp.Flag("disable-setuid-sandbox", true),
 		chromedp.Flag("blink-settings", fmt.Sprintf(
 			"imagesEnabled=%t",
-			config.AppConfig.Fetcher.HeadlessConfig.ShowImages,
+			config.AppConfig.Fetcher.Headless.ShowImages,
 		)),
 		chromedp.Flag(
 			"incognito",
-			config.AppConfig.Fetcher.HeadlessConfig.Incognito,
+			config.AppConfig.Fetcher.Headless.Incognito,
 		),
+        chromedp.UserAgent(config.AppConfig.Fetcher.Headless.UserAgent),
 		chromedp.ExecPath(
-			config.AppConfig.Fetcher.HeadlessConfig.ExecutablePath,
+			config.AppConfig.Fetcher.Headless.ExecutablePath,
 		),
 	)
 	// create a new allocator context for the browser
@@ -113,6 +110,7 @@ func (f *Fetcher) initBrowser(parent context.Context) error {
 		return err
 	}
 
+    // NOTE(evgenymng): do we need to do this?
 	// retrieve and store the user agent
 	var userAgent string
 	err = chromedp.Run(

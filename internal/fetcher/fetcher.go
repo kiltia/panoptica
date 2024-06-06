@@ -47,14 +47,14 @@ func New(ctx context.Context) *Fetcher {
 }
 
 // Fetches request using regular HTTP client.
-func (f *Fetcher) SimpleFetch(url string) (string, int, error) {
+func (f *Fetcher) SimpleFetch(url string) (FetchData, error) {
 	zap.S().Debugw("Performing simple HTTP request", "url", url)
 	return f.simpleGet(url)
 }
 
 // Navigates to the URL using a headless browser and retrieves the page
 // content and HTTP status code.
-func (f *Fetcher) HeadlessFetch(url string) (*FetchData, error) {
+func (f *Fetcher) HeadlessFetch(url string) (FetchData, error) {
 	if f.brCtx == nil {
 		zap.S().Fatal(
 			"Attempt to perform headless browser fetch " +

@@ -43,5 +43,5 @@ func AccessLogMiddleware(ctx *gin.Context) {
 	}
 	fields = append(fields, "process_time", time.Since(startTime).Seconds())
 
-	zap.S().Infow("Http access result", fields...)
+	zap.S().Infow("HTTP access result", fields...)
 }

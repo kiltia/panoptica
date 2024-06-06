@@ -48,12 +48,13 @@ func Default() appConfig {
 		},
 		Fetcher: fetcherConfig{
 			EnableHeadless: false,
-			Http: httpConfig{
+			Simple: simpleConfig{
 				Timeout:          20,
 				KeepAliveTimeout: 30,
 				MaxConnections:   100,
 				HandshakeTimeout: 10,
 				MaxRetries:       3,
+				MaxRedirects:     10,
 				UserAgent:        "Mozilla/5.0 (compatible; Orbbot/1.1;)",
 			},
 		},

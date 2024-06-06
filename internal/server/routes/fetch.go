@@ -3,6 +3,7 @@ package routes
 import (
 	"net/http"
 
+	"crawler/internal/fetcher"
 	"crawler/internal/server/dto"
 	"crawler/internal/state"
 
@@ -16,19 +17,17 @@ func GetFetch(c *gin.Context) {
 		return
 	}
 
+    var data fetcher.FetchData
+    var err error
 	if query.Headless {
-		data, err := state.AppState.Fetcher.HeadlessFetch(query.Url)
-		if err != nil {
-			_ = c.Error(err)
-			return
-		}
-		c.JSON(http.StatusOK, data)
+		data, err = state.AppState.Fetcher.HeadlessFetch(query.Url)
 	} else {
-		text, _, err := state.AppState.Fetcher.SimpleFetch(query.Url)
-		if err != nil {
-			_ = c.Error(err)
-			return
-		}
-		c.JSON(http.StatusOK, text)
+		data, err = state.AppState.Fetcher.SimpleFetch(query.Url)
 	}
+
+    if err != nil {
+        _ = c.Error(err)
+        return
+    }
+    c.JSON(http.StatusOK, data)
 }
