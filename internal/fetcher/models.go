@@ -6,6 +6,6 @@ import "crypto/x509"
 // of the fetching process.
 type FetchData struct {
 	Content     string
-	StatusCode  int
+	StatusCode  int16
 	Certificate *x509.Certificate
 }

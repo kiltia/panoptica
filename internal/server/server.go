@@ -11,6 +11,7 @@ import (
 	"crawler/internal/config"
 	"crawler/internal/fetcher"
 	"crawler/internal/middleware"
+	"crawler/internal/parser"
 	"crawler/internal/server/routes"
 	"crawler/internal/state"
 
@@ -20,9 +21,10 @@ import (
 )
 
 func onStartup(ctx context.Context) {
-	zap.S().Debug("Initializing Fetcher")
+	zap.S().Debug("Initializing application state")
 	state.AppState.Fetcher = fetcher.New(ctx)
-	zap.S().Debug("Fetcher initialization complete")
+	state.AppState.Parser = parser.New()
+	zap.S().Debug("Application state initialized")
 }
 
 func onShutdown() {
@@ -55,7 +57,7 @@ func Launch() {
 	r.GET("/ping", routes.GetPing)
 	r.GET("/version", routes.GetVersion)
 	r.GET("/delay", routes.GetDelay)
-	r.GET("/fetch", routes.GetFetch)
+	r.GET("/parse", routes.GetParse)
 
 	// disable trusted proxy warning
 	if err := r.SetTrustedProxies(nil); err != nil {

@@ -35,6 +35,7 @@ func Load(configFile string) appConfig {
 func Default() appConfig {
 	return appConfig{
 		Version: "n/a",
+		ApiKey:  "",
 		Log: logConfig{
 			Level:        zap.InfoLevel,
 			Pretty:       false,

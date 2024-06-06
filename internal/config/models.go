@@ -46,6 +46,7 @@ type headlessConfig struct {
 
 type appConfig struct {
 	Version string        `yaml:"version"`
+	ApiKey  string        `yaml:"api_key"`
 	Log     logConfig     `yaml:"log"`
 	Server  serverConfig  `yaml:"server"`
 	Fetcher fetcherConfig `yaml:"fetcher"`

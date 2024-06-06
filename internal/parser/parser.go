@@ -29,7 +29,7 @@ func (p *Parser) Parse(
 	var data contparser.ParsedData
 	var err error
 	switch cparser {
-	case contparser.HTML:
+	case contparser.ContentParserHtml:
 		data, err = p.HtmlParser.ParseBody(body, url)
 		// NOTE(evgenymng): possibly more parsers here
 	}

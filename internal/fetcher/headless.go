@@ -51,7 +51,7 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 						"type", ev.Type,
 						"status", ev.Response.Status,
 					)
-					data.StatusCode = int(ev.Response.Status)
+					data.StatusCode = int16(ev.Response.Status)
 				}
 			}
 		})
@@ -110,16 +110,16 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 				}
 
 				if len(sslCert) > 0 {
-                    // Decode the first certificate returned (assuming the first one is the site's certificate)
-                    certBytes, err := base64.StdEncoding.DecodeString(sslCert[0])
-                    if err != nil {
-                        zap.S().Errorw(
-                            "Failed to decode certificate from base64",
-                            "url", currUrl,
-                            "statusUrl", url,
-                        )
-                        return nil
-                    }
+					// Decode the first certificate returned (assuming the first one is the site's certificate)
+					certBytes, err := base64.StdEncoding.DecodeString(sslCert[0])
+					if err != nil {
+						zap.S().Errorw(
+							"Failed to decode certificate from base64",
+							"url", currUrl,
+							"statusUrl", url,
+						)
+						return nil
+					}
 
 					data.Certificate, err = x509.ParseCertificate(certBytes)
 					if err != nil {

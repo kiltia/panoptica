@@ -1,4 +1,5 @@
 version: Crawler-2024.05.14.delay
+api_key: c7uQfLqkT0eRzLFEFp3E
 server:
   mode: debug
   host: 127.0.0.1

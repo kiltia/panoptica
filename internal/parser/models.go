@@ -6,6 +6,6 @@ import (
 )
 
 type ParsedResponse struct {
-	ParsedBody      contparser.ParsedData
-	CertificateInfo *certparser.CertificateInfo
+    ParsedBody      contparser.ParsedData
+    CertificateInfo *certparser.CertificateInfo
 }

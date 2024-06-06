@@ -3,5 +3,5 @@ package contparser
 type ContentParserType string
 
 const (
-	HTML ContentParserType = "html"
+	ContentParserHtml ContentParserType = "html"
 )

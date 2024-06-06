@@ -30,7 +30,7 @@ func (f *Fetcher) simpleGet(url string) (FetchData, error) {
 
 	return FetchData{
 		Content:     resp.String(),
-		StatusCode:  resp.StatusCode(),
+		StatusCode:  int16(resp.StatusCode()),
 		Certificate: zeroCert,
 	}, nil
 }
