@@ -2,6 +2,8 @@ package fetcher
 
 import (
 	"context"
+	"crypto/x509"
+	"encoding/base64"
 	stderrors "errors"
 	"fmt"
 	"strings"
@@ -95,6 +97,40 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 				)
 				defer cancel()
 				return chromedp.WaitReady("body", chromedp.ByQuery).Do(jsCtx)
+			}),
+			chromedp.ActionFunc(func(ctx context.Context) error {
+				var currUrl string
+				if err := chromedp.Location(&currUrl).Do(ctx); err != nil {
+					return err
+				}
+
+				sslCert, err := network.GetCertificate(currUrl).Do(ctx)
+				if err != nil {
+					return err
+				}
+
+				if len(sslCert) > 0 {
+                    // Decode the first certificate returned (assuming the first one is the site's certificate)
+                    certBytes, err := base64.StdEncoding.DecodeString(sslCert[0])
+                    if err != nil {
+                        zap.S().Errorw(
+                            "Failed to decode certificate from base64",
+                            "url", currUrl,
+                            "statusUrl", url,
+                        )
+                        return nil
+                    }
+
+					data.Certificate, err = x509.ParseCertificate(certBytes)
+					if err != nil {
+						zap.S().Errorw(
+							"Failed to parse SSL cerficiate, continuing",
+							"url", currUrl,
+							"startUrl", url,
+						)
+					}
+				}
+				return nil
 			}),
 			chromedp.OuterHTML("html", &data.Content),
 		}

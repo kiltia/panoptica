@@ -23,15 +23,15 @@ func (f *Fetcher) simpleGet(url string) (FetchData, error) {
 		return FetchData{}, f.handleSimpleError(err, context)
 	}
 
-    var zeroCert *x509.Certificate
-    if len(resp.RawResponse.TLS.PeerCertificates) > 0 {
-        zeroCert = resp.RawResponse.TLS.PeerCertificates[0]
-    }
+	var zeroCert *x509.Certificate
+	if len(resp.RawResponse.TLS.PeerCertificates) > 0 {
+		zeroCert = resp.RawResponse.TLS.PeerCertificates[0]
+	}
 
 	return FetchData{
-		Content:    resp.String(),
-		StatusCode: resp.StatusCode(),
-        Cerficiate: zeroCert,
+		Content:     resp.String(),
+		StatusCode:  resp.StatusCode(),
+		Certificate: zeroCert,
 	}, nil
 }
 

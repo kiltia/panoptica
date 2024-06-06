@@ -5,7 +5,7 @@ import "crypto/x509"
 // Represents data that has been gathered as a result
 // of the fetching process.
 type FetchData struct {
-	Content    string
-	StatusCode int
-	Cerficiate *x509.Certificate
+	Content     string
+	StatusCode  int
+	Certificate *x509.Certificate
 }
