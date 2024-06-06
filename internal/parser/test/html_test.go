@@ -38,7 +38,9 @@ func TestGetLinks(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			dat, err := os.Open(fmt.Sprintf("test_cases/%s", testCase.filename))
+			dat, err := os.Open(
+				fmt.Sprintf("test_cases/%s", testCase.filename),
+			)
 			if err != nil {
 				t.Errorf(
 					"Error to parse input file: %s. Error: %v",
@@ -98,7 +100,9 @@ func TestGetEmails(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			dat, err := os.Open(fmt.Sprintf("test_cases/%s", testCase.filename))
+			dat, err := os.Open(
+				fmt.Sprintf("test_cases/%s", testCase.filename),
+			)
 			if err != nil {
 				t.Errorf(
 					"Error to parse input file: %s. Error: %v",
@@ -167,7 +171,9 @@ func TestGetTitlesText(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			dat, err := os.Open(fmt.Sprintf("test_cases/%s", testCase.filename))
+			dat, err := os.Open(
+				fmt.Sprintf("test_cases/%s", testCase.filename),
+			)
 			if err != nil {
 				t.Errorf(
 					"Error to parse input file: %s. Error: %v",
@@ -246,7 +252,9 @@ func TestGetMeta(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			dat, err := os.Open(fmt.Sprintf("test_cases/%s", testCase.filename))
+			dat, err := os.Open(
+				fmt.Sprintf("test_cases/%s", testCase.filename),
+			)
 			if err != nil {
 				t.Errorf(
 					"Error to parse input file: %s. Error: %v",
