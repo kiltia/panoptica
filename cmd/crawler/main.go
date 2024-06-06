@@ -32,7 +32,7 @@ func main() {
 	if err := logging.Init(); err != nil {
 		zap.S().Panicw("Logger initialization failed", "err", err)
 	}
-	defer zap.S().Sync() //nolint:errcheck
+	defer zap.S().Sync() //nolint: errcheck
 
 	server.Launch()
 	zap.S().Info("Server process exited")

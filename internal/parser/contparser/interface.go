@@ -5,6 +5,6 @@ import "io"
 type ContentParser interface {
 	ParseBody(
 		body io.ReadCloser,
-		baseUrl string,
+		url string,
 	) (ParsedData, error)
 }

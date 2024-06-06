@@ -15,24 +15,22 @@ type HtmlParser struct {
 	UrlPatterns []string
 }
 
-func NewHtmlParser() *HtmlParser {
-	var UrlPatterns []string = []string{"href", "aHref", "action", "src", "realsrc"}
+func New() *HtmlParser {
+	ps := []string{"href", "aHref", "action", "src", "realsrc"}
 	return &HtmlParser{
-		UrlPatterns: UrlPatterns,
+		UrlPatterns: ps,
 	}
 }
 
 func (htmlParser *HtmlParser) GetElementsByTagName(
 	doc *html.Node,
 	tagName string,
-) []*html.Node {
-	var results []*html.Node
+) (elems []*html.Node) {
 	var finder func(*html.Node)
-
 	finder = func(node *html.Node) {
 		if node.Type == html.ElementNode &&
 			(tagName == "*" || node.Data == tagName) {
-			results = append(results, node)
+			elems = append(elems, node)
 		}
 
 		for child := node.FirstChild; child != nil; child = child.NextSibling {
@@ -43,14 +41,13 @@ func (htmlParser *HtmlParser) GetElementsByTagName(
 	for child := doc.FirstChild; child != nil; child = child.NextSibling {
 		finder(child)
 	}
-	if len(results) == 0 {
+	if len(elems) == 0 {
 		return nil
 	}
-	return results
+	return elems
 }
 
-func (htmlParser *HtmlParser) GetTextTitles(doc *html.Node) []string {
-	var titles []string
+func (htmlParser *HtmlParser) GetTextTitles(doc *html.Node) (titles []string) {
 	var traverse func(*html.Node)
 	traverse = func(n *html.Node) {
 		if n.Type == html.ElementNode && n.DataAtom == atom.Title {
@@ -68,8 +65,7 @@ func (htmlParser *HtmlParser) GetTextTitles(doc *html.Node) []string {
 	return titles
 }
 
-func (htmlParser *HtmlParser) GetFullTexts(doc *html.Node) []string {
-	var texts []string
+func (cparser *HtmlParser) GetFullTexts(doc *html.Node) (texts []string) {
 	var traverse func(*html.Node)
 	traverse = func(n *html.Node) {
 		if n.Type == html.TextNode && n.Parent != nil &&
@@ -88,8 +84,7 @@ func (htmlParser *HtmlParser) GetFullTexts(doc *html.Node) []string {
 	return texts
 }
 
-func (htmlParser *HtmlParser) GetHeaders(doc *html.Node) []string {
-	var headers []string
+func (cparser *HtmlParser) GetHeaders(doc *html.Node) (headers []string) {
 	var traverse func(*html.Node)
 	traverse = func(n *html.Node) {
 		if n.Type == html.ElementNode {
@@ -111,25 +106,23 @@ func (htmlParser *HtmlParser) GetHeaders(doc *html.Node) []string {
 	return headers
 }
 
-func (htmlParser *HtmlParser) GetFooters(doc *html.Node) []string {
-	var footers []string
-	footerElements := htmlParser.GetElementsByTagName(doc, "footer")
+func (cparser *HtmlParser) GetFooters(doc *html.Node) (footers []string) {
+	footerElements := cparser.GetElementsByTagName(doc, "footer")
 
 	for _, footerElement := range footerElements {
-		footerFullTexts := htmlParser.GetFullTexts(footerElement)
+		footerFullTexts := cparser.GetFullTexts(footerElement)
 		if len(footerFullTexts) != 0 {
 			footers = append(footers, footerFullTexts...)
 		}
 	}
-
 	return footers
 }
 
-func (htmlParser *HtmlParser) GetMeta(
+func (cparser *HtmlParser) GetMeta(
 	doc *html.Node,
-	metaProperty, value string,
-) []string {
-	var contents []string
+	metaProperty string,
+	value string,
+) (contents []string) {
 	metaProperty = strings.ToLower(metaProperty)
 	value = strings.ToLower(value)
 
@@ -157,12 +150,10 @@ func (htmlParser *HtmlParser) GetMeta(
 	return contents
 }
 
-func (htmlParser *HtmlParser) GetUrls(
+func (hp *HtmlParser) GetUrls(
 	doc *html.Node,
 	baseUrl string,
-) ([]CrawledUrl, []UrlParseError) {
-	urls := make([]CrawledUrl, 0)
-	errors := make([]UrlParseError, 0)
+) (urls []CrawledUrl, errors []UrlParseError) {
 	var traverse func(*html.Node)
 	traverse = func(n *html.Node) {
 		if n.Type == html.ElementNode {
@@ -170,7 +161,7 @@ func (htmlParser *HtmlParser) GetUrls(
 			for _, a := range n.Attr {
 				attrsMap[a.Key] = a.Val
 			}
-			for _, pattern := range htmlParser.UrlPatterns {
+			for _, pattern := range hp.UrlPatterns {
 				originalUrl, isUrl := attrsMap[pattern]
 				if isUrl {
 					finalUrl, err := joinUrl(baseUrl, originalUrl)
@@ -180,20 +171,20 @@ func (htmlParser *HtmlParser) GetUrls(
 					}
 					url := CrawledUrl{
 						Original: originalUrl,
-						URL:      *finalUrl,
+						URL:      finalUrl,
 						Type:     pattern,
 						TagName:  n.Data,
-						AnchorText: util.GetOrEmpty(
+						AnchorText: util.GetOrNil(
 							attrsMap,
 							"data-analytics-title",
 						),
 						Attributes: AttributeInfo{
-							Rel:      util.GetOrEmpty(attrsMap, "rel"),
-							HrefLang: util.GetOrEmpty(attrsMap, "hreflang"),
-							Title:    util.GetOrEmpty(attrsMap, "title"),
-							Type:     util.GetOrEmpty(attrsMap, "type"),
-							Alt:      util.GetOrEmpty(attrsMap, "alt"),
-							Sizes:    util.GetOrEmpty(attrsMap, "sizes"),
+							Rel:      util.GetOrNil(attrsMap, "rel"),
+							HrefLang: util.GetOrNil(attrsMap, "hreflang"),
+							Title:    util.GetOrNil(attrsMap, "title"),
+							Type:     util.GetOrNil(attrsMap, "type"),
+							Alt:      util.GetOrNil(attrsMap, "alt"),
+							Sizes:    util.GetOrNil(attrsMap, "sizes"),
 						},
 					}
 					urls = append(urls, url)
@@ -210,7 +201,7 @@ func (htmlParser *HtmlParser) GetUrls(
 	return urls, errors
 }
 
-func (htmlParser *HtmlParser) GetEmails(node *html.Node) []string {
+func (cparser *HtmlParser) GetEmails(node *html.Node) []string {
 	emailRegex := regexp.MustCompile(
 		`[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}`,
 	)
@@ -245,47 +236,48 @@ func (htmlParser *HtmlParser) GetEmails(node *html.Node) []string {
 	return util.Keys(emailsSet)
 }
 
-func (htmlParser *HtmlParser) ParseBody(
+func (hp *HtmlParser) ParseBody(
 	body io.ReadCloser,
 	baseUrl string,
-) (*ParsedData, error) {
+) (ParsedData, error) {
 	doc, err := html.Parse(body)
 	if err != nil {
-		return nil, err
+		return ParsedData{}, err
 	}
-	parsedURLs, warnings := htmlParser.GetUrls(doc, baseUrl)
-	return &ParsedData{
-		Title: joinTexts(htmlParser.GetTextTitles(doc), "\n"),
+
+	parsedUrls, warnings := hp.GetUrls(doc, baseUrl)
+	return ParsedData{
+		Title: joinTexts(hp.GetTextTitles(doc), "\n"),
 		Description: joinTexts(
-			htmlParser.GetMeta(doc, "name", "description"),
+			hp.GetMeta(doc, "name", "description"),
 			"\n",
 		),
-		Urls:     parsedURLs,
-		FullText: joinTexts(htmlParser.GetFullTexts(doc), "\n"),
-		Header:   joinTexts(htmlParser.GetHeaders(doc), " "),
-		Footer:   joinTexts(htmlParser.GetFooters(doc), "\n"),
-		Keywords: htmlParser.GetMeta(doc, "name", "keywords"),
+		Urls:     parsedUrls,
+		FullText: joinTexts(hp.GetFullTexts(doc), "\n"),
+		Header:   joinTexts(hp.GetHeaders(doc), " "),
+		Footer:   joinTexts(hp.GetFooters(doc), "\n"),
+		Keywords: hp.GetMeta(doc, "name", "keywords"),
 		FacebookProperties: FacebookProperties{
 			Title: joinTexts(
-				htmlParser.GetMeta(doc, "property", "og:title"),
+				hp.GetMeta(doc, "property", "og:title"),
 				"\n",
 			),
 			Description: joinTexts(
-				htmlParser.GetMeta(doc, "property", "og:description"),
+				hp.GetMeta(doc, "property", "og:description"),
 				"\n",
 			),
 		},
 		TwitterProperties: TwitterProperties{
 			Title: joinTexts(
-				htmlParser.GetMeta(doc, "property", "twitter:description"),
+				hp.GetMeta(doc, "property", "twitter:description"),
 				"\n",
 			),
 			Description: joinTexts(
-				htmlParser.GetMeta(doc, "property", "twitter:title"),
+				hp.GetMeta(doc, "property", "twitter:title"),
 				"\n",
 			),
 		},
 		Warnings: warnings,
-		Emails:   htmlParser.GetEmails(doc),
+		Emails:   hp.GetEmails(doc),
 	}, nil
 }

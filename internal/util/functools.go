@@ -9,7 +9,7 @@ func Map[T, V comparable](ts []T, fn func(T) V) []V {
 	return result
 }
 
-func GetOrEmpty[T, V comparable](m map[T]V, key T) *V {
+func GetOrNil[T, V comparable](m map[T]V, key T) *V {
 	val, ok := m[key]
 	if ok {
 		return &val

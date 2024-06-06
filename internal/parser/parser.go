@@ -1,0 +1,46 @@
+package parser
+
+import (
+	"crypto/x509"
+	"io"
+
+	"crawler/internal/parser/certparser"
+	"crawler/internal/parser/contparser"
+)
+
+type Parser struct {
+	HtmlParser        *contparser.HtmlParser
+	CertificateParser *certparser.CertificateParser
+}
+
+func New() *Parser {
+	return &Parser{
+		HtmlParser:        contparser.New(),
+		CertificateParser: certparser.New(),
+	}
+}
+
+func (p *Parser) Parse(
+	body io.ReadCloser,
+	cert *x509.Certificate,
+	url string,
+	cparser contparser.ContentParserType,
+) (ParsedResponse, error) {
+	var data contparser.ParsedData
+	var err error
+	switch cparser {
+	case contparser.HTML:
+		data, err = p.HtmlParser.ParseBody(body, url)
+		// NOTE(evgenymng): possibly more parsers here
+	}
+	if err != nil {
+		return ParsedResponse{}, err
+	}
+
+	resp := ParsedResponse{ParsedBody: data}
+	if cert != nil {
+		certInfo := p.CertificateParser.ParseCertificate(cert)
+		resp.CertificateInfo = &certInfo
+	}
+	return resp, nil
+}

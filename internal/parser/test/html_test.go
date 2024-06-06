@@ -11,7 +11,7 @@ import (
 )
 
 func TestGetLinks(t *testing.T) {
-	parser := contparser.NewHtmlParser()
+	parser := contparser.New()
 	testCases := []struct {
 		name                string
 		filename            string
@@ -76,7 +76,7 @@ func TestGetLinks(t *testing.T) {
 }
 
 func TestGetEmails(t *testing.T) {
-	parser := contparser.NewHtmlParser()
+	parser := contparser.New()
 	testCases := []struct {
 		name           string
 		filename       string
@@ -148,7 +148,7 @@ func TestGetEmails(t *testing.T) {
 }
 
 func TestGetTitlesText(t *testing.T) {
-	parser := contparser.NewHtmlParser()
+	parser := contparser.New()
 	testCases := []struct {
 		name           string
 		filename       string
@@ -219,7 +219,7 @@ func TestGetTitlesText(t *testing.T) {
 }
 
 func TestGetMeta(t *testing.T) {
-	parser := contparser.NewHtmlParser()
+	parser := contparser.New()
 	testCases := []struct {
 		name                  string
 		filename              string

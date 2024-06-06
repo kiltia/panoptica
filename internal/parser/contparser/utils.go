@@ -5,17 +5,17 @@ import (
 	"strings"
 )
 
-func joinUrl(baseURLStr, urlStr string) (*string, *UrlParseError) {
-	baseURL, err := url.Parse(baseURLStr)
+func joinUrl(baseUrlStr string, urlStr string) (string, *UrlParseError) {
+	baseURL, err := url.Parse(baseUrlStr)
 	if err != nil {
-		return nil, NewUrlParseError(err, baseURLStr, BASE)
+		return "", &UrlParseError{baseUrlStr, BASE, err.Error()}
 	}
 	parsedURL, err := url.Parse(urlStr)
 	if err != nil {
-		return nil, NewUrlParseError(err, urlStr, PARSED)
+		return "", &UrlParseError{urlStr, PARSED, err.Error()}
 	}
 	resolvedURL := baseURL.ResolveReference(parsedURL).String()
-	return &resolvedURL, nil
+	return resolvedURL, nil
 }
 
 func joinTexts(texts []string, sep string) *string {

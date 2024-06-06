@@ -1,5 +1,7 @@
 package contparser
 
+import "fmt"
+
 type UrlType string
 
 const (
@@ -13,18 +15,9 @@ type UrlParseError struct {
 	Reason  string  `json:"reason"`
 }
 
-func NewUrlParseError(
-	wrappedError error,
-	url string,
-	urlType UrlType,
-) *UrlParseError {
-	return &UrlParseError{
-		Url:     url,
-		UrlType: urlType,
-		Reason:  wrappedError.Error(),
-	}
-}
-
-func (UrlParseError UrlParseError) Error() string {
-	return UrlParseError.Reason
+func (err UrlParseError) Error() string {
+	return fmt.Sprintf(
+		"url parse error, url: %q, url type: %s, reason: %s",
+		err.Url, err.UrlType, err.Reason,
+	)
 }

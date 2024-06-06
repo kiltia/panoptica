@@ -1,7 +1,7 @@
 package contparser
 
-type ContentParserName string
+type ContentParserType string
 
 const (
-	HTML ContentParserName = "html"
+	HTML ContentParserType = "html"
 )
