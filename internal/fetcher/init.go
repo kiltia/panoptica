@@ -2,6 +2,7 @@ package fetcher
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"net"
 	"net/http"
@@ -38,6 +39,7 @@ func (f *Fetcher) initHttpSession() {
 		IdleConnTimeout: time.Duration(
 			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
 		) * time.Second,
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		TLSHandshakeTimeout: time.Duration(
 			config.AppConfig.Fetcher.Simple.HandshakeTimeout,
 		) * time.Second,
@@ -48,14 +50,14 @@ func (f *Fetcher) initHttpSession() {
 	}
 
 	// main HTTP client
-	f.httpSession = resty.New().
+	f.httpClient = resty.New().
 		SetTimeout(time.Duration(config.AppConfig.Fetcher.Simple.Timeout) * time.Second).
 		SetHeaders(headers).
 		SetRetryCount(config.AppConfig.Fetcher.Simple.MaxRetries).
-		SetCloseConnection(true). // NOTE(evgenymng): is that correct?
+		SetCloseConnection(true).
 		SetRedirectPolicy(resty.FlexibleRedirectPolicy(config.AppConfig.Fetcher.Simple.MaxRedirects))
 
-	f.httpSession.SetTransport(transport)
+	f.httpClient.SetTransport(transport)
 }
 
 func (f *Fetcher) initBrowser(parent context.Context) error {

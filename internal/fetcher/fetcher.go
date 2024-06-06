@@ -16,7 +16,7 @@ import (
 type Fetcher struct {
 	// External HTTP session is used to perform HTTP requests
 	// to remote websites.
-	httpSession *resty.Client
+	httpClient *resty.Client
 
 	// chromedp's browser context
 	brCtx context.Context

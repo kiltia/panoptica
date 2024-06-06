@@ -1,6 +1,7 @@
 package fetcher
 
 import (
+	"crypto/x509"
 	stderrors "errors"
 	"fmt"
 	"net"
@@ -13,7 +14,7 @@ import (
 // Navigate to the specified URL, follow redirects,
 // and get page's content, response status code, or error, if any.
 func (f *Fetcher) simpleGet(url string) (FetchData, error) {
-	resp, err := f.httpSession.R().Get(url)
+	resp, err := f.httpClient.R().Get(url)
 	if err != nil {
 		context := map[string]any{
 			"from": "resty",
@@ -21,9 +22,16 @@ func (f *Fetcher) simpleGet(url string) (FetchData, error) {
 		}
 		return FetchData{}, f.handleSimpleError(err, context)
 	}
+
+    var zeroCert *x509.Certificate
+    if len(resp.RawResponse.TLS.PeerCertificates) > 0 {
+        zeroCert = resp.RawResponse.TLS.PeerCertificates[0]
+    }
+
 	return FetchData{
 		Content:    resp.String(),
 		StatusCode: resp.StatusCode(),
+        Cerficiate: zeroCert,
 	}, nil
 }
 

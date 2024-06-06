@@ -1,8 +1,11 @@
 package fetcher
 
+import "crypto/x509"
+
 // Represents data that has been gathered as a result
 // of the fetching process.
 type FetchData struct {
-	Content    string `json:"content"`
-	StatusCode int    `json:"status_code"`
+	Content    string
+	StatusCode int
+	Cerficiate *x509.Certificate
 }
