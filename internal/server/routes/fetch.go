@@ -17,17 +17,17 @@ func GetFetch(c *gin.Context) {
 		return
 	}
 
-    var data fetcher.FetchData
-    var err error
+	var data fetcher.FetchData
+	var err error
 	if query.Headless {
 		data, err = state.AppState.Fetcher.HeadlessFetch(query.Url)
 	} else {
 		data, err = state.AppState.Fetcher.SimpleFetch(query.Url)
 	}
 
-    if err != nil {
-        _ = c.Error(err)
-        return
-    }
-    c.JSON(http.StatusOK, data)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusOK, data)
 }

@@ -81,7 +81,7 @@ func (f *Fetcher) initBrowser(parent context.Context) error {
 			"incognito",
 			config.AppConfig.Fetcher.Headless.Incognito,
 		),
-        chromedp.UserAgent(config.AppConfig.Fetcher.Headless.UserAgent),
+		chromedp.UserAgent(config.AppConfig.Fetcher.Headless.UserAgent),
 		chromedp.ExecPath(
 			config.AppConfig.Fetcher.Headless.ExecutablePath,
 		),
@@ -110,7 +110,7 @@ func (f *Fetcher) initBrowser(parent context.Context) error {
 		return err
 	}
 
-    // NOTE(evgenymng): do we need to do this?
+	// NOTE(evgenymng): do we need to do this?
 	// retrieve and store the user agent
 	var userAgent string
 	err = chromedp.Run(

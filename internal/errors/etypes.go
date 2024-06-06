@@ -1,4 +1,4 @@
-package etypes
+package errors
 
 import (
 	"encoding/json"
@@ -9,24 +9,24 @@ import (
 type ErrorType int16
 
 const (
-	Unexpected ErrorType = iota
-	NetworkTransport
-	Timeout
-	Content
+	ErrorTypeUnexpected ErrorType = iota
+	ErrorTypeNetworkTransport
+	ErrorTypeTimeout
+	ErrorTypeContent
 )
 
 var errorTypeToString = map[ErrorType]string{
-	Unexpected:       "unexpected",
-	NetworkTransport: "network/transport",
-	Content:          "content",
-	Timeout:          "timeout",
+	ErrorTypeUnexpected:       "unexpected",
+	ErrorTypeNetworkTransport: "network/transport",
+	ErrorTypeContent:          "content",
+	ErrorTypeTimeout:          "timeout",
 }
 
 var stringToErrorType = map[string]ErrorType{
-	"network/transport": NetworkTransport,
-	"content":           Content,
-	"timeout":           Timeout,
-	"unexpected":        Unexpected,
+	"network/transport": ErrorTypeNetworkTransport,
+	"content":           ErrorTypeContent,
+	"timeout":           ErrorTypeTimeout,
+	"unexpected":        ErrorTypeUnexpected,
 }
 
 // Implement the [fmt.Stringer] interface.

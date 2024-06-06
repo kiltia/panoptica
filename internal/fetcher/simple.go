@@ -6,7 +6,6 @@ import (
 	"net"
 
 	"crawler/internal/errors"
-	"crawler/internal/errors/ecodes"
 
 	"go.uber.org/zap"
 )
@@ -59,7 +58,7 @@ func (f *Fetcher) handleSimpleError(
 	} else if stderrors.As(err, &unknownNetErr) {
 		netFields := ctx
 		netFields["network"] = unknownNetErr
-		return errors.NewNetworkError(ecodes.Unexpected, "", netFields, err)
+		return errors.NewNetworkError(errors.ErrorCodeUnexpected, "", netFields, err)
 	}
 
 	zap.S().Debugw(

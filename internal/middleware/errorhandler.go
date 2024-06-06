@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"crawler/internal/errors"
-	"crawler/internal/errors/etypes"
 
 	"github.com/gin-gonic/gin"
 )
@@ -28,7 +27,7 @@ func ErrorHandler(c *gin.Context) {
 				),
 			})
 		} else if cerr, ok := err.Err.(*errors.CrawlerError); ok {
-			if cerr.Type == etypes.Unexpected {
+			if cerr.Type == errors.ErrorTypeUnexpected {
 				c.JSON(http.StatusInternalServerError, gin.H{
 					"detail": "Unexpected error",
 					"error":  cerr,
