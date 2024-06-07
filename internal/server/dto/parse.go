@@ -90,7 +90,7 @@ type CrawlerResponse struct {
 	FinalUrl         string                       `json:"final_url"`
 	RedirectChain    []string                     `json:"redirect_chain"`
 	Status           int16                        `json:"status"`
-	ResponseSize     int                          `json:"response_size"`
+	ResponseSize     int64                        `json:"response_size"`
 	Headers          map[string]string            `json:"headers"`
 	Encoding         *string                      `json:"encoding"`
 	Certificate      *certparser.CertificateInfo  `json:"certificate"`

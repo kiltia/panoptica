@@ -75,9 +75,9 @@ func GetParse(c *gin.Context) {
 		FinalUrl:         finalUrl,
 		RedirectChain:    data.Redirects,
 		Status:           data.StatusCode,
-		ResponseSize:     0,       // TODO(evgenymng): save response size
+		ResponseSize:     data.ResponseSize,
 		Headers:          headers,
-		Encoding:         nil,     // TODO(evgenymng): what?
+		Encoding:         nil, // TODO(evgenymng): what?
 		Certificate:      parsed.CertificateInfo,
 		HeadlessUsed:     headlessUsed,
 		RequestUserAgent: userAgent,

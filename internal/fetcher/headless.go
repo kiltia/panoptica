@@ -60,6 +60,7 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 					}
 					data.StatusCode = int16(ev.Response.Status)
 					data.Header = httpHeader
+					data.ResponseSize = int64(ev.Response.EncodedDataLength)
 				}
 			}
 		})
@@ -74,7 +75,7 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 				// NOTE(evgenymng): I guess, if a page has some embedded iframes and
 				// they redirect >= 0 times, we might increase the counter a few
 				// more times, but I'd say it's a feature.
-                if ev.Frame.URL != url && ev.Frame.URL != "about:blank"  {
+				if ev.Frame.URL != url && ev.Frame.URL != "about:blank" {
 					zap.S().Debugw(
 						"Registered frameNavigated event",
 						"type", ev.Type,

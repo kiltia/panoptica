@@ -38,11 +38,12 @@ func (f *Fetcher) simpleGet(url string) (FetchData, error) {
 		}
 
 		return FetchData{
-			Content:     resp.String(),
-			Header:      resp.Header(),
-			StatusCode:  int16(resp.StatusCode()),
-			Certificate: zeroCert,
-			Redirects:   redirects,
+			Content:      resp.String(),
+			Header:       resp.Header(),
+			StatusCode:   int16(resp.StatusCode()),
+			Certificate:  zeroCert,
+			Redirects:    redirects,
+			ResponseSize: resp.Size(),
 		}, nil
 	}
 	return FetchData{}, errors.NewTooManyRedirectsError(map[string]any{
