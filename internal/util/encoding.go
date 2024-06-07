@@ -30,7 +30,6 @@ func ToUtf8(header http.Header, data []byte) (string, string, error) {
 		return "", "", err
 	}
 	return string(decodedBytes), encodingName, nil
-
 }
 
 func detectEncoding(header http.Header, data []byte) (string, error) {

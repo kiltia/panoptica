@@ -64,7 +64,6 @@ func GetParse(c *gin.Context) {
 		data.Headers,
 		[]byte(data.Content),
 	)
-
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
