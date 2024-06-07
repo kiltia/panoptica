@@ -3,6 +3,7 @@ package dto
 import (
 	"time"
 
+	"crawler/internal/errors"
 	"crawler/internal/parser/certparser"
 	"crawler/internal/parser/contparser"
 )
@@ -37,8 +38,8 @@ type CrawlerRequest struct {
 	// Don't try to download page if it's not already in the cache.
 	ReadOnly bool `form:"read_only"`
 
-	// Parser (selectolax or lxml).
-	// Parser string `form:"parser"` // NOTE(evgenymng): prob don't need this
+	// Parser.
+	Parser contparser.ContentParserType `form:"parser"`
 
 	// Headless browser mode (false, true, smart, random).
 	HeadlessBrowser HeadlessStrategy `form:"headless_browser"` // TODO(evgenymng): as enum
@@ -97,14 +98,6 @@ type CrawlerResponse struct {
 	HeadlessUsed     bool                         `json:"headless_used"`
 	RequestUserAgent string                       `json:"request_user_agent"`
 	Parsed           contparser.ParsedData        `json:"parsed"`
+	Error            *errors.CrawlerError         `json:"error"`
 	TriedUrlOptions  []string                     `json:"tried_url_options"`
-}
-
-// Additional information sent on error.
-type ErrorInfo struct {
-	ErrorType string         `json:"error_type"`
-	Code      string         `json:"timed_out"`
-	Reason    string         `json:"reason"`
-	ErrorRepr *string        `json:"error_repr"`
-	Context   map[string]any `json:"context"` // NOTE(evgenymng): not sure about the type
 }

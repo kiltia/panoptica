@@ -10,8 +10,8 @@ import (
 
 	"crawler/internal/config"
 	"crawler/internal/fetcher"
-	"crawler/internal/middleware"
 	"crawler/internal/parser"
+	"crawler/internal/server/middleware"
 	"crawler/internal/server/routes"
 	"crawler/internal/state"
 

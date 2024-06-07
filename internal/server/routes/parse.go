@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"crawler/internal/config"
@@ -17,72 +18,141 @@ import (
 
 func GetParse(c *gin.Context) {
 	var query dto.CrawlerRequest
+	var resp dto.CrawlerResponse
 	if err := c.ShouldBindQuery(&query); err != nil {
-		// NOTE(evgenymng): this doesn't look right
+		c.Set("resp", resp)
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
 
+	resp.OriginalUrl = query.Url
+	resp.Parser = query.Parser
+
 	if config.AppConfig.ApiKey != "" &&
 		query.ApiKey != config.AppConfig.ApiKey {
+		c.Set("resp", resp)
 		_ = c.Error(fmt.Errorf("Access denied"))
 		return
 	}
 
-	var data fetcher.FetchData
-	var err error
-	var headlessUsed bool
-	var userAgent string
-	if query.HeadlessBrowser == dto.HeadlessStrategyTrue {
-		headlessUsed = true
-		userAgent = config.AppConfig.Fetcher.Headless.UserAgent
-		data, err = state.AppState.Fetcher.HeadlessFetch(query.Url)
-	} else {
-		headlessUsed = false
-		userAgent = config.AppConfig.Fetcher.Simple.UserAgent
-		data, err = state.AppState.Fetcher.SimpleFetch(query.Url)
-	}
+	tryUrls, variants, err := getUrlsToTry(query.Url)
 	if err != nil {
+		c.Set("resp", resp)
 		_ = c.Error(err)
 		return
 	}
+
+	var data fetcher.FetchData
+	for i, tryUrl := range tryUrls {
+		resp.TriedUrlOptions = append(resp.TriedUrlOptions, variants[i])
+		switch query.HeadlessBrowser {
+		case dto.HeadlessStrategyTrue:
+			data, err = state.AppState.Fetcher.HeadlessFetch(tryUrl)
+		default: // TODO(evgenymng): other strats
+			data, err = state.AppState.Fetcher.SimpleFetch(tryUrl)
+		}
+		if err == nil {
+			break
+		}
+	}
+	if err != nil {
+		c.Set("resp", resp)
+		_ = c.Error(err)
+		return
+	}
+
+	resp.FinalUrl = query.Url
+	if len(data.Redirects) > 0 {
+		resp.FinalUrl = data.Redirects[len(data.Redirects)-1]
+	}
+	resp.Headers = map[string]string{}
+	for name := range data.Headers {
+		resp.Headers[name] = data.Headers.Get(name)
+	}
+	resp.RedirectChain = data.Redirects
+	resp.Status = data.StatusCode
+	resp.HeadlessUsed = data.HeadlessUsed
+	resp.RequestUserAgent = data.UserAgent
+	resp.ResponseSize = data.ResponseSize
+	resp.Encoding = nil
 
 	parsed, err := state.AppState.Parser.Parse(
 		io.NopCloser(strings.NewReader(data.Content)),
 		data.Certificate,
-		query.Url,
+		resp.FinalUrl,
 		contparser.ContentParserHtml,
 	)
 	if err != nil {
+		c.Set("resp", resp)
 		_ = c.Error(err)
 		return
 	}
 
-	headers := make(map[string]string, 0)
-	for name := range data.Header {
-		headers[name] = data.Header.Get(name)
-	}
+	resp.Certificate = parsed.CertificateInfo
+	resp.Parsed = parsed.ParsedBody
+	resp.Cache = dto.CacheInfo{}
 
-	finalUrl := query.Url
-	if len(data.Redirects) > 0 {
-		finalUrl = data.Redirects[len(data.Redirects)-1]
-	}
-
-	resp := dto.CrawlerResponse{
-		OriginalUrl:      query.Url,
-		Cache:            dto.CacheInfo{},
-		Parser:           contparser.ContentParserHtml,
-		FinalUrl:         finalUrl,
-		RedirectChain:    data.Redirects,
-		Status:           data.StatusCode,
-		ResponseSize:     data.ResponseSize,
-		Headers:          headers,
-		Encoding:         nil, // TODO(evgenymng): what?
-		Certificate:      parsed.CertificateInfo,
-		HeadlessUsed:     headlessUsed,
-		RequestUserAgent: userAgent,
-		Parsed:           parsed.ParsedBody,
-		TriedUrlOptions:  []string{}, // TODO(evgenymng): later
-	}
 	c.JSON(http.StatusOK, resp)
+}
+
+type urlVariant struct {
+	Scheme string
+	Prefix string
+}
+
+// Tries different variants of an [originalUrl]:
+// different schemas, w/ and w/o "www" prefix.
+func getUrlsToTry(origUrl string) (
+	urlsToTry []string,
+	variants []string,
+	err error,
+) {
+	pairs := []urlVariant{
+		{"http", ""},
+		{"http", "www."},
+		{"https", ""},
+		{"https", "www."},
+	}
+	parsedUrl, err := url.Parse(origUrl)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if !parsedUrl.IsAbs() {
+		parsedUrl, err = url.Parse("http://" + origUrl)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+
+	urlsToTry = append(urlsToTry, parsedUrl.String())
+	host := parsedUrl.Host
+	if strings.HasPrefix(parsedUrl.Host, "www.") {
+		host = strings.TrimPrefix(host, "www.")
+		pairs = removePair(pairs, parsedUrl.Scheme, "www.")
+	} else {
+		pairs = removePair(pairs, parsedUrl.Scheme, "")
+	}
+	for _, pair := range pairs {
+		currentUrl := *parsedUrl
+		currentUrl.Scheme = pair.Scheme
+		currentUrl.Host = pair.Prefix + host
+		urlsToTry = append(urlsToTry, currentUrl.String())
+	}
+
+	variants = append(variants, "original")
+	for _, pair := range pairs {
+		variants = append(variants, pair.Scheme+"_"+pair.Prefix)
+	}
+	return urlsToTry, variants, nil
+}
+
+func removePair(pairs []urlVariant, scheme string, prefix string) []urlVariant {
+	newPairs := []urlVariant{}
+	for _, pair := range pairs {
+		if pair.Scheme != scheme || pair.Prefix != prefix {
+			newPairs = append(newPairs, pair)
+		}
+	}
+	return newPairs
 }

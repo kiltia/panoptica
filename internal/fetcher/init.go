@@ -57,7 +57,8 @@ func (f *Fetcher) initHttpSession() {
 		SetCloseConnection(true).
 		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
-		}))
+		})).
+		SetLogger(zap.NewNop().Sugar())
 
 	f.httpClient.SetTransport(transport)
 }

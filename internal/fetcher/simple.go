@@ -16,40 +16,42 @@ import (
 // and get page's content, response status code, or error, if any.
 func (f *Fetcher) simpleGet(url string) (FetchData, error) {
 	var redirects []string
-	requestedUrl := url
+	context := map[string]any{
+		"from": "resty",
+		"url":  url,
+	}
+	currUrl := url
 	for i := 0; i < config.AppConfig.Fetcher.Simple.MaxRedirects; i++ {
-		resp, err := f.httpClient.R().Get(requestedUrl)
+		context["curr_url"] = currUrl
+		resp, err := f.httpClient.R().Get(currUrl)
 		if err != nil {
-			context := map[string]any{
-				"from": "resty",
-				"url":  url,
-			}
 			return FetchData{}, f.handleSimpleError(err, context)
 		}
-		redirects = append(redirects, requestedUrl)
-		if resp.StatusCode() > 300 && resp.StatusCode() < 399 {
-			requestedUrl = resp.Header().Get("Location")
+		redirects = append(redirects, currUrl)
+		if resp.StatusCode() >= 300 && resp.StatusCode() < 400 {
+			currUrl = resp.Header().Get("Location")
+			// TODO(evgenymng): handle no `Location` header
 			continue
 		}
 
 		var zeroCert *x509.Certificate
-		if len(resp.RawResponse.TLS.PeerCertificates) > 0 {
-			zeroCert = resp.RawResponse.TLS.PeerCertificates[0]
+		if resp.RawResponse.TLS != nil {
+			if len(resp.RawResponse.TLS.PeerCertificates) > 0 {
+				zeroCert = resp.RawResponse.TLS.PeerCertificates[0]
+			}
 		}
 
 		return FetchData{
 			Content:      resp.String(),
-			Header:       resp.Header(),
+			Headers:      resp.Header(),
 			StatusCode:   int16(resp.StatusCode()),
 			Certificate:  zeroCert,
 			Redirects:    redirects,
 			ResponseSize: resp.Size(),
 		}, nil
 	}
-	return FetchData{}, errors.NewTooManyRedirectsError(map[string]any{
-		"from": "simple",
-		"url":  url,
-	})
+
+	return FetchData{}, errors.NewTooManyRedirectsError(context)
 }
 
 // This function tries to convert generic [error] to

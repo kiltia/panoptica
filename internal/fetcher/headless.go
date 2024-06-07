@@ -59,8 +59,8 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 						httpHeader.Add(k, v.(string))
 					}
 					data.StatusCode = int16(ev.Response.Status)
-					data.Header = httpHeader
 					data.ResponseSize = int64(ev.Response.EncodedDataLength)
+					data.Headers = httpHeader
 				}
 			}
 		})

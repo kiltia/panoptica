@@ -49,7 +49,9 @@ func New(ctx context.Context) *Fetcher {
 // Fetches request using regular HTTP client.
 func (f *Fetcher) SimpleFetch(url string) (FetchData, error) {
 	zap.S().Debugw("Performing simple HTTP request", "url", url)
-	return f.simpleGet(url)
+	data, err := f.simpleGet(url)
+	data.UserAgent = config.AppConfig.Fetcher.Simple.UserAgent
+	return data, err
 }
 
 // Navigates to the URL using a headless browser and retrieves the page
@@ -61,9 +63,13 @@ func (f *Fetcher) HeadlessFetch(url string) (FetchData, error) {
 				"when it wasn't enabled in the first place.",
 		)
 	}
+
 	zap.S().
 		Debugw("Performing HTTP request using headless browser", "url", url)
-	return f.headlessNavigate(url)
+	data, err := f.headlessNavigate(url)
+	data.HeadlessUsed = true
+	data.UserAgent = config.AppConfig.Fetcher.Headless.UserAgent
+	return data, err
 }
 
 // Close all remaining connections, shutdown a headless

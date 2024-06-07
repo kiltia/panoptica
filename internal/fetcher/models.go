@@ -9,9 +9,11 @@ import (
 // of the fetching process.
 type FetchData struct {
 	Content      string
-	Header       http.Header
 	StatusCode   int16
 	Certificate  *x509.Certificate
 	Redirects    []string
 	ResponseSize int64
+	Headers      http.Header
+	HeadlessUsed bool
+	UserAgent    string
 }
