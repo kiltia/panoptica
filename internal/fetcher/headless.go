@@ -42,6 +42,7 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 
 	go func() {
 		var data FetchData
+		data.Redirects = append(data.Redirects, url)
 
 		chromedp.ListenTarget(ctx, func(ev any) {
 			if ev, ok := ev.(*network.EventResponseReceived); ok {
@@ -80,7 +81,9 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 						"url", ev.Frame.URL,
 					)
 					data.Redirects = append(data.Redirects, ev.Frame.URL)
-					if len(data.Redirects) > config.AppConfig.Fetcher.Headless.MaxRedirects+1 {
+					if len(
+						data.Redirects,
+					) > config.AppConfig.Fetcher.Headless.MaxRedirects+1 {
 						errCh <- errors.NewTooManyRedirectsError(errContext)
 						close(errCh)
 						cancel()

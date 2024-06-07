@@ -55,7 +55,9 @@ func (f *Fetcher) initHttpSession() {
 		SetHeaders(headers).
 		SetRetryCount(config.AppConfig.Fetcher.Simple.MaxRetries).
 		SetCloseConnection(true).
-		SetRedirectPolicy(resty.FlexibleRedirectPolicy(config.AppConfig.Fetcher.Simple.MaxRedirects))
+		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		}))
 
 	f.httpClient.SetTransport(transport)
 }

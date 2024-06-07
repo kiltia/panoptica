@@ -3,7 +3,7 @@ api_key: c7uQfLqkT0eRzLFEFp3E
 server:
   mode: debug
   host: 127.0.0.1
-  port: 8080
+  port: 8081
   shutdown_timeout: 10
 log:
   level: debug
