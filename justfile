@@ -1,3 +1,6 @@
+parse-test:
+    @http :8081/parse api_key=='c7uQfLqkT0eRzLFEFp3E' url=='https://apple.com' headless_browser=='true'
+
 format:
     @gofumpt -l -w .
     @goimports -l -w .

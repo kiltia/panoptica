@@ -23,7 +23,8 @@ func GetParse(c *gin.Context) {
 		return
 	}
 
-	if config.AppConfig.ApiKey != "" && query.ApiKey != config.AppConfig.ApiKey {
+	if config.AppConfig.ApiKey != "" &&
+		query.ApiKey != config.AppConfig.ApiKey {
 		_ = c.Error(fmt.Errorf("Access denied"))
 		return
 	}
@@ -52,9 +53,15 @@ func GetParse(c *gin.Context) {
 		query.Url,
 		contparser.ContentParserHtml,
 	)
+
 	if err != nil {
 		_ = c.Error(err)
 		return
+	}
+
+	headers := make(map[string]string, 0)
+	for name := range data.Header {
+		headers[name] = data.Header.Get(name)
 	}
 
 	resp := dto.CrawlerResponse{
@@ -63,9 +70,9 @@ func GetParse(c *gin.Context) {
 		Parser:           contparser.ContentParserHtml,
 		FinalUrl:         "", // TODO(evgenymng): save last read
 		Status:           data.StatusCode,
-		ResponseSize:     0,                   // TODO(evgenymng): save response size
-		Headers:          map[string]string{}, // TODO(evgenymng): save headers
-		Encoding:         nil,                 // TODO(evgenymng): what?
+		ResponseSize:     0,       // TODO(evgenymng): save response size
+		Headers:          headers, // TODO(evgenymng): save headers
+		Encoding:         nil,     // TODO(evgenymng): what?
 		Certificate:      parsed.CertificateInfo,
 		HeadlessUsed:     headlessUsed,
 		RequestUserAgent: userAgent,

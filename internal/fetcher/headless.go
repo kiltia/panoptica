@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	stderrors "errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -51,7 +52,13 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 						"type", ev.Type,
 						"status", ev.Response.Status,
 					)
+					networkHeaders := ev.Response.Headers
+					httpHeader := make(http.Header)
+					for k, v := range networkHeaders {
+						httpHeader.Add(k, v.(string))
+					}
 					data.StatusCode = int16(ev.Response.Status)
+					data.Header = httpHeader
 				}
 			}
 		})
@@ -111,7 +118,9 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 
 				if len(sslCert) > 0 {
 					// Decode the first certificate returned (assuming the first one is the site's certificate)
-					certBytes, err := base64.StdEncoding.DecodeString(sslCert[0])
+					certBytes, err := base64.StdEncoding.DecodeString(
+						sslCert[0],
+					)
 					if err != nil {
 						zap.S().Errorw(
 							"Failed to decode certificate from base64",
