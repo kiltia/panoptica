@@ -1,20 +1,87 @@
 package fetcher
 
 import (
+	"crypto/tls"
 	"crypto/x509"
 	stderrors "errors"
 	"fmt"
 	"net"
+	"net/http"
+	"time"
 
 	"crawler/internal/config"
 	"crawler/internal/errors"
 
+	"github.com/go-resty/resty/v2"
 	"go.uber.org/zap"
 )
 
+type SimpleFetcher struct {
+	// External HTTP session is used to perform HTTP requests
+	// to remote websites.
+	httpClient *resty.Client
+}
+
+func NewSimpleFetcher() *SimpleFetcher {
+	// TODO(evgenymng): custom DNS resolver?
+	// TODO(evgenymng): there might be problems here, needs testing
+
+	f := SimpleFetcher{}
+	zap.S().Debugw("Initializing and configuring HTTP client")
+
+	// default headers
+	headers := map[string]string{
+		"Connection": "keep-alive",
+		"Keep-Alive": fmt.Sprintf(
+			"timeout=%d, max=%d",
+			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
+			config.AppConfig.Fetcher.Simple.MaxConnections,
+		),
+		"User-Agent": config.AppConfig.Fetcher.Simple.UserAgent,
+	}
+
+	// transport settings: connection pooling and keep-alive
+	transport := &http.Transport{
+		MaxIdleConns: config.AppConfig.Fetcher.Simple.MaxConnections,
+		IdleConnTimeout: time.Duration(
+			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
+		) * time.Second,
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		TLSHandshakeTimeout: time.Duration(
+			config.AppConfig.Fetcher.Simple.HandshakeTimeout,
+		) * time.Second,
+		DialContext: (&net.Dialer{
+			KeepAlive: time.Duration(config.AppConfig.Fetcher.Simple.KeepAliveTimeout) * time.Second,
+			Timeout:   time.Duration(config.AppConfig.Fetcher.Simple.Timeout) * time.Second,
+		}).DialContext,
+	}
+
+	// main HTTP client
+	f.httpClient = resty.New().
+		SetTimeout(time.Duration(config.AppConfig.Fetcher.Simple.Timeout) * time.Second).
+		SetHeaders(headers).
+		SetRetryCount(config.AppConfig.Fetcher.Simple.MaxRetries).
+		SetCloseConnection(true).
+		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		})).
+		SetLogger(zap.NewNop().Sugar())
+
+	f.httpClient.SetTransport(transport)
+	return &f
+}
+
+// Fetches request using regular HTTP client.
+func (f *SimpleFetcher) Do(url string) (FetchData, error) {
+	zap.S().Debugw("Performing simple HTTP request", "url", url)
+	data, err := f.simpleGet(url)
+	data.UserAgent = config.AppConfig.Fetcher.Simple.UserAgent
+	return data, err
+}
+
 // Navigate to the specified URL, follow redirects,
 // and get page's content, response status code, or error, if any.
-func (f *Fetcher) simpleGet(url string) (FetchData, error) {
+func (f *SimpleFetcher) simpleGet(url string) (FetchData, error) {
 	var redirects []string
 	context := map[string]any{
 		"from": "resty",
@@ -25,7 +92,7 @@ func (f *Fetcher) simpleGet(url string) (FetchData, error) {
 		context["curr_url"] = currUrl
 		resp, err := f.httpClient.R().Get(currUrl)
 		if err != nil {
-			return FetchData{}, f.handleSimpleError(err, context)
+			return FetchData{}, f.handleError(err, context)
 		}
 		redirects = append(redirects, currUrl)
 		if resp.StatusCode() >= 300 && resp.StatusCode() < 400 {
@@ -60,7 +127,7 @@ func (f *Fetcher) simpleGet(url string) (FetchData, error) {
 //
 // If it fails to convert the error, it simply logs it
 // and wraps it into unexpected error.
-func (f *Fetcher) handleSimpleError(
+func (f *SimpleFetcher) handleError(
 	err error,
 	ctx map[string]any,
 ) *errors.CrawlerError {

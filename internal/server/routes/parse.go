@@ -25,6 +25,9 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
+	if query.Parser == "" {
+		query.Parser = contparser.ContentParserHtml
+	}
 
 	resp.OriginalUrl = query.Url
 	resp.Parser = query.Parser
@@ -46,12 +49,7 @@ func GetParse(c *gin.Context) {
 	var data fetcher.FetchData
 	for i, tryUrl := range tryUrls {
 		resp.TriedUrlOptions = append(resp.TriedUrlOptions, variants[i])
-		switch query.HeadlessBrowser {
-		case dto.HeadlessStrategyTrue:
-			data, err = state.AppState.Fetcher.HeadlessFetch(tryUrl)
-		default: // TODO(evgenymng): other strats
-			data, err = state.AppState.Fetcher.SimpleFetch(tryUrl)
-		}
+		data, err = state.AppState.Fetcher.Fetch(tryUrl, query.HeadlessBrowser)
 		if err == nil {
 			break
 		}

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"crawler/internal/errors"
+	"crawler/internal/fetcher"
 	"crawler/internal/parser/certparser"
 	"crawler/internal/parser/contparser"
 )
@@ -42,7 +43,7 @@ type CrawlerRequest struct {
 	Parser contparser.ContentParserType `form:"parser"`
 
 	// Headless browser mode (false, true, smart, random).
-	HeadlessBrowser HeadlessStrategy `form:"headless_browser"` // TODO(evgenymng): as enum
+	HeadlessBrowser fetcher.HeadlessStrategy `form:"headless_browser"` // TODO(evgenymng): as enum
 
 	// Useful urls threshold for smart headless mode.
 	// ModelThreshold float64 `form:"model_threshold" binding:"omitempty,min=0,max=1"`
@@ -71,16 +72,6 @@ type CacheInfo struct {
 	LastModified *time.Time `json:"last_modified"`
 	Expires      *time.Time `json:"expires"`
 }
-
-// TODO(evgenymng): as int8
-type HeadlessStrategy string
-
-const (
-	HeadlessStrategyFalse  HeadlessStrategy = "false"
-	HeadlessStrategyTrue   HeadlessStrategy = "true"
-	HeadlessStrategySmart  HeadlessStrategy = "smart"
-	HeadlessStrategyRandom HeadlessStrategy = "random"
-)
 
 // The main Crawler response that a client should expect to get from it.
 type CrawlerResponse struct {

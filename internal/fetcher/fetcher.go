@@ -5,7 +5,6 @@ import (
 
 	"crawler/internal/config"
 
-	"github.com/go-resty/resty/v2"
 	"go.uber.org/zap"
 )
 
@@ -14,69 +13,37 @@ import (
 // Its goal is to perform HTTP requests to remote websites
 // and try to successfully retrieve pages' content.
 type Fetcher struct {
-	// External HTTP session is used to perform HTTP requests
-	// to remote websites.
-	httpClient *resty.Client
-
-	// chromedp's browser context
-	brCtx context.Context
-
-	// chromedp's browser context brCancel func
-	brCancel context.CancelFunc
-
-	// chromedp's browser allocation context
-	allocCtx context.Context
-
-	// chromedp's browser allocation context cancel func
-	allocCancel context.CancelFunc
-
-	// Browser's user agent.
-	browserUserAgent string
+	headless *HeadlessFetcher
+	simple   *SimpleFetcher
 }
 
 // Creates new [Fetcher] instance.
 func New(ctx context.Context) *Fetcher {
-	f := &Fetcher{}
-	f.initHttpSession()
+	f := Fetcher{}
+	f.simple = NewSimpleFetcher()
 	if config.AppConfig.Fetcher.EnableHeadless {
-		if err := f.initBrowser(ctx); err != nil {
+		var err error
+		f.headless, err = NewHeadlessFetcher(ctx)
+		if err != nil {
 			zap.S().Fatalw("Error in browser initialization", "err", err)
 		}
 	}
-	return f
+	return &f
 }
 
-// Fetches request using regular HTTP client.
-func (f *Fetcher) SimpleFetch(url string) (FetchData, error) {
-	zap.S().Debugw("Performing simple HTTP request", "url", url)
-	data, err := f.simpleGet(url)
-	data.UserAgent = config.AppConfig.Fetcher.Simple.UserAgent
-	return data, err
-}
-
-// Navigates to the URL using a headless browser and retrieves the page
-// content and HTTP status code.
-func (f *Fetcher) HeadlessFetch(url string) (FetchData, error) {
-	if f.brCtx == nil {
-		zap.S().Fatal(
-			"Attempt to perform headless browser fetch " +
-				"when it wasn't enabled in the first place.",
-		)
+func (f *Fetcher) Fetch(url string, strat HeadlessStrategy) (data FetchData, err error) {
+	switch strat {
+	case HeadlessStrategyTrue:
+		data, err = f.headless.Do(url)
+	default: // TODO(evgenymng): other strats
+		data, err = f.simple.Do(url)
 	}
-
-	zap.S().
-		Debugw("Performing HTTP request using headless browser", "url", url)
-	data, err := f.headlessNavigate(url)
-	data.HeadlessUsed = true
-	data.UserAgent = config.AppConfig.Fetcher.Headless.UserAgent
 	return data, err
 }
 
-// Close all remaining connections, shutdown a headless
-// browser, if there was one.
+// Frees all resources, closes remaining connections.
 func (f *Fetcher) Close() {
 	if config.AppConfig.Fetcher.EnableHeadless {
-		defer f.allocCancel()
-		defer f.brCancel() // NOTE(evgenymng): prob don't need to cancel both
+		f.headless.Close()
 	}
 }

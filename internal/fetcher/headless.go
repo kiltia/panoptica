@@ -19,10 +19,98 @@ import (
 	"go.uber.org/zap"
 )
 
+type HeadlessFetcher struct {
+	// chromedp's browser context
+	brCtx context.Context
+
+	// chromedp's browser context [CancelFunc]
+	brCancel context.CancelFunc
+
+	// chromedp's browser allocation context
+	allocCtx context.Context
+
+	// chromedp's browser allocation context [CancelFunc]
+	allocCancel context.CancelFunc
+}
+
+func NewHeadlessFetcher(parent context.Context) (*HeadlessFetcher, error) {
+	f := HeadlessFetcher{}
+	zap.S().Debugw(
+		"Initializing browser controls",
+		"config", config.AppConfig.Fetcher.Headless,
+	)
+
+	// define options for the allocator
+	opts := append(
+		chromedp.DefaultExecAllocatorOptions[:],
+		chromedp.NoSandbox,
+		chromedp.Flag(
+			"headless",
+			!config.AppConfig.Fetcher.Headless.ShowBrowser,
+		),
+		chromedp.Flag("disable-setuid-sandbox", true),
+		chromedp.Flag("blink-settings", fmt.Sprintf(
+			"imagesEnabled=%t",
+			config.AppConfig.Fetcher.Headless.ShowImages,
+		)),
+		chromedp.Flag(
+			"incognito",
+			config.AppConfig.Fetcher.Headless.Incognito,
+		),
+		chromedp.UserAgent(config.AppConfig.Fetcher.Headless.UserAgent),
+		chromedp.ExecPath(
+			config.AppConfig.Fetcher.Headless.ExecutablePath,
+		),
+	)
+	// create a new allocator context for the browser
+	f.allocCtx, f.allocCancel = chromedp.NewExecAllocator(parent, opts...)
+	// create a browser context with the allocator
+	f.brCtx, f.brCancel = chromedp.NewContext(
+		f.allocCtx,
+		chromedp.WithLogf(
+			zap.S().With(
+				"context",
+				map[string]string{"from": "chromedp"},
+			).Debugf,
+		),
+	)
+
+	// call [Run] for the first time to initialize the browser
+	err := chromedp.Run(f.brCtx)
+	if err != nil {
+		return nil, err
+	}
+
+	return &f, nil
+}
+
+func (f *HeadlessFetcher) Do(url string) (FetchData, error) {
+	if f.brCtx == nil {
+		zap.S().Fatal(
+			"Attempt to perform headless browser fetch " +
+				"when it wasn't enabled in the first place.",
+		)
+	}
+
+	zap.S().
+		Debugw("Performing HTTP request using headless browser", "url", url)
+	data, err := f.headlessNavigate(url)
+	data.HeadlessUsed = true
+	data.UserAgent = config.AppConfig.Fetcher.Headless.UserAgent
+	return data, err
+}
+
+// Close all remaining connections, shutdown a headless
+// browser, if there was one.
+func (f *HeadlessFetcher) Close() {
+	defer f.allocCancel()
+	defer f.brCancel() // NOTE(evgenymng): prob don't need to cancel both
+}
+
 // Navigate to the specified URL and get page's content,
 // execute JavaScript, follow redirects, and returns fetched data,
 // or error, if any.
-func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
+func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 	navCtx, cancel := chromedp.NewContext(f.brCtx)
 	defer cancel()
 
@@ -120,7 +208,8 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 				}
 
 				if len(sslCert) > 0 {
-					// Decode the first certificate returned (assuming the first one is the site's certificate)
+					// decode the first certificate returned
+					// (assuming the first one is the site's certificate)
 					certBytes, err := base64.StdEncoding.DecodeString(
 						sslCert[0],
 					)
@@ -148,7 +237,7 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 		}
 
 		if err := chromedp.Run(ctx, tasks); err != nil {
-			errCh <- f.handleHeadlessError(err, errContext)
+			errCh <- f.handleError(err, errContext)
 			close(errCh)
 			return
 		}
@@ -178,7 +267,7 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 //
 // If it fails to convert the error, it simply logs it
 // and returns the original error.
-func (f *Fetcher) handleHeadlessError(
+func (f *HeadlessFetcher) handleError(
 	err error,
 	ctx map[string]any,
 ) *errors.CrawlerError {
