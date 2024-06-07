@@ -12,6 +12,7 @@ import (
 	"crawler/internal/parser/contparser"
 	"crawler/internal/server/dto"
 	"crawler/internal/state"
+	"crawler/internal/util"
 
 	"github.com/gin-gonic/gin"
 )
@@ -61,6 +62,17 @@ func GetParse(c *gin.Context) {
 		return
 	}
 
+	content, contentEncoding, err := util.ToUtf8(
+		data.Headers,
+		[]byte(data.Content),
+	)
+
+	if err != nil {
+		c.Set("resp", resp)
+		_ = c.Error(err)
+		return
+	}
+
 	resp.FinalUrl = query.Url
 	if len(data.Redirects) > 0 {
 		resp.FinalUrl = data.Redirects[len(data.Redirects)-1]
@@ -74,10 +86,10 @@ func GetParse(c *gin.Context) {
 	resp.HeadlessUsed = data.HeadlessUsed
 	resp.RequestUserAgent = data.UserAgent
 	resp.ResponseSize = data.ResponseSize
-	resp.Encoding = nil
+	resp.Encoding = contentEncoding
 
 	parsed, err := state.AppState.Parser.Parse(
-		io.NopCloser(strings.NewReader(data.Content)),
+		io.NopCloser(strings.NewReader(content)),
 		data.Certificate,
 		resp.FinalUrl,
 		contparser.ContentParserHtml,

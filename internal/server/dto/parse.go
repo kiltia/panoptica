@@ -93,7 +93,7 @@ type CrawlerResponse struct {
 	Status           int16                        `json:"status"`
 	ResponseSize     int64                        `json:"response_size"`
 	Headers          map[string]string            `json:"headers"`
-	Encoding         *string                      `json:"encoding"`
+	Encoding         string                       `json:"encoding"`
 	Certificate      *certparser.CertificateInfo  `json:"certificate"`
 	HeadlessUsed     bool                         `json:"headless_used"`
 	RequestUserAgent string                       `json:"request_user_agent"`

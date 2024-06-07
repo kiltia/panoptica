@@ -102,6 +102,15 @@ func (cparser *HtmlParser) GetHeaders(doc *html.Node) (headers []string) {
 		}
 	}
 
+	headerElements := cparser.GetElementsByTagName(doc, "header")
+
+	for _, headerElement := range headerElements {
+		headerFullTexts := cparser.GetFullTexts(headerElement)
+		if len(headerFullTexts) != 0 {
+			headers = append(headers, headerFullTexts...)
+		}
+	}
+
 	traverse(doc)
 	return headers
 }
