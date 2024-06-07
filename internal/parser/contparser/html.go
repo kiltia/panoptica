@@ -249,6 +249,11 @@ func (hp *HtmlParser) ParseBody(
 	body io.ReadCloser,
 	baseUrl string,
 ) (ParsedData, error) {
+	rowHtml, err := io.ReadAll(body)
+	if err != nil {
+		return ParsedData{}, err
+	}
+
 	doc, err := html.Parse(body)
 	if err != nil {
 		return ParsedData{}, err
@@ -288,5 +293,6 @@ func (hp *HtmlParser) ParseBody(
 		},
 		Warnings: warnings,
 		Emails:   hp.GetEmails(doc),
+		PageHtml: string(rowHtml),
 	}, nil
 }
