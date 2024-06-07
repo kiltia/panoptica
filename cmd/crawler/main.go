@@ -1,11 +1,12 @@
 package main
 
 import (
+	"fmt"
+	"os"
+
 	"crawler/internal/config"
 	"crawler/internal/logging"
 	"crawler/internal/server"
-	"fmt"
-	"os"
 
 	"github.com/joho/godotenv"
 	"go.uber.org/zap"

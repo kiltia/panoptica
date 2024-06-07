@@ -53,7 +53,6 @@ func GetParse(c *gin.Context) {
 		query.Url,
 		contparser.ContentParserHtml,
 	)
-
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -64,14 +63,20 @@ func GetParse(c *gin.Context) {
 		headers[name] = data.Header.Get(name)
 	}
 
+	finalUrl := query.Url
+	if len(data.Redirects) > 0 {
+		finalUrl = data.Redirects[len(data.Redirects)-1]
+	}
+
 	resp := dto.CrawlerResponse{
 		OriginalUrl:      query.Url,
 		Cache:            dto.CacheInfo{},
 		Parser:           contparser.ContentParserHtml,
-		FinalUrl:         "", // TODO(evgenymng): save last read
+		FinalUrl:         finalUrl,
+		RedirectChain:    data.Redirects,
 		Status:           data.StatusCode,
 		ResponseSize:     0,       // TODO(evgenymng): save response size
-		Headers:          headers, // TODO(evgenymng): save headers
+		Headers:          headers,
 		Encoding:         nil,     // TODO(evgenymng): what?
 		Certificate:      parsed.CertificateInfo,
 		HeadlessUsed:     headlessUsed,

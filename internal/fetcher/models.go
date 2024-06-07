@@ -12,4 +12,5 @@ type FetchData struct {
 	Header      http.Header
 	StatusCode  int16
 	Certificate *x509.Certificate
+	Redirects   []string
 }

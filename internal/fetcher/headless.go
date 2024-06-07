@@ -63,8 +63,7 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 			}
 		})
 
-		// listen for redirect events and count
-		redirectCount := 0
+		// listen for redirect events and track them
 		redirectCtx, cancel := context.WithCancel(ctx)
 		defer cancel()
 
@@ -80,8 +79,8 @@ func (f *Fetcher) headlessNavigate(url string) (FetchData, error) {
 						"type", ev.Type,
 						"url", ev.Frame.URL,
 					)
-					redirectCount++
-					if redirectCount > config.AppConfig.Fetcher.Headless.MaxRedirects {
+					data.Redirects = append(data.Redirects, ev.Frame.URL)
+					if len(data.Redirects) > config.AppConfig.Fetcher.Headless.MaxRedirects+1 {
 						errCh <- errors.NewTooManyRedirectsError(errContext)
 						close(errCh)
 						cancel()

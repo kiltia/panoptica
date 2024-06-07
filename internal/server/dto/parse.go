@@ -88,6 +88,7 @@ type CrawlerResponse struct {
 	Cache            CacheInfo                    `json:"cache"`
 	Parser           contparser.ContentParserType `json:"parser"`
 	FinalUrl         string                       `json:"final_url"`
+	RedirectChain    []string                     `json:"redirect_chain"`
 	Status           int16                        `json:"status"`
 	ResponseSize     int                          `json:"response_size"`
 	Headers          map[string]string            `json:"headers"`
