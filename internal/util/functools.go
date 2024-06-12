@@ -24,3 +24,25 @@ func Keys[T, V comparable](m map[T]V) []T {
 	}
 	return keys
 }
+
+func Filter[T comparable](ts []T, fn func(T) bool) []T {
+	res := []T{}
+	for _, t := range ts {
+		if fn(t) {
+			res = append(res, t)
+		}
+	}
+	return res
+}
+
+func Replace[T comparable](ts []T, orig T, repl T) []T {
+	res := []T{}
+	for _, t := range ts {
+		if t == orig {
+			res = append(res, repl)
+		} else {
+			res = append(res, repl)
+		}
+	}
+	return res
+}

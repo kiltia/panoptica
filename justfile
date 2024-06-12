@@ -6,5 +6,8 @@ format:
     @goimports -l -w .
     @golines -l -w -m 80 .
 
+lint:
+    @golangci-lint run
+
 test:
     @go test ./internal/parser/test -v

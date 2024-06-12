@@ -4,27 +4,54 @@ package errors
 func NewContentError(
 	code ErrorCode,
 	reason string,
-	context map[string]any,
+	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	return New(
 		ErrorTypeContent,
 		code,
 		reason,
-		context,
+		debugInfo,
 		inner...,
 	)
 }
 
 // Constructor for content decoding errors.
 func NewContentDecodeError(
-	context map[string]any,
+	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	return NewContentError(
 		ErrorCodeDecodeError,
 		"Could not decode site contents",
-		context,
+		debugInfo,
+		inner...,
+	)
+}
+
+// Constructor for [robots.txt] parse errors.
+func NewRobotsTxtParseError(
+	debugInfo map[string]any,
+	inner ...error,
+) *CrawlerError {
+	return NewContentError(
+		ErrorCodeRobotsTxtParseError,
+		"robots.txt file seems to be malformed",
+		debugInfo,
+		inner...,
+	)
+}
+
+// Constructor for situations, when [robots.txt] has banned
+// the crawler from accessing a URI.
+func NewDisallowedError(
+	debugInfo map[string]any,
+	inner ...error,
+) *CrawlerError {
+	return NewContentError(
+		ErrorCodeDisallowed,
+		"URI is disallowed in robots.txt",
+		debugInfo,
 		inner...,
 	)
 }

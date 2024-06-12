@@ -14,6 +14,8 @@ const (
 
 	// type: Content
 	ErrorCodeDecodeError // GO: ochen
+	ErrorCodeRobotsTxtParseError
+	ErrorCodeDisallowed
 
 	// type: Network
 	ErrorCodeDnsNotFound
@@ -22,26 +24,33 @@ const (
 	ErrorCodeTooManyRedirects
 
 	// type: Timeout
+	ErrorCodeSimpleTimeout
 	ErrorCodeHeadlessTimeout
 )
 
 var errorCodeToString = map[ErrorCode]string{
-	ErrorCodeUnexpected:       "unexpected",
-	ErrorCodeDecodeError:      "decode_error",
-	ErrorCodeDnsNotFound:      "dns_not_found",
-	ErrorCodeNetOpFailed:      "network_operation_failed",
-	ErrorCodeAddressError:     "address_error",
-	ErrorCodeTooManyRedirects: "too_many_redirects",
-	ErrorCodeHeadlessTimeout:  "headless_timeout",
+	ErrorCodeUnexpected:          "unexpected",
+	ErrorCodeDecodeError:         "decode_error",
+	ErrorCodeRobotsTxtParseError: "robots_txt_parse_error",
+	ErrorCodeDisallowed:          "disallowed",
+	ErrorCodeDnsNotFound:         "dns_not_found",
+	ErrorCodeNetOpFailed:         "network_operation_failed",
+	ErrorCodeAddressError:        "address_error",
+	ErrorCodeTooManyRedirects:    "too_many_redirects",
+	ErrorCodeSimpleTimeout:       "simple_timeout",
+	ErrorCodeHeadlessTimeout:     "headless_timeout",
 }
 
 var stringToErrorCode = map[string]ErrorCode{
 	"unexpected":               ErrorCodeUnexpected,
 	"decode_error":             ErrorCodeDecodeError,
+	"robots_txt_parse_error":   ErrorCodeRobotsTxtParseError,
+	"disallowed":               ErrorCodeDisallowed,
 	"dns_not_found":            ErrorCodeDnsNotFound,
 	"network_operation_failed": ErrorCodeNetOpFailed,
 	"address_error":            ErrorCodeAddressError,
 	"too_many_redirects":       ErrorCodeTooManyRedirects,
+	"simple_timeout":           ErrorCodeSimpleTimeout,
 	"headless_timeout":         ErrorCodeHeadlessTimeout,
 }
 

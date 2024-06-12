@@ -24,13 +24,16 @@ type fetcherConfig struct {
 }
 
 type simpleConfig struct {
-	Timeout          int    `yaml:"timeout"`
-	KeepAliveTimeout int    `yaml:"keep_alive_timeout"`
-	MaxConnections   int    `yaml:"max_connections"`
-	HandshakeTimeout int    `yaml:"handshake_timeout"`
-	MaxRetries       int    `yaml:"max_retries"`
-	UserAgent        string `yaml:"user_agent"`
-	MaxRedirects     int    `yaml:"max_redirects"`
+	IgnoreRobotsTxt   bool   `yaml:"ignore_robots_txt"`
+	IgnoreRobotsDelay bool   `yaml:"ignore_robots_delay"`
+	Timeout           int    `yaml:"timeout"`
+	HttpTimeout       int    `yaml:"http_timeout"`
+	KeepAliveTimeout  int    `yaml:"keep_alive_timeout"`
+	MaxConnections    int    `yaml:"max_connections"`
+	HandshakeTimeout  int    `yaml:"handshake_timeout"`
+	MaxRetries        int    `yaml:"max_retries"`
+	UserAgent         string `yaml:"user_agent"`
+	MaxRedirects      int    `yaml:"max_redirects"`
 }
 
 type headlessConfig struct {

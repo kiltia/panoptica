@@ -35,7 +35,7 @@ func GetParse(c *gin.Context) {
 	if config.AppConfig.ApiKey != "" &&
 		query.ApiKey != config.AppConfig.ApiKey {
 		c.Set("resp", resp)
-		_ = c.Error(fmt.Errorf("Access denied"))
+		_ = c.Error(fmt.Errorf("Invalid API key"))
 		return
 	}
 

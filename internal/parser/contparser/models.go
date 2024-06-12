@@ -12,8 +12,8 @@ type ParsedData struct {
 	FacebookProperties FacebookProperties `json:"facebook_properties"`
 	TwitterProperties  TwitterProperties  `json:"twitter_properties"`
 	Urls               []CrawledUrl       `json:"urls"`
-	Emails             []string           `json:"emails"`   // NOTE(evgenymng): what's that for?
-	Warnings           []UrlParseError    `json:"warnings"` // NOTE(evgenymng): what's that for?
+	Emails             []string           `json:"emails"`
+	Warnings           []UrlParseError    `json:"warnings"`
 }
 
 type CrawledUrl struct {

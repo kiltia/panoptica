@@ -10,14 +10,14 @@ import (
 func NewNetworkError(
 	code ErrorCode,
 	reason string,
-	context map[string]any,
+	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	return New(
 		ErrorTypeNetworkTransport,
 		code,
 		reason,
-		context,
+		debugInfo,
 		inner...,
 	)
 }
@@ -25,13 +25,13 @@ func NewNetworkError(
 // Constructor for address errors.
 func NewAddressError(
 	reason string,
-	context map[string]any,
+	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	return NewNetworkError(
 		ErrorCodeAddressError,
 		reason,
-		context,
+		debugInfo,
 		inner...,
 	)
 }
@@ -39,33 +39,33 @@ func NewAddressError(
 // Constructor for network operation failure errors.
 func NewNetworkOperationError(
 	reason string,
-	context map[string]any,
+	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	return NewNetworkError(
 		ErrorCodeNetOpFailed,
 		reason,
-		context,
+		debugInfo,
 		inner...,
 	)
 }
 
 // Constructor for DNS-related errors.
 func NewDnsError(
-	context map[string]any,
+	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	return NewNetworkError(
 		ErrorCodeDnsNotFound,
 		"DNS name not found",
-		context,
+		debugInfo,
 		inner...,
 	)
 }
 
 // Constructor for "too many redirects" errors.
 func NewTooManyRedirectsError(
-	context map[string]any,
+	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	reason := fmt.Sprintf(
@@ -75,7 +75,7 @@ func NewTooManyRedirectsError(
 	return NewNetworkError(
 		ErrorCodeTooManyRedirects,
 		reason,
-		context,
+		debugInfo,
 		inner...,
 	)
 }

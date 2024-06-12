@@ -10,7 +10,7 @@ type CrawlerError struct {
 	Type      ErrorType      `json:"error_type"`
 	Code      ErrorCode      `json:"code"`
 	Reason    string         `json:"reason"`
-	Context   map[string]any `json:"context"`
+	DebugInfo map[string]any `json:"context"` // NOTE(evgenymng): subject to change
 	ErrorRepr string         `json:"error_repr"`
 	Inner     []error        `json:"-"`
 }
@@ -24,8 +24,8 @@ func (e *CrawlerError) Error() string {
 	if e.Reason != "" {
 		s += fmt.Sprintf(", reason: %q", e.Reason)
 	}
-	if e.Context != nil {
-		s += fmt.Sprintf(", context: %+v", e.Context)
+	if e.DebugInfo != nil {
+		s += fmt.Sprintf(", debug info: %+v", e.DebugInfo)
 	}
 	if e.ErrorRepr != "" {
 		s += fmt.Sprintf(", error repr: %q", e.ErrorRepr)
@@ -55,7 +55,7 @@ func New(
 	etype ErrorType,
 	code ErrorCode,
 	reason string,
-	context map[string]any,
+	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	repr := ""
@@ -68,7 +68,7 @@ func New(
 		Type:      etype,
 		Code:      code,
 		Reason:    reason,
-		Context:   context,
+		DebugInfo: debugInfo,
 		ErrorRepr: repr,
 		Inner:     inner,
 	}

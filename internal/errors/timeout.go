@@ -5,28 +5,42 @@ package errors
 func NewTimeoutError(
 	code ErrorCode,
 	reason string,
-	context map[string]any,
+	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	return New(
 		ErrorTypeTimeout,
 		code,
 		reason,
-		context,
+		debugInfo,
 		inner...,
 	)
 }
 
-// Constructor for headless browser timeout errors.
+// Constructor for simple fetcher operation timeout errors.
+func NewSimpleTimeoutError(
+	reason string,
+	debugInfo map[string]any,
+	inner ...error,
+) *CrawlerError {
+	return NewTimeoutError(
+		ErrorCodeSimpleTimeout,
+		reason,
+		debugInfo,
+		inner...,
+	)
+}
+
+// Constructor for headless fetcher operation timeout errors.
 func NewHeadlessTimeoutError(
 	reason string,
-	context map[string]any,
+	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	return NewTimeoutError(
 		ErrorCodeHeadlessTimeout,
 		reason,
-		context,
+		debugInfo,
 		inner...,
 	)
 }

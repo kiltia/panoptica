@@ -20,7 +20,7 @@ type Fetcher struct {
 // Creates new [Fetcher] instance.
 func New(ctx context.Context) *Fetcher {
 	f := Fetcher{}
-	f.simple = NewSimpleFetcher()
+	f.simple = NewSimpleFetcher(ctx)
 	if config.AppConfig.Fetcher.EnableHeadless {
 		var err error
 		f.headless, err = NewHeadlessFetcher(ctx)

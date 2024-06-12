@@ -116,7 +116,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 
 	okCh := make(chan FetchData, 1)
 	errCh := make(chan error, 1)
-	errContext := map[string]any{
+	debugInfo := map[string]any{
 		"from": "headless",
 		"url":  url,
 	}
@@ -173,7 +173,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 					if len(
 						data.Redirects,
 					) > config.AppConfig.Fetcher.Headless.MaxRedirects+1 {
-						errCh <- errors.NewTooManyRedirectsError(errContext)
+						errCh <- errors.NewTooManyRedirectsError(debugInfo)
 						close(errCh)
 						cancel()
 					}
@@ -181,7 +181,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 			}
 		})
 
-		// task to navigate and wait for JavaScript execution
+		// tasks to navigate and wait for JavaScript execution
 		tasks := chromedp.Tasks{
 			network.Enable(),
 			chromedp.Navigate(url),
@@ -237,7 +237,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 		}
 
 		if err := chromedp.Run(ctx, tasks); err != nil {
-			errCh <- f.handleError(err, errContext)
+			errCh <- f.handleError(err, debugInfo)
 			close(errCh)
 			return
 		}
@@ -255,7 +255,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 		err := ctx.Err()
 		return FetchData{}, errors.NewHeadlessTimeoutError(
 			"Headless browser operation timed out",
-			errContext,
+			debugInfo,
 			err,
 		)
 	}
@@ -269,24 +269,28 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 // and returns the original error.
 func (f *HeadlessFetcher) handleError(
 	err error,
-	ctx map[string]any,
+	debugInfo map[string]any,
 ) *errors.CrawlerError {
+	if cerr, ok := err.(*errors.CrawlerError); ok {
+		return cerr
+	}
+
 	if stderrors.Is(err, context.DeadlineExceeded) {
 		return errors.NewHeadlessTimeoutError(
 			"JavaScript execution timed out",
-			ctx,
+			debugInfo,
 			err,
 		)
 	} else if strings.Contains(err.Error(), "net::ERR_NAME_NOT_RESOLVED") {
-		return errors.NewDnsError(ctx, err)
+		return errors.NewDnsError(debugInfo, err)
 	} else {
 		zap.S().Debugw(
 			"Unknown error in headless error handling routine",
 			"err", err,
 			"type", fmt.Sprintf("%T", err),
 			"value", fmt.Sprintf("%v", err),
-			"context", ctx,
+			"context", debugInfo,
 		)
-		return errors.NewUnexpectedError(ctx, err)
+		return errors.NewUnexpectedError(debugInfo, err)
 	}
 }

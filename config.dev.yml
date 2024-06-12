@@ -1,5 +1,5 @@
 version: Crawler-2024.05.14.delay
-api_key: c7uQfLqkT0eRzLFEFp3E
+api_key:
 server:
   mode: debug
   host: 127.0.0.1
@@ -21,7 +21,10 @@ fetcher:
     max_redirects: 10 # NOTE: chrome's limit for redirects is 20
     user_agent: Mozilla/5.0 (compatible; Orbbot/1.1;)
   simple:
-    timeout: 20
+    timeout: 30
+    ignore_robots_txt: false
+    ignore_robots_delay: false
+    http_timeout: 20
     keep_alive_timeout: 30
     max_connections: 100
     handshake_timeout: 10
