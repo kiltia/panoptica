@@ -1,6 +1,7 @@
 package contparser
 
 import (
+	"bytes"
 	"io"
 	"regexp"
 	"strings"
@@ -245,21 +246,29 @@ func (cparser *HtmlParser) GetEmails(node *html.Node) []string {
 	return util.Keys(emailsSet)
 }
 
+func (cparser *HtmlParser) NodeToHTML(n *html.Node) (string, error) {
+	var buf bytes.Buffer
+	err := html.Render(&buf, n)
+	if err != nil {
+		return "", nil
+	}
+	return buf.String(), nil
+}
+
 func (hp *HtmlParser) ParseBody(
 	body io.ReadCloser,
 	baseUrl string,
 ) (ParsedData, error) {
-	rowHtml, err := io.ReadAll(body)
-	if err != nil {
-		return ParsedData{}, err
-	}
-
 	doc, err := html.Parse(body)
 	if err != nil {
 		return ParsedData{}, err
 	}
 
 	parsedUrls, warnings := hp.GetUrls(doc, baseUrl)
+	rawHtml, err := hp.NodeToHTML(doc)
+	if err != nil {
+		return ParsedData{}, err
+	}
 	return ParsedData{
 		Title: joinTexts(hp.GetTextTitles(doc), "\n"),
 		Description: joinTexts(
@@ -293,6 +302,6 @@ func (hp *HtmlParser) ParseBody(
 		},
 		Warnings: warnings,
 		Emails:   hp.GetEmails(doc),
-		PageHtml: string(rowHtml),
+		PageHtml: rawHtml,
 	}, nil
 }
