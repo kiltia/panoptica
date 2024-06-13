@@ -1,8 +1,7 @@
 package dto
 
 import (
-	"time"
-
+	"crawler/internal/cache"
 	"crawler/internal/errors"
 	"crawler/internal/fetcher"
 	"crawler/internal/parser/certparser"
@@ -65,18 +64,11 @@ type CrawlerRequest struct {
 	DebugSleep *int `form:"debug_sleep" binding:"omitempty,min=0,max=100"`
 }
 
-// Information about the cache usage.
-type CacheInfo struct {
-	IsFromCache  bool       `json:"is_from_cache"`
-	LastModified *time.Time `json:"last_modified"`
-	Expires      *time.Time `json:"expires"`
-}
-
 // The main Crawler response that a client should expect to get from it.
 type CrawlerResponse struct {
 	OriginalUrl string `json:"original_url"`
 	// Request     CrawlerRequest `json:"request"` // NOTE(evgenymng): Let's not do that
-	Cache            CacheInfo                    `json:"cache"`
+	Cache            cache.CacheResponse          `json:"cache"`
 	Parser           contparser.ContentParserType `json:"parser"`
 	FinalUrl         string                       `json:"final_url"`
 	RedirectChain    []string                     `json:"redirect_chain"`

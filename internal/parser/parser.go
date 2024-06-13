@@ -22,7 +22,7 @@ func New() *Parser {
 
 func (p *Parser) Parse(
 	body io.ReadCloser,
-	cert *x509.Certificate,
+	certRaw []byte,
 	url string,
 	cparser contparser.ContentParserType,
 ) (ParsedResponse, error) {
@@ -38,7 +38,11 @@ func (p *Parser) Parse(
 	}
 
 	resp := ParsedResponse{ParsedBody: data}
-	if cert != nil {
+	if len(certRaw) != 0 {
+		cert, err := x509.ParseCertificate(certRaw)
+		if err != nil {
+			return ParsedResponse{}, err
+		}
 		certInfo := p.CertificateParser.ParseCertificate(cert)
 		resp.CertificateInfo = &certInfo
 	}

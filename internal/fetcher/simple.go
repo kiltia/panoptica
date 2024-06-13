@@ -42,7 +42,8 @@ func NewSimpleFetcher(ctx context.Context) *SimpleFetcher {
 	zap.S().Debugw("Initializing the domain lock manager")
 	f.lockManager = dlmanager.New(ctx)
 
-	zap.S().Debugw("Initializing and configuring HTTP client", "params", config.AppConfig.Fetcher.Simple)
+	zap.S().
+		Debugw("Initializing and configuring HTTP client", "params", config.AppConfig.Fetcher.Simple)
 
 	// default headers
 	headers := map[string]string{
@@ -164,7 +165,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string) (FetchData, error) {
 				Content:      resp.String(),
 				Headers:      resp.Header(),
 				StatusCode:   int16(resp.StatusCode()),
-				Certificate:  zeroCert,
+				Certificate:  zeroCert.Raw,
 				Redirects:    redirects,
 				ResponseSize: resp.Size(),
 			}
@@ -221,7 +222,8 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		return errors.NewDisallowedError(debugInfo)
 	}
 
-	if !config.AppConfig.Fetcher.Simple.IgnoreRobotsDelay && grp.CrawlDelay != 0 {
+	if !config.AppConfig.Fetcher.Simple.IgnoreRobotsDelay &&
+		grp.CrawlDelay != 0 {
 		select {
 		case <-f.lockManager.WaitDelay(currUrl.Host, grp.CrawlDelay):
 		case <-ctx.Done():

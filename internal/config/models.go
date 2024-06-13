@@ -47,10 +47,20 @@ type headlessConfig struct {
 	UserAgent      string `yaml:"user_agent"`
 }
 
+type mongoConfig struct {
+	Host           string `yaml:"host"`
+	Port           int    `yaml:"port"`
+	DatabaseName   string `yaml:"database_name"`
+	Username       string `yaml:"username"`
+	Password       string `yaml:"password"`
+	RequestTimeout int    `yaml:"timeout"`
+}
+
 type appConfig struct {
 	Version string        `yaml:"version"`
 	ApiKey  string        `yaml:"api_key"`
 	Log     logConfig     `yaml:"log"`
 	Server  serverConfig  `yaml:"server"`
 	Fetcher fetcherConfig `yaml:"fetcher"`
+	Mongo   mongoConfig   `yaml:"mongo"`
 }

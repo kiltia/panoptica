@@ -2,7 +2,6 @@ package fetcher
 
 import (
 	"context"
-	"crypto/x509"
 	"encoding/base64"
 	stderrors "errors"
 	"fmt"
@@ -222,7 +221,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 						return nil
 					}
 
-					data.Certificate, err = x509.ParseCertificate(certBytes)
+					data.Certificate = certBytes
 					if err != nil {
 						zap.S().Errorw(
 							"Failed to parse SSL cerficiate, continuing",
