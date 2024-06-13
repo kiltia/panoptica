@@ -11,8 +11,7 @@ import (
 
 // The query parameters, which are sent to the Crawler.
 type CrawlerRequest struct {
-	ApiKey string `form:"api_key" binding:"required"`
-	Url    string `form:"url"     binding:"required"`
+	Url string `form:"url"     binding:"required"`
 
 	// Add debug information to json response.
 	Debug bool `form:"debug"`

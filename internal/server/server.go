@@ -49,8 +49,12 @@ func Launch() {
 	r := gin.New()
 	r.Use(
 		gzip.Gzip(gzip.DefaultCompression),
-		middleware.ErrorHandler,
-		middleware.AccessLogMiddleware,
+		middleware.ErrorHandler(),
+		middleware.AuthMiddleware([]string{
+			"/ping",
+			"/version",
+		}),
+		// middleware.AccessLogMiddleware(),
 	)
 
 	// register handlers

@@ -1,6 +1,5 @@
 package util
 
-// NOTE(sokunkov): This is now dead code. Delete if not needed.
 func Map[T, V comparable](ts []T, fn func(T) V) []V {
 	result := make([]V, len(ts))
 	for i, t := range ts {
@@ -45,4 +44,13 @@ func Replace[T comparable](ts []T, orig T, repl T) []T {
 		}
 	}
 	return res
+}
+
+func Contains[T comparable](ts []T, elem T) bool {
+	for _, t := range ts {
+		if t == elem {
+			return true
+		}
+	}
+	return false
 }

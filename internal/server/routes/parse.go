@@ -1,13 +1,11 @@
 package routes
 
 import (
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 
-	"crawler/internal/config"
 	"crawler/internal/fetcher"
 	"crawler/internal/parser/contparser"
 	"crawler/internal/server/dto"
@@ -31,13 +29,6 @@ func GetParse(c *gin.Context) {
 
 	resp.OriginalUrl = query.Url
 	resp.Parser = query.Parser
-
-	if config.AppConfig.ApiKey != "" &&
-		query.ApiKey != config.AppConfig.ApiKey {
-		c.Set("resp", resp)
-		_ = c.Error(fmt.Errorf("Invalid API key"))
-		return
-	}
 
 	tryUrls, variants, err := getUrlsToTry(query.Url)
 	if err != nil {
