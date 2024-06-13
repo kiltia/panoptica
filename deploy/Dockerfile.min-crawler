@@ -1,0 +1,20 @@
+FROM golang:1.22 AS builder
+
+WORKDIR /app
+
+ENV CGO_ENABLED=0
+
+COPY go.mod go.sum .
+RUN go mod download && go mod verify
+
+COPY cmd cmd
+COPY internal internal
+RUN go build -v -o ./crawler ./cmd/...
+
+FROM scratch AS final
+
+WORKDIR /app
+
+COPY --from=builder /app/crawler .
+
+ENTRYPOINT ["/app/crawler"]

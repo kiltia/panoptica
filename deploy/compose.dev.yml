@@ -1,0 +1,12 @@
+services:
+  web-crawler:
+    container_name: web-crawler
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.crawler
+    ports:
+      - 8010:8081
+    environment:
+      - CONFIG_FILE=${CONFIG_FILE}
+    volumes:
+      - ../config:/app/config

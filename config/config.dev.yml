@@ -2,7 +2,7 @@ version: Crawler-2024.05.14.delay
 api_key: aboba
 server:
   mode: debug
-  host: 127.0.0.1
+  host: 0.0.0.0
   port: 8081
   shutdown_timeout: 10
 log:
@@ -14,7 +14,7 @@ fetcher:
   headless:
     timeout: 20
     js_wait_timeout: 10
-    show_browser: true
+    show_browser: false
     show_images: false
     incognito: false
     # executable: google-chrome
