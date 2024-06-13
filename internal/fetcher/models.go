@@ -1,8 +1,11 @@
 package fetcher
 
 import (
-	"crypto/x509"
+	"encoding/json"
+	"fmt"
 	"net/http"
+	"strconv"
+	"strings"
 )
 
 // Represents data that has been gathered as a result
@@ -10,10 +13,36 @@ import (
 type FetchData struct {
 	Content      string
 	StatusCode   int16
-	Certificate  *x509.Certificate
+	Certificate  []byte
 	Redirects    []string
 	ResponseSize int64
 	Headers      http.Header
 	HeadlessUsed bool
 	UserAgent    string
+}
+
+func (fetchData *FetchData) FromCache(data map[string]string) {
+	fetchData.Content = data["content"]
+	fmt.Sscan(data["status_code"], &fetchData.StatusCode)
+	fetchData.Redirects = strings.Split(data["redirects"], " ")
+	fmt.Sscan(data["response_size"], &fetchData.ResponseSize)
+	fetchData.UserAgent = data["user_agent"]
+	fetchData.Certificate = []byte(data["certificate"])
+	fetchData.HeadlessUsed, _ = strconv.ParseBool(data["headless_used"])
+	json.Unmarshal([]byte(data["headers"]), &fetchData.Headers)
+}
+
+func (fetchData FetchData) ToCache() map[string]string {
+	headers, _ := json.Marshal(fetchData.Headers)
+	cacheData := map[string]string{
+		"content":       fetchData.Content,
+		"status_code":   fmt.Sprint(fetchData.StatusCode),
+		"certificate":   string(fetchData.Certificate),
+		"redirects":     strings.Join(fetchData.Redirects, " "),
+		"response_size": fmt.Sprint(fetchData.ResponseSize),
+		"headers":       string(headers),
+		"headless_used": strconv.FormatBool(fetchData.HeadlessUsed),
+		"user_agent":    fetchData.UserAgent,
+	}
+	return cacheData
 }

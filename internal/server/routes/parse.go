@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 
+	"crawler/internal/cache"
 	"crawler/internal/fetcher"
 	"crawler/internal/parser/contparser"
 	"crawler/internal/server/dto"
@@ -38,13 +39,43 @@ func GetParse(c *gin.Context) {
 	}
 
 	var data fetcher.FetchData
+	var cacheResponse *cache.CacheResponse
 	for i, tryUrl := range tryUrls {
 		resp.TriedUrlOptions = append(resp.TriedUrlOptions, variants[i])
+		// TODO(sokunkov): Add tag, service, mod params
+		cacheResponse, err = state.AppState.MongoClient.Get(
+			tryUrl,
+			"",
+			"",
+			"",
+		)
+		if err != nil {
+			c.Set("resp", resp)
+			_ = c.Error(err)
+			return
+		}
+		if cacheResponse.IsFromCache {
+			(&data).FromCache(cacheResponse.Data)
+			break
+		}
 		data, err = state.AppState.Fetcher.Fetch(tryUrl, query.HeadlessBrowser)
 		if err == nil {
+			cacheResponse, err = state.AppState.MongoClient.Add(
+				tryUrl,
+				data.ToCache(),
+				"",
+				"",
+				"",
+			)
+			if err != nil {
+				c.Set("resp", resp)
+				_ = c.Error(err)
+				return
+			}
 			break
 		}
 	}
+
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
@@ -90,7 +121,7 @@ func GetParse(c *gin.Context) {
 
 	resp.Certificate = parsed.CertificateInfo
 	resp.Parsed = parsed.ParsedBody
-	resp.Cache = dto.CacheInfo{}
+	resp.Cache = *cacheResponse
 
 	c.JSON(http.StatusOK, resp)
 }

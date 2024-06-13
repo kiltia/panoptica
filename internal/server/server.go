@@ -8,6 +8,7 @@ import (
 	"syscall"
 	"time"
 
+	"crawler/internal/cache"
 	"crawler/internal/config"
 	"crawler/internal/fetcher"
 	"crawler/internal/parser"
@@ -20,17 +21,44 @@ import (
 	"go.uber.org/zap"
 )
 
-func onStartup(ctx context.Context) {
+func onStartup(ctx context.Context) error {
 	zap.S().Debug("Initializing application state")
+
+	zap.S().Debug("Initializing fetcher")
 	state.AppState.Fetcher = fetcher.New(ctx)
+	zap.S().Debug("Fetcher initialized")
+
+	zap.S().Debug("Initializing parser")
 	state.AppState.Parser = parser.New()
+	zap.S().Debug("Parser initialized")
+
+	zap.S().Debug("Initializing mongo client")
+	mongClient, err := cache.New()
+	if err != nil {
+		zap.S().Fatalf("Error initializing mongo client: %s", err.Error())
+		return err
+	}
+	zap.S().Debug("Mongo client initialized")
+	state.AppState.MongoClient = mongClient
 	zap.S().Debug("Application state initialized")
+	return nil
 }
 
 func onShutdown() {
-	zap.S().Debug("Shutting down Fetcher")
-	state.AppState.Fetcher.Close()
-	zap.S().Debug("Fetcher shutdown complete")
+	if state.AppState.Fetcher != nil {
+		zap.S().Debug("Shutting down Fetcher")
+		state.AppState.Fetcher.Close()
+		zap.S().Debug("Fetcher shutdown complete")
+	}
+	if state.AppState.MongoClient != nil {
+		zap.S().Debug("Shutting down Mongo client")
+		err := state.AppState.MongoClient.Disconnect()
+		if err != nil {
+			zap.S().Errorf("Error to shutdown Mongo client: %s", err.Error())
+		} else {
+			zap.S().Debug("Mongo client shutdown complete")
+		}
+	}
 }
 
 func Launch() {
@@ -82,34 +110,35 @@ func Launch() {
 	}
 
 	// perform startup logic
-	onStartup(ctx)
+	err := onStartup(ctx)
 
-	// server runs in a goroutine
-	go func() {
-		if err := srv.ListenAndServe(); err != nil &&
-			err != http.ErrServerClosed {
-			zap.S().Fatalw(
-				"An error occurred, cannot listen for requests anymore",
-				"err", err,
-			)
-		}
-	}()
+	if err == nil {
+		// server runs in a goroutine
+		go func() {
+			if err := srv.ListenAndServe(); err != nil &&
+				err != http.ErrServerClosed {
+				zap.S().Fatalw(
+					"An error occurred, cannot listen for requests anymore",
+					"err", err,
+				)
+			}
+		}()
 
-	// listen for the interrupt signal
-	<-ctx.Done()
+		// listen for the interrupt signal
+		<-ctx.Done()
 
-	// restore default behavior on the interrupt signal and notify user of shutdown
-	cancel()
-	zap.S().Infow(
-		"Shutting down gracefully, press Ctrl+C to force",
-		"timeout", config.AppConfig.Server.ShutdownTimeout,
-	)
-	ctx, cancel = context.WithTimeout(
-		context.Background(),
-		time.Duration(config.AppConfig.Server.ShutdownTimeout)*time.Second,
-	)
-	defer cancel()
-
+		// restore default behavior on the interrupt signal and notify user of shutdown
+		cancel()
+		zap.S().Infow(
+			"Shutting down gracefully, press Ctrl+C to force",
+			"timeout", config.AppConfig.Server.ShutdownTimeout,
+		)
+		ctx, cancel = context.WithTimeout(
+			context.Background(),
+			time.Duration(config.AppConfig.Server.ShutdownTimeout)*time.Second,
+		)
+		defer cancel()
+	}
 	// perform shutdown logic
 	onShutdown()
 	if err := srv.Shutdown(ctx); err != nil {

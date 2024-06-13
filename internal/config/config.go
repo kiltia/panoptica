@@ -21,7 +21,6 @@ func Load(configFile string) appConfig {
 		)
 	}
 	defer f.Close()
-
 	var cfg appConfig
 	decoder := yaml.NewDecoder(f)
 	if err = decoder.Decode(&cfg); err != nil {
@@ -61,6 +60,14 @@ func Default() appConfig {
 				MaxRedirects:      10,
 				UserAgent:         "Mozilla/5.0 (compatible; Orbbot/1.1;)",
 			},
+		},
+		Mongo: mongoConfig{
+			Host:           "0.0.0.0",
+			Port:           27017,
+			DatabaseName:   "crawler_cache",
+			Username:       "mongoadmin",
+			Password:       "secret",
+			RequestTimeout: 10,
 		},
 	}
 }
