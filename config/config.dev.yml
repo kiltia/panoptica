@@ -10,7 +10,6 @@ log:
   encoding: json
   outputPaths: ["stdout"]
   errorOutputPaths: ["stderr"]
-  development: true
   encoderConfig:
     messageKey: message
     levelKey: level
