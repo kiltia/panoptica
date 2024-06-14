@@ -29,7 +29,7 @@ func (fetchData *FetchData) FromCache(data map[string]string) {
 	fetchData.UserAgent = data["user_agent"]
 	fetchData.Certificate = []byte(data["certificate"])
 	fetchData.HeadlessUsed, _ = strconv.ParseBool(data["headless_used"])
-	json.Unmarshal([]byte(data["headers"]), &fetchData.Headers)
+	_ = json.Unmarshal([]byte(data["headers"]), &fetchData.Headers)
 }
 
 func (fetchData FetchData) ToCache() map[string]string {
