@@ -1,5 +1,5 @@
 parse-test:
-    @http :8081/parse api_key=='c7uQfLqkT0eRzLFEFp3E' url=='https://apple.com' headless_browser=='false'
+    @http :8081/parse api_key=='aboba' url=='https://www.huawei.com/en/' headless_browser==0
 
 format:
     @gofumpt -l -w .

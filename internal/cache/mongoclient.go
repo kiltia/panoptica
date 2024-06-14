@@ -93,13 +93,13 @@ func (mongoClient *MongoClient) Put(
 		return nil, err
 	}
 	document := bson.D{
-		{"_id", key},
-		{"data", data},
-		{"tag", tag},
-		{"service", service},
-		{"mode", mode},
-		{"url", rawUrl},
-		{"lastModified", time.Now()},
+		{Key: "_id", Value: key},
+		{Key: "data", Value: data},
+		{Key: "tag", Value: tag},
+		{Key: "service", Value: service},
+		{Key: "mode", Value: mode},
+		{Key: "url", Value: rawUrl},
+		{Key: "lastModified", Value: time.Now()},
 	}
 
 	collection := mongoClient.pickCollection(tag, service, mode)
@@ -110,8 +110,8 @@ func (mongoClient *MongoClient) Put(
 	defer cancel()
 	_, err = collection.UpdateOne(
 		ctx,
-		bson.D{{"_id", key}},
-		bson.D{{"$set", document}},
+		bson.D{{Key: "_id", Value: key}},
+		bson.D{{Key: "$set", Value: document}},
 	)
 	if err != nil {
 		return nil, err
@@ -131,13 +131,13 @@ func (mongoClient *MongoClient) Add(
 		return nil, err
 	}
 	document := bson.D{
-		{"_id", key},
-		{"data", data},
-		{"tag", tag},
-		{"service", service},
-		{"mode", mode},
-		{"url", rawUrl},
-		{"lastModified", time.Now()},
+		{Key: "_id", Value: key},
+		{Key: "data", Value: data},
+		{Key: "tag", Value: tag},
+		{Key: "service", Value: service},
+		{Key: "mode", Value: mode},
+		{Key: "url", Value: rawUrl},
+		{Key: "lastModified", Value: time.Now()},
 	}
 
 	collection := mongoClient.pickCollection(tag, service, mode)
@@ -202,7 +202,8 @@ func (mongoClient *MongoClient) Get(
 		Data         map[string]string
 		LastModified time.Time
 	}
-	err = collection.FindOne(ctx, bson.D{{"_id", key}}).Decode(&result)
+	err = collection.FindOne(ctx, bson.D{{Key: "_id", Value: key}}).
+		Decode(&result)
 	if err != nil {
 		if err == mongo.ErrNoDocuments {
 			return &CacheResponse{
