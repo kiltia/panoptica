@@ -1,14 +1,8 @@
 package config
 
 import (
-	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap"
 )
-
-type logConfig struct {
-	Level        zapcore.Level `yaml:"level"`
-	Pretty       bool          `yaml:"pretty"`
-	ReportCaller bool          `yaml:"report_caller"`
-}
 
 type serverConfig struct {
 	Mode            string `yaml:"mode"`
@@ -59,7 +53,7 @@ type mongoConfig struct {
 type appConfig struct {
 	Version string        `yaml:"version"`
 	ApiKey  string        `yaml:"api_key"`
-	Log     logConfig     `yaml:"log"`
+	Log     zap.Config    `yaml:"log"`
 	Server  serverConfig  `yaml:"server"`
 	Fetcher fetcherConfig `yaml:"fetcher"`
 	Mongo   mongoConfig   `yaml:"mongo"`

@@ -7,8 +7,16 @@ server:
   shutdown_timeout: 10
 log:
   level: debug
-  pretty: true
-  report_caller: true
+  encoding: json
+  outputPaths: ["stdout"]
+  errorOutputPaths: ["stderr"]
+  development: true
+  encoderConfig:
+    messageKey: message
+    levelKey: level
+    levelEncoder: lowercase
+    timeKey: timestamp
+    timeEncoder: iso8601
 fetcher:
   enable_headless: true
   headless:
