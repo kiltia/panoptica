@@ -37,14 +37,14 @@ func GetParse(c *gin.Context) {
 		return
 	}
 
-	parsed, encoding, finalUrl, err := parseData(query, data)
+	parsed, encoding, err := parseData(query, data)
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
 		return
 	}
 
-	resp.FinalUrl = finalUrl
+	resp.FinalUrl = data.FinalUrl
 	resp.Headers = map[string]string{}
 	for name := range data.Headers {
 		resp.Headers[name] = data.Headers.Get(name)
@@ -181,24 +181,19 @@ func removePair(pairs []urlVariant, scheme string, prefix string) []urlVariant {
 func parseData(
 	query dto.CrawlerRequest,
 	data fetcher.FetchData,
-) (parsed parser.ParsedResponse, encoding string, finalUrl string, err error) {
+) (parsed parser.ParsedResponse, encoding string, err error) {
 	content, encoding, err := util.ToUtf8(
 		data.Headers,
 		[]byte(data.Content),
 	)
 	if err != nil {
-		return parsed, encoding, finalUrl, err
-	}
-	if len(data.Redirects) > 0 {
-		finalUrl = data.Redirects[len(data.Redirects)-1]
-	} else {
-		finalUrl = query.Url
+		return parsed, encoding, err
 	}
 	parsed, err = state.AppState.Parser.Parse(
 		io.NopCloser(strings.NewReader(content)),
 		data.Certificate,
-		finalUrl,
+		data.FinalUrl,
 		contparser.ContentParserHtml,
 	)
-	return parsed, encoding, finalUrl, err
+	return parsed, encoding, err
 }

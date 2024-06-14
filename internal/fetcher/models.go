@@ -15,6 +15,7 @@ type FetchData struct {
 	StatusCode   int16
 	Certificate  []byte
 	Redirects    []string
+	FinalUrl     string
 	ResponseSize int64
 	Headers      http.Header
 	HeadlessUsed bool
@@ -27,6 +28,7 @@ func (fetchData *FetchData) FromCache(data map[string]string) {
 	fetchData.Redirects = strings.Split(data["redirects"], " ")
 	fmt.Sscan(data["response_size"], &fetchData.ResponseSize)
 	fetchData.UserAgent = data["user_agent"]
+	fetchData.FinalUrl = data["final_url"]
 	fetchData.Certificate = []byte(data["certificate"])
 	fetchData.HeadlessUsed, _ = strconv.ParseBool(data["headless_used"])
 	_ = json.Unmarshal([]byte(data["headers"]), &fetchData.Headers)
@@ -39,6 +41,7 @@ func (fetchData FetchData) ToCache() map[string]string {
 		"status_code":   fmt.Sprint(fetchData.StatusCode),
 		"certificate":   string(fetchData.Certificate),
 		"redirects":     strings.Join(fetchData.Redirects, " "),
+		"final_url":     fetchData.FinalUrl,
 		"response_size": fmt.Sprint(fetchData.ResponseSize),
 		"headers":       string(headers),
 		"headless_used": strconv.FormatBool(fetchData.HeadlessUsed),

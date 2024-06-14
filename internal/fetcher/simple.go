@@ -167,6 +167,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string) (FetchData, error) {
 				StatusCode:   int16(resp.StatusCode()),
 				Certificate:  zeroCert.Raw,
 				Redirects:    redirects,
+				FinalUrl:     resp.Request.URL,
 				ResponseSize: resp.Size(),
 			}
 			close(okCh)
