@@ -10,7 +10,7 @@ import (
 
 // The query parameters, which are sent to the Crawler.
 type CrawlerRequest struct {
-	Url string `form:"url"     binding:"required"`
+	Url string `form:"url" binding:"required"`
 
 	// Add debug information to json response.
 	Debug bool `form:"debug"`
@@ -21,11 +21,11 @@ type CrawlerRequest struct {
 	// Try to get the page version with this tag; if none found, get fresh
 	// page version from ms (and cache it with this tag). Should be used
 	// with [service] and [mode] parameters.
-	Tag *string `form:"tag"`
+	Tag string `form:"tag"`
 
 	// Case-insensitive alias for the service making a query.
 	// Should be used with [tag], otherwise ignored.
-	Service *string `form:"service"`
+	Service string `form:"service"`
 
 	// Refresh cached version; works with tag (rewrites cached version with
 	// the one got from the ms).

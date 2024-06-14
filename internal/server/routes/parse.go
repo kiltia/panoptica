@@ -8,6 +8,7 @@ import (
 
 	"crawler/internal/cache"
 	"crawler/internal/fetcher"
+	"crawler/internal/parser"
 	"crawler/internal/parser/contparser"
 	"crawler/internal/server/dto"
 	"crawler/internal/state"
@@ -17,85 +18,33 @@ import (
 )
 
 func GetParse(c *gin.Context) {
-	var query dto.CrawlerRequest
 	var resp dto.CrawlerResponse
-	if err := c.ShouldBindQuery(&query); err != nil {
+
+	query, err := getQuery(c)
+	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
-	}
-	if query.Parser == "" {
-		query.Parser = contparser.ContentParserHtml
 	}
 
 	resp.OriginalUrl = query.Url
 	resp.Parser = query.Parser
 
-	tryUrls, variants, err := getUrlsToTry(query.Url)
+	data, cache, triedOptions, err := fetchData(query)
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
 		return
 	}
 
-	var data fetcher.FetchData
-	var cacheResponse *cache.CacheResponse
-	for i, tryUrl := range tryUrls {
-		resp.TriedUrlOptions = append(resp.TriedUrlOptions, variants[i])
-		// TODO(sokunkov): Add tag, service, mod params
-		cacheResponse, err = state.AppState.MongoClient.Get(
-			tryUrl,
-			"",
-			"",
-			"",
-		)
-		if err != nil {
-			c.Set("resp", resp)
-			_ = c.Error(err)
-			return
-		}
-		if cacheResponse.IsFromCache {
-			(&data).FromCache(cacheResponse.Data)
-			break
-		}
-		data, err = state.AppState.Fetcher.Fetch(tryUrl, query.HeadlessBrowser)
-		if err == nil {
-			cacheResponse, err = state.AppState.MongoClient.Add(
-				tryUrl,
-				data.ToCache(),
-				"",
-				"",
-				"",
-			)
-			if err != nil {
-				c.Set("resp", resp)
-				_ = c.Error(err)
-				return
-			}
-			break
-		}
-	}
-
+	parsed, encoding, finalUrl, err := parseData(query, data)
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
 		return
 	}
 
-	content, contentEncoding, err := util.ToUtf8(
-		data.Headers,
-		[]byte(data.Content),
-	)
-	if err != nil {
-		c.Set("resp", resp)
-		_ = c.Error(err)
-		return
-	}
-
-	resp.FinalUrl = query.Url
-	if len(data.Redirects) > 0 {
-		resp.FinalUrl = data.Redirects[len(data.Redirects)-1]
-	}
+	resp.FinalUrl = finalUrl
 	resp.Headers = map[string]string{}
 	for name := range data.Headers {
 		resp.Headers[name] = data.Headers.Get(name)
@@ -105,30 +54,71 @@ func GetParse(c *gin.Context) {
 	resp.HeadlessUsed = data.HeadlessUsed
 	resp.RequestUserAgent = data.UserAgent
 	resp.ResponseSize = data.ResponseSize
-	resp.Encoding = contentEncoding
-
-	parsed, err := state.AppState.Parser.Parse(
-		io.NopCloser(strings.NewReader(content)),
-		data.Certificate,
-		resp.FinalUrl,
-		contparser.ContentParserHtml,
-	)
-	if err != nil {
-		c.Set("resp", resp)
-		_ = c.Error(err)
-		return
-	}
-
+	resp.Encoding = encoding
 	resp.Certificate = parsed.CertificateInfo
 	resp.Parsed = parsed.ParsedBody
-	resp.Cache = *cacheResponse
+	resp.TriedUrlOptions = triedOptions
+	resp.Cache = *cache
 
 	c.JSON(http.StatusOK, resp)
+}
+
+func getQuery(c *gin.Context) (query dto.CrawlerRequest, err error) {
+	if err = c.ShouldBindQuery(&query); err != nil {
+		return dto.CrawlerRequest{}, err
+	}
+	if query.Parser == "" {
+		query.Parser = contparser.ContentParserHtml
+	}
+	return query, err
 }
 
 type urlVariant struct {
 	Scheme string
 	Prefix string
+}
+
+func fetchData(
+	query dto.CrawlerRequest,
+) (data fetcher.FetchData, cache *cache.CacheResponse, triedOptions []string, err error) {
+	tryUrls, variants, err := getUrlsToTry(query.Url)
+	if err != nil {
+		return data, cache, triedOptions, err
+	}
+	for i, tryUrl := range tryUrls {
+		triedOptions = append(triedOptions, variants[i])
+		// TODO(sokunkov): Add tag, service, mod params
+		if !query.ForceRefresh {
+			cache, err = state.AppState.MongoClient.Get(
+				tryUrl,
+				"",
+				"",
+				"",
+			)
+			if err != nil {
+				return data, cache, triedOptions, err
+			}
+			if cache.IsFromCache {
+				(&data).FromCache(cache.Data)
+				break
+			}
+		}
+		data, err = state.AppState.Fetcher.Fetch(tryUrl, query.HeadlessBrowser)
+		if err == nil {
+			cache, err = state.AppState.MongoClient.AddOrPut(
+				tryUrl,
+				data.ToCache(),
+				"",
+				"",
+				"",
+			)
+			if err != nil {
+				return data, cache, triedOptions, err
+			}
+			break
+		}
+	}
+	return data, cache, triedOptions, err
 }
 
 // Tries different variants of an [originalUrl]:
@@ -186,4 +176,29 @@ func removePair(pairs []urlVariant, scheme string, prefix string) []urlVariant {
 		}
 	}
 	return newPairs
+}
+
+func parseData(
+	query dto.CrawlerRequest,
+	data fetcher.FetchData,
+) (parsed parser.ParsedResponse, encoding string, finalUrl string, err error) {
+	content, encoding, err := util.ToUtf8(
+		data.Headers,
+		[]byte(data.Content),
+	)
+	if err != nil {
+		return parsed, encoding, finalUrl, err
+	}
+	if len(data.Redirects) > 0 {
+		finalUrl = data.Redirects[len(data.Redirects)-1]
+	} else {
+		finalUrl = query.Url
+	}
+	parsed, err = state.AppState.Parser.Parse(
+		io.NopCloser(strings.NewReader(content)),
+		data.Certificate,
+		finalUrl,
+		contparser.ContentParserHtml,
+	)
+	return parsed, encoding, finalUrl, err
 }
