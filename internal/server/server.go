@@ -11,6 +11,7 @@ import (
 	"crawler/internal/cache"
 	"crawler/internal/config"
 	"crawler/internal/fetcher"
+	"crawler/internal/logging"
 	"crawler/internal/parser"
 	"crawler/internal/server/middleware"
 	"crawler/internal/server/routes"
@@ -18,45 +19,88 @@ import (
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 )
 
 func onStartup(ctx context.Context) error {
-	zap.S().Debug("Initializing application state")
+	logging.Logger.Debugw(
+		"Initializing application state",
+		"event", "startup",
+	)
 
-	zap.S().Debug("Initializing fetcher")
+	logging.Logger.Debugw(
+		"Initializing fetcher",
+		"event", "startup",
+	)
 	state.AppState.Fetcher = fetcher.New(ctx)
-	zap.S().Debug("Fetcher initialized")
+	logging.Logger.Debugw(
+		"Fetcher initialized",
+		"event", "startup",
+	)
 
-	zap.S().Debug("Initializing parser")
+	logging.Logger.Debugw(
+		"Initializing parser",
+		"event", "startup",
+	)
 	state.AppState.Parser = parser.New()
-	zap.S().Debug("Parser initialized")
+	logging.Logger.Debugw(
+		"Parser initialized",
+		"event", "startup",
+	)
 
-	zap.S().Debug("Initializing mongo client")
+	logging.Logger.Debugw(
+		"Initializing mongo client",
+		"event", "startup",
+	)
 	mongClient, err := cache.New()
 	if err != nil {
-		zap.S().Fatalf("Error initializing mongo client: %s", err.Error())
+		logging.Logger.Fatalw(
+			"Error initializing mongo client",
+			"event", "startup",
+			"error", err.Error(),
+		)
 		return err
 	}
-	zap.S().Debug("Mongo client initialized")
 	state.AppState.MongoClient = mongClient
-	zap.S().Debug("Application state initialized")
+	logging.Logger.Debugw(
+		"Mongo client initialized",
+		"event", "startup",
+	)
+	logging.Logger.Debugw(
+		"Application state initialized",
+		"event", "startup",
+	)
 	return nil
 }
 
 func onShutdown() {
 	if state.AppState.Fetcher != nil {
-		zap.S().Debug("Shutting down Fetcher")
+		logging.Logger.Debugw(
+			"Shutting down Fetcher",
+			"event", "shutdown",
+		)
 		state.AppState.Fetcher.Close()
-		zap.S().Debug("Fetcher shutdown complete")
+		logging.Logger.Debugw(
+			"Fetcher shutdown complete",
+			"event", "shutdown",
+		)
 	}
 	if state.AppState.MongoClient != nil {
-		zap.S().Debug("Shutting down Mongo client")
+		logging.Logger.Debugw(
+			"Shutting down Mongo client",
+			"event", "shutdown",
+		)
 		err := state.AppState.MongoClient.Disconnect()
 		if err != nil {
-			zap.S().Errorf("Error to shutdown Mongo client: %s", err.Error())
+			logging.Logger.Debugw(
+				"Error to shutdown Mongo client",
+				"event", "shutdown",
+				"error", err.Error(),
+			)
 		} else {
-			zap.S().Debug("Mongo client shutdown complete")
+			logging.Logger.Debugw(
+				"Mongo client shutdown complete",
+				"event", "shutdown",
+			)
 		}
 	}
 }
@@ -93,9 +137,10 @@ func Launch() {
 
 	// disable trusted proxy warning
 	if err := r.SetTrustedProxies(nil); err != nil {
-		zap.S().Fatalw(
+		logging.Logger.Fatalw(
 			"Failed to configure trusted proxies settings",
-			"err", err,
+			"event", "startup",
+			"error", err.Error(),
 		)
 	}
 
@@ -117,9 +162,10 @@ func Launch() {
 		go func() {
 			if err := srv.ListenAndServe(); err != nil &&
 				err != http.ErrServerClosed {
-				zap.S().Fatalw(
+				logging.Logger.Fatalw(
 					"An error occurred, cannot listen for requests anymore",
-					"err", err,
+					"event", "server_running",
+					"error", err.Error(),
 				)
 			}
 		}()
@@ -129,8 +175,9 @@ func Launch() {
 
 		// restore default behavior on the interrupt signal and notify user of shutdown
 		cancel()
-		zap.S().Infow(
+		logging.Logger.Infow(
 			"Shutting down gracefully, press Ctrl+C to force",
+			"event", "shutdown",
 			"timeout", config.AppConfig.Server.ShutdownTimeout,
 		)
 		ctx, cancel = context.WithTimeout(
@@ -142,6 +189,10 @@ func Launch() {
 	// perform shutdown logic
 	onShutdown()
 	if err := srv.Shutdown(ctx); err != nil {
-		zap.S().Errorw("Server forced to shutdown", "err", err)
+		logging.Logger.Errorw(
+			"Server forced to shutdown",
+			"event", "shutdown",
+			"error", err.Error(),
+		)
 	}
 }

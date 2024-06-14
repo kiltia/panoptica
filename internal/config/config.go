@@ -32,13 +32,15 @@ func Load(configFile string) appConfig {
 
 // Creates [appConfig] instance with default values.
 func Default() appConfig {
+	logLevel, _ := zap.ParseAtomicLevel("info")
 	return appConfig{
 		Version: "n/a",
 		ApiKey:  "",
-		Log: logConfig{
-			Level:        zap.InfoLevel,
-			Pretty:       false,
-			ReportCaller: false,
+		Log: zap.Config{
+			Level:            logLevel,
+			Encoding:         "json",
+			OutputPaths:      []string{"stdout"},
+			ErrorOutputPaths: []string{"stderr"},
 		},
 		Server: serverConfig{
 			Mode:            gin.ReleaseMode,
