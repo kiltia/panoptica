@@ -3,7 +3,6 @@ package middleware
 import (
 	"time"
 
-	"crawler/internal"
 	"crawler/internal/logging"
 
 	"github.com/gin-gonic/gin"
@@ -25,9 +24,11 @@ func AccessLogMiddleware() gin.HandlerFunc {
 			"request_params", query,
 			"request_host", c.Request.URL.Hostname(),
 			"url", query.Get("url"),
-			"trace_id", c.Request.Header.Get(internal.TRACE_ID_HEADER),
+			"trace_id", c.GetString("traceId"),
 		}
-		logging.Logger.Infow("Gotten HTTP request", fields...)
+		logging.Logger.Infow(
+			"Gotten HTTP request",
+			append(fields, "event", "processing_request")...)
 		c.Next()
 
 		status := c.Writer.Status()
@@ -42,6 +43,7 @@ func AccessLogMiddleware() gin.HandlerFunc {
 		if errorInfo, ok := c.Get("error"); ok {
 			fields = append(fields, "error", errorInfo)
 		}
+		fields = append(fields, "event", "response")
 		fields = append(fields, "process_time", time.Since(startTime).Seconds())
 		logging.Logger.Infow("HTTP request result", fields...)
 	}

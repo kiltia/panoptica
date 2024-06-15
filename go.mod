@@ -57,6 +57,7 @@ require (
 require (
 	github.com/gin-contrib/gzip v1.0.1
 	github.com/gin-gonic/gin v1.10.0
+	github.com/google/uuid v1.6.0
 	github.com/saintfish/chardet v0.0.0-20230101081208-5e3ef4b5456d
 	go.mongodb.org/mongo-driver v1.15.0
 	golang.org/x/sys v0.21.0 // indirect
