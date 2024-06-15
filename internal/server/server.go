@@ -122,6 +122,7 @@ func Launch() {
 	r.Use(
 		gzip.Gzip(gzip.DefaultCompression),
 		middleware.ErrorHandler(),
+		middleware.AccessLogMiddleware(),
 		middleware.AuthMiddleware([]string{
 			"/ping",
 			"/version",

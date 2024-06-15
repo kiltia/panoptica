@@ -4,9 +4,9 @@ import (
 	"time"
 
 	"crawler/internal"
+	"crawler/internal/logging"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 )
 
 // Middleware to log every processed request.
@@ -27,7 +27,7 @@ func AccessLogMiddleware() gin.HandlerFunc {
 			"url", query.Get("url"),
 			"trace_id", c.Request.Header.Get(internal.TRACE_ID_HEADER),
 		}
-
+		logging.Logger.Infow("Gotten HTTP request", fields...)
 		c.Next()
 
 		status := c.Writer.Status()
@@ -43,7 +43,6 @@ func AccessLogMiddleware() gin.HandlerFunc {
 			fields = append(fields, "error", errorInfo)
 		}
 		fields = append(fields, "process_time", time.Since(startTime).Seconds())
-
-		zap.S().Infow("HTTP access result", fields...)
+		logging.Logger.Infow("HTTP request result", fields...)
 	}
 }
