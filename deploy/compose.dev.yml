@@ -5,9 +5,9 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.crawler
     ports:
-      - 8010:8081
+      - 8081:8081
     environment:
-      - CONFIG_FILE=${CONFIG_FILE}
+      - CONFIG_FILE=${CONFIG_FILE:-config/config.dev.yml}
     volumes:
       - ../config:/app/config
   mongo:

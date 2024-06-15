@@ -11,15 +11,9 @@ COPY cmd cmd
 COPY internal internal
 RUN go build -v -o ./crawler ./cmd/...
 
-FROM debian:bookworm-slim AS final
+FROM chromedp/headless-shell:latest AS final
 
 WORKDIR /app
-
-RUN apt-get update && \
-    apt-get install -y wget && \
-    wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
-        -O installer.deb && \
-    apt install -y ./installer.deb
 
 COPY --from=builder /app/crawler .
 
