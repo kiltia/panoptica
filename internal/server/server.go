@@ -8,6 +8,7 @@ import (
 	"syscall"
 	"time"
 
+	"crawler/internal"
 	"crawler/internal/cache"
 	"crawler/internal/config"
 	"crawler/internal/fetcher"
@@ -121,13 +122,13 @@ func Launch() {
 	r := gin.New()
 	r.Use(
 		gzip.Gzip(gzip.DefaultCompression),
+		middleware.TraceIdMiddleware([]string{internal.TRACE_ID_HEADER}),
 		middleware.ErrorHandler(),
-		middleware.AccessLogMiddleware(),
 		middleware.AuthMiddleware([]string{
 			"/ping",
 			"/version",
 		}),
-		// middleware.AccessLogMiddleware(),
+		middleware.AccessLogMiddleware(),
 	)
 
 	// register handlers

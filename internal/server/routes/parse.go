@@ -8,6 +8,7 @@ import (
 
 	"crawler/internal/cache"
 	"crawler/internal/fetcher"
+	"crawler/internal/logging"
 	"crawler/internal/parser"
 	"crawler/internal/parser/contparser"
 	"crawler/internal/server/dto"
@@ -26,6 +27,11 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
+	logging.Logger.Debugw(
+		"Query parameters validate successfully!",
+		"event", "processing_request",
+		"trace_id", c.GetString("traceId"),
+	)
 
 	resp.OriginalUrl = query.Url
 	resp.Parser = query.Parser
@@ -36,6 +42,11 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+	logging.Logger.Debugw(
+		"Data from website fetching successfully!",
+		"event", "processing_request",
+		"trace_id", c.GetString("traceId"),
+	)
 
 	parsed, encoding, err := parseData(query, data)
 	if err != nil {
@@ -43,6 +54,11 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+	logging.Logger.Debugw(
+		"Fetching data parsing successfully!",
+		"event", "processing_request",
+		"trace_id", c.GetString("traceId"),
+	)
 
 	resp.FinalUrl = data.FinalUrl
 	resp.Headers = map[string]string{}
