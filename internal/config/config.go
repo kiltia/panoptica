@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/gin-gonic/gin"
@@ -12,32 +13,36 @@ var AppConfig appConfig
 
 // Loads config from a file.
 func Load(configFile string) appConfig {
-	f, err := os.Open(configFile)
+	content, err := os.ReadFile(configFile)
 	if err != nil {
-		zap.S().Fatalw(
-			"Failed to load application config file",
-			"err", err,
-			"file", configFile,
+		fmt.Printf(
+			"Failed to load application config file %s. Error: %s\n",
+			configFile,
+			err,
 		)
+		os.Exit(1)
 	}
-	defer f.Close()
 	var cfg appConfig
-	decoder := yaml.NewDecoder(f)
-	if err = decoder.Decode(&cfg); err != nil {
-		zap.S().Fatalw("Failed to decode config file", "err", err)
+	err = yaml.Unmarshal(content, &cfg)
+	if err != nil {
+		fmt.Printf(
+			"Failed to unmarshal config file %s. Error %s\n",
+			configFile,
+			err,
+		)
+		os.Exit(1)
 	}
-	zap.S().Infow("Config loaded", "file", configFile)
 	return cfg
 }
 
 // Creates [appConfig] instance with default values.
 func Default() appConfig {
-	logLevel, _ := zap.ParseAtomicLevel("info")
 	return appConfig{
 		Version: "n/a",
 		ApiKey:  "",
 		Log: zap.Config{
-			Level:            logLevel,
+			// NOTE(sokunkov): NewAtomicLevel return info level by default
+			Level:            zap.NewAtomicLevel(),
 			Encoding:         "json",
 			OutputPaths:      []string{"stdout"},
 			ErrorOutputPaths: []string{"stderr"},
