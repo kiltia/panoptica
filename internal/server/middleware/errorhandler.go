@@ -60,7 +60,7 @@ func ErrorHandler() gin.HandlerFunc {
 			}
 
 			if err.Error() == "unauthorized" {
-				logging.Logger.Errorw(
+				logging.Logger.Debugw(
 					"API key is invalid or not supplied",
 					"error", err.Error(),
 					"event", "processing_request",

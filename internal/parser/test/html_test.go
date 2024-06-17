@@ -59,14 +59,14 @@ func TestGetLinks(t *testing.T) {
 			urls, warnings := parser.GetUrls(doc, testCase.baseLink)
 			if len(urls) != testCase.expectedNumLinks {
 				t.Errorf(
-					"The number of links does not match. Gotten: %d, expected: %d.",
+					"The number of links does not match. Got: %d, expected: %d.",
 					len(urls),
 					testCase.expectedNumLinks,
 				)
 			}
 			if len(warnings) != testCase.expectedNumWarnings {
 				t.Errorf(
-					"The warnings does not match. Gotten: %d, expected: %d.",
+					"The warnings does not match. Got: %d, expected: %d.",
 					len(warnings),
 					testCase.expectedNumWarnings,
 				)
@@ -123,7 +123,7 @@ func TestGetEmails(t *testing.T) {
 			foundEmails := parser.GetEmails(doc)
 			if len(foundEmails) != len(testCase.expectedEmails) {
 				t.Errorf(
-					"The number of emails does not match. Gotten: %d, expected: %d.",
+					"The number of emails does not match. Got: %d, expected: %d.",
 					len(foundEmails),
 					len(testCase.expectedEmails),
 				)
@@ -194,7 +194,7 @@ func TestGetTitlesText(t *testing.T) {
 			foundTitles := parser.GetTextTitles(doc)
 			if len(foundTitles) != len(testCase.expectedTitles) {
 				t.Errorf(
-					"The number of titles does not match. Gotten: %d, expected: %d.",
+					"The number of titles does not match. Got: %d, expected: %d.",
 					len(foundTitles),
 					len(testCase.expectedTitles),
 				)
@@ -279,7 +279,7 @@ func TestGetMeta(t *testing.T) {
 			)
 			if len(foundMetaInfoArray) != len(testCase.expectedMetaInfoArray) {
 				t.Errorf(
-					"The number of meta info does not match. Gotten: %d, expected: %d.",
+					"The number of meta info does not match. Got: %d, expected: %d.",
 					len(foundMetaInfoArray),
 					len(testCase.expectedMetaInfoArray),
 				)

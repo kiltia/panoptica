@@ -11,11 +11,12 @@ import (
 
 	"crawler/internal/config"
 	"crawler/internal/errors"
+	"crawler/internal/fetcher/cache"
+	"crawler/internal/logging"
 
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
-	"go.uber.org/zap"
 )
 
 type HeadlessFetcher struct {
@@ -30,11 +31,20 @@ type HeadlessFetcher struct {
 
 	// chromedp's browser allocation context [CancelFunc]
 	allocCancel context.CancelFunc
+
+	// Fetcher's cache client
+	cclient *cache.MongoClient
 }
 
-func NewHeadlessFetcher(parent context.Context) (*HeadlessFetcher, error) {
+func NewHeadlessFetcher(
+	parent context.Context,
+	cclient *cache.MongoClient,
+) (*HeadlessFetcher, error) {
 	f := HeadlessFetcher{}
-	zap.S().Debugw(
+
+	f.cclient = cclient
+
+	logging.Logger.Debugw(
 		"Initializing browser controls",
 		"config", config.AppConfig.Fetcher.Headless,
 	)
@@ -67,7 +77,7 @@ func NewHeadlessFetcher(parent context.Context) (*HeadlessFetcher, error) {
 	f.brCtx, f.brCancel = chromedp.NewContext(
 		f.allocCtx,
 		chromedp.WithLogf(
-			zap.S().With(
+			logging.Logger.With(
 				"context",
 				map[string]string{"from": "chromedp"},
 			).Debugf,
@@ -83,27 +93,62 @@ func NewHeadlessFetcher(parent context.Context) (*HeadlessFetcher, error) {
 	return &f, nil
 }
 
-func (f *HeadlessFetcher) Do(url string) (FetchData, error) {
+func (f *HeadlessFetcher) Do(url string, forceRefresh bool) (
+	data FetchData,
+	cached *cache.CacheResponse,
+	err error,
+) {
 	if f.brCtx == nil {
-		zap.S().Fatal(
+		logging.Logger.Fatal(
 			"Attempt to perform headless browser fetch " +
 				"when it wasn't enabled in the first place.",
 		)
 	}
 
-	zap.S().
+	logging.Logger.
 		Debugw("Performing HTTP request using headless browser", "url", url)
-	data, err := f.headlessNavigate(url)
+
+	// TODO(sokunkov): Add tag, service, mod params
+	if !forceRefresh {
+		cached, err = f.cclient.Get(
+			url,
+			"",
+			"",
+			"",
+		)
+		if err != nil {
+			return data, cached, err
+		}
+
+		if cached != nil {
+			logging.Logger.Debugw("Cache hit!", "url", url, "mode", "headless")
+			(&data).FromCache(cached.Data)
+			return data, cached, nil
+		}
+	}
+
+	data, err = f.headlessNavigate(url)
 	data.HeadlessUsed = true
 	data.UserAgent = config.AppConfig.Fetcher.Headless.UserAgent
-	return data, err
+	if err != nil {
+		return data, cached, err
+	}
+
+	cached, err = f.cclient.AddOrPut(
+		url,
+		data.ToCache(),
+		"",
+		"",
+		"",
+	)
+	return data, cached, err
 }
 
 // Close all remaining connections, shutdown a headless
 // browser, if there was one.
 func (f *HeadlessFetcher) Close() {
-	defer f.allocCancel()
-	defer f.brCancel() // NOTE(evgenymng): prob don't need to cancel both
+	f.brCancel()
+	f.allocCancel()
 }
 
 // Navigate to the specified URL and get page's content,
@@ -135,7 +180,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 			if ev, ok := ev.(*network.EventResponseReceived); ok {
 				if ev.Type == network.ResourceTypeDocument {
 					// NOTE(evgenymng): not perfect, but close enough
-					zap.S().Debugw(
+					logging.Logger.Debugw(
 						"Registered responseReceived event",
 						"type", ev.Type,
 						"status", ev.Response.Status,
@@ -164,7 +209,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 				// they redirect >= 0 times, we might increase the counter a few
 				// more times, but I'd say it's a feature.
 				if ev.Frame.URL != url && ev.Frame.URL != "about:blank" {
-					zap.S().Debugw(
+					logging.Logger.Debugw(
 						"Registered frameNavigated event",
 						"type", ev.Type,
 						"url", ev.Frame.URL,
@@ -214,7 +259,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 						sslCert[0],
 					)
 					if err != nil {
-						zap.S().Errorw(
+						logging.Logger.Errorw(
 							"Failed to decode certificate from base64",
 							"url", currUrl,
 							"statusUrl", url,
@@ -223,13 +268,6 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 					}
 
 					data.Certificate = certBytes
-					if err != nil {
-						zap.S().Errorw(
-							"Failed to parse SSL cerficiate, continuing",
-							"url", currUrl,
-							"startUrl", url,
-						)
-					}
 				}
 				return nil
 			}),
@@ -284,13 +322,13 @@ func (f *HeadlessFetcher) handleError(
 	} else if strings.Contains(err.Error(), "net::ERR_NAME_NOT_RESOLVED") {
 		return errors.NewDnsError(debugInfo, err)
 	} else {
-		zap.S().Debugw(
+		logging.Logger.Debugw(
 			"Unknown error in headless error handling routine",
 			"err", err,
 			"type", fmt.Sprintf("%T", err),
 			"value", fmt.Sprintf("%v", err),
 			"context", debugInfo,
 		)
-		return errors.NewUnexpectedError(debugInfo, err)
+		return errors.NewUnexpectedError("", debugInfo, err)
 	}
 }

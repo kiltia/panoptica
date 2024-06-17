@@ -18,10 +18,11 @@ func AuthMiddleware(allowUri []string) gin.HandlerFunc {
 			return
 		}
 
-		//TODO(sokunkov): It's better to get the api-key from the request header
+		// TODO(sokunkov): It's better to get the API key from the request header
 		key := c.Query("api_key")
 		if key != config.AppConfig.ApiKey {
 			_ = c.Error(fmt.Errorf("unauthorized"))
+			c.Abort()
 			return
 		}
 
