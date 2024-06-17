@@ -1,9 +1,9 @@
 package dto
 
 import (
-	"crawler/internal/cache"
 	"crawler/internal/errors"
 	"crawler/internal/fetcher"
+	"crawler/internal/fetcher/cache"
 	"crawler/internal/parser/certparser"
 	"crawler/internal/parser/contparser"
 )
@@ -68,7 +68,7 @@ type CrawlerRequest struct {
 type CrawlerResponse struct {
 	OriginalUrl string `json:"original_url"`
 	// Request     CrawlerRequest `json:"request"` // NOTE(evgenymng): Let's not do that
-	Cache            cache.CacheResponse          `json:"cache"`
+	Cache            *cache.CacheResponse         `json:"cache"`
 	Parser           contparser.ContentParserType `json:"parser"`
 	FinalUrl         string                       `json:"final_url"`
 	RedirectChain    []string                     `json:"redirect_chain"`

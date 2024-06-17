@@ -27,7 +27,7 @@ func AccessLogMiddleware() gin.HandlerFunc {
 			"trace_id", c.GetString("traceId"),
 		}
 		logging.Logger.Infow(
-			"Gotten HTTP request",
+			"Got HTTP request",
 			append(fields, "event", "processing_request")...)
 		c.Next()
 

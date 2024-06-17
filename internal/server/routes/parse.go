@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"strings"
 
-	"crawler/internal/cache"
 	"crawler/internal/fetcher"
+	"crawler/internal/fetcher/cache"
 	"crawler/internal/logging"
 	"crawler/internal/parser"
 	"crawler/internal/parser/contparser"
@@ -28,7 +28,7 @@ func GetParse(c *gin.Context) {
 		return
 	}
 	logging.Logger.Debugw(
-		"Query parameters validate successfully!",
+		"Query parameters validation successful",
 		"event", "processing_request",
 		"trace_id", c.GetString("traceId"),
 	)
@@ -36,14 +36,14 @@ func GetParse(c *gin.Context) {
 	resp.OriginalUrl = query.Url
 	resp.Parser = query.Parser
 
-	data, cache, triedOptions, err := fetchData(query)
+	data, cached, triedOptions, err := fetchData(query)
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
 		return
 	}
 	logging.Logger.Debugw(
-		"Data from website fetching successfully!",
+		"Website data fetching successful",
 		"event", "processing_request",
 		"trace_id", c.GetString("traceId"),
 	)
@@ -55,7 +55,7 @@ func GetParse(c *gin.Context) {
 		return
 	}
 	logging.Logger.Debugw(
-		"Fetching data parsing successfully!",
+		"Website data parsing successful",
 		"event", "processing_request",
 		"trace_id", c.GetString("traceId"),
 	)
@@ -74,7 +74,7 @@ func GetParse(c *gin.Context) {
 	resp.Certificate = parsed.CertificateInfo
 	resp.Parsed = parsed.ParsedBody
 	resp.TriedUrlOptions = triedOptions
-	resp.Cache = *cache
+	resp.Cache = cached
 
 	c.JSON(http.StatusOK, resp)
 }
@@ -96,48 +96,31 @@ type urlVariant struct {
 
 func fetchData(
 	query dto.CrawlerRequest,
-) (data fetcher.FetchData, cache *cache.CacheResponse, triedOptions []string, err error) {
+) (
+	data fetcher.FetchData,
+	cached *cache.CacheResponse,
+	triedOptions []string,
+	err error,
+) {
 	tryUrls, variants, err := getUrlsToTry(query.Url)
 	if err != nil {
-		return data, cache, triedOptions, err
+		return data, cached, triedOptions, err
 	}
 	for i, tryUrl := range tryUrls {
 		triedOptions = append(triedOptions, variants[i])
-		// TODO(sokunkov): Add tag, service, mod params
-		if !query.ForceRefresh {
-			cache, err = state.AppState.MongoClient.Get(
-				tryUrl,
-				"",
-				"",
-				"",
-			)
-			if err != nil {
-				return data, cache, triedOptions, err
-			}
-			if cache.IsFromCache {
-				(&data).FromCache(cache.Data)
-				break
-			}
-		}
-		data, err = state.AppState.Fetcher.Fetch(tryUrl, query.HeadlessBrowser)
+		data, cached, err = state.AppState.Fetcher.Fetch(
+			tryUrl,
+			query.HeadlessBrowser,
+			query.ForceRefresh,
+		)
 		if err == nil {
-			cache, err = state.AppState.MongoClient.AddOrPut(
-				tryUrl,
-				data.ToCache(),
-				"",
-				"",
-				"",
-			)
-			if err != nil {
-				return data, cache, triedOptions, err
-			}
 			break
 		}
 	}
-	return data, cache, triedOptions, err
+	return data, cached, triedOptions, err
 }
 
-// Tries different variants of an [originalUrl]:
+// Tries different variants of an [origUrl]:
 // different schemas, w/ and w/o "www" prefix.
 func getUrlsToTry(origUrl string) (
 	urlsToTry []string,

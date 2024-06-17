@@ -19,11 +19,16 @@ type MongoClient struct {
 	client         *mongo.Client
 	databaseName   string
 	requestTimeout time.Duration
+	ctx            context.Context
+	cancel         context.CancelFunc
 }
 
-func New() (*MongoClient, error) {
+func New(pctx context.Context) (*MongoClient, error) {
+	mc := MongoClient{}
+	mc.ctx, mc.cancel = context.WithCancel(pctx)
+
 	client, err := mongo.Connect(
-		context.Background(),
+		mc.ctx,
 		options.Client().SetAuth(options.Credential{
 			Username: config.AppConfig.Mongo.Username,
 			Password: config.AppConfig.Mongo.Password,
@@ -41,30 +46,31 @@ func New() (*MongoClient, error) {
 		return nil, err
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(mc.ctx, 2*time.Second)
 	defer cancel()
+
 	err = client.Ping(ctx, readpref.Primary())
 	if err != nil {
 		return nil, err
 	}
 
-	return &MongoClient{
-		client: client,
-		requestTimeout: time.Duration(
-			config.AppConfig.Mongo.RequestTimeout,
-		) * time.Second,
-		databaseName: config.AppConfig.Mongo.DatabaseName,
-	}, nil
+	mc.client = client
+	mc.requestTimeout = time.Duration(
+		config.AppConfig.Mongo.RequestTimeout,
+	) * time.Second
+	mc.databaseName = config.AppConfig.Mongo.DatabaseName
+	return &mc, nil
 }
 
-func (mongoClient *MongoClient) Disconnect() error {
-	if err := mongoClient.client.Disconnect(context.Background()); err != nil {
+func (mc *MongoClient) Close() error {
+	if err := mc.client.Disconnect(mc.ctx); err != nil {
 		return err
 	}
+	mc.cancel()
 	return nil
 }
 
-func (mongoClient *MongoClient) pickCollection(
+func (mc *MongoClient) pickCollection(
 	tag string,
 	service string,
 	mode string,
@@ -77,18 +83,18 @@ func (mongoClient *MongoClient) pickCollection(
 			collectionName = mode
 		}
 	}
-	return mongoClient.client.Database(mongoClient.databaseName).
+	return mc.client.Database(mc.databaseName).
 		Collection(collectionName)
 }
 
-func (mongoClient *MongoClient) Put(
+func (mc *MongoClient) Put(
 	rawUrl string,
 	data map[string]string,
 	tag string,
 	service string,
 	mode string,
 ) (*CacheResponse, error) {
-	key, err := mongoClient.getCacheKey(rawUrl)
+	key, err := mc.getCacheKey(rawUrl)
 	if err != nil {
 		return nil, err
 	}
@@ -102,11 +108,8 @@ func (mongoClient *MongoClient) Put(
 		{Key: "lastModified", Value: time.Now()},
 	}
 
-	collection := mongoClient.pickCollection(tag, service, mode)
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		mongoClient.requestTimeout,
-	)
+	collection := mc.pickCollection(tag, service, mode)
+	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
 	_, err = collection.UpdateOne(
 		ctx,
@@ -116,17 +119,17 @@ func (mongoClient *MongoClient) Put(
 	if err != nil {
 		return nil, err
 	}
-	return &CacheResponse{IsFromCache: false, CacheKey: key}, nil
+	return &CacheResponse{CacheKey: key}, nil
 }
 
-func (mongoClient *MongoClient) Add(
+func (mc *MongoClient) Add(
 	rawUrl string,
 	data map[string]string,
 	tag string,
 	service string,
 	mode string,
 ) (*CacheResponse, error) {
-	key, err := mongoClient.getCacheKey(rawUrl)
+	key, err := mc.getCacheKey(rawUrl)
 	if err != nil {
 		return nil, err
 	}
@@ -140,41 +143,35 @@ func (mongoClient *MongoClient) Add(
 		{Key: "lastModified", Value: time.Now()},
 	}
 
-	collection := mongoClient.pickCollection(tag, service, mode)
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		mongoClient.requestTimeout,
-	)
+	collection := mc.pickCollection(tag, service, mode)
+	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
-	_, err = collection.InsertOne(
-		ctx,
-		document,
-	)
+	_, err = collection.InsertOne(ctx, document)
 	if err != nil {
 		return nil, err
 	}
-	return &CacheResponse{IsFromCache: false, CacheKey: key}, nil
+	return &CacheResponse{CacheKey: key}, nil
 }
 
-func (mongoClient *MongoClient) AddOrPut(
+func (mc *MongoClient) AddOrPut(
 	rawUrl string,
 	data map[string]string,
 	tag string,
 	service string,
 	mode string,
 ) (*CacheResponse, error) {
-	cacheResponse, err := mongoClient.Get(rawUrl, tag, service, mode)
+	cacheResponse, err := mc.Get(rawUrl, tag, service, mode)
 	if err != nil {
 		return nil, err
 	}
-	if cacheResponse.IsFromCache {
-		cacheResponse, err := mongoClient.Put(rawUrl, data, tag, service, mode)
+	if cacheResponse != nil {
+		cacheResponse, err := mc.Put(rawUrl, data, tag, service, mode)
 		if err != nil {
 			return nil, err
 		}
 		return cacheResponse, nil
 	} else {
-		cacheResponse, err := mongoClient.Add(rawUrl, data, tag, service, mode)
+		cacheResponse, err := mc.Add(rawUrl, data, tag, service, mode)
 		if err != nil {
 			return nil, err
 		}
@@ -182,21 +179,18 @@ func (mongoClient *MongoClient) AddOrPut(
 	}
 }
 
-func (mongoClient *MongoClient) Get(
+func (mc *MongoClient) Get(
 	rawUrl string,
 	tag string,
 	service string,
 	mode string,
 ) (*CacheResponse, error) {
-	key, err := mongoClient.getCacheKey(rawUrl)
+	key, err := mc.getCacheKey(rawUrl)
 	if err != nil {
 		return nil, err
 	}
-	collection := mongoClient.pickCollection(tag, service, mode)
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		mongoClient.requestTimeout,
-	)
+	collection := mc.pickCollection(tag, service, mode)
+	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
 	var result struct {
 		Data         map[string]string
@@ -206,21 +200,18 @@ func (mongoClient *MongoClient) Get(
 		Decode(&result)
 	if err != nil {
 		if err == mongo.ErrNoDocuments {
-			return &CacheResponse{
-				IsFromCache: false,
-			}, nil
+			return nil, nil
 		}
 		return nil, err
 	}
 	return &CacheResponse{
-		IsFromCache:  true,
 		Data:         result.Data,
 		LastModified: result.LastModified,
 		CacheKey:     key,
 	}, nil
 }
 
-func (mongoClient *MongoClient) getCacheKey(rawUrl string) (string, error) {
+func (mc *MongoClient) getCacheKey(rawUrl string) (string, error) {
 	key, err := getCacheKey(rawUrl)
 	if err != nil {
 		return "", err

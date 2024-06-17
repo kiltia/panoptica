@@ -1,15 +1,13 @@
 package state
 
 import (
-	"crawler/internal/cache"
 	"crawler/internal/fetcher"
+	"crawler/internal/fetcher/cache"
 	"crawler/internal/parser"
 )
 
-type appState struct {
+var AppState struct {
+	MongoClient *cache.MongoClient
 	Fetcher     *fetcher.Fetcher
 	Parser      *parser.Parser
-	MongoClient *cache.MongoClient
 }
-
-var AppState = appState{}

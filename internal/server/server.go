@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"crawler/internal"
-	"crawler/internal/cache"
 	"crawler/internal/config"
 	"crawler/internal/fetcher"
+	"crawler/internal/fetcher/cache"
 	"crawler/internal/logging"
 	"crawler/internal/parser"
 	"crawler/internal/server/middleware"
@@ -28,15 +28,17 @@ func onStartup(ctx context.Context) error {
 		"event", "startup",
 	)
 
-	logging.Logger.Debugw(
-		"Initializing fetcher",
-		"event", "startup",
-	)
-	state.AppState.Fetcher = fetcher.New(ctx)
-	logging.Logger.Debugw(
-		"Fetcher initialized",
-		"event", "startup",
-	)
+	logging.Logger.Debug("Initializing mongo client")
+	var err error
+	state.AppState.MongoClient, err = cache.New(ctx)
+	if err != nil {
+		return err
+	}
+	logging.Logger.Debug("Mongo client initialized")
+
+	logging.Logger.Debug("Initializing fetcher")
+	state.AppState.Fetcher = fetcher.New(ctx, state.AppState.MongoClient)
+	logging.Logger.Debug("Fetcher initialized")
 
 	logging.Logger.Debugw(
 		"Initializing parser",
@@ -48,28 +50,7 @@ func onStartup(ctx context.Context) error {
 		"event", "startup",
 	)
 
-	logging.Logger.Debugw(
-		"Initializing mongo client",
-		"event", "startup",
-	)
-	mongClient, err := cache.New()
-	if err != nil {
-		logging.Logger.Fatalw(
-			"Error initializing mongo client",
-			"event", "startup",
-			"error", err.Error(),
-		)
-		return err
-	}
-	state.AppState.MongoClient = mongClient
-	logging.Logger.Debugw(
-		"Mongo client initialized",
-		"event", "startup",
-	)
-	logging.Logger.Debugw(
-		"Application state initialized",
-		"event", "startup",
-	)
+	logging.Logger.Debug("Application state initialized")
 	return nil
 }
 
@@ -90,7 +71,7 @@ func onShutdown() {
 			"Shutting down Mongo client",
 			"event", "shutdown",
 		)
-		err := state.AppState.MongoClient.Disconnect()
+		err := state.AppState.MongoClient.Close()
 		if err != nil {
 			logging.Logger.Debugw(
 				"Error to shutdown Mongo client",
@@ -122,13 +103,13 @@ func Launch() {
 	r := gin.New()
 	r.Use(
 		gzip.Gzip(gzip.DefaultCompression),
-		middleware.TraceIdMiddleware([]string{internal.TRACE_ID_HEADER}),
 		middleware.ErrorHandler(),
+		middleware.TraceIdMiddleware([]string{internal.TRACE_ID_HEADER}),
+		middleware.AccessLogMiddleware(),
 		middleware.AuthMiddleware([]string{
 			"/ping",
 			"/version",
 		}),
-		middleware.AccessLogMiddleware(),
 	)
 
 	// register handlers

@@ -3,7 +3,6 @@ package fetcher
 import (
 	"context"
 	"crypto/tls"
-	"crypto/x509"
 	stderrors "errors"
 	"fmt"
 	"net"
@@ -13,7 +12,9 @@ import (
 
 	"crawler/internal/config"
 	"crawler/internal/errors"
+	"crawler/internal/fetcher/cache"
 	"crawler/internal/fetcher/dlmanager"
+	"crawler/internal/logging"
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
@@ -31,19 +32,28 @@ type SimpleFetcher struct {
 
 	// Fetcher's context.
 	ctx context.Context
+
+	// Fetcher's context [CancelFunc].
+	cancel context.CancelFunc
+
+	// Fetcher's cache client.
+	cclient *cache.MongoClient
 }
 
-func NewSimpleFetcher(ctx context.Context) *SimpleFetcher {
+func NewSimpleFetcher(ctx context.Context, cclient *cache.MongoClient) *SimpleFetcher {
 	// TODO(evgenymng): custom DNS resolver?
 
 	f := SimpleFetcher{}
 	f.ctx = ctx
+	f.cclient = cclient
 
-	zap.S().Debugw("Initializing the domain lock manager")
+	logging.Logger.Debugw("Initializing the domain lock manager")
 	f.lockManager = dlmanager.New(ctx)
 
-	zap.S().
-		Debugw("Initializing and configuring HTTP client", "params", config.AppConfig.Fetcher.Simple)
+	logging.Logger.Debugw(
+		"Initializing and configuring HTTP client",
+		"params", config.AppConfig.Fetcher.Simple,
+	)
 
 	// default headers
 	headers := map[string]string{
@@ -88,16 +98,19 @@ func NewSimpleFetcher(ctx context.Context) *SimpleFetcher {
 }
 
 // Fetches request using regular HTTP client.
-func (f *SimpleFetcher) Do(url string) (FetchData, error) {
-	zap.S().Debugw("Performing simple HTTP request", "url", url)
-	data, err := f.simpleGet(url)
+func (f *SimpleFetcher) Do(url string, forceRefresh bool) (FetchData, *cache.CacheResponse, error) {
+	logging.Logger.Debugw("Performing simple HTTP request", "url", url)
+	data, cached, err := f.simpleGet(url, forceRefresh)
 	data.UserAgent = config.AppConfig.Fetcher.Simple.UserAgent
-	return data, err
+	return data, cached, err
 }
 
 // Navigate to the specified URL, follow redirects,
 // and get page's content, response status code, or error, if any.
-func (f *SimpleFetcher) simpleGet(origUrl string) (FetchData, error) {
+func (f *SimpleFetcher) simpleGet(
+	origUrl string,
+	forceRefresh bool,
+) (FetchData, *cache.CacheResponse, error) {
 	debugInfo := map[string]any{
 		"from": "resty",
 		"url":  origUrl,
@@ -107,7 +120,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string) (FetchData, error) {
 	prevUrl := &url.URL{}
 	currUrl, err := url.Parse(origUrl)
 	if err != nil {
-		return FetchData{}, nil
+		return FetchData{}, nil, nil
 	}
 
 	okCh := make(chan FetchData, 1)
@@ -118,7 +131,10 @@ func (f *SimpleFetcher) simpleGet(origUrl string) (FetchData, error) {
 	)
 	defer cancel()
 
+	var cached *cache.CacheResponse
 	go func() {
+		var data FetchData
+
 		for i := 0; i < config.AppConfig.Fetcher.Simple.MaxRedirects; i++ {
 			debugInfo["url"] = currUrl.String()
 			if !currUrl.IsAbs() {
@@ -128,22 +144,53 @@ func (f *SimpleFetcher) simpleGet(origUrl string) (FetchData, error) {
 			}
 			currUrlStr := currUrl.String()
 
-			resp, err := f.httpClient.R().SetContext(ctx).Get(currUrlStr)
-			if err != nil {
-				errCh <- err
-				close(errCh)
-				return
-			}
-			redirects = append(redirects, currUrlStr)
-			if resp.StatusCode() >= 300 && resp.StatusCode() < 400 {
-				prevUrl = currUrl
-				currUrl, err = url.Parse(resp.Header().Get("Location"))
+			// TODO(sokunkov): Add tag, service, mod params
+			if !forceRefresh {
+				cached, err = f.cclient.Get(
+					currUrlStr,
+					"",
+					"",
+					"",
+				)
 				if err != nil {
 					errCh <- err
 					close(errCh)
 					return
 				}
-				continue
+
+				if cached != nil {
+					logging.Logger.Debugw("Cache hit!", "url", currUrlStr, "mode", "simple")
+					(&data).FromCache(cached.Data)
+				}
+			}
+
+			if cached == nil {
+				resp, err := f.httpClient.R().SetContext(ctx).Get(currUrlStr)
+				if err != nil {
+					errCh <- err
+					close(errCh)
+					return
+				}
+
+				if resp.RawResponse.TLS != nil {
+					if len(resp.RawResponse.TLS.PeerCertificates) > 0 {
+						data.Certificate = resp.RawResponse.TLS.PeerCertificates[0].Raw
+					}
+				}
+
+				data.Content = resp.String()
+				data.Headers = resp.Header()
+				data.StatusCode = int16(resp.StatusCode())
+				data.Redirects = redirects
+				data.FinalUrl = resp.Request.URL
+				data.ResponseSize = resp.Size()
+
+				cached, err = f.cclient.AddOrPut(currUrlStr, data.ToCache(), "", "", "")
+				if err != nil {
+					errCh <- err
+					close(errCh)
+					return
+				}
 			}
 
 			if !config.AppConfig.Fetcher.Simple.IgnoreRobotsTxt {
@@ -154,22 +201,19 @@ func (f *SimpleFetcher) simpleGet(origUrl string) (FetchData, error) {
 				}
 			}
 
-			var zeroCert *x509.Certificate
-			if resp.RawResponse.TLS != nil {
-				if len(resp.RawResponse.TLS.PeerCertificates) > 0 {
-					zeroCert = resp.RawResponse.TLS.PeerCertificates[0]
+			redirects = append(redirects, currUrlStr)
+			if data.StatusCode >= 300 && data.StatusCode < 400 {
+				prevUrl = currUrl
+				currUrl, err = url.Parse(data.Headers.Get("Location"))
+				if err != nil {
+					errCh <- err
+					close(errCh)
+					return
 				}
+				continue
 			}
 
-			okCh <- FetchData{
-				Content:      resp.String(),
-				Headers:      resp.Header(),
-				StatusCode:   int16(resp.StatusCode()),
-				Certificate:  zeroCert.Raw,
-				Redirects:    redirects,
-				FinalUrl:     resp.Request.URL,
-				ResponseSize: resp.Size(),
-			}
+			okCh <- data
 			close(okCh)
 			return
 		}
@@ -179,11 +223,11 @@ func (f *SimpleFetcher) simpleGet(origUrl string) (FetchData, error) {
 
 	select {
 	case fd := <-okCh:
-		return fd, nil
+		return fd, cached, nil
 	case err := <-errCh:
-		return FetchData{}, f.handleError(err, debugInfo)
+		return FetchData{}, cached, f.handleError(err, debugInfo)
 	case <-ctx.Done():
-		return FetchData{}, errors.NewSimpleTimeoutError(
+		return FetchData{}, cached, errors.NewSimpleTimeoutError(
 			"Simple fetcher operation timed out",
 			debugInfo,
 			ctx.Err(),
@@ -200,23 +244,64 @@ func (f *SimpleFetcher) handleRobotsTxt(
 ) error {
 	robotsUrl := currUrl
 	robotsUrl.Path = "/robots.txt"
-	resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrl.String())
+	robotsUrlStr := robotsUrl.String()
+	cached, err := f.cclient.Get(
+		robotsUrl.String(),
+		"robots",
+		"common",
+		"",
+	)
 	if err != nil {
 		return err
 	}
 
-	robots, err := robotstxt.FromStatusAndBytes(resp.StatusCode(), resp.Body())
-	if err != nil {
-		return errors.NewRobotsTxtParseError(debugInfo, err)
+	// take robots.txt from the cache or fetch from the net
+	var robots *robotstxt.RobotsData
+	if cached != nil {
+		content, ok := cached.Data["robots"]
+		if !ok {
+			return errors.NewUnexpectedError(
+				"Cached response document is malformed",
+				debugInfo,
+			)
+		}
+		robots, err = robotstxt.FromString(content)
+		if err != nil {
+			return err
+		}
+	} else {
+		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
+		if err != nil {
+			return err
+		}
+
+		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), resp.Body())
+		if err != nil {
+			return errors.NewRobotsTxtParseError(debugInfo, err)
+		}
+
+		_, err = f.cclient.AddOrPut(
+			robotsUrl.String(),
+			map[string]string{
+				"robots": string(resp.Body()),
+			},
+			"robots",
+			"common",
+			"",
+		)
+		if err != nil {
+			return err
+		}
 	}
 
+	// group that matches crawler's user agent
 	grp := robots.FindGroup(config.AppConfig.Fetcher.Simple.UserAgent)
 	if grp == nil {
 		return nil
 	}
 
 	if !grp.Test(currUrl.Path) {
-		zap.S().Debugw(
+		logging.Logger.Debugw(
 			"Banned from accessing a URL via robots.txt",
 			"url", currUrl.String(),
 		)
@@ -273,12 +358,16 @@ func (f *SimpleFetcher) handleError(
 		return errors.NewNetworkError(errors.ErrorCodeUnexpected, "", netFields, err)
 	}
 
-	zap.S().Debugw(
+	logging.Logger.Debugw(
 		"Unknown error in simple error handling routine",
 		"err", err,
 		"type", fmt.Sprintf("%T", err),
 		"value", fmt.Sprintf("%v", err),
 		"debugInfo", debugInfo,
 	)
-	return errors.NewUnexpectedError(debugInfo, err)
+	return errors.NewUnexpectedError("", debugInfo, err)
+}
+
+func (f *SimpleFetcher) Close() {
+	f.cancel()
 }

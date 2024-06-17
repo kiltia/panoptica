@@ -1,10 +1,11 @@
 package main
 
 import (
-	"crawler/internal/config"
-	"crawler/internal/logging"
 	"fmt"
 	"os"
+
+	"crawler/internal/config"
+	"crawler/internal/logging"
 
 	"github.com/joho/godotenv"
 )
