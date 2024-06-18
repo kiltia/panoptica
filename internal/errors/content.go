@@ -29,6 +29,20 @@ func NewContentDecodeError(
 	)
 }
 
+// Constructor for "invalid byte" errors.
+func NewInvalidByteError(
+	reason string,
+	debugInfo map[string]any,
+	inner ...error,
+) *CrawlerError {
+	return NewContentError(
+		ErrorCodeInvalidByte,
+		reason,
+		debugInfo,
+		inner...,
+	)
+}
+
 // Constructor for [robots.txt] parse errors.
 func NewRobotsTxtParseError(
 	debugInfo map[string]any,

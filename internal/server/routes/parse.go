@@ -33,13 +33,13 @@ func GetParse(c *gin.Context) {
 		"trace_id", c.GetString("traceId"),
 	)
 
-    resp.Request = query
+	resp.Request = query
 	resp.OriginalUrl = query.Url
 	resp.Parser = query.Parser
 
 	data, cached, triedOptions, err := fetchData(query)
-    resp.TriedUrlOptions = triedOptions
-    resp.Cache = cached
+	resp.TriedUrlOptions = triedOptions
+	resp.Cache = cached
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)

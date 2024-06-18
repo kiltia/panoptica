@@ -13,7 +13,8 @@ const (
 	ErrorCodeUnexpected ErrorCode = iota
 
 	// type: Content
-	ErrorCodeDecodeError // GO: ochen
+	ErrorCodeDecodeError
+	ErrorCodeInvalidByte
 	ErrorCodeRobotsTxtParseError
 	ErrorCodeDisallowed
 
@@ -26,11 +27,15 @@ const (
 	// type: Timeout
 	ErrorCodeSimpleTimeout
 	ErrorCodeHeadlessTimeout
+
+	// type : SSL
+	ErrorCodeCertificateError
 )
 
 var errorCodeToString = map[ErrorCode]string{
 	ErrorCodeUnexpected:          "unexpected",
 	ErrorCodeDecodeError:         "decode_error",
+	ErrorCodeInvalidByte:         "invalid_byte",
 	ErrorCodeRobotsTxtParseError: "robots_txt_parse_error",
 	ErrorCodeDisallowed:          "disallowed",
 	ErrorCodeDnsNotFound:         "dns_not_found",
@@ -39,11 +44,13 @@ var errorCodeToString = map[ErrorCode]string{
 	ErrorCodeTooManyRedirects:    "too_many_redirects",
 	ErrorCodeSimpleTimeout:       "simple_timeout",
 	ErrorCodeHeadlessTimeout:     "headless_timeout",
+	ErrorCodeCertificateError:    "certificate_error",
 }
 
 var stringToErrorCode = map[string]ErrorCode{
 	"unexpected":               ErrorCodeUnexpected,
 	"decode_error":             ErrorCodeDecodeError,
+	"invalid_byte":             ErrorCodeInvalidByte,
 	"robots_txt_parse_error":   ErrorCodeRobotsTxtParseError,
 	"disallowed":               ErrorCodeDisallowed,
 	"dns_not_found":            ErrorCodeDnsNotFound,
@@ -52,6 +59,7 @@ var stringToErrorCode = map[string]ErrorCode{
 	"too_many_redirects":       ErrorCodeTooManyRedirects,
 	"simple_timeout":           ErrorCodeSimpleTimeout,
 	"headless_timeout":         ErrorCodeHeadlessTimeout,
+	"ssl_mismatch":             ErrorCodeCertificateError,
 }
 
 // Implement the [fmt.Stringer] interface.
