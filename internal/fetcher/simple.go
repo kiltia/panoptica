@@ -37,7 +37,7 @@ type SimpleFetcher struct {
 	cancel context.CancelFunc
 
 	// Fetcher's cache client.
-	cclient *cache.MongoClient
+	cacheClient *cache.MongoClient
 }
 
 func NewSimpleFetcher(
@@ -48,7 +48,7 @@ func NewSimpleFetcher(
 
 	f := SimpleFetcher{}
 	f.ctx = ctx
-	f.cclient = cclient
+	f.cacheClient = cclient
 
 	logging.Logger.Debugw("Initializing the domain lock manager")
 	f.lockManager = dlmanager.New(ctx)
@@ -153,7 +153,7 @@ func (f *SimpleFetcher) simpleGet(
 			currUrlStr := currUrl.String()
 
 			if !forceRefresh {
-				cached, err = f.cclient.Get(
+				cached, err = f.cacheClient.Get(
 					currUrlStr,
 					cache.CollectionFastRotate,
 					tag,
@@ -184,19 +184,24 @@ func (f *SimpleFetcher) simpleGet(
 
 			if cached == nil {
 				if !config.AppConfig.Fetcher.Simple.IgnoreRobotsTxt {
-					if err = f.handleRobotsTxt(ctx, *currUrl, tag, debugInfo); err != nil {
-						logging.Logger.Debugw(
-							"Error in robots.txt handling",
-							"url", currUrlStr,
-							"mode", "simple",
-							"error", err.Error(),
-							"event", "fetching",
-						)
-						errCh <- err
-						close(errCh)
-						return
-					}
-				}
+                    allowed, err := f.handleRobotsTxt(ctx, *currUrl, tag, debugInfo)
+                    if !allowed {
+                        errCh <- err
+                        close(errCh)
+                        return
+                    }
+
+                    if err != nil {
+                        logging.Logger.Debugw(
+                            "Minor error in the robots.txt handling. "+
+                                "Recovered successfully",
+                            "url", currUrlStr,
+                            "mode", "simple",
+                            "error", err.Error(),
+                            "event", "fetching",
+                        )
+				    }
+                }
 
 				resp, err := f.httpClient.R().SetContext(ctx).Get(currUrlStr)
 				if err != nil {
@@ -225,7 +230,7 @@ func (f *SimpleFetcher) simpleGet(
 				data.FinalUrl = resp.Request.URL
 				data.ResponseSize = resp.Size()
 
-				cached, err = f.cclient.Upsert(
+				cached, err = f.cacheClient.Upsert(
 					currUrlStr,
 					data.ToCache(),
 					cache.CollectionFastRotate,
@@ -287,23 +292,33 @@ func (f *SimpleFetcher) simpleGet(
 }
 
 // This function tries to find out, if the crawler is banned
-// from accessing the [url], and in case it is, returns an error.
+// from accessing the [url].
+//
+// HTTP response codes are interpreted according to Google's spec.
+// For more info, see the implementation of [robotstxt.FromStatusAndBytes].
+// 
+// Server-side errors are interpreted as a "no". In case of unexpected
+// error, returns one.
 func (f *SimpleFetcher) handleRobotsTxt(
 	ctx context.Context,
 	currUrl url.URL,
 	tag string,
 	debugInfo map[string]any,
-) error {
+) (bool, error) {
 	robotsUrl := currUrl
 	robotsUrl.Path = "/robots.txt"
 	robotsUrlStr := robotsUrl.String()
-	cached, err := f.cclient.Get(
+	cached, err := f.cacheClient.Get(
 		robotsUrl.String(),
 		cache.CollectionRobots,
 		tag,
 	)
 	if err != nil {
-		return err
+		return true, errors.NewUnexpectedError(
+            "Error fetching cached robots.txt.",
+            debugInfo,
+            err,
+        )
 	}
 
 	// take robots.txt from the cache or fetch from the net
@@ -311,27 +326,35 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	if cached != nil {
 		content, ok := cached.Data["robots"]
 		if !ok {
-			return errors.NewUnexpectedError(
+			return false, errors.NewUnexpectedError(
 				"Cached response document is malformed",
 				debugInfo,
 			)
 		}
 		robots, err = robotstxt.FromString(content)
 		if err != nil {
-			return err
+			return false, errors.NewUnexpectedError(
+                "Failed to parse cached robots.txt",
+                debugInfo,
+                err,
+            )
 		}
 	} else {
 		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
 		if err != nil {
-			return err
+			return true, errors.NewUnexpectedError(
+                "Error fetching robots.txt from the website. Allowing access",
+                debugInfo,
+                err,
+            )
 		}
 
 		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), resp.Body())
 		if err != nil {
-			return errors.NewRobotsTxtParseError(debugInfo, err)
+			return false, errors.NewRobotsTxtParseError(debugInfo, err)
 		}
 
-		_, err = f.cclient.Upsert(
+		_, err = f.cacheClient.Upsert(
 			robotsUrl.String(),
 			map[string]string{
 				"robots": string(resp.Body()),
@@ -340,14 +363,18 @@ func (f *SimpleFetcher) handleRobotsTxt(
 			tag,
 		)
 		if err != nil {
-			return err
+			return false, errors.NewUnexpectedError(
+                "Error writing robots.txt to the cache",
+                debugInfo,
+                err,
+            )
 		}
 	}
 
 	// group that matches crawler's user agent
 	grp := robots.FindGroup(config.AppConfig.Fetcher.Simple.UserAgent)
 	if grp == nil {
-		return nil
+		return true, nil
 	}
 
 	if !grp.Test(currUrl.Path) {
@@ -355,7 +382,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 			"Banned from accessing a URL via robots.txt",
 			"url", currUrl.String(),
 		)
-		return errors.NewDisallowedError(debugInfo)
+		return false, errors.NewDisallowedError(debugInfo)
 	}
 
 	if !config.AppConfig.Fetcher.Simple.IgnoreRobotsDelay &&
@@ -363,11 +390,11 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		select {
 		case <-f.lockManager.WaitDelay(currUrl.Host, grp.CrawlDelay):
 		case <-ctx.Done():
-			return ctx.Err()
+			return false, ctx.Err()
 		}
 	}
 
-	return nil
+	return true, nil
 }
 
 // This function tries to convert generic [error] to

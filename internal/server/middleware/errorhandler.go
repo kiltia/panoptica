@@ -37,7 +37,7 @@ func ErrorHandler() gin.HandlerFunc {
 			if cerr, ok := err.Err.(*errors.CrawlerError); ok {
 				logging.Logger.Errorw(
 					"Crawler fail",
-					"error", cerr.Reason,
+					"error", cerr,
 					"event", "processing_request",
 					"trace_id", c.GetString("traceId"),
 				)
