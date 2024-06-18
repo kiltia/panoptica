@@ -179,15 +179,16 @@ func (hp *HtmlParser) GetUrls(
 						errors = append(errors, *err)
 						return
 					}
+					var anchorText *string
+					if n.FirstChild != nil {
+						anchorText = &n.FirstChild.Data
+					}
 					url := CrawledUrl{
-						Original: originalUrl,
-						URL:      finalUrl,
-						Type:     pattern,
-						TagName:  n.Data,
-						AnchorText: util.GetOrNil(
-							attrsMap,
-							"data-analytics-title",
-						),
+						Original:   originalUrl,
+						URL:        finalUrl,
+						Type:       pattern,
+						TagName:    n.Data,
+						AnchorText: anchorText,
 						Attributes: AttributeInfo{
 							Rel:      util.GetOrNil(attrsMap, "rel"),
 							HrefLang: util.GetOrNil(attrsMap, "hreflang"),
@@ -276,10 +277,10 @@ func (hp *HtmlParser) ParseBody(
 			"\n",
 		),
 		Urls:     parsedUrls,
-		FullText: joinTexts(hp.GetFullTexts(doc), "\n"),
+		FullText: strings.Join(hp.GetFullTexts(doc), "\n"),
 		Header:   joinTexts(hp.GetHeaders(doc), " "),
 		Footer:   joinTexts(hp.GetFooters(doc), "\n"),
-		Keywords: hp.GetMeta(doc, "name", "keywords"),
+		Keywords: joinTexts(hp.GetMeta(doc, "name", "keywords"), " "),
 		FacebookProperties: FacebookProperties{
 			Title: joinTexts(
 				hp.GetMeta(doc, "property", "og:title"),

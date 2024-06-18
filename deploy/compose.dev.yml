@@ -45,7 +45,7 @@ services:
       - ME_CONFIG_MONGODB_ENABLE_ADMIN=true
       - ME_CONFIG_BASICAUTH=false
     ports:
-      - "8081:8081"
+      - "8023:8081"
     depends_on:
       mongo:
         condition: service_healthy
