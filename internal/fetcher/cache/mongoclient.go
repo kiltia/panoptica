@@ -62,39 +62,13 @@ func New(pctx context.Context) (*MongoClient, error) {
 	return &mc, nil
 }
 
-func (mc *MongoClient) Close() error {
-	if err := mc.client.Disconnect(mc.ctx); err != nil {
-		return err
-	}
-	mc.cancel()
-	return nil
-}
-
-func (mc *MongoClient) pickCollection(
-	tag string,
-	service string,
-	mode string,
-) *mongo.Collection {
-	collectionName := "fast_rotate"
-	if tag == "robots" && service == "common" {
-		collectionName = "robots"
-	} else {
-		if mode != "" {
-			collectionName = mode
-		}
-	}
-	return mc.client.Database(mc.databaseName).
-		Collection(collectionName)
-}
-
 func (mc *MongoClient) Put(
 	rawUrl string,
 	data map[string]string,
+	collName Collection,
 	tag string,
-	service string,
-	mode string,
 ) (*CacheResponse, error) {
-	key, err := mc.getCacheKey(rawUrl)
+	key, err := mc.getCacheKey(rawUrl, tag)
 	if err != nil {
 		return nil, err
 	}
@@ -102,13 +76,11 @@ func (mc *MongoClient) Put(
 		{Key: "_id", Value: key},
 		{Key: "data", Value: data},
 		{Key: "tag", Value: tag},
-		{Key: "service", Value: service},
-		{Key: "mode", Value: mode},
 		{Key: "url", Value: rawUrl},
 		{Key: "lastModified", Value: time.Now()},
 	}
 
-	collection := mc.pickCollection(tag, service, mode)
+	collection := mc.client.Database(mc.databaseName).Collection(string(collName))
 	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
 	_, err = collection.UpdateOne(
@@ -125,11 +97,10 @@ func (mc *MongoClient) Put(
 func (mc *MongoClient) Add(
 	rawUrl string,
 	data map[string]string,
+	collName Collection,
 	tag string,
-	service string,
-	mode string,
 ) (*CacheResponse, error) {
-	key, err := mc.getCacheKey(rawUrl)
+	key, err := mc.getCacheKey(rawUrl, tag)
 	if err != nil {
 		return nil, err
 	}
@@ -137,13 +108,11 @@ func (mc *MongoClient) Add(
 		{Key: "_id", Value: key},
 		{Key: "data", Value: data},
 		{Key: "tag", Value: tag},
-		{Key: "service", Value: service},
-		{Key: "mode", Value: mode},
 		{Key: "url", Value: rawUrl},
 		{Key: "lastModified", Value: time.Now()},
 	}
 
-	collection := mc.pickCollection(tag, service, mode)
+	collection := mc.client.Database(mc.databaseName).Collection(string(collName))
 	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
 	_, err = collection.InsertOne(ctx, document)
@@ -153,25 +122,24 @@ func (mc *MongoClient) Add(
 	return &CacheResponse{CacheKey: key}, nil
 }
 
-func (mc *MongoClient) AddOrPut(
+func (mc *MongoClient) Upsert(
 	rawUrl string,
 	data map[string]string,
+	collName Collection,
 	tag string,
-	service string,
-	mode string,
 ) (*CacheResponse, error) {
-	cacheResponse, err := mc.Get(rawUrl, tag, service, mode)
+	cacheResponse, err := mc.Get(rawUrl, collName, tag)
 	if err != nil {
 		return nil, err
 	}
 	if cacheResponse != nil {
-		cacheResponse, err := mc.Put(rawUrl, data, tag, service, mode)
+		cacheResponse, err := mc.Put(rawUrl, data, collName, tag)
 		if err != nil {
 			return nil, err
 		}
 		return cacheResponse, nil
 	} else {
-		cacheResponse, err := mc.Add(rawUrl, data, tag, service, mode)
+		cacheResponse, err := mc.Add(rawUrl, data, collName, tag)
 		if err != nil {
 			return nil, err
 		}
@@ -181,15 +149,15 @@ func (mc *MongoClient) AddOrPut(
 
 func (mc *MongoClient) Get(
 	rawUrl string,
+	collName Collection,
 	tag string,
-	service string,
-	mode string,
 ) (*CacheResponse, error) {
-	key, err := mc.getCacheKey(rawUrl)
+	key, err := mc.getCacheKey(rawUrl, tag)
 	if err != nil {
 		return nil, err
 	}
-	collection := mc.pickCollection(tag, service, mode)
+
+	collection := mc.client.Database(mc.databaseName).Collection(string(collName))
 	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
 	var result struct {
@@ -211,8 +179,16 @@ func (mc *MongoClient) Get(
 	}, nil
 }
 
-func (mc *MongoClient) getCacheKey(rawUrl string) (string, error) {
-	key, err := getCacheKey(rawUrl)
+func (mc *MongoClient) Close() error {
+	if err := mc.client.Disconnect(mc.ctx); err != nil {
+		return err
+	}
+	mc.cancel()
+	return nil
+}
+
+func (mc *MongoClient) getCacheKey(rawUrl, tag string) (string, error) {
+	key, err := getCacheKey(rawUrl, tag)
 	if err != nil {
 		return "", err
 	}

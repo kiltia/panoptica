@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-func getCacheKey(rawUrl string) (string, error) {
+func getCacheKey(rawUrl, tag string) (string, error) {
 	parsedURL, err := url.Parse(rawUrl)
 	if err != nil {
 		return "", err
@@ -19,7 +19,8 @@ func getCacheKey(rawUrl string) (string, error) {
 	}
 
 	if parsedURL.RawQuery != "" {
-		path += "?" + url.QueryEscape(parsedURL.RawQuery)
+		path += "?" + url.QueryEscape(parsedURL.RawQuery) +
+			":" + url.QueryEscape(tag)
 	}
 
 	scheme := parsedURL.Scheme + "_"

@@ -93,7 +93,7 @@ func NewHeadlessFetcher(
 	return &f, nil
 }
 
-func (f *HeadlessFetcher) Do(url string, forceRefresh bool) (
+func (f *HeadlessFetcher) Do(url string, forceRefresh bool, tag string) (
 	data FetchData,
 	cached *cache.CacheResponse,
 	err error,
@@ -112,9 +112,8 @@ func (f *HeadlessFetcher) Do(url string, forceRefresh bool) (
 	if !forceRefresh {
 		cached, err = f.cclient.Get(
 			url,
-			"",
-			"",
-			"",
+			cache.CollectionFastRotate,
+			tag,
 		)
 		if err != nil {
 			return data, cached, err
@@ -134,12 +133,11 @@ func (f *HeadlessFetcher) Do(url string, forceRefresh bool) (
 		return data, cached, err
 	}
 
-	cached, err = f.cclient.AddOrPut(
+	cached, err = f.cclient.Upsert(
 		url,
 		data.ToCache(),
-		"",
-		"",
-		"",
+		cache.CollectionFastRotate,
+		tag,
 	)
 	return data, cached, err
 }

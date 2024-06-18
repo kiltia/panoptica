@@ -36,6 +36,7 @@ type FetchOptions struct {
 	Strat                 HeadlessStrategy
 	HeadlessRandomPercent int
 	ForceRefresh          bool
+	Tag                   string
 }
 
 func (f *Fetcher) Fetch(
@@ -44,25 +45,25 @@ func (f *Fetcher) Fetch(
 ) (data FetchData, cached *cache.CacheResponse, err error) {
 	switch opts.Strat {
 	case HeadlessStrategyTrue:
-		data, cached, err = f.headless.Do(url, opts.ForceRefresh)
+		data, cached, err = f.headless.Do(url, opts.ForceRefresh, opts.Tag)
 	case HeadlessStrategyFalse:
-		data, cached, err = f.simple.Do(url, opts.ForceRefresh)
+		data, cached, err = f.simple.Do(url, opts.ForceRefresh, opts.Tag)
 	case HeadlessStrategyRandom:
 		if rand.IntN(100) >= opts.HeadlessRandomPercent {
 			logging.Logger.Debugw(
 				"Randomly drawn the headless client",
 				"headless_prob", opts.HeadlessRandomPercent,
 			)
-			data, cached, err = f.headless.Do(url, opts.ForceRefresh)
+			data, cached, err = f.headless.Do(url, opts.ForceRefresh, opts.Tag)
 		} else {
 			logging.Logger.Debugw(
 				"Randomly drawn the simple client",
 				"headless_prob", opts.HeadlessRandomPercent,
 			)
-			data, cached, err = f.simple.Do(url, opts.ForceRefresh)
+			data, cached, err = f.simple.Do(url, opts.ForceRefresh, opts.Tag)
 		}
 	default: // TODO(evgenymng): smart strategy
-		data, cached, err = f.simple.Do(url, opts.ForceRefresh)
+		data, cached, err = f.simple.Do(url, opts.ForceRefresh, opts.Tag)
 	}
 	return data, cached, err
 }

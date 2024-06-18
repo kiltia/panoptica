@@ -104,9 +104,10 @@ func NewSimpleFetcher(
 func (f *SimpleFetcher) Do(
 	url string,
 	forceRefresh bool,
+	tag string,
 ) (FetchData, *cache.CacheResponse, error) {
 	logging.Logger.Debugw("Performing simple HTTP request", "url", url)
-	data, cached, err := f.simpleGet(url, forceRefresh)
+	data, cached, err := f.simpleGet(url, forceRefresh, tag)
 	data.UserAgent = config.AppConfig.Fetcher.Simple.UserAgent
 	return data, cached, err
 }
@@ -116,6 +117,7 @@ func (f *SimpleFetcher) Do(
 func (f *SimpleFetcher) simpleGet(
 	origUrl string,
 	forceRefresh bool,
+	tag string,
 ) (FetchData, *cache.CacheResponse, error) {
 	debugInfo := map[string]any{
 		"from": "resty",
@@ -150,17 +152,15 @@ func (f *SimpleFetcher) simpleGet(
 			}
 			currUrlStr := currUrl.String()
 
-			// TODO(sokunkov): Add tag, service, mod params
 			if !forceRefresh {
 				cached, err = f.cclient.Get(
 					currUrlStr,
-					"",
-					"",
-					"",
+					cache.CollectionFastRotate,
+					tag,
 				)
 				if err != nil {
 					logging.Logger.Debugw(
-						"Error get from mongo",
+						"Error in fetch request to MongoDB",
 						"url", currUrlStr,
 						"mode", "simple",
 						"error", err.Error(),
@@ -184,9 +184,9 @@ func (f *SimpleFetcher) simpleGet(
 
 			if cached == nil {
 				if !config.AppConfig.Fetcher.Simple.IgnoreRobotsTxt {
-					if err = f.handleRobotsTxt(ctx, *currUrl, debugInfo); err != nil {
+					if err = f.handleRobotsTxt(ctx, *currUrl, tag, debugInfo); err != nil {
 						logging.Logger.Debugw(
-							"Error to handle robots.txt",
+							"Error in robots.txt handling",
 							"url", currUrlStr,
 							"mode", "simple",
 							"error", err.Error(),
@@ -201,7 +201,7 @@ func (f *SimpleFetcher) simpleGet(
 				resp, err := f.httpClient.R().SetContext(ctx).Get(currUrlStr)
 				if err != nil {
 					logging.Logger.Debugw(
-						"Get request error",
+						"GET request error",
 						"url", currUrlStr,
 						"mode", "simple",
 						"error", err.Error(),
@@ -225,16 +225,15 @@ func (f *SimpleFetcher) simpleGet(
 				data.FinalUrl = resp.Request.URL
 				data.ResponseSize = resp.Size()
 
-				cached, err = f.cclient.AddOrPut(
+				cached, err = f.cclient.Upsert(
 					currUrlStr,
 					data.ToCache(),
-					"",
-					"",
-					"",
+					cache.CollectionFastRotate,
+					tag,
 				)
 				if err != nil {
 					logging.Logger.Debugw(
-						"Error add to mongo",
+						"Error while adding data to MongoDB",
 						"url", currUrlStr,
 						"mode", "simple",
 						"error", err.Error(),
@@ -252,7 +251,7 @@ func (f *SimpleFetcher) simpleGet(
 				currUrl, err = url.Parse(data.Headers.Get("Location"))
 				if err != nil {
 					logging.Logger.Debugw(
-						"Error get redirect location from headers",
+						"Error retrieving redirect location from headers after GET",
 						"url", currUrlStr,
 						"mode", "simple",
 						"error", err.Error(),
@@ -292,6 +291,7 @@ func (f *SimpleFetcher) simpleGet(
 func (f *SimpleFetcher) handleRobotsTxt(
 	ctx context.Context,
 	currUrl url.URL,
+	tag string,
 	debugInfo map[string]any,
 ) error {
 	robotsUrl := currUrl
@@ -299,9 +299,8 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	robotsUrlStr := robotsUrl.String()
 	cached, err := f.cclient.Get(
 		robotsUrl.String(),
-		"robots",
-		"common",
-		"",
+		cache.CollectionRobots,
+		tag,
 	)
 	if err != nil {
 		return err
@@ -332,14 +331,13 @@ func (f *SimpleFetcher) handleRobotsTxt(
 			return errors.NewRobotsTxtParseError(debugInfo, err)
 		}
 
-		_, err = f.cclient.AddOrPut(
+		_, err = f.cclient.Upsert(
 			robotsUrl.String(),
 			map[string]string{
 				"robots": string(resp.Body()),
 			},
-			"robots",
-			"common",
-			"",
+			cache.CollectionRobots,
+			tag,
 		)
 		if err != nil {
 			return err

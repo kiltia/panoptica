@@ -36,7 +36,8 @@ func NewRobotsTxtParseError(
 ) *CrawlerError {
 	return NewContentError(
 		ErrorCodeRobotsTxtParseError,
-		"robots.txt file seems to be malformed",
+		"failed to parse robots.txt (maybe the file is malformed, "+
+			"or the response status code isn't 2XX)",
 		debugInfo,
 		inner...,
 	)
