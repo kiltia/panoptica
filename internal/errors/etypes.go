@@ -13,6 +13,7 @@ const (
 	ErrorTypeNetworkTransport
 	ErrorTypeTimeout
 	ErrorTypeContent
+	ErrorTypeSsl
 )
 
 var errorTypeToString = map[ErrorType]string{
@@ -20,6 +21,7 @@ var errorTypeToString = map[ErrorType]string{
 	ErrorTypeNetworkTransport: "network/transport",
 	ErrorTypeContent:          "content",
 	ErrorTypeTimeout:          "timeout",
+	ErrorTypeSsl:              "ssl",
 }
 
 var stringToErrorType = map[string]ErrorType{
@@ -27,6 +29,7 @@ var stringToErrorType = map[string]ErrorType{
 	"content":           ErrorTypeContent,
 	"timeout":           ErrorTypeTimeout,
 	"unexpected":        ErrorTypeUnexpected,
+	"ssl":               ErrorTypeSsl,
 }
 
 // Implement the [fmt.Stringer] interface.

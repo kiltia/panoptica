@@ -184,24 +184,24 @@ func (f *SimpleFetcher) simpleGet(
 
 			if cached == nil {
 				if !config.AppConfig.Fetcher.Simple.IgnoreRobotsTxt {
-                    allowed, err := f.handleRobotsTxt(ctx, *currUrl, tag, debugInfo)
-                    if !allowed {
-                        errCh <- err
-                        close(errCh)
-                        return
-                    }
+					allowed, err := f.handleRobotsTxt(ctx, *currUrl, tag, debugInfo)
+					if !allowed {
+						errCh <- err
+						close(errCh)
+						return
+					}
 
-                    if err != nil {
-                        logging.Logger.Debugw(
-                            "Minor error in the robots.txt handling. "+
-                                "Recovered successfully",
-                            "url", currUrlStr,
-                            "mode", "simple",
-                            "error", err.Error(),
-                            "event", "fetching",
-                        )
-				    }
-                }
+					if err != nil {
+						logging.Logger.Debugw(
+							"Minor error in the robots.txt handling. "+
+								"Recovered successfully",
+							"url", currUrlStr,
+							"mode", "simple",
+							"error", err.Error(),
+							"event", "fetching",
+						)
+					}
+				}
 
 				resp, err := f.httpClient.R().SetContext(ctx).Get(currUrlStr)
 				if err != nil {
@@ -296,7 +296,7 @@ func (f *SimpleFetcher) simpleGet(
 //
 // HTTP response codes are interpreted according to Google's spec.
 // For more info, see the implementation of [robotstxt.FromStatusAndBytes].
-// 
+//
 // Server-side errors are interpreted as a "no". In case of unexpected
 // error, returns one.
 func (f *SimpleFetcher) handleRobotsTxt(
@@ -315,10 +315,10 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	)
 	if err != nil {
 		return true, errors.NewUnexpectedError(
-            "Error fetching cached robots.txt.",
-            debugInfo,
-            err,
-        )
+			"Error fetching cached robots.txt.",
+			debugInfo,
+			err,
+		)
 	}
 
 	// take robots.txt from the cache or fetch from the net
@@ -334,19 +334,19 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		robots, err = robotstxt.FromString(content)
 		if err != nil {
 			return false, errors.NewUnexpectedError(
-                "Failed to parse cached robots.txt",
-                debugInfo,
-                err,
-            )
+				"Failed to parse cached robots.txt",
+				debugInfo,
+				err,
+			)
 		}
 	} else {
 		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
 		if err != nil {
 			return true, errors.NewUnexpectedError(
-                "Error fetching robots.txt from the website. Allowing access",
-                debugInfo,
-                err,
-            )
+				"Error fetching robots.txt from the website. Allowing access",
+				debugInfo,
+				err,
+			)
 		}
 
 		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), resp.Body())
@@ -364,10 +364,10 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		)
 		if err != nil {
 			return false, errors.NewUnexpectedError(
-                "Error writing robots.txt to the cache",
-                debugInfo,
-                err,
-            )
+				"Error writing robots.txt to the cache",
+				debugInfo,
+				err,
+			)
 		}
 	}
 
@@ -436,6 +436,15 @@ func (f *SimpleFetcher) handleError(
 		netFields := debugInfo
 		netFields["network"] = unknownNetErr
 		return errors.NewNetworkError(errors.ErrorCodeUnexpected, "", netFields, err)
+	}
+
+	strErr := err.Error()
+	if strErr == "invalid byte in chunk length" {
+		return errors.NewInvalidByteError(
+			"Invalid byte in chunk length",
+			debugInfo,
+			err,
+		)
 	}
 
 	logging.Logger.Debugw(

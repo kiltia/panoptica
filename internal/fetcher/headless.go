@@ -66,6 +66,10 @@ func NewHeadlessFetcher(
 			"incognito",
 			config.AppConfig.Fetcher.Headless.Incognito,
 		),
+		chromedp.Flag(
+			"ignore-certificate-errors",
+			config.AppConfig.Fetcher.Headless.IgnoreCertificateErrors,
+		),
 		chromedp.UserAgent(config.AppConfig.Fetcher.Headless.UserAgent),
 		chromedp.ExecPath(
 			config.AppConfig.Fetcher.Headless.ExecutablePath,
@@ -317,8 +321,19 @@ func (f *HeadlessFetcher) handleError(
 			debugInfo,
 			err,
 		)
-	} else if strings.Contains(err.Error(), "net::ERR_NAME_NOT_RESOLVED") {
+	}
+
+	// NOTE(evgenymng): more codes at
+	// https://source.chromium.org/chromium/chromium/src/+/main:net/base/net_error_list.h
+	strErr := err.Error()
+	if strings.Contains(strErr, "net::ERR_NAME_NOT_RESOLVED") {
 		return errors.NewDnsError(debugInfo, err)
+	} else if strings.Contains(strErr, "net::ERR_CERT") {
+		return errors.NewCertificateError(
+			"Something is wrong with the SSL certificate",
+			debugInfo,
+			err,
+		)
 	} else {
 		logging.Logger.Debugw(
 			"Unknown error in headless error handling routine",
