@@ -38,6 +38,8 @@ func GetParse(c *gin.Context) {
 	resp.Parser = query.Parser
 
 	data, cached, triedOptions, err := fetchData(query)
+    resp.TriedUrlOptions = triedOptions
+    resp.Cache = cached
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
@@ -74,8 +76,6 @@ func GetParse(c *gin.Context) {
 	resp.Encoding = encoding
 	resp.Certificate = parsed.CertificateInfo
 	resp.Parsed = parsed.ParsedBody
-	resp.TriedUrlOptions = triedOptions
-	resp.Cache = cached
 
 	c.JSON(http.StatusOK, resp)
 }
