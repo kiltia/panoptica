@@ -33,6 +33,7 @@ func GetParse(c *gin.Context) {
 		"trace_id", c.GetString("traceId"),
 	)
 
+    resp.Request = query
 	resp.OriginalUrl = query.Url
 	resp.Parser = query.Parser
 
