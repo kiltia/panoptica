@@ -66,8 +66,8 @@ type CrawlerRequest struct {
 
 // The main Crawler response that a client should expect to get from it.
 type CrawlerResponse struct {
-	OriginalUrl string `json:"original_url"`
-	// Request     CrawlerRequest `json:"request"` // NOTE(evgenymng): Let's not do that
+	OriginalUrl      string                       `json:"original_url"`
+	Request          CrawlerRequest               `json:"request"` // NOTE(evgenymng): Let's not do that
 	Cache            *cache.CacheResponse         `json:"cache"`
 	Parser           contparser.ContentParserType `json:"parser"`
 	FinalUrl         string                       `json:"final_url"`

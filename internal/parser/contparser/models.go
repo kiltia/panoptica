@@ -7,8 +7,8 @@ type ParsedData struct {
 	Footer             *string            `json:"footer"`
 	PageHtml           string             `json:"page_html"`
 	Description        *string            `json:"description"`
-	Keywords           []string           `json:"keywords"`
-	FullText           *string            `json:"full_text"`
+	Keywords           *string            `json:"keywords"`
+	FullText           string             `json:"full_text"`
 	FacebookProperties FacebookProperties `json:"facebook_properties"`
 	TwitterProperties  TwitterProperties  `json:"twitter_properties"`
 	Urls               []CrawledUrl       `json:"urls"`
