@@ -2,6 +2,7 @@ package fetcher
 
 import (
 	"context"
+	"math/rand/v2"
 
 	"crawler/internal/config"
 	"crawler/internal/fetcher/cache"
@@ -31,16 +32,37 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 	return &f
 }
 
+type FetchOptions struct {
+	Strat                 HeadlessStrategy
+	HeadlessRandomPercent int
+	ForceRefresh          bool
+}
+
 func (f *Fetcher) Fetch(
 	url string,
-	strat HeadlessStrategy,
-	forceRefresh bool,
+	opts FetchOptions,
 ) (data FetchData, cached *cache.CacheResponse, err error) {
-	switch strat {
+	switch opts.Strat {
 	case HeadlessStrategyTrue:
-		data, cached, err = f.headless.Do(url, forceRefresh)
-	default: // TODO(evgenymng): other strats
-		data, cached, err = f.simple.Do(url, forceRefresh)
+		data, cached, err = f.headless.Do(url, opts.ForceRefresh)
+	case HeadlessStrategyFalse:
+		data, cached, err = f.simple.Do(url, opts.ForceRefresh)
+	case HeadlessStrategyRandom:
+		if rand.IntN(100) >= opts.HeadlessRandomPercent {
+			logging.Logger.Debugw(
+				"Randomly drawn the headless client",
+				"headless_prob", opts.HeadlessRandomPercent,
+			)
+			data, cached, err = f.headless.Do(url, opts.ForceRefresh)
+		} else {
+			logging.Logger.Debugw(
+				"Randomly drawn the simple client",
+				"headless_prob", opts.HeadlessRandomPercent,
+			)
+			data, cached, err = f.simple.Do(url, opts.ForceRefresh)
+		}
+	default: // TODO(evgenymng): smart strategy
+		data, cached, err = f.simple.Do(url, opts.ForceRefresh)
 	}
 	return data, cached, err
 }
