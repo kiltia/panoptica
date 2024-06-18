@@ -40,7 +40,10 @@ type SimpleFetcher struct {
 	cclient *cache.MongoClient
 }
 
-func NewSimpleFetcher(ctx context.Context, cclient *cache.MongoClient) *SimpleFetcher {
+func NewSimpleFetcher(
+	ctx context.Context,
+	cclient *cache.MongoClient,
+) *SimpleFetcher {
 	// TODO(evgenymng): custom DNS resolver?
 
 	f := SimpleFetcher{}
@@ -98,7 +101,10 @@ func NewSimpleFetcher(ctx context.Context, cclient *cache.MongoClient) *SimpleFe
 }
 
 // Fetches request using regular HTTP client.
-func (f *SimpleFetcher) Do(url string, forceRefresh bool) (FetchData, *cache.CacheResponse, error) {
+func (f *SimpleFetcher) Do(
+	url string,
+	forceRefresh bool,
+) (FetchData, *cache.CacheResponse, error) {
 	logging.Logger.Debugw("Performing simple HTTP request", "url", url)
 	data, cached, err := f.simpleGet(url, forceRefresh)
 	data.UserAgent = config.AppConfig.Fetcher.Simple.UserAgent
@@ -153,20 +159,54 @@ func (f *SimpleFetcher) simpleGet(
 					"",
 				)
 				if err != nil {
+					logging.Logger.Debugw(
+						"Error get from mongo",
+						"url", currUrlStr,
+						"mode", "simple",
+						"error", err.Error(),
+						"event", "fetching",
+					)
 					errCh <- err
 					close(errCh)
 					return
 				}
 
 				if cached != nil {
-					logging.Logger.Debugw("Cache hit!", "url", currUrlStr, "mode", "simple")
+					logging.Logger.Debugw(
+						"Cache hit!",
+						"url", currUrlStr,
+						"mode", "simple",
+						"event", "fetching",
+					)
 					(&data).FromCache(cached.Data)
 				}
 			}
 
 			if cached == nil {
+				if !config.AppConfig.Fetcher.Simple.IgnoreRobotsTxt {
+					if err = f.handleRobotsTxt(ctx, *currUrl, debugInfo); err != nil {
+						logging.Logger.Debugw(
+							"Error to handle robots.txt",
+							"url", currUrlStr,
+							"mode", "simple",
+							"error", err.Error(),
+							"event", "fetching",
+						)
+						errCh <- err
+						close(errCh)
+						return
+					}
+				}
+
 				resp, err := f.httpClient.R().SetContext(ctx).Get(currUrlStr)
 				if err != nil {
+					logging.Logger.Debugw(
+						"Get request error",
+						"url", currUrlStr,
+						"mode", "simple",
+						"error", err.Error(),
+						"event", "fetching",
+					)
 					errCh <- err
 					close(errCh)
 					return
@@ -185,16 +225,21 @@ func (f *SimpleFetcher) simpleGet(
 				data.FinalUrl = resp.Request.URL
 				data.ResponseSize = resp.Size()
 
-				cached, err = f.cclient.AddOrPut(currUrlStr, data.ToCache(), "", "", "")
+				cached, err = f.cclient.AddOrPut(
+					currUrlStr,
+					data.ToCache(),
+					"",
+					"",
+					"",
+				)
 				if err != nil {
-					errCh <- err
-					close(errCh)
-					return
-				}
-			}
-
-			if !config.AppConfig.Fetcher.Simple.IgnoreRobotsTxt {
-				if err = f.handleRobotsTxt(ctx, *currUrl, debugInfo); err != nil {
+					logging.Logger.Debugw(
+						"Error add to mongo",
+						"url", currUrlStr,
+						"mode", "simple",
+						"error", err.Error(),
+						"event", "fetching",
+					)
 					errCh <- err
 					close(errCh)
 					return
@@ -206,6 +251,13 @@ func (f *SimpleFetcher) simpleGet(
 				prevUrl = currUrl
 				currUrl, err = url.Parse(data.Headers.Get("Location"))
 				if err != nil {
+					logging.Logger.Debugw(
+						"Error get redirect location from headers",
+						"url", currUrlStr,
+						"mode", "simple",
+						"error", err.Error(),
+						"event", "fetching",
+					)
 					errCh <- err
 					close(errCh)
 					return
@@ -338,6 +390,7 @@ func (f *SimpleFetcher) handleError(
 	var opErr *net.OpError
 	var addrErr *net.AddrError
 	var unknownNetErr *net.UnknownNetworkError
+	var timeoutError *url.Error
 
 	if stderrors.As(err, &dnsErr) {
 		return errors.NewDnsError(debugInfo, err)
@@ -352,6 +405,8 @@ func (f *SimpleFetcher) handleError(
 		addrFields := debugInfo
 		addrFields["address"] = addrErr.Addr
 		return errors.NewAddressError("", addrFields, err)
+	} else if stderrors.As(err, &timeoutError) {
+		return errors.NewSimpleTimeoutError("TLS handshake timeout reached", debugInfo, err)
 	} else if stderrors.As(err, &unknownNetErr) {
 		netFields := debugInfo
 		netFields["network"] = unknownNetErr
