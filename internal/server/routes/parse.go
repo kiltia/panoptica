@@ -48,7 +48,7 @@ func GetParse(c *gin.Context) {
 		"trace_id", c.GetString("traceId"),
 	)
 
-	parsed, encoding, err := parseData(query, data)
+	parsed, encoding, err := parseData(data)
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
@@ -184,7 +184,6 @@ func removePair(pairs []urlVariant, scheme string, prefix string) []urlVariant {
 }
 
 func parseData(
-	query dto.CrawlerRequest,
 	data fetcher.FetchData,
 ) (parsed parser.ParsedResponse, encoding string, err error) {
 	content, encoding, err := util.ToUtf8(

@@ -28,20 +28,20 @@ func onStartup(ctx context.Context) error {
 		"event", "startup",
 	)
 
-	logging.Logger.Debug("Initializing mongo client")
+	logging.Logger.Debug("Initializing MongoDB client")
 	var err error
 	state.AppState.MongoClient, err = cache.New(ctx)
 	if err != nil {
 		return err
 	}
-	logging.Logger.Debug("Mongo client initialized")
+	logging.Logger.Debug("MongoDB client initialized")
 
-	logging.Logger.Debug("Initializing fetcher")
+	logging.Logger.Debug("Initializing Fetcher")
 	state.AppState.Fetcher = fetcher.New(ctx, state.AppState.MongoClient)
 	logging.Logger.Debug("Fetcher initialized")
 
 	logging.Logger.Debugw(
-		"Initializing parser",
+		"Initializing Parser",
 		"event", "startup",
 	)
 	state.AppState.Parser = parser.New()
@@ -68,19 +68,19 @@ func onShutdown() {
 	}
 	if state.AppState.MongoClient != nil {
 		logging.Logger.Debugw(
-			"Shutting down Mongo client",
+			"Shutting down MongoDB client",
 			"event", "shutdown",
 		)
 		err := state.AppState.MongoClient.Close()
 		if err != nil {
 			logging.Logger.Debugw(
-				"Error to shutdown Mongo client",
+				"Error in MongoDB client shutdown",
 				"event", "shutdown",
 				"error", err.Error(),
 			)
 		} else {
 			logging.Logger.Debugw(
-				"Mongo client shutdown complete",
+				"MongoDB client shutdown complete",
 				"event", "shutdown",
 			)
 		}

@@ -7,7 +7,7 @@ import (
 
 // Interface for all fetching strategies to implement.
 type FetchStrategy interface {
-	Do(url string) (FetchData, error)
+	Do(url string, forceRefresh bool, tag string) (FetchData, error)
 }
 
 type HeadlessStrategy int8
