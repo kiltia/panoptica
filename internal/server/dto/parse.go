@@ -41,7 +41,7 @@ type CrawlerRequest struct {
 	Parser contparser.ContentParserType `form:"parser"`
 
 	// Headless browser mode (false, true, smart, random).
-	HeadlessBrowser fetcher.HeadlessStrategy `form:"headless_browser"` // TODO(evgenymng): as enum
+	HeadlessBrowser fetcher.HeadlessStrategy `form:"headless_browser"`
 
 	// Useful urls threshold for smart headless mode.
 	// ModelThreshold float64 `form:"model_threshold" binding:"omitempty,min=0,max=1"`

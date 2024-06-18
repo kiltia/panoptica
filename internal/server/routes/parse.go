@@ -86,6 +86,11 @@ func getQuery(c *gin.Context) (query dto.CrawlerRequest, err error) {
 	if query.Parser == "" {
 		query.Parser = contparser.ContentParserHtml
 	}
+	if query.HeadlessBrowser == fetcher.HeadlessStrategyRandom {
+		if query.HeadlessRandomPercent == 0 {
+			query.HeadlessRandomPercent = 50
+		}
+	}
 	return query, err
 }
 
@@ -108,11 +113,12 @@ func fetchData(
 	}
 	for i, tryUrl := range tryUrls {
 		triedOptions = append(triedOptions, variants[i])
-		data, cached, err = state.AppState.Fetcher.Fetch(
-			tryUrl,
-			query.HeadlessBrowser,
-			query.ForceRefresh,
-		)
+		opts := fetcher.FetchOptions{
+			Strat:                 query.HeadlessBrowser,
+			HeadlessRandomPercent: query.HeadlessRandomPercent,
+			ForceRefresh:          query.ForceRefresh,
+		}
+		data, cached, err = state.AppState.Fetcher.Fetch(tryUrl, opts)
 		if err == nil {
 			break
 		}
