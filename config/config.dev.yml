@@ -1,5 +1,5 @@
 version: Crawler-2024.05.14.delay
-api_key: aboba
+api_key: 4f2d3ae6-8285-4e1b-be15-1204ed692e13
 server:
   mode: debug
   host: 0.0.0.0

@@ -145,6 +145,14 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 		cache.CollectionFastRotate,
 		opts.Tag,
 	)
+	if data.StatusCode >= 400 {
+		reason := fmt.Sprintf(
+			"Got bad response with %d status code",
+			data.StatusCode,
+		)
+		//TODO(sokunkov): Fix after rebase
+		err = errors.NewAddressError(reason, map[string]any{})
+	}
 	return data, cached, err
 }
 
@@ -158,18 +166,20 @@ func (f *HeadlessFetcher) Close() {
 // Navigate to the specified URL and get page's content,
 // execute JavaScript, follow redirects, and returns fetched data,
 // or error, if any.
-func (f *HeadlessFetcher) headlessNavigate(url, traceId string) (FetchData, error) {
-	logObject := log.L{Event: log.LogEventHeadlessFetch, Url: url, TraceId: traceId}
+func (f *HeadlessFetcher) headlessNavigate(
+	url, traceId string,
+) (FetchData, error) {
+	logObject := log.L{
+		Event:   log.LogEventHeadlessFetch,
+		Url:     url,
+		TraceId: traceId,
+	}
 
 	navCtx, cancel := chromedp.NewContext(f.brCtx)
 	defer cancel()
 
 	okCh := make(chan FetchData, 1)
 	errCh := make(chan error, 1)
-	debugInfo := map[string]any{
-		"from": "headless",
-		"url":  url,
-	}
 
 	ctx, cancel := context.WithTimeout(
 		navCtx,
@@ -225,7 +235,8 @@ func (f *HeadlessFetcher) headlessNavigate(url, traceId string) (FetchData, erro
 					if len(
 						data.Redirects,
 					) > config.AppConfig.Fetcher.Headless.MaxRedirects+1 {
-						errCh <- errors.NewTooManyRedirectsError(debugInfo)
+						// TODO(sokunkov): Fix after rebase
+						errCh <- errors.NewTooManyRedirectsError(map[string]any{})
 						close(errCh)
 						cancel()
 					}
@@ -282,7 +293,8 @@ func (f *HeadlessFetcher) headlessNavigate(url, traceId string) (FetchData, erro
 		}
 
 		if err := chromedp.Run(ctx, tasks); err != nil {
-			errCh <- f.handleError(err, traceId, debugInfo)
+			// TODO(sokunkov): Fix after rebase
+			errCh <- f.handleError(err, traceId, map[string]any{})
 			close(errCh)
 			return
 		}
@@ -298,9 +310,10 @@ func (f *HeadlessFetcher) headlessNavigate(url, traceId string) (FetchData, erro
 		return FetchData{}, err
 	case <-ctx.Done():
 		err := ctx.Err()
+		// TODO(sokunkov): Fix after rebase
 		return FetchData{}, errors.NewHeadlessTimeoutError(
 			"Headless browser operation timed out",
-			debugInfo,
+			map[string]any{},
 			err,
 		)
 	}
