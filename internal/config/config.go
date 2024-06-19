@@ -20,7 +20,7 @@ func Load(configFile string) appConfig {
 			configFile,
 			err,
 		)
-		os.Exit(1)
+		panic("failed to load the config")
 	}
 	var cfg appConfig
 	err = yaml.Unmarshal(content, &cfg)
@@ -30,7 +30,7 @@ func Load(configFile string) appConfig {
 			configFile,
 			err,
 		)
-		os.Exit(1)
+		panic("failed to load the config")
 	}
 	return cfg
 }
@@ -40,8 +40,8 @@ func Default() appConfig {
 	return appConfig{
 		Version: "n/a",
 		ApiKey:  "",
-		Log: zap.Config{
-			// NOTE(sokunkov): NewAtomicLevel return info level by default
+		Log: logConfig{
+			// NOTE(sokunkov): NewAtomicLevel() returns InfoLevel by default
 			Level:            zap.NewAtomicLevel(),
 			Encoding:         "json",
 			OutputPaths:      []string{"stdout"},

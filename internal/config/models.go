@@ -2,6 +2,7 @@ package config
 
 import (
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 type serverConfig struct {
@@ -51,10 +52,27 @@ type mongoConfig struct {
 	RequestTimeout int    `yaml:"timeout"`
 }
 
+type encoderConfig struct {
+	MessageKey   string               `yaml:"message_key"`
+	LevelKey     string               `yaml:"level_key"`
+	LevelEncoder zapcore.LevelEncoder `yaml:"level_encoder"`
+	TimeKey      string               `yaml:"time_key"`
+	TimeEncoder  zapcore.TimeEncoder  `yaml:"time_encoder"`
+}
+
+type logConfig struct {
+	Level            zap.AtomicLevel `yaml:"level"`
+	Encoding         string          `yaml:"encoding"`
+	OutputPaths      []string        `yaml:"output_paths"`
+	ErrorOutputPaths []string        `yaml:"error_output_paths"`
+	DevMode          bool            `yaml:"dev_mode"`
+	EncoderConfig    encoderConfig   `yaml:"encoder_config"`
+}
+
 type appConfig struct {
 	Version string        `yaml:"version"`
 	ApiKey  string        `yaml:"api_key"`
-	Log     zap.Config    `yaml:"log"`
+	Log     logConfig     `yaml:"log"`
 	Server  serverConfig  `yaml:"server"`
 	Fetcher fetcherConfig `yaml:"fetcher"`
 	Mongo   mongoConfig   `yaml:"mongo"`

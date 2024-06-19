@@ -6,7 +6,7 @@ import (
 
 	"crawler/internal/config"
 	"crawler/internal/fetcher/cache"
-	"crawler/internal/logging"
+	"crawler/internal/log"
 )
 
 // The [Fetcher] component of the Web Crawler.
@@ -26,21 +26,13 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 		var err error
 		f.headless, err = NewHeadlessFetcher(ctx, cclient)
 		if err != nil {
-			logging.Log(
-				"fatal",
+			log.S.Fatalw(
 				"Error in browser initialization",
-				logging.LogObject{Event: "startup", Error: err},
+				log.L{Event: log.LogEventStartup, Error: err},
 			)
 		}
 	}
 	return &f
-}
-
-type FetchOptions struct {
-	Strat                 HeadlessStrategy
-	HeadlessRandomPercent int
-	ForceRefresh          bool
-	Tag                   string
 }
 
 func (f *Fetcher) Fetch(
@@ -49,24 +41,23 @@ func (f *Fetcher) Fetch(
 ) (data FetchData, cached *cache.CacheResponse, err error) {
 	switch opts.Strat {
 	case HeadlessStrategyTrue:
-		data, cached, err = f.headless.Do(url, opts.ForceRefresh, opts.Tag)
+		data, cached, err = f.headless.Do(url, opts)
 	case HeadlessStrategyFalse:
-		data, cached, err = f.simple.Do(url, opts.ForceRefresh, opts.Tag)
+		data, cached, err = f.simple.Do(url, opts)
 	case HeadlessStrategyRandom:
-		logObject := logging.LogObject{Event: "fetching"}
+		logObject := log.L{Event: log.LogEventFetching, TraceId: opts.TraceId}
 		if rand.IntN(100) >= opts.HeadlessRandomPercent {
-			logging.Log(
-				"debug",
+			log.S.Debugw(
 				"Randomly drawn the headless client",
 				logObject,
 			)
-			data, cached, err = f.headless.Do(url, opts.ForceRefresh, opts.Tag)
+			data, cached, err = f.headless.Do(url, opts)
 		} else {
-			logging.Log("debug", "Randomly drawn the simple client", logObject)
-			data, cached, err = f.simple.Do(url, opts.ForceRefresh, opts.Tag)
+			log.S.Debugw("Randomly drawn the simple client", logObject)
+			data, cached, err = f.simple.Do(url, opts)
 		}
 	default: // TODO(evgenymng): smart strategy
-		data, cached, err = f.simple.Do(url, opts.ForceRefresh, opts.Tag)
+		data, cached, err = f.simple.Do(url, opts)
 	}
 	return data, cached, err
 }

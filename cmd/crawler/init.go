@@ -5,7 +5,7 @@ import (
 	"os"
 
 	"crawler/internal/config"
-	"crawler/internal/logging"
+	"crawler/internal/log"
 
 	"github.com/joho/godotenv"
 )
@@ -26,5 +26,5 @@ func init() {
 	} else {
 		config.AppConfig = config.Load(configFile)
 	}
-	logging.Init()
+	log.Init()
 }

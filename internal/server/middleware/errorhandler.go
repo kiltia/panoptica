@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"crawler/internal/errors"
-	"crawler/internal/logging"
+	"crawler/internal/log"
 	"crawler/internal/server/dto"
 
 	"github.com/gin-gonic/gin"
@@ -20,14 +20,13 @@ func ErrorHandler() gin.HandlerFunc {
 		c.Next()
 
 		for _, err := range c.Errors {
-			logObject := logging.LogObject{
-				Event:   "processing_error",
-				TraceId: c.GetString("traceId"),
+			logObject := log.L{
+				Event:   log.LogEventProcessingError,
+				TraceId: c.GetString("trace_id"),
 				Error:   err,
 			}
 			if err.Type == gin.ErrorTypeBind {
-				logging.Log(
-					"error",
+				log.S.Errorw(
 					"Request parameter binding error",
 					logObject,
 				)
@@ -39,7 +38,7 @@ func ErrorHandler() gin.HandlerFunc {
 			}
 
 			if cerr, ok := err.Err.(*errors.CrawlerError); ok {
-				logging.Log("error", "Crawler fail", logObject)
+				log.S.Errorw("Crawler fail", logObject)
 				if resp, ok := c.Value("resp").(dto.CrawlerResponse); ok {
 					resp.Error = cerr
 					if cerr.Type == errors.ErrorTypeUnexpected {
@@ -59,8 +58,7 @@ func ErrorHandler() gin.HandlerFunc {
 			}
 
 			if err.Error() == "unauthorized" {
-				logging.Log(
-					"error",
+				log.S.Errorw(
 					"API key is invalid or not supplied",
 					logObject,
 				)
@@ -70,7 +68,7 @@ func ErrorHandler() gin.HandlerFunc {
 				return
 			}
 
-			logging.Log("error", "Unexpected error", logObject)
+			log.S.Errorw("Unexpected error", logObject)
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"detail": "Unexpected error",
 				"error":  err.Error(),

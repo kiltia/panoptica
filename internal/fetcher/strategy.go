@@ -3,11 +3,21 @@ package fetcher
 import (
 	"encoding/json"
 	"fmt"
+
+	"crawler/internal/fetcher/cache"
 )
 
 // Interface for all fetching strategies to implement.
 type FetchStrategy interface {
-	Do(url string, forceRefresh bool, tag string) (FetchData, error)
+	Do(url string, opts FetchOptions) (FetchData, *cache.CacheResponse, error)
+}
+
+type FetchOptions struct {
+	Strat                 HeadlessStrategy
+	HeadlessRandomPercent int
+	ForceRefresh          bool
+	Tag                   string
+	TraceId               string
 }
 
 type HeadlessStrategy int8

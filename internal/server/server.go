@@ -12,7 +12,7 @@ import (
 	"crawler/internal/config"
 	"crawler/internal/fetcher"
 	"crawler/internal/fetcher/cache"
-	"crawler/internal/logging"
+	"crawler/internal/log"
 	"crawler/internal/parser"
 	"crawler/internal/server/middleware"
 	"crawler/internal/server/routes"
@@ -23,48 +23,48 @@ import (
 )
 
 func onStartup(ctx context.Context) error {
-	logObject := logging.LogObject{Event: "startup"}
-	logging.Log("debug", "Initializing application state", logObject)
+	logObject := log.L{Event: log.LogEventStartup}
+	log.S.Debugw("Initializing application state", logObject)
 
-	logging.Log("debug", "Initializing MongoDB client", logObject)
+	log.S.Debugw("Initializing MongoDB client", logObject)
 	var err error
 	state.AppState.MongoClient, err = cache.New(ctx)
 	if err != nil {
 		logObject.Error = err
-		logging.Log("debug", "Error in MongoDB client initializing", logObject)
+		log.S.Debugw("Error in MongoDB client initializing", logObject)
 		return err
 	}
-	logging.Log("debug", "MongoDB client initialized", logObject)
+	log.S.Debugw("MongoDB client initialized", logObject)
 
-	logging.Log("debug", "Initializing Fetcher", logObject)
+	log.S.Debugw("Initializing Fetcher", logObject)
 	state.AppState.Fetcher = fetcher.New(ctx, state.AppState.MongoClient)
-	logging.Log("debug", "Fetcher initialized", logObject)
+	log.S.Debugw("Fetcher initialized", logObject)
 
-	logging.Log("debug", "Initializing Parser", logObject)
+	log.S.Debugw("Initializing Parser", logObject)
 	state.AppState.Parser = parser.New()
-	logging.Log("debug", "Parser initialized", logObject)
+	log.S.Debugw("Parser initialized", logObject)
 
-	logging.Log("debug", "Application state initialized", logObject)
+	log.S.Debugw("Application state initialized", logObject)
 	return nil
 }
 
 func onShutdown() {
-	logObject := logging.LogObject{Event: "shutdown"}
+	logObject := log.L{Event: log.LogEventShutdown}
 
 	if state.AppState.Fetcher != nil {
-		logging.Log("debug", "Shutting down Fetcher", logObject)
+		log.S.Debugw("Shutting down Fetcher", logObject)
 		state.AppState.Fetcher.Close()
-		logging.Log("debug", "Fetcher shutdown complete", logObject)
+		log.S.Debugw("Fetcher shutdown complete", logObject)
 	}
 
 	if state.AppState.MongoClient != nil {
-		logging.Log("debug", "Shutting down MongoDB client", logObject)
+		log.S.Debugw("Shutting down MongoDB client", logObject)
 		err := state.AppState.MongoClient.Close()
 		if err != nil {
 			logObject.Error = err
-			logging.Log("debug", "Error in MongoDB client shutdown", logObject)
+			log.S.Debugw("Error in MongoDB client shutdown", logObject)
 		} else {
-			logging.Log("debug", "MongoDB client shutdown complete", logObject)
+			log.S.Debugw("MongoDB client shutdown complete", logObject)
 		}
 	}
 }
@@ -102,10 +102,9 @@ func Launch() {
 
 	// disable trusted proxy warning
 	if err := r.SetTrustedProxies(nil); err != nil {
-		logging.Log(
-			"fatal",
+		log.S.Fatalw(
 			"Failed to configure trusted proxies settings",
-			logging.LogObject{Event: "startup", Error: err},
+			log.L{Event: log.LogEventStartup, Error: err},
 		)
 	}
 
@@ -127,10 +126,9 @@ func Launch() {
 		go func() {
 			if err := srv.ListenAndServe(); err != nil &&
 				err != http.ErrServerClosed {
-				logging.Log(
-					"fatal",
+				log.S.Fatalw(
 					"An error occurred, cannot listen for requests anymore",
-					logging.LogObject{Event: "server_running", Error: err},
+					log.L{Event: log.LogEventServerRunning, Error: err},
 				)
 			}
 		}()
@@ -140,10 +138,9 @@ func Launch() {
 
 		// restore default behavior on the interrupt signal and notify user of shutdown
 		cancel()
-		logging.Log(
-			"info",
+		log.S.Infow(
 			"Shutting down gracefully, press Ctrl+C to force",
-			logging.LogObject{Event: "shutdown"},
+			log.L{Event: log.LogEventShutdown},
 		)
 		ctx, cancel = context.WithTimeout(
 			context.Background(),
@@ -154,10 +151,9 @@ func Launch() {
 	// perform shutdown logic
 	onShutdown()
 	if err := srv.Shutdown(ctx); err != nil {
-		logging.Log(
-			"error",
+		log.S.Errorw(
 			"Server forced to shutdown",
-			logging.LogObject{Event: "shutdown"},
+			log.L{Event: log.LogEventShutdown},
 		)
 	}
 }
