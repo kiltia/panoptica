@@ -146,6 +146,8 @@ func (f *SimpleFetcher) simpleGet(
 		var data FetchData
 
 		for i := 0; i < config.AppConfig.Fetcher.Simple.MaxRedirects; i++ {
+			logObject.Url = currUrl.String()
+			debugInfo["url"] = currUrl.String()
 			if !currUrl.IsAbs() {
 				p := currUrl.Path
 				currUrl = prevUrl
@@ -181,18 +183,17 @@ func (f *SimpleFetcher) simpleGet(
 					allowed, err := f.handleRobotsTxt(
 						ctx, *currUrl, opts.Tag, debugInfo,
 					)
-					if !allowed {
-						errCh <- err
-						close(errCh)
-						return
-					}
-
 					if err != nil {
 						log.S.Infow(
 							"Minor error in the robots.txt handling. "+
 								"Recovered successfully",
 							lo,
 						)
+					} else if !allowed {
+						// NOTE(sokunkov): Need to stop tries on this
+						errCh <- err
+						close(errCh)
+						return
 					}
 				}
 
@@ -210,7 +211,6 @@ func (f *SimpleFetcher) simpleGet(
 						data.Certificate = resp.RawResponse.TLS.PeerCertificates[0].Raw
 					}
 				}
-
 				data.Content = resp.String()
 				data.Headers = resp.Header()
 				data.StatusCode = int16(resp.StatusCode())
@@ -235,7 +235,6 @@ func (f *SimpleFetcher) simpleGet(
 					return
 				}
 			}
-
 			redirects = append(redirects, currUrlStr)
 			if data.StatusCode >= 300 && data.StatusCode < 400 {
 				prevUrl = currUrl
@@ -253,11 +252,27 @@ func (f *SimpleFetcher) simpleGet(
 				continue
 			}
 
+			if data.StatusCode >= 400 {
+				fmt.Println(data.StatusCode)
+				fmt.Println(data.Content)
+				reason := fmt.Sprintf(
+					"Got bad response with %d status code",
+					data.StatusCode,
+				)
+				err = errors.NewAddressError(reason, debugInfo)
+				logObject.Error = err
+				errCh <- err
+				close(errCh)
+				return
+			}
 			okCh <- data
 			close(okCh)
 			return
 		}
 
+		err = errors.NewTooManyRedirectsError(debugInfo)
+
+		logObject.Error = err
 		errCh <- errors.NewTooManyRedirectsError(debugInfo)
 	}()
 

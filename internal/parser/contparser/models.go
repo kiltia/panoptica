@@ -3,8 +3,8 @@ package contparser
 // The actual data that was parsed from the page.
 type ParsedData struct {
 	Title              *string            `json:"title"`
-	Header             *string            `json:"header"`
-	Footer             *string            `json:"footer"`
+	Header             string             `json:"header"`
+	Footer             string             `json:"footer"`
 	PageHtml           string             `json:"page_html"`
 	Description        *string            `json:"description"`
 	Keywords           *string            `json:"keywords"`

@@ -174,7 +174,10 @@ func (hp *HtmlParser) GetUrls(
 			for _, pattern := range hp.UrlPatterns {
 				originalUrl, isUrl := attrsMap[pattern]
 				if isUrl {
-					finalUrl, err := joinUrl(baseUrl, originalUrl)
+					finalUrl, err := joinUrl(
+						baseUrl,
+						strings.TrimSpace(originalUrl),
+					)
 					if err != nil {
 						errors = append(errors, *err)
 						return
@@ -278,8 +281,8 @@ func (hp *HtmlParser) ParseBody(
 		),
 		Urls:     parsedUrls,
 		FullText: strings.Join(hp.GetFullTexts(doc), "\n"),
-		Header:   joinTexts(hp.GetHeaders(doc), " "),
-		Footer:   joinTexts(hp.GetFooters(doc), "\n"),
+		Header:   strings.Join(hp.GetHeaders(doc), "\n"),
+		Footer:   strings.Join(hp.GetFooters(doc), "\n"),
 		Keywords: joinTexts(hp.GetMeta(doc, "name", "keywords"), " "),
 		FacebookProperties: FacebookProperties{
 			Title: joinTexts(
