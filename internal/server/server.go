@@ -23,66 +23,48 @@ import (
 )
 
 func onStartup(ctx context.Context) error {
-	logging.Logger.Debugw(
-		"Initializing application state",
-		"event", "startup",
-	)
+	logObject := logging.LogObject{Event: "startup"}
+	logging.Log("debug", "Initializing application state", logObject)
 
-	logging.Logger.Debug("Initializing MongoDB client")
+	logging.Log("debug", "Initializing MongoDB client", logObject)
 	var err error
 	state.AppState.MongoClient, err = cache.New(ctx)
 	if err != nil {
+		logObject.Error = err
+		logging.Log("debug", "Error in MongoDB client initializing", logObject)
 		return err
 	}
-	logging.Logger.Debug("MongoDB client initialized")
+	logging.Log("debug", "MongoDB client initialized", logObject)
 
-	logging.Logger.Debug("Initializing Fetcher")
+	logging.Log("debug", "Initializing Fetcher", logObject)
 	state.AppState.Fetcher = fetcher.New(ctx, state.AppState.MongoClient)
-	logging.Logger.Debug("Fetcher initialized")
+	logging.Log("debug", "Fetcher initialized", logObject)
 
-	logging.Logger.Debugw(
-		"Initializing Parser",
-		"event", "startup",
-	)
+	logging.Log("debug", "Initializing Parser", logObject)
 	state.AppState.Parser = parser.New()
-	logging.Logger.Debugw(
-		"Parser initialized",
-		"event", "startup",
-	)
+	logging.Log("debug", "Parser initialized", logObject)
 
-	logging.Logger.Debug("Application state initialized")
+	logging.Log("debug", "Application state initialized", logObject)
 	return nil
 }
 
 func onShutdown() {
+	logObject := logging.LogObject{Event: "shutdown"}
+
 	if state.AppState.Fetcher != nil {
-		logging.Logger.Debugw(
-			"Shutting down Fetcher",
-			"event", "shutdown",
-		)
+		logging.Log("debug", "Shutting down Fetcher", logObject)
 		state.AppState.Fetcher.Close()
-		logging.Logger.Debugw(
-			"Fetcher shutdown complete",
-			"event", "shutdown",
-		)
+		logging.Log("debug", "Fetcher shutdown complete", logObject)
 	}
+
 	if state.AppState.MongoClient != nil {
-		logging.Logger.Debugw(
-			"Shutting down MongoDB client",
-			"event", "shutdown",
-		)
+		logging.Log("debug", "Shutting down MongoDB client", logObject)
 		err := state.AppState.MongoClient.Close()
 		if err != nil {
-			logging.Logger.Debugw(
-				"Error in MongoDB client shutdown",
-				"event", "shutdown",
-				"error", err.Error(),
-			)
+			logObject.Error = err
+			logging.Log("debug", "Error in MongoDB client shutdown", logObject)
 		} else {
-			logging.Logger.Debugw(
-				"MongoDB client shutdown complete",
-				"event", "shutdown",
-			)
+			logging.Log("debug", "MongoDB client shutdown complete", logObject)
 		}
 	}
 }
@@ -120,10 +102,10 @@ func Launch() {
 
 	// disable trusted proxy warning
 	if err := r.SetTrustedProxies(nil); err != nil {
-		logging.Logger.Fatalw(
+		logging.Log(
+			"fatal",
 			"Failed to configure trusted proxies settings",
-			"event", "startup",
-			"error", err.Error(),
+			logging.LogObject{Event: "startup", Error: err},
 		)
 	}
 
@@ -145,10 +127,10 @@ func Launch() {
 		go func() {
 			if err := srv.ListenAndServe(); err != nil &&
 				err != http.ErrServerClosed {
-				logging.Logger.Fatalw(
+				logging.Log(
+					"fatal",
 					"An error occurred, cannot listen for requests anymore",
-					"event", "server_running",
-					"error", err.Error(),
+					logging.LogObject{Event: "server_running", Error: err},
 				)
 			}
 		}()
@@ -158,10 +140,10 @@ func Launch() {
 
 		// restore default behavior on the interrupt signal and notify user of shutdown
 		cancel()
-		logging.Logger.Infow(
+		logging.Log(
+			"info",
 			"Shutting down gracefully, press Ctrl+C to force",
-			"event", "shutdown",
-			"timeout", config.AppConfig.Server.ShutdownTimeout,
+			logging.LogObject{Event: "shutdown"},
 		)
 		ctx, cancel = context.WithTimeout(
 			context.Background(),
@@ -172,10 +154,10 @@ func Launch() {
 	// perform shutdown logic
 	onShutdown()
 	if err := srv.Shutdown(ctx); err != nil {
-		logging.Logger.Errorw(
+		logging.Log(
+			"error",
 			"Server forced to shutdown",
-			"event", "shutdown",
-			"error", err.Error(),
+			logging.LogObject{Event: "shutdown"},
 		)
 	}
 }

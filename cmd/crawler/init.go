@@ -26,5 +26,5 @@ func init() {
 	} else {
 		config.AppConfig = config.Load(configFile)
 	}
-	logging.Logger = logging.Init()
+	logging.Init()
 }

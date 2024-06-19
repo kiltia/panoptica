@@ -26,7 +26,11 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 		var err error
 		f.headless, err = NewHeadlessFetcher(ctx, cclient)
 		if err != nil {
-			logging.Logger.Fatalw("Error in browser initialization", "err", err)
+			logging.Log(
+				"fatal",
+				"Error in browser initialization",
+				logging.LogObject{Event: "startup", Error: err},
+			)
 		}
 	}
 	return &f
@@ -49,17 +53,16 @@ func (f *Fetcher) Fetch(
 	case HeadlessStrategyFalse:
 		data, cached, err = f.simple.Do(url, opts.ForceRefresh, opts.Tag)
 	case HeadlessStrategyRandom:
+		logObject := logging.LogObject{Event: "fetching"}
 		if rand.IntN(100) >= opts.HeadlessRandomPercent {
-			logging.Logger.Debugw(
+			logging.Log(
+				"debug",
 				"Randomly drawn the headless client",
-				"headless_prob", opts.HeadlessRandomPercent,
+				logObject,
 			)
 			data, cached, err = f.headless.Do(url, opts.ForceRefresh, opts.Tag)
 		} else {
-			logging.Logger.Debugw(
-				"Randomly drawn the simple client",
-				"headless_prob", opts.HeadlessRandomPercent,
-			)
+			logging.Log("debug", "Randomly drawn the simple client", logObject)
 			data, cached, err = f.simple.Do(url, opts.ForceRefresh, opts.Tag)
 		}
 	default: // TODO(evgenymng): smart strategy

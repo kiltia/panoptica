@@ -19,6 +19,10 @@ import (
 )
 
 func GetParse(c *gin.Context) {
+	logObject := logging.LogObject{
+		Event:   "processing_request",
+		TraceId: c.GetString("traceId"),
+	}
 	var resp dto.CrawlerResponse
 
 	query, err := getQuery(c)
@@ -27,11 +31,7 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
-	logging.Logger.Debugw(
-		"Query parameters validation successful",
-		"event", "processing_request",
-		"trace_id", c.GetString("traceId"),
-	)
+	logging.Log("debug", "Query parameters validation successful", logObject)
 
 	resp.Request = query
 	resp.OriginalUrl = query.Url
@@ -45,11 +45,7 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	logging.Logger.Debugw(
-		"Website data fetching successful",
-		"event", "processing_request",
-		"trace_id", c.GetString("traceId"),
-	)
+	logging.Log("debug", "Website data fetching successful", logObject)
 
 	parsed, encoding, err := parseData(data)
 	if err != nil {
@@ -57,11 +53,7 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	logging.Logger.Debugw(
-		"Website data parsing successful",
-		"event", "processing_request",
-		"trace_id", c.GetString("traceId"),
-	)
+	logging.Log("debug", "Website data parsing successful", logObject)
 
 	resp.FinalUrl = data.FinalUrl
 	resp.Headers = map[string]string{}
