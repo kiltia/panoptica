@@ -18,7 +18,7 @@ func TraceIdMiddleware(traceIdHeaders []string) gin.HandlerFunc {
 			newTraceId, _ := uuid.NewRandom()
 			traceId = newTraceId.String()
 		}
-		c.Set("traceId", traceId)
+		c.Set("trace_id", traceId)
 		c.Next()
 	}
 }

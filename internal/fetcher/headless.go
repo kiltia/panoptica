@@ -12,7 +12,7 @@ import (
 	"crawler/internal/config"
 	"crawler/internal/errors"
 	"crawler/internal/fetcher/cache"
-	"crawler/internal/logging"
+	"crawler/internal/log"
 
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/page"
@@ -76,7 +76,7 @@ func NewHeadlessFetcher(
 	f.brCtx, f.brCancel = chromedp.NewContext(
 		f.allocCtx,
 		chromedp.WithLogf(
-			logging.GetLogger().With(
+			log.S.With(
 				"context",
 				map[string]string{"from": "chromedp"},
 			).Debugf,
@@ -92,46 +92,47 @@ func NewHeadlessFetcher(
 	return &f, nil
 }
 
-func (f *HeadlessFetcher) Do(url string, forceRefresh bool, tag string) (
+func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 	data FetchData,
 	cached *cache.CacheResponse,
 	err error,
 ) {
-	logObject := logging.LogObject{Event: "headless_fetching", Url: url}
+	logObject := log.L{
+		Event:   log.LogEventHeadlessFetch,
+		Url:     url,
+		TraceId: opts.TraceId,
+	}
 	if f.brCtx == nil {
-		logging.Log(
-			"fatal",
+		log.S.Fatalw(
 			"Attempt to perform headless browser fetch "+
 				"when it wasn't enabled in the first place.",
 			logObject,
 		)
 	}
 
-	logging.Log(
-		"debug",
+	log.S.Debugw(
 		"Performing HTTP request using headless browser",
 		logObject,
 	)
 
-	// TODO(sokunkov): Add tag, service, mod params
-	if !forceRefresh {
+	if !opts.ForceRefresh {
 		cached, err = f.cclient.Get(
 			url,
 			cache.CollectionFastRotate,
-			tag,
+			opts.Tag,
 		)
 		if err != nil {
 			return data, cached, err
 		}
 
 		if cached != nil {
-			logging.Log("debug", "Cache hit!", logObject)
+			log.S.Debugw("Cache hit!", logObject)
 			(&data).FromCache(cached.Data)
 			return data, cached, nil
 		}
 	}
 
-	data, err = f.headlessNavigate(url)
+	data, err = f.headlessNavigate(url, opts.TraceId)
 	data.HeadlessUsed = true
 	data.UserAgent = config.AppConfig.Fetcher.Headless.UserAgent
 	if err != nil {
@@ -142,7 +143,7 @@ func (f *HeadlessFetcher) Do(url string, forceRefresh bool, tag string) (
 		url,
 		data.ToCache(),
 		cache.CollectionFastRotate,
-		tag,
+		opts.Tag,
 	)
 	return data, cached, err
 }
@@ -157,8 +158,8 @@ func (f *HeadlessFetcher) Close() {
 // Navigate to the specified URL and get page's content,
 // execute JavaScript, follow redirects, and returns fetched data,
 // or error, if any.
-func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
-	logObject := logging.LogObject{Event: "headless_fetching", Url: url}
+func (f *HeadlessFetcher) headlessNavigate(url, traceId string) (FetchData, error) {
+	logObject := log.L{Event: log.LogEventHeadlessFetch, Url: url, TraceId: traceId}
 
 	navCtx, cancel := chromedp.NewContext(f.brCtx)
 	defer cancel()
@@ -184,15 +185,14 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 		chromedp.ListenTarget(ctx, func(ev any) {
 			if ev, ok := ev.(*network.EventResponseReceived); ok {
 				if ev.Type == network.ResourceTypeDocument {
-					// NOTE(evgenymng): not perfect, but close enough
-					logging.Log(
-						"debug",
-						"Registered responseReceived event",
-						logObject.WithExtraFields(
-							"type", ev.Type,
-							"status", ev.Response.Status,
-						),
+					lo := logObject
+					lo.Extra = append(
+						lo.Extra,
+						"type", ev.Type,
+						"status", ev.Response.Status,
 					)
+					log.S.Debugw("Registered responseReceived event", lo)
+
 					networkHeaders := ev.Response.Headers
 					httpHeader := make(http.Header)
 					for k, v := range networkHeaders {
@@ -217,12 +217,10 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 				// they redirect >= 0 times, we might increase the counter a few
 				// more times, but I'd say it's a feature.
 				if ev.Frame.URL != url && ev.Frame.URL != "about:blank" {
-					logObject.Url = ev.Frame.URL
-					logging.Log(
-						"debug",
-						"Registered frameNavigated event",
-						logObject,
-					)
+					lo := logObject
+					lo.Url = ev.Frame.URL
+					log.S.Debugw("Registered frameNavigated event", lo)
+
 					data.Redirects = append(data.Redirects, ev.Frame.URL)
 					if len(
 						data.Redirects,
@@ -269,8 +267,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 					)
 					if err != nil {
 						logObject.Error = err
-						logging.Log(
-							"error",
+						log.S.Errorw(
 							"Failed to decode certificate from base64",
 							logObject,
 						)
@@ -285,7 +282,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 		}
 
 		if err := chromedp.Run(ctx, tasks); err != nil {
-			errCh <- f.handleError(err, debugInfo)
+			errCh <- f.handleError(err, traceId, debugInfo)
 			close(errCh)
 			return
 		}
@@ -317,6 +314,7 @@ func (f *HeadlessFetcher) headlessNavigate(url string) (FetchData, error) {
 // and returns the original error.
 func (f *HeadlessFetcher) handleError(
 	err error,
+	traceId string,
 	debugInfo map[string]any,
 ) *errors.CrawlerError {
 	if cerr, ok := err.(*errors.CrawlerError); ok {
@@ -343,10 +341,18 @@ func (f *HeadlessFetcher) handleError(
 			err,
 		)
 	} else {
-		logging.Log(
-			"debug",
+		var url string
+		if diUrl, ok := debugInfo["url"]; ok {
+			url = diUrl.(string)
+		}
+		log.S.Debugw(
 			"Unknown error in headless error handling routine",
-			logging.LogObject{Event: "headless_fetching", Url: debugInfo["url"].(string), Error: err},
+			log.L{
+				Event:   log.LogEventHeadlessHandleError,
+				Url:     url,
+				Error:   err,
+				TraceId: traceId,
+			},
 		)
 		return errors.NewUnexpectedError("", debugInfo, err)
 	}

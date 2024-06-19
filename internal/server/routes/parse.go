@@ -8,7 +8,7 @@ import (
 
 	"crawler/internal/fetcher"
 	"crawler/internal/fetcher/cache"
-	"crawler/internal/logging"
+	"crawler/internal/log"
 	"crawler/internal/parser"
 	"crawler/internal/parser/contparser"
 	"crawler/internal/server/dto"
@@ -19,9 +19,10 @@ import (
 )
 
 func GetParse(c *gin.Context) {
-	logObject := logging.LogObject{
-		Event:   "processing_request",
-		TraceId: c.GetString("traceId"),
+	traceId := c.GetString("trace_id")
+	logObject := log.L{
+		Event:   log.LogEventProcessingRequest,
+		TraceId: traceId,
 	}
 	var resp dto.CrawlerResponse
 
@@ -31,13 +32,13 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
-	logging.Log("debug", "Query parameters validation successful", logObject)
+	log.S.Debugw("Query parameters validation successful", logObject)
 
 	resp.Request = query
 	resp.OriginalUrl = query.Url
 	resp.Parser = query.Parser
 
-	data, cached, triedOptions, err := fetchData(query)
+	data, cached, triedOptions, err := fetchData(query, traceId)
 	resp.TriedUrlOptions = triedOptions
 	resp.Cache = cached
 	if err != nil {
@@ -45,7 +46,7 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	logging.Log("debug", "Website data fetching successful", logObject)
+	log.S.Debugw("Website data fetching successful", logObject)
 
 	parsed, encoding, err := parseData(data)
 	if err != nil {
@@ -53,7 +54,7 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	logging.Log("debug", "Website data parsing successful", logObject)
+	log.S.Debugw("Website data parsing successful", logObject)
 
 	resp.FinalUrl = data.FinalUrl
 	resp.Headers = map[string]string{}
@@ -94,6 +95,7 @@ type urlVariant struct {
 
 func fetchData(
 	query dto.CrawlerRequest,
+	traceId string,
 ) (
 	data fetcher.FetchData,
 	cached *cache.CacheResponse,
@@ -110,6 +112,7 @@ func fetchData(
 			Strat:                 query.HeadlessBrowser,
 			HeadlessRandomPercent: query.HeadlessRandomPercent,
 			ForceRefresh:          query.ForceRefresh,
+			TraceId:               traceId,
 		}
 		data, cached, err = state.AppState.Fetcher.Fetch(tryUrl, opts)
 		if err == nil {

@@ -14,7 +14,7 @@ import (
 	"crawler/internal/errors"
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/fetcher/dlmanager"
-	"crawler/internal/logging"
+	"crawler/internal/log"
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
@@ -87,10 +87,8 @@ func NewSimpleFetcher(
 		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		})).
-		SetLogger(logging.GetLogger().With(
-			"context",
-			map[string]string{"from": "resty"},
-		)).SetDebug(false)
+		SetLogger(log.S.With("context", map[string]string{"from": "resty"})).
+		SetDebug(false)
 
 	f.httpClient.SetTransport(transport)
 	return &f
@@ -99,15 +97,15 @@ func NewSimpleFetcher(
 // Fetches request using regular HTTP client.
 func (f *SimpleFetcher) Do(
 	url string,
-	forceRefresh bool,
-	tag string,
+	opts FetchOptions,
 ) (FetchData, *cache.CacheResponse, error) {
-	logging.Log(
-		"debug",
-		"Performing simple HTTP request",
-		logging.LogObject{Url: url, Event: "fetching"},
-	)
-	data, cached, err := f.simpleGet(url, forceRefresh, tag)
+	logObject := log.L{
+		Url:     url,
+		Event:   log.LogEventSimpleFetch,
+		TraceId: opts.TraceId,
+	}
+	log.S.Debugw("Performing simple HTTP request", logObject)
+	data, cached, err := f.simpleGet(url, opts)
 	data.UserAgent = config.AppConfig.Fetcher.Simple.UserAgent
 	return data, cached, err
 }
@@ -116,9 +114,13 @@ func (f *SimpleFetcher) Do(
 // and get page's content, response status code, or error, if any.
 func (f *SimpleFetcher) simpleGet(
 	origUrl string,
-	forceRefresh bool,
-	tag string,
+	opts FetchOptions,
 ) (FetchData, *cache.CacheResponse, error) {
+	logObject := log.L{
+		Url:     origUrl,
+		Event:   log.LogEventSimpleFetch,
+		TraceId: opts.TraceId,
+	}
 	debugInfo := map[string]any{
 		"from": "resty",
 		"url":  origUrl,
@@ -144,36 +146,32 @@ func (f *SimpleFetcher) simpleGet(
 		var data FetchData
 
 		for i := 0; i < config.AppConfig.Fetcher.Simple.MaxRedirects; i++ {
-			logObject := logging.LogObject{Url: "url", Event: "fetching"}
-
-			debugInfo["url"] = currUrl.String()
 			if !currUrl.IsAbs() {
 				p := currUrl.Path
 				currUrl = prevUrl
 				currUrl.Path = p
 			}
 			currUrlStr := currUrl.String()
+			lo := logObject
+			lo.Url = currUrlStr
+			debugInfo["url"] = currUrlStr
 
-			if !forceRefresh {
+			if !opts.ForceRefresh {
 				cached, err = f.cacheClient.Get(
 					currUrlStr,
 					cache.CollectionFastRotate,
-					tag,
+					opts.Tag,
 				)
 				if err != nil {
 					logObject.Error = err
-					logging.Log(
-						"error",
-						"Error in fetch request to cache",
-						logObject,
-					)
+					log.S.Errorw("Error in fetch request to cache", lo)
 					errCh <- err
 					close(errCh)
 					return
 				}
 
 				if cached != nil {
-					logging.Log("debug", "Cache hit!", logObject)
+					log.S.Debugw("Cache hit!", lo)
 					(&data).FromCache(cached.Data)
 				}
 			}
@@ -181,10 +179,7 @@ func (f *SimpleFetcher) simpleGet(
 			if cached == nil {
 				if !config.AppConfig.Fetcher.Simple.IgnoreRobotsTxt {
 					allowed, err := f.handleRobotsTxt(
-						ctx,
-						*currUrl,
-						tag,
-						debugInfo,
+						ctx, *currUrl, opts.Tag, debugInfo,
 					)
 					if !allowed {
 						errCh <- err
@@ -193,18 +188,18 @@ func (f *SimpleFetcher) simpleGet(
 					}
 
 					if err != nil {
-						logging.Log(
-							"error",
-							"Minor error in the robots.txt handling. Recovered successfully",
-							logObject,
+						log.S.Infow(
+							"Minor error in the robots.txt handling. "+
+								"Recovered successfully",
+							lo,
 						)
 					}
 				}
 
 				resp, err := f.httpClient.R().SetContext(ctx).Get(currUrlStr)
 				if err != nil {
-					logObject.Error = err
-					logging.Log("error", "GET request error", logObject)
+					lo.Error = err
+					log.S.Errorw("robots.txt GET request error", lo)
 					errCh <- err
 					close(errCh)
 					return
@@ -227,14 +222,13 @@ func (f *SimpleFetcher) simpleGet(
 					currUrlStr,
 					data.ToCache(),
 					cache.CollectionFastRotate,
-					tag,
+					opts.Tag,
 				)
 				if err != nil {
-					logObject.Error = err
-					logging.Log(
-						"error",
-						"Error add request to cache",
-						logObject,
+					lo.Error = err
+					log.S.Errorw(
+						"Error adding request to the cache",
+						lo,
 					)
 					errCh <- err
 					close(errCh)
@@ -247,11 +241,10 @@ func (f *SimpleFetcher) simpleGet(
 				prevUrl = currUrl
 				currUrl, err = url.Parse(data.Headers.Get("Location"))
 				if err != nil {
-					logObject.Error = err
-					logging.Log(
-						"error",
+					lo.Error = err
+					log.S.Errorw(
 						"Error retrieving redirect location from headers after GET",
-						logObject,
+						lo,
 					)
 					errCh <- err
 					close(errCh)
@@ -272,7 +265,7 @@ func (f *SimpleFetcher) simpleGet(
 	case fd := <-okCh:
 		return fd, cached, nil
 	case err := <-errCh:
-		return FetchData{}, cached, f.handleError(err, debugInfo)
+		return FetchData{}, cached, f.handleError(err, opts.TraceId, debugInfo)
 	case <-ctx.Done():
 		return FetchData{}, cached, errors.NewSimpleTimeoutError(
 			"Simple fetcher operation timed out",
@@ -392,6 +385,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 // and wraps it into unexpected error.
 func (f *SimpleFetcher) handleError(
 	err error,
+	traceId string,
 	debugInfo map[string]any,
 ) *errors.CrawlerError {
 	if cerr, ok := err.(*errors.CrawlerError); ok {
@@ -434,13 +428,17 @@ func (f *SimpleFetcher) handleError(
 		)
 	}
 
-	logging.Log(
-		"debug",
+	var url string
+	if diUrl, ok := debugInfo["url"]; ok {
+		url = diUrl.(string)
+	}
+	log.S.Debugw(
 		"Unknown error in simple error handling routine",
-		logging.LogObject{
-			Event: "simple_fetching",
-			Url:   debugInfo["url"].(string),
-			Error: err,
+		log.L{
+			Event:   log.LogEventSimpleFetch,
+			Url:     url,
+			Error:   err,
+			TraceId: traceId,
 		},
 	)
 	return errors.NewUnexpectedError("", debugInfo, err)
