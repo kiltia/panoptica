@@ -1,5 +1,5 @@
 parse-test:
-    @http :8010/parse api_key=='aboba' url=='curtis.myshaklee.com' headless_browser==0 force_refresh==true
+    @http :8010/parse api_key=='aboba' url=='amsandandsd.com' headless_browser==0 force_refresh==true
 
 format:
     @gofumpt -l -w .

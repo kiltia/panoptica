@@ -20,12 +20,16 @@ func ErrorHandler() gin.HandlerFunc {
 		c.Next()
 
 		for _, err := range c.Errors {
+			logObject := logging.LogObject{
+				Event:   "processing_error",
+				TraceId: c.GetString("traceId"),
+				Error:   err,
+			}
 			if err.Type == gin.ErrorTypeBind {
-				logging.Logger.Errorw(
+				logging.Log(
+					"error",
 					"Request parameter binding error",
-					"error", err.Error(),
-					"event", "processing_request",
-					"trace_id", c.GetString("traceId"),
+					logObject,
 				)
 				c.JSON(http.StatusUnprocessableEntity, gin.H{
 					"detail": "Request parameter binding error",
@@ -35,12 +39,7 @@ func ErrorHandler() gin.HandlerFunc {
 			}
 
 			if cerr, ok := err.Err.(*errors.CrawlerError); ok {
-				logging.Logger.Errorw(
-					"Crawler fail",
-					"error", cerr,
-					"event", "processing_request",
-					"trace_id", c.GetString("traceId"),
-				)
+				logging.Log("error", "Crawler fail", logObject)
 				if resp, ok := c.Value("resp").(dto.CrawlerResponse); ok {
 					resp.Error = cerr
 					if cerr.Type == errors.ErrorTypeUnexpected {
@@ -60,11 +59,10 @@ func ErrorHandler() gin.HandlerFunc {
 			}
 
 			if err.Error() == "unauthorized" {
-				logging.Logger.Debugw(
+				logging.Log(
+					"error",
 					"API key is invalid or not supplied",
-					"error", err.Error(),
-					"event", "processing_request",
-					"trace_id", c.GetString("traceId"),
+					logObject,
 				)
 				c.JSON(http.StatusUnauthorized, gin.H{
 					"detail": "API key is invalid or not supplied",
@@ -72,12 +70,7 @@ func ErrorHandler() gin.HandlerFunc {
 				return
 			}
 
-			logging.Logger.Errorw(
-				"Unexpected error",
-				"error", err.Error(),
-				"event", "processing_request",
-				"trace_id", c.GetString("traceId"),
-			)
+			logging.Log("error", "Unexpected error", logObject)
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"detail": "Unexpected error",
 				"error":  err.Error(),

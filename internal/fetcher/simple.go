@@ -18,7 +18,6 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
-	"go.uber.org/zap"
 )
 
 type SimpleFetcher struct {
@@ -50,13 +49,7 @@ func NewSimpleFetcher(
 	f.ctx = ctx
 	f.cacheClient = cclient
 
-	logging.Logger.Debugw("Initializing the domain lock manager")
 	f.lockManager = dlmanager.New(ctx)
-
-	logging.Logger.Debugw(
-		"Initializing and configuring HTTP client",
-		"params", config.AppConfig.Fetcher.Simple,
-	)
 
 	// default headers
 	headers := map[string]string{
@@ -94,7 +87,10 @@ func NewSimpleFetcher(
 		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		})).
-		SetLogger(zap.NewNop().Sugar())
+		SetLogger(logging.GetLogger().With(
+			"context",
+			map[string]string{"from": "resty"},
+		)).SetDebug(false)
 
 	f.httpClient.SetTransport(transport)
 	return &f
@@ -106,7 +102,11 @@ func (f *SimpleFetcher) Do(
 	forceRefresh bool,
 	tag string,
 ) (FetchData, *cache.CacheResponse, error) {
-	logging.Logger.Debugw("Performing simple HTTP request", "url", url)
+	logging.Log(
+		"debug",
+		"Performing simple HTTP request",
+		logging.LogObject{Url: url, Event: "fetching"},
+	)
 	data, cached, err := f.simpleGet(url, forceRefresh, tag)
 	data.UserAgent = config.AppConfig.Fetcher.Simple.UserAgent
 	return data, cached, err
@@ -144,6 +144,8 @@ func (f *SimpleFetcher) simpleGet(
 		var data FetchData
 
 		for i := 0; i < config.AppConfig.Fetcher.Simple.MaxRedirects; i++ {
+			logObject := logging.LogObject{Url: "url", Event: "fetching"}
+
 			debugInfo["url"] = currUrl.String()
 			if !currUrl.IsAbs() {
 				p := currUrl.Path
@@ -159,12 +161,11 @@ func (f *SimpleFetcher) simpleGet(
 					tag,
 				)
 				if err != nil {
-					logging.Logger.Debugw(
-						"Error in fetch request to MongoDB",
-						"url", currUrlStr,
-						"mode", "simple",
-						"error", err.Error(),
-						"event", "fetching",
+					logObject.Error = err
+					logging.Log(
+						"error",
+						"Error in fetch request to cache",
+						logObject,
 					)
 					errCh <- err
 					close(errCh)
@@ -172,19 +173,19 @@ func (f *SimpleFetcher) simpleGet(
 				}
 
 				if cached != nil {
-					logging.Logger.Debugw(
-						"Cache hit!",
-						"url", currUrlStr,
-						"mode", "simple",
-						"event", "fetching",
-					)
+					logging.Log("debug", "Cache hit!", logObject)
 					(&data).FromCache(cached.Data)
 				}
 			}
 
 			if cached == nil {
 				if !config.AppConfig.Fetcher.Simple.IgnoreRobotsTxt {
-					allowed, err := f.handleRobotsTxt(ctx, *currUrl, tag, debugInfo)
+					allowed, err := f.handleRobotsTxt(
+						ctx,
+						*currUrl,
+						tag,
+						debugInfo,
+					)
 					if !allowed {
 						errCh <- err
 						close(errCh)
@@ -192,26 +193,18 @@ func (f *SimpleFetcher) simpleGet(
 					}
 
 					if err != nil {
-						logging.Logger.Debugw(
-							"Minor error in the robots.txt handling. "+
-								"Recovered successfully",
-							"url", currUrlStr,
-							"mode", "simple",
-							"error", err.Error(),
-							"event", "fetching",
+						logging.Log(
+							"error",
+							"Minor error in the robots.txt handling. Recovered successfully",
+							logObject,
 						)
 					}
 				}
 
 				resp, err := f.httpClient.R().SetContext(ctx).Get(currUrlStr)
 				if err != nil {
-					logging.Logger.Debugw(
-						"GET request error",
-						"url", currUrlStr,
-						"mode", "simple",
-						"error", err.Error(),
-						"event", "fetching",
-					)
+					logObject.Error = err
+					logging.Log("error", "GET request error", logObject)
 					errCh <- err
 					close(errCh)
 					return
@@ -237,12 +230,11 @@ func (f *SimpleFetcher) simpleGet(
 					tag,
 				)
 				if err != nil {
-					logging.Logger.Debugw(
-						"Error while adding data to MongoDB",
-						"url", currUrlStr,
-						"mode", "simple",
-						"error", err.Error(),
-						"event", "fetching",
+					logObject.Error = err
+					logging.Log(
+						"error",
+						"Error add request to cache",
+						logObject,
 					)
 					errCh <- err
 					close(errCh)
@@ -255,12 +247,11 @@ func (f *SimpleFetcher) simpleGet(
 				prevUrl = currUrl
 				currUrl, err = url.Parse(data.Headers.Get("Location"))
 				if err != nil {
-					logging.Logger.Debugw(
+					logObject.Error = err
+					logging.Log(
+						"error",
 						"Error retrieving redirect location from headers after GET",
-						"url", currUrlStr,
-						"mode", "simple",
-						"error", err.Error(),
-						"event", "fetching",
+						logObject,
 					)
 					errCh <- err
 					close(errCh)
@@ -378,10 +369,6 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	}
 
 	if !grp.Test(currUrl.Path) {
-		logging.Logger.Debugw(
-			"Banned from accessing a URL via robots.txt",
-			"url", currUrl.String(),
-		)
 		return false, errors.NewDisallowedError(debugInfo)
 	}
 
@@ -447,12 +434,14 @@ func (f *SimpleFetcher) handleError(
 		)
 	}
 
-	logging.Logger.Debugw(
+	logging.Log(
+		"debug",
 		"Unknown error in simple error handling routine",
-		"err", err,
-		"type", fmt.Sprintf("%T", err),
-		"value", fmt.Sprintf("%v", err),
-		"debugInfo", debugInfo,
+		logging.LogObject{
+			Event: "simple_fetching",
+			Url:   debugInfo["url"].(string),
+			Error: err,
+		},
 	)
 	return errors.NewUnexpectedError("", debugInfo, err)
 }

@@ -19,16 +19,21 @@ func AccessLogMiddleware() gin.HandlerFunc {
 		// access log
 		startTime := time.Now()
 		query := c.Request.URL.Query()
+		logObject := logging.LogObject{
+			Event:   "processing_request",
+			Url:     query.Get("url"),
+			TraceId: c.GetString("traceId"),
+		}
 		fields := []any{
 			"request_path", c.Request.URL.Path,
 			"request_params", query,
 			"request_host", c.Request.URL.Hostname(),
-			"url", query.Get("url"),
-			"trace_id", c.GetString("traceId"),
 		}
-		logging.Logger.Infow(
+		logging.Log(
+			"info",
 			"Got HTTP request",
-			append(fields, "event", "processing_request")...)
+			logObject.WithExtraFields(fields...),
+		)
 		c.Next()
 
 		status := c.Writer.Status()
@@ -41,10 +46,14 @@ func AccessLogMiddleware() gin.HandlerFunc {
 			fields = append(fields, "meta", metaInfo)
 		}
 		if errorInfo, ok := c.Get("error"); ok {
-			fields = append(fields, "error", errorInfo)
+			logObject.Error = errorInfo.(error)
 		}
-		fields = append(fields, "event", "response")
+		logObject.Event = "response"
 		fields = append(fields, "process_time", time.Since(startTime).Seconds())
-		logging.Logger.Infow("HTTP request result", fields...)
+		logging.Log(
+			"info",
+			"Got HTTP request",
+			logObject.WithExtraFields(fields...),
+		)
 	}
 }
