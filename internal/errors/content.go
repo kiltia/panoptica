@@ -70,3 +70,17 @@ func NewDisallowedError(
 		inner...,
 	)
 }
+
+// Constructor for "unsuccessful status code" errors.
+func NewUnsuccessfulStatusError(
+	reason string,
+	debugInfo map[string]any,
+	inner ...error,
+) *CrawlerError {
+	return NewContentError(
+		ErrorCodeUnsuccessfulStatus,
+		reason,
+		debugInfo,
+		inner...,
+	)
+}
