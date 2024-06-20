@@ -150,7 +150,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 			"Got bad response with %d status code",
 			data.StatusCode,
 		)
-		//TODO(sokunkov): Fix after rebase
+		// TODO(sokunkov): Fix after rebase
 		err = errors.NewAddressError(reason, map[string]any{})
 	}
 	return data, cached, err
