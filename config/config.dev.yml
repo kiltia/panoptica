@@ -39,9 +39,9 @@ fetcher:
     handshake_timeout: 10
     max_retries: 3
     max_redirects: 10
-    user_agent: Mozilla/5.0 (compatible; Orbbot/1.1;)
+    user_agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99.0.4844.83 Safari/537.36
 mongo:
-  host: localhost
+  host: mongo
   port: 27017
   timeout: 10
   database_name: crawler_cache

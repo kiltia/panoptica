@@ -59,7 +59,15 @@ func NewSimpleFetcher(
 			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
 			config.AppConfig.Fetcher.Simple.MaxConnections,
 		),
-		"User-Agent": config.AppConfig.Fetcher.Simple.UserAgent,
+		"User-Agent":                config.AppConfig.Fetcher.Simple.UserAgent,
+		"Accept":                    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+		"Accept-Encoding":           "gzip, deflate",
+		"Upgrade-Insecure-Requests": "1",
+		"Sec-Fetch-Dest":            "document",
+		"Sec-Fetch-Mode":            "navigate",
+		"Sec-Fetch-Site":            "none",
+		"Sec-Fetch-User":            "?1",
+		"Cache-Control":             "max-age=0",
 	}
 
 	// transport settings: connection pooling and keep-alive
@@ -253,8 +261,6 @@ func (f *SimpleFetcher) simpleGet(
 			}
 
 			if data.StatusCode >= 400 {
-				fmt.Println(data.StatusCode)
-				fmt.Println(data.Content)
 				reason := fmt.Sprintf(
 					"Got bad response with %d status code",
 					data.StatusCode,
