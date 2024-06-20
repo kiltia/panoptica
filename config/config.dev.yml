@@ -28,7 +28,7 @@ fetcher:
     incognito: false
     # executable: google-chrome
     max_redirects: 10 # NOTE: chrome's limit for redirects is 20
-    user_agent: Mozilla/5.0 (compatible; Orbbot/1.1;)
+    user_agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99.0.4844.83 Safari/537.36
   simple:
     timeout: 30
     ignore_robots_txt: false
@@ -39,7 +39,7 @@ fetcher:
     handshake_timeout: 10
     max_retries: 3
     max_redirects: 10
-    user_agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99.0.4844.83 Safari/537.36
+    user_agent: Mozilla/5.0 (compatible; Orbbot/1.1;)
 mongo:
   host: mongo
   port: 27017

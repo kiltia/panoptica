@@ -265,7 +265,7 @@ func (f *SimpleFetcher) simpleGet(
 					"Got bad response with %d status code",
 					data.StatusCode,
 				)
-				err = errors.NewAddressError(reason, debugInfo)
+				err = errors.NewUnsuccessfulStatusError(reason, debugInfo)
 				logObject.Error = err
 				errCh <- err
 				close(errCh)

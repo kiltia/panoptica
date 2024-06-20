@@ -48,6 +48,6 @@ func AccessLogMiddleware() gin.HandlerFunc {
 			logObject.Error = errorInfo.(error)
 		}
 		logObject.Extra = append(logObject.Extra, "process_time", time.Since(startTime).Seconds())
-		log.S.Infow("Got HTTP request", logObject)
+		log.S.Infow("Processed HTTP request", logObject)
 	}
 }

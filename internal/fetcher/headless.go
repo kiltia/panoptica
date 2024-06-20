@@ -151,7 +151,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 			data.StatusCode,
 		)
 		// TODO(sokunkov): Fix after rebase
-		err = errors.NewAddressError(reason, map[string]any{})
+		err = errors.NewUnsuccessfulStatusError(reason, map[string]any{})
 	}
 	return data, cached, err
 }
@@ -212,6 +212,20 @@ func (f *HeadlessFetcher) headlessNavigate(
 					data.ResponseSize = int64(ev.Response.EncodedDataLength)
 					data.Headers = httpHeader
 					data.FinalUrl = url
+				}
+			}
+		})
+
+		chromedp.ListenTarget(ctx, func(ev any) {
+			if ev, ok := ev.(*network.EventRequestWillBeSent); ok {
+				if ev.Type == network.ResourceTypeDocument {
+					lo := logObject
+					lo.Extra = append(
+						lo.Extra,
+						"type", ev.Type,
+						"headers", ev.Request.Headers,
+					)
+					log.S.Debugw("Registered requestWillBeSent event", lo)
 				}
 			}
 		})
