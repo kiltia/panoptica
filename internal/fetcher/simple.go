@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
+	"golang.org/x/net/publicsuffix"
 )
 
 type SimpleFetcher struct {
@@ -42,7 +44,7 @@ type SimpleFetcher struct {
 func NewSimpleFetcher(
 	ctx context.Context,
 	cclient *cache.MongoClient,
-) *SimpleFetcher {
+) (*SimpleFetcher, error) {
 	// TODO(evgenymng): custom DNS resolver?
 
 	f := SimpleFetcher{}
@@ -86,6 +88,17 @@ func NewSimpleFetcher(
 		}).DialContext,
 	}
 
+	// create a cookie jar
+	options := cookiejar.Options{
+		PublicSuffixList: publicsuffix.List,
+	}
+	jar, err := cookiejar.New(&options)
+	if err != nil {
+		logObject := log.L{Event: log.LogEventStartup, Error: err}
+		log.S.Errorw("Cookie jar initialization failed", logObject)
+		return nil, err
+	}
+
 	// main HTTP client
 	f.httpClient = resty.New().
 		SetTimeout(time.Duration(config.AppConfig.Fetcher.Simple.HttpTimeout) * time.Second).
@@ -95,11 +108,12 @@ func NewSimpleFetcher(
 		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		})).
+		SetCookieJar(jar).
 		SetLogger(log.S.With("context", map[string]string{"from": "resty"})).
 		SetDebug(false)
 
 	f.httpClient.SetTransport(transport)
-	return &f
+	return &f, nil
 }
 
 // Fetches request using regular HTTP client.
@@ -243,6 +257,7 @@ func (f *SimpleFetcher) simpleGet(
 					return
 				}
 			}
+
 			redirects = append(redirects, currUrlStr)
 			if data.StatusCode >= 300 && data.StatusCode < 400 {
 				prevUrl = currUrl
@@ -257,6 +272,14 @@ func (f *SimpleFetcher) simpleGet(
 					close(errCh)
 					return
 				}
+
+				lo.Extra = append(
+					lo.Extra,
+					"status", data.StatusCode,
+					"location", currUrl.String(),
+				)
+				log.S.Debugw("Got redirect", lo)
+				cached = nil
 				continue
 			}
 

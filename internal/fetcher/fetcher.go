@@ -20,16 +20,21 @@ type Fetcher struct {
 
 // Creates new [Fetcher] instance.
 func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
+	logObject := log.L{Event: log.LogEventStartup}
+
+	var err error
 	f := Fetcher{}
-	f.simple = NewSimpleFetcher(ctx, cclient)
+	f.simple, err = NewSimpleFetcher(ctx, cclient)
+	if err != nil {
+		logObject.Error = err
+		log.S.Fatalw("Error in simple client initialization", logObject)
+	}
+
 	if config.AppConfig.Fetcher.EnableHeadless {
-		var err error
 		f.headless, err = NewHeadlessFetcher(ctx, cclient)
 		if err != nil {
-			log.S.Fatalw(
-				"Error in browser initialization",
-				log.L{Event: log.LogEventStartup, Error: err},
-			)
+			logObject.Error = err
+			log.S.Fatalw("Error in browser initialization", logObject)
 		}
 	}
 	return &f
