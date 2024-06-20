@@ -10,58 +10,58 @@ import (
 
 // The query parameters, which are sent to the Crawler.
 type CrawlerRequest struct {
-	Url string `form:"url" binding:"required"`
+	Url string `form:"url" binding:"required" json:"url"`
 
 	// Add debug information to json response.
-	Debug bool `form:"debug"`
+	Debug bool `form:"debug" json:"debug"`
 
 	// Set rotation mode (rotate or keep). Default is rotate.
-	// Mode string `form:"tag"` // NOTE(evgenymng): prob not used
+	// Mode string `form:"tag" json:"tag"` // NOTE(evgenymng): prob not used
 
 	// Try to get the page version with this tag; if none found, get fresh
 	// page version from ms (and cache it with this tag). Should be used
 	// with [service] and [mode] parameters.
-	Tag string `form:"tag"`
+	Tag string `form:"tag" json:"tag"`
 
 	// Case-insensitive alias for the service making a query.
 	// Should be used with [tag], otherwise ignored.
-	Service string `form:"service"`
+	Service string `form:"service" json:"service"`
 
 	// Refresh cached version; works with tag (rewrites cached version with
 	// the one got from the ms).
-	ForceRefresh bool `form:"force_refresh"`
+	ForceRefresh bool `form:"force_refresh" json:"force_refresh"`
 
 	// Don't return full response, only listed fields.
-	Fields *[]string `form:"field"` // TODO(evgenymng): implement
+	Fields *[]string `form:"field" json:"field"` // TODO(evgenymng): implement
 
 	// Don't try to download page if it's not already in the cache.
-	ReadOnly bool `form:"read_only"`
+	ReadOnly bool `form:"read_only" json:"read_only"`
 
 	// Parser.
-	Parser contparser.ContentParserType `form:"parser"`
+	Parser contparser.ContentParserType `form:"parser" json:"parser"`
 
 	// Headless browser mode (false, true, smart, random).
-	HeadlessBrowser fetcher.HeadlessStrategy `form:"headless_browser"`
+	HeadlessBrowser fetcher.HeadlessStrategy `form:"headless_browser" json:"headless_browser"`
 
 	// Useful urls threshold for smart headless mode.
-	// ModelThreshold float64 `form:"model_threshold" binding:"omitempty,min=0,max=1"`
+	// ModelThreshold float64 `form:"model_threshold" binding:"omitempty,min=0,max=1" json:"model_threshold"`
 
 	// The probability of headless kicking in, in the random mode.
-	HeadlessRandomPercent int `form:"headless_random_percent" binding:"omitempty,min=0,max=100"`
+	HeadlessRandomPercent int `form:"headless_random_percent" binding:"omitempty,min=0,max=100" json:"headless_random_percent"`
 
 	// Retry timeouts (with headless, then with fake user-agent).
-	SmartRetries bool `form:"smart_retries"`
+	SmartRetries bool `form:"smart_retries" json:"smart_retries"`
 
 	// Force skip robots.txt check.
-	SkipRobotsCheck bool `form:"skip_robots_check"`
+	SkipRobotsCheck bool `form:"skip_robots_check" json:"skip_robots_check"`
 
 	// Masquerade as a regular browser client, not as "orbbot".
 	// Only for headless mode, debug purposes only.
-	FakeUserAgent bool `form:"fake_user_agent"` // NOTE(evgenymng): should make this for any mode
+	FakeUserAgent bool `form:"fake_user_agent" json:"fake_user_agent"` // NOTE(evgenymng): should make this for any mode
 
 	// Sleep this number of seconds after completing query,
 	// debug purposes only.
-	DebugSleep *int `form:"debug_sleep" binding:"omitempty,min=0,max=100"`
+	DebugSleep *int `form:"debug_sleep" binding:"omitempty,min=0,max=100" json:"debug_sleep"`
 }
 
 // The main Crawler response that a client should expect to get from it.

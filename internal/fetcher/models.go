@@ -24,9 +24,9 @@ type FetchData struct {
 
 func (fetchData *FetchData) FromCache(data map[string]string) {
 	fetchData.Content = data["content"]
-	fmt.Sscan(data["status_code"], &fetchData.StatusCode)
+	_, _ = fmt.Sscan(data["status_code"], &fetchData.StatusCode)
 	fetchData.Redirects = strings.Split(data["redirects"], " ")
-	fmt.Sscan(data["response_size"], &fetchData.ResponseSize)
+	_, _ = fmt.Sscan(data["response_size"], &fetchData.ResponseSize)
 	fetchData.UserAgent = data["user_agent"]
 	fetchData.FinalUrl = data["final_url"]
 	fetchData.Certificate = []byte(data["certificate"])
