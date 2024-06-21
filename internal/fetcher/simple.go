@@ -61,17 +61,22 @@ func NewSimpleFetcher(
 			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
 			config.AppConfig.Fetcher.Simple.MaxConnections,
 		),
-		"User-Agent":                config.AppConfig.Fetcher.Simple.UserAgent,
-		"Accept":                    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-		"Accept-Encoding":           "gzip, deflate",
-		"Upgrade-Insecure-Requests": "1",
-		"Sec-Fetch-Dest":            "empty",
-		"Sec-Fetch-Mode":            "cors",
-		"Sec-Fetch-Site":            "cross-site",
-		"Sec-Fetch-User":            "?1",
-		"Cache-Control":             "max-age=0",
+		"User-Agent":      config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent,
+		"Accept":          config.AppConfig.Fetcher.Simple.HeadersConfig.Accept,
+		"Accept-Encoding": config.AppConfig.Fetcher.Simple.HeadersConfig.AcceptEncoding,
+		"Upgrade-Insecure-Requests": fmt.Sprint(
+			config.AppConfig.Fetcher.Simple.HeadersConfig.UpgradeInsecureRequests,
+		),
+		"Sec-Fetch-Dest": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchDest,
+		"Sec-Fetch-Mode": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchMode,
+		"Sec-Fetch-Site": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchSite,
+		"Sec-Fetch-User": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchSite,
+		"Cache-Control": fmt.Sprintf(
+			"max-age=%d",
+			config.AppConfig.Fetcher.Simple.HeadersConfig.CacheControlMaxAge,
+		),
 	}
-
+	fmt.Println(headers)
 	// transport settings: connection pooling and keep-alive
 	transport := &http.Transport{
 		MaxIdleConns: config.AppConfig.Fetcher.Simple.MaxConnections,
@@ -128,7 +133,7 @@ func (f *SimpleFetcher) Do(
 	}
 	log.S.Debugw("Performing simple HTTP request", logObject)
 	data, cached, err := f.simpleGet(url, opts)
-	data.UserAgent = config.AppConfig.Fetcher.Simple.UserAgent
+	data.UserAgent = config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent
 	return data, cached, err
 }
 
@@ -400,7 +405,9 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	}
 
 	// group that matches crawler's user agent
-	grp := robots.FindGroup(config.AppConfig.Fetcher.Simple.UserAgent)
+	grp := robots.FindGroup(
+		config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent,
+	)
 	if grp == nil {
 		return true, nil
 	}
