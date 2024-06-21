@@ -79,3 +79,16 @@ func NewTooManyRedirectsError(
 		inner...,
 	)
 }
+
+// Constructor for "sinkhole redirect" errors.
+func NewBlackListRedirectError(
+	debugInfo map[string]any,
+	inner ...error,
+) *CrawlerError {
+	return NewNetworkError(
+		ErrorCodeTooManyRedirects,
+		"Cite redirect on domain from blacklist",
+		debugInfo,
+		inner...,
+	)
+}

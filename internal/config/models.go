@@ -22,6 +22,7 @@ type headersConfig struct {
 	UserAgent               string `yaml:"user_agent"`
 	Accept                  string `yaml:"accept"`
 	AcceptEncoding          string `yaml:"accept_encoding"`
+	AcceptLanguage          string `yaml:"accept_language"`
 	UpgradeInsecureRequests int    `yaml:"upgrade_insecure_requests"`
 	SecFetchDest            string `yaml:"sec_fetch_dest"`
 	SecFetchMode            string `yaml:"sec_fetch_mode"`

@@ -16,6 +16,7 @@ import (
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/fetcher/dlmanager"
 	"crawler/internal/log"
+	"crawler/internal/util"
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
@@ -64,19 +65,19 @@ func NewSimpleFetcher(
 		"User-Agent":      config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent,
 		"Accept":          config.AppConfig.Fetcher.Simple.HeadersConfig.Accept,
 		"Accept-Encoding": config.AppConfig.Fetcher.Simple.HeadersConfig.AcceptEncoding,
+		"Accept-Language": config.AppConfig.Fetcher.Simple.HeadersConfig.AcceptLanguage,
 		"Upgrade-Insecure-Requests": fmt.Sprint(
 			config.AppConfig.Fetcher.Simple.HeadersConfig.UpgradeInsecureRequests,
 		),
 		"Sec-Fetch-Dest": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchDest,
 		"Sec-Fetch-Mode": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchMode,
 		"Sec-Fetch-Site": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchSite,
-		"Sec-Fetch-User": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchSite,
+		"Sec-Fetch-User": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchUser,
 		"Cache-Control": fmt.Sprintf(
 			"max-age=%d",
 			config.AppConfig.Fetcher.Simple.HeadersConfig.CacheControlMaxAge,
 		),
 	}
-	fmt.Println(headers)
 	// transport settings: connection pooling and keep-alive
 	transport := &http.Transport{
 		MaxIdleConns: config.AppConfig.Fetcher.Simple.MaxConnections,
@@ -173,6 +174,7 @@ func (f *SimpleFetcher) simpleGet(
 		var data FetchData
 
 		for i := 0; i < config.AppConfig.Fetcher.Simple.MaxRedirects; i++ {
+			fmt.Println(currUrl.Host)
 			logObject.Url = currUrl.String()
 			debugInfo["url"] = currUrl.String()
 			if !currUrl.IsAbs() {
@@ -283,6 +285,14 @@ func (f *SimpleFetcher) simpleGet(
 					"status", data.StatusCode,
 					"location", currUrl.String(),
 				)
+				if util.Has(blacklist, currUrl.Host) {
+					err = errors.NewBlackListRedirectError(debugInfo)
+					lo.Error = err
+					log.S.Debugw("Got redirect on domain from blacklist", lo)
+					errCh <- err
+					close(errCh)
+					return
+				}
 				log.S.Debugw("Got redirect", lo)
 				cached = nil
 				continue
@@ -294,7 +304,8 @@ func (f *SimpleFetcher) simpleGet(
 					data.StatusCode,
 				)
 				err = errors.NewUnsuccessfulStatusError(reason, debugInfo)
-				logObject.Error = err
+				lo.Error = err
+				log.S.Debugw("Got bad response", lo)
 				errCh <- err
 				close(errCh)
 				return

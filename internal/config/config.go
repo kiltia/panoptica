@@ -69,6 +69,7 @@ func Default() appConfig {
 					UserAgent:               "Mozilla/5.0 (compatible; Orbbot/1.1;)",
 					Accept:                  "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
 					AcceptEncoding:          "gzip, deflate",
+					AcceptLanguage:          "en-GB,en-US;q=0.9,en;q=0.8",
 					UpgradeInsecureRequests: 1,
 					SecFetchDest:            "empty",
 					SecFetchMode:            "cors",
