@@ -55,6 +55,7 @@ func Default() appConfig {
 		},
 		Fetcher: fetcherConfig{
 			EnableHeadless: false,
+			EnableCache:    false,
 			Simple: simpleConfig{
 				IgnoreRobotsTxt:   false,
 				IgnoreRobotsDelay: false,

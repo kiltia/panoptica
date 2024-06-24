@@ -19,6 +19,7 @@ log:
     time_encoder: iso8601
 fetcher:
   enable_headless: true
+  enable_cache: true
   headless:
     ignore_certificate_errors: true
     timeout: 20

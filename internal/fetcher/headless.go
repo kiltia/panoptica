@@ -118,7 +118,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 		logObject,
 	)
 
-	if !opts.ForceRefresh {
+	if !opts.ForceRefresh && f.cclient != nil {
 		cached, err = f.cclient.Get(
 			url,
 			cache.CollectionFastRotate,
@@ -142,18 +142,20 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 		return data, cached, err
 	}
 
-	cached, err = f.cclient.Upsert(
-		url,
-		data.ToCache(),
-		cache.CollectionFastRotate,
-		opts.Tag,
-	)
-	if data.StatusCode >= 400 {
-		reason := fmt.Sprintf(
-			"Got bad response with %d status code",
-			data.StatusCode,
+	if f.cclient != nil {
+		cached, err = f.cclient.Upsert(
+			url,
+			data.ToCache(),
+			cache.CollectionFastRotate,
+			opts.Tag,
 		)
-		err = errors.NewUnsuccessfulStatusError(reason, map[string]any{})
+		if data.StatusCode >= 400 {
+			reason := fmt.Sprintf(
+				"Got bad response with %d status code",
+				data.StatusCode,
+			)
+			err = errors.NewUnsuccessfulStatusError(reason, map[string]any{})
+		}
 	}
 	return data, cached, err
 }
