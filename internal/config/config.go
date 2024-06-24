@@ -57,7 +57,6 @@ func Default() appConfig {
 			EnableHeadless: false,
 			EnableCache:    false,
 			Simple: simpleConfig{
-				IgnoreRobotsTxt:   false,
 				IgnoreRobotsDelay: false,
 				Timeout:           30,
 				HttpTimeout:       20,

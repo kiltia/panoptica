@@ -208,7 +208,7 @@ func (f *SimpleFetcher) simpleGet(
 
 			if cached == nil {
 				data.RequestHeaders = f.httpClient.Header
-				if !config.AppConfig.Fetcher.Simple.IgnoreRobotsTxt {
+				if !opts.SkipRobotsCheck {
 					log.S.Debugw("Performing robots.txt check", lo)
 					allowed, err := f.handleRobotsTxt(
 						ctx, *currUrl, opts.Tag, debugInfo,
