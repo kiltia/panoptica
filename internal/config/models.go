@@ -15,6 +15,7 @@ type serverConfig struct {
 type fetcherConfig struct {
 	Simple         simpleConfig   `yaml:"simple"`
 	EnableHeadless bool           `yaml:"enable_headless"`
+	EnableCache    bool           `yaml:"enable_cache"`
 	Headless       headlessConfig `yaml:"headless"`
 }
 

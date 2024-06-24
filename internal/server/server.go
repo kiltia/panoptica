@@ -26,15 +26,17 @@ func onStartup(ctx context.Context) error {
 	logObject := log.L{Event: log.LogEventStartup}
 	log.S.Debugw("Initializing application state", logObject)
 
-	log.S.Debugw("Initializing MongoDB client", logObject)
-	var err error
-	state.AppState.MongoClient, err = cache.New(ctx)
-	if err != nil {
-		logObject.Error = err
-		log.S.Debugw("Error in MongoDB client initializing", logObject)
-		return err
+	if config.AppConfig.Fetcher.EnableCache {
+		log.S.Debugw("Initializing MongoDB client", logObject)
+		var err error
+		state.AppState.MongoClient, err = cache.New(ctx)
+		if err != nil {
+			logObject.Error = err
+			log.S.Debugw("Error in MongoDB client initializing", logObject)
+			return err
+		}
+		log.S.Debugw("MongoDB client initialized", logObject)
 	}
-	log.S.Debugw("MongoDB client initialized", logObject)
 
 	log.S.Debugw("Initializing Fetcher", logObject)
 	state.AppState.Fetcher = fetcher.New(ctx, state.AppState.MongoClient)

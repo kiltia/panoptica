@@ -40,7 +40,9 @@ func GetParse(c *gin.Context) {
 
 	data, cached, triedOptions, err := fetchData(query, traceId)
 	resp.TriedUrlOptions = triedOptions
-	resp.Cache = cached
+	if cached != nil {
+		resp.Cache = *cached
+	}
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)

@@ -176,6 +176,7 @@ func (mc *MongoClient) Get(
 		return nil, err
 	}
 	return &CacheResponse{
+		IsFromCache:  true,
 		Data:         result.Data,
 		LastModified: result.LastModified,
 		CacheKey:     key,

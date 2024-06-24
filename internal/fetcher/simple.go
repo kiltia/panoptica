@@ -187,7 +187,7 @@ func (f *SimpleFetcher) simpleGet(
 			lo.Url = currUrlStr
 			debugInfo["url"] = currUrlStr
 
-			if !opts.ForceRefresh {
+			if !opts.ForceRefresh && f.cacheClient != nil {
 				cached, err = f.cacheClient.Get(
 					currUrlStr,
 					cache.CollectionFastRotate,
@@ -248,21 +248,22 @@ func (f *SimpleFetcher) simpleGet(
 				data.StatusCode = int16(resp.StatusCode())
 				data.FinalUrl = resp.Request.URL
 				data.ResponseSize = resp.Size()
-
-				cached, err = f.cacheClient.Upsert(
-					currUrlStr,
-					data.ToCache(),
-					cache.CollectionFastRotate,
-					opts.Tag,
-				)
-				if err != nil {
-					lo.Error = err
-					log.S.Errorw(
-						"Error adding request to the cache",
-						lo,
+				if f.cacheClient != nil {
+					cached, err = f.cacheClient.Upsert(
+						currUrlStr,
+						data.ToCache(),
+						cache.CollectionFastRotate,
+						opts.Tag,
 					)
-					errCh <- err
-					return
+					if err != nil {
+						lo.Error = err
+						log.S.Errorw(
+							"Error adding request to the cache",
+							lo,
+						)
+						errCh <- err
+						return
+					}
 				}
 			}
 
@@ -355,17 +356,21 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	robotsUrl := currUrl
 	robotsUrl.Path = "/robots.txt"
 	robotsUrlStr := robotsUrl.String()
-	cached, err := f.cacheClient.Get(
-		robotsUrl.String(),
-		cache.CollectionRobots,
-		tag,
-	)
-	if err != nil {
-		return true, errors.NewUnexpectedError(
-			"Error fetching cached robots.txt",
-			debugInfo,
-			err,
+	var cached *cache.CacheResponse
+	var err error
+	if f.cacheClient != nil {
+		cached, err = f.cacheClient.Get(
+			robotsUrl.String(),
+			cache.CollectionRobots,
+			tag,
 		)
+		if err != nil {
+			return true, errors.NewUnexpectedError(
+				"Error fetching cached robots.txt",
+				debugInfo,
+				err,
+			)
+		}
 	}
 
 	// take robots.txt from the cache or fetch from the net
@@ -400,21 +405,22 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		if err != nil {
 			return false, errors.NewRobotsTxtParseError(debugInfo, err)
 		}
-
-		_, err = f.cacheClient.Upsert(
-			robotsUrl.String(),
-			map[string]string{
-				"robots": string(resp.Body()),
-			},
-			cache.CollectionRobots,
-			tag,
-		)
-		if err != nil {
-			return false, errors.NewUnexpectedError(
-				"Error writing robots.txt to the cache",
-				debugInfo,
-				err,
+		if f.cacheClient != nil {
+			_, err = f.cacheClient.Upsert(
+				robotsUrl.String(),
+				map[string]string{
+					"robots": string(resp.Body()),
+				},
+				cache.CollectionRobots,
+				tag,
 			)
+			if err != nil {
+				return false, errors.NewUnexpectedError(
+					"Error writing robots.txt to the cache",
+					debugInfo,
+					err,
+				)
+			}
 		}
 	}
 
