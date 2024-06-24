@@ -19,14 +19,15 @@ func getCacheKey(rawUrl, tag string) (string, error) {
 	}
 
 	if parsedURL.RawQuery != "" {
-		path += "?" + url.QueryEscape(parsedURL.RawQuery) +
-			":" + url.QueryEscape(tag)
+		path += "?" + url.QueryEscape(parsedURL.RawQuery)
 	}
 
+	if tag != "" {
+		path += ":" + url.QueryEscape(tag)
+	}
 	scheme := parsedURL.Scheme + "_"
 
 	finalKey := scheme + host + path
 	finalKey += ".jbin.gz"
-
 	return finalKey, nil
 }

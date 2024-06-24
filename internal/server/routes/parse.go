@@ -119,6 +119,7 @@ func fetchData(
 			Strat:                 query.HeadlessStrategy,
 			HeadlessRandomPercent: query.HeadlessRandomPercent,
 			ForceRefresh:          query.ForceRefresh,
+			Tag:                   query.Tag,
 			TraceId:               traceId,
 		}
 		data, cached, err = state.AppState.Fetcher.Fetch(tryUrl, opts)
