@@ -35,7 +35,6 @@ type headersConfig struct {
 type simpleConfig struct {
 	KeepAliveTimeout  int           `yaml:"keep_alive_timeout"`
 	MaxConnections    int           `yaml:"max_connections"`
-	IgnoreRobotsTxt   bool          `yaml:"ignore_robots_txt"`
 	IgnoreRobotsDelay bool          `yaml:"ignore_robots_delay"`
 	Timeout           int           `yaml:"timeout"`
 	HttpTimeout       int           `yaml:"http_timeout"`

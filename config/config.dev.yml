@@ -32,7 +32,6 @@ fetcher:
     user_agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36
   simple:
     timeout: 30
-    ignore_robots_txt: false
     ignore_robots_delay: false
     http_timeout: 20
     keep_alive_timeout: 30

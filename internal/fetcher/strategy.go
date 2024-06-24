@@ -18,6 +18,7 @@ type FetchOptions struct {
 	ForceRefresh          bool
 	Tag                   string
 	TraceId               string
+	SkipRobotsCheck       bool
 }
 
 type HeadlessStrategy int8

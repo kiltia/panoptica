@@ -121,6 +121,7 @@ func fetchData(
 			ForceRefresh:          query.ForceRefresh,
 			Tag:                   query.Tag,
 			TraceId:               traceId,
+			SkipRobotsCheck:       query.SkipRobotsCheck,
 		}
 		data, cached, err = state.AppState.Fetcher.Fetch(tryUrl, opts)
 		if err == nil {
