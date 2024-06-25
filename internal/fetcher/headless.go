@@ -6,6 +6,7 @@ import (
 	stderrors "errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"crawler/internal/errors"
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/log"
+	"crawler/internal/util"
 
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/page"
@@ -171,11 +173,11 @@ func (f *HeadlessFetcher) Close() {
 // execute JavaScript, follow redirects, and returns fetched data,
 // or error, if any.
 func (f *HeadlessFetcher) headlessNavigate(
-	url, traceId string,
+	originalUrl, traceId string,
 ) (FetchData, error) {
 	logObject := log.L{
 		Event:   log.LogEventHeadlessFetch,
-		Url:     url,
+		Url:     originalUrl,
 		TraceId: traceId,
 	}
 
@@ -194,7 +196,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 
 	go func() {
 		var data FetchData
-		data.Redirects = append(data.Redirects, url)
+		data.Redirects = append(data.Redirects, originalUrl)
 
 		chromedp.ListenTarget(ctx, func(ev any) {
 			switch ev := ev.(type) {
@@ -216,7 +218,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 					data.StatusCode = int16(ev.Response.Status)
 					data.ResponseSize = int64(ev.Response.EncodedDataLength)
 					data.Headers = respHeaders
-					data.FinalUrl = url
+					data.FinalUrl = originalUrl
 				}
 			case *network.EventRequestWillBeSent:
 				if ev.Type == network.ResourceTypeDocument {
@@ -247,12 +249,29 @@ func (f *HeadlessFetcher) headlessNavigate(
 				// NOTE(evgenymng): I guess, if a page has some embedded iframes and
 				// they redirect >= 0 times, we might increase the counter a few
 				// more times, but I'd say it's a feature.
-				if ev.Frame.URL != url && ev.Frame.URL != "about:blank" {
+				if ev.Frame.URL != originalUrl &&
+					ev.Frame.URL != "about:blank" {
 					lo := logObject
 					lo.Url = ev.Frame.URL
 					log.S.Debugw("Registered frameNavigated event", lo)
 
-					data.Redirects = append(data.Redirects, ev.Frame.URL)
+					redirectedUrl, _ := url.Parse(ev.Frame.URL)
+					data.Redirects = append(
+						data.Redirects,
+						redirectedUrl.String(),
+					)
+					if util.Contains(blacklist, redirectedUrl.String()) {
+						err := errors.NewBlackListRedirectError(
+							map[string]any{},
+						)
+						lo.Error = err
+						log.S.Debugw(
+							"Got redirect on domain from blacklist",
+							lo,
+						)
+						errCh <- err
+						return
+					}
 					if len(
 						data.Redirects,
 					) > config.AppConfig.Fetcher.Headless.MaxRedirects+1 {
@@ -268,7 +287,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 		// tasks to navigate and wait for JavaScript execution
 		tasks := chromedp.Tasks{
 			network.Enable(),
-			chromedp.Navigate(url),
+			chromedp.Navigate(originalUrl),
 			chromedp.ActionFunc(func(ctx context.Context) error {
 				// wait for JavaScript to hydrate the page after load
 				jsCtx, cancel := context.WithTimeout(
