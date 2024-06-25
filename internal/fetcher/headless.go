@@ -260,7 +260,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 						data.Redirects,
 						redirectedUrl.String(),
 					)
-					if util.Contains(blacklist, redirectedUrl.String()) {
+					if util.Contains(blacklist, redirectedUrl.Host) {
 						err := errors.NewBlackListRedirectError(
 							map[string]any{},
 						)
