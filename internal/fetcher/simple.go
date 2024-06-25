@@ -297,7 +297,7 @@ func (f *SimpleFetcher) simpleGet(
 					"status", data.StatusCode,
 					"location", currUrl.String(),
 				)
-				if util.Has(blacklist, currUrl.Host) {
+				if util.Contains(blacklist, currUrl.Host) {
 					err = errors.NewBlackListRedirectError(debugInfo)
 					lo.Error = err
 					log.S.Debugw("Got redirect on domain from blacklist", lo)
