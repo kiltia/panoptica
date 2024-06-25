@@ -6,6 +6,9 @@ import (
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/parser/certparser"
 	"crawler/internal/parser/contparser"
+	"crawler/internal/util"
+	"encoding/json"
+	"reflect"
 )
 
 // The query parameters, which are sent to the Crawler.
@@ -19,20 +22,15 @@ type CrawlerRequest struct {
 	// Mode string `form:"tag" json:"tag"` // NOTE(evgenymng): prob not used
 
 	// Try to get the page version with this tag; if none found, get fresh
-	// page version from ms (and cache it with this tag). Should be used
-	// with [service] and [mode] parameters.
+	// page version from ms (and cache it with this tag)
 	Tag string `form:"tag" json:"tag"`
-
-	// Case-insensitive alias for the service making a query.
-	// Should be used with [tag], otherwise ignored.
-	Service string `form:"service" json:"service"`
 
 	// Refresh cached version; works with tag (rewrites cached version with
 	// the one got from the ms).
 	ForceRefresh bool `form:"force_refresh" json:"force_refresh"`
 
 	// Don't return full response, only listed fields.
-	Fields *[]string `form:"field" json:"field"` // TODO(evgenymng): implement
+	Fields []string `form:"field" json:"field"` // TODO(evgenymng): implement
 
 	// Don't try to download page if it's not already in the cache.
 	ReadOnly bool `form:"read_only" json:"read_only"`
@@ -83,4 +81,24 @@ type CrawlerResponse struct {
 	Parsed           contparser.ParsedData        `json:"parsed"`
 	Error            *errors.CrawlerError         `json:"error"`
 	TriedUrlOptions  []string                     `json:"tried_url_options"`
+}
+
+func (cr CrawlerResponse) MarshalJSON() ([]byte, error) {
+	output := make(map[string]interface{})
+	fields := cr.Request.Fields
+
+	val := reflect.ValueOf(cr)
+	typ := val.Type()
+	for i := 0; i < val.NumField(); i++ {
+		field := typ.Field(i)
+		jsonTag := field.Tag.Get("json")
+		if jsonTag == "-" ||
+			(!util.Contains(fields, jsonTag) && len(fields) != 0) {
+			continue
+		}
+
+		output[jsonTag] = val.Field(i).Interface()
+	}
+
+	return json.Marshal(output)
 }
