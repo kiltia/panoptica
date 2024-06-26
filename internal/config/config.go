@@ -39,7 +39,7 @@ func Load(configFile string) appConfig {
 func Default() appConfig {
 	return appConfig{
 		Version: "n/a",
-		ApiKey:  "",
+		ApiKeys: []string{},
 		Log: logConfig{
 			// NOTE(sokunkov): NewAtomicLevel() returns InfoLevel by default
 			Level:            zap.NewAtomicLevel(),
