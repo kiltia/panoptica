@@ -1,12 +1,32 @@
 version: Crawler-2024.05.14.delay
-api_key: 4f2d3ae6-8285-4e1b-be15-1204ed692e13
+api_keys: 
+  - 6f15e730-0eb6-11e3-9053-af0e97bcb74e
+  - 2A6129B4-F204-469F-82FD-F48F0B1D407E
+  - 5AB7EC05-0757-487E-BD27-1B1BE7F8DA25
+  - F88DD218-AA60-4B87-9F06-14E1D088EEAE
+  - 9A746D1F-FC54-4950-988A-B81769591E9D
+  - 4f2d3ae6-8285-4e1b-be15-1204ed692e13
+  - 74e4cdb5-b396-44ef-9d0b-0c87dc0d7e04
+  - f68a3f47-c456-4d91-b0ac-da834e37611e
+  - e482e412-f432-4ea2-9158-fa34c77d7b20
+  - 664cfd03-3951-4404-9004-9942ee75b08a
+  - d3770ec5-13c7-46fb-8c7e-0758e836f307
+  - 3aacbc7e-0358-40e0-a720-513d6c9dde49
+  - 3aacbc7e-0358-40e0-a720-513d6c9dde49
+  - 32dc6a8f-e522-4fdf-8c5d-730e12e1ca59
+  - 57c71368-c703-4913-8ab5-74f5c548e1b4
+  - de3efb04-94bf-49c3-8978-dc1d5ef84f0f
+  - 79c8feed-a960-4d73-9478-3e35b73a2771
+  - 816df0ec-5eb0-4b52-ae41-a04ef0685bda
+  - a50001e5-9875-4975-90ea-46901b4de99c
+  - b6553ff8-6cf0-4b36-a519-1738939ba1bb
 server:
   mode: debug
   host: 0.0.0.0
   port: 8081
   shutdown_timeout: 10
 log:
-  level: fatal
+  level: debug
   encoding: console # json or console
   output_paths: ["stdout"]
   error_output_paths: ["stderr"]
