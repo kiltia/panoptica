@@ -6,7 +6,7 @@ server:
   port: 8081
   shutdown_timeout: 10
 log:
-  level: debug
+  level: fatal
   encoding: console # json or console
   output_paths: ["stdout"]
   error_output_paths: ["stderr"]
@@ -18,8 +18,8 @@ log:
     time_key: timestamp
     time_encoder: iso8601
 fetcher:
-  enable_headless: true
-  enable_cache: true
+  enable_headless: false
+  enable_cache: false
   headless:
     ignore_certificate_errors: true
     timeout: 20
@@ -32,7 +32,7 @@ fetcher:
     user_agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36
   simple:
     timeout: 30
-    ignore_robots_delay: false
+    ignore_robots_delay: true
     http_timeout: 20
     keep_alive_timeout: 30
     max_connections: 100

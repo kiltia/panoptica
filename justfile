@@ -1,5 +1,5 @@
 parse-test:
-    @http :8010/parse api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' url=='http://autozonepro.com/ui/login' headless_browser==0 force_refresh==false field=="request" field=="parsed"
+    @http :8010/parse api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' url=='https://www.bigtimer.net/?minutes=10&repeat=false' headless_browser==0 force_refresh==false
 
 format:
     @goimports -l -w cmd internal
