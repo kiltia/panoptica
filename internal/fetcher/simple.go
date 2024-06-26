@@ -166,8 +166,6 @@ func (f *SimpleFetcher) simpleGet(
 
 	okCh := make(chan bool, 1)
 	errCh := make(chan error, 1)
-	defer close(okCh)
-	defer close(errCh)
 
 	ctx, cancel := context.WithTimeout(
 		f.ctx,
@@ -176,6 +174,8 @@ func (f *SimpleFetcher) simpleGet(
 	defer cancel()
 
 	go func() {
+		defer close(okCh)
+		defer close(errCh)
 		for i := 0; i < config.AppConfig.Fetcher.Simple.MaxRedirects; i++ {
 			if !currUrl.IsAbs() {
 				p := currUrl.Path
