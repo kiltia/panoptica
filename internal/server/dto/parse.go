@@ -92,8 +92,23 @@ func (cr CrawlerResponse) MarshalJSON() ([]byte, error) {
 	for i := 0; i < val.NumField(); i++ {
 		field := typ.Field(i)
 		jsonTag := field.Tag.Get("json")
-		if jsonTag == "-" ||
-			(!util.Contains(fields, jsonTag) && len(fields) != 0) {
+		if jsonTag == "-" {
+			continue
+		}
+		if jsonTag == "parsed" {
+			parsedOutput := make(map[string]interface{})
+			parsedVal := reflect.ValueOf(cr.Parsed)
+			parsedType := parsedVal.Type()
+			for j := 0; j < parsedVal.NumField(); j++ {
+				parsedField := parsedType.Field(j)
+				parsedJsonTag := parsedField.Tag.Get("json")
+				if parsedJsonTag == "-" ||
+					(!util.Contains(fields, parsedJsonTag) && len(fields) != 0) {
+					continue
+				}
+				parsedOutput[parsedJsonTag] = parsedVal.Field(j).Interface()
+			}
+			output[jsonTag] = parsedOutput
 			continue
 		}
 

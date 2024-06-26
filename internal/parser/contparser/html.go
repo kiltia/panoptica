@@ -163,7 +163,9 @@ func (cparser *HtmlParser) GetMeta(
 func (hp *HtmlParser) GetUrls(
 	doc *html.Node,
 	baseUrl string,
-) (urls []CrawledUrl, errors []UrlParseError) {
+) ([]CrawledUrl, []UrlParseError) {
+	urls := make([]CrawledUrl, 0)
+	errors := make([]UrlParseError, 0)
 	var traverse func(*html.Node)
 	traverse = func(n *html.Node) {
 		if n.Type == html.ElementNode {
