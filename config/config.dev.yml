@@ -1,4 +1,4 @@
-version: Crawler-2024.05.14.delay
+version: Crawler-2024.06.25.go-crawler
 api_keys: 
   - 6f15e730-0eb6-11e3-9053-af0e97bcb74e
   - 2A6129B4-F204-469F-82FD-F48F0B1D407E
@@ -39,8 +39,8 @@ log:
     time_key: timestamp
     time_encoder: iso8601
 fetcher:
-  enable_headless: false
-  enable_cache: false
+  enable_headless: true
+  enable_cache: true
   headless:
     ignore_certificate_errors: true
     timeout: 20
