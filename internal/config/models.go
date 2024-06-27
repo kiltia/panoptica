@@ -9,6 +9,7 @@ type serverConfig struct {
 	Mode            string `yaml:"mode"`
 	Host            string `yaml:"host"`
 	Port            uint16 `yaml:"port"`
+	MaxConnections  uint   `yaml:"max_connections"`
 	ShutdownTimeout uint   `yaml:"shutdown_timeout"`
 }
 
