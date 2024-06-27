@@ -120,6 +120,8 @@ func Launch() {
 		Handler: r,
 	}
 
+	// setting onShutdown logic
+	srv.RegisterOnShutdown(onShutdown)
 	// perform startup logic
 	err := onStartup(ctx)
 
@@ -151,7 +153,6 @@ func Launch() {
 		defer cancel()
 	}
 	// perform shutdown logic
-	onShutdown()
 	if err := srv.Shutdown(ctx); err != nil {
 		log.S.Errorw(
 			"Server forced to shutdown",
