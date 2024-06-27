@@ -166,6 +166,7 @@ func (hp *HtmlParser) GetUrls(
 ) ([]CrawledUrl, []UrlParseError) {
 	urls := make([]CrawledUrl, 0)
 	errors := make([]UrlParseError, 0)
+
 	var traverse func(*html.Node)
 	traverse = func(n *html.Node) {
 		if n.Type == html.ElementNode {
@@ -187,6 +188,12 @@ func (hp *HtmlParser) GetUrls(
 					var anchorText *string
 					if n.FirstChild != nil {
 						anchorText = &n.FirstChild.Data
+					}
+					// NOTE(sokunkov): Bad, currently only used for
+					// backwards compatibility
+					if anchorText == nil && pattern == "href" {
+						defaultAnchorText := ""
+						anchorText = &defaultAnchorText
 					}
 					url := CrawledUrl{
 						Original:   originalUrl,
