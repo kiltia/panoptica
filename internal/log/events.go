@@ -7,6 +7,7 @@ const (
 	LogEventLogParsing          LogEvent = "log_parsing"
 	LogEventFetching            LogEvent = "fetching"
 	LogEventSimpleFetch         LogEvent = "simple_fetch"
+	LogEventParse               LogEvent = "parse"
 	LogEventHeadlessFetch       LogEvent = "headless_fetch"
 	LogEventServerRunning       LogEvent = "server_running"
 	LogEventSimpleHandleError   LogEvent = "simple_handle_error"

@@ -102,16 +102,19 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 		Url:     url,
 		TraceId: opts.TraceId,
 	}
-	if f.brCtx == nil {
-		log.S.Fatalw(
+	if f == nil {
+		log.S.Errorw(
 			"Attempt to perform headless browser fetch "+
 				"when it wasn't enabled in the first place.",
 			logObject,
 		)
+		return data, cached, errors.NewHeadlessNotEnabledError(
+			map[string]any{},
+		)
 	}
 
 	log.S.Debugw(
-		"Performing HTTP request using headless browser",
+		"Performing fetching using headless browser",
 		logObject,
 	)
 
@@ -126,8 +129,8 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 		}
 
 		if cached != nil {
-			log.S.Debugw("Cache hit!", logObject)
-			(&data).FromCache(cached.Data)
+			log.S.Debugw("Using cached response", logObject)
+			data = FromCache(cached.Data)
 			return data, cached, nil
 		}
 	}
@@ -150,7 +153,6 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 			"Got bad response with %d status code",
 			data.StatusCode,
 		)
-		// TODO(sokunkov): Fix after rebase
 		err = errors.NewUnsuccessfulStatusError(reason, map[string]any{})
 	}
 	return data, cached, err
@@ -193,7 +195,8 @@ func (f *HeadlessFetcher) headlessNavigate(
 		data.Redirects = append(data.Redirects, url)
 
 		chromedp.ListenTarget(ctx, func(ev any) {
-			if ev, ok := ev.(*network.EventResponseReceived); ok {
+			switch ev := ev.(type) {
+			case *network.EventResponseReceived:
 				if ev.Type == network.ResourceTypeDocument {
 					lo := logObject
 					lo.Extra = append(
@@ -204,26 +207,28 @@ func (f *HeadlessFetcher) headlessNavigate(
 					log.S.Debugw("Registered responseReceived event", lo)
 
 					networkHeaders := ev.Response.Headers
-					httpHeader := make(http.Header)
+					respHeaders := http.Header{}
 					for k, v := range networkHeaders {
-						httpHeader.Add(k, v.(string))
+						respHeaders.Add(k, v.(string))
 					}
 					data.StatusCode = int16(ev.Response.Status)
 					data.ResponseSize = int64(ev.Response.EncodedDataLength)
-					data.Headers = httpHeader
+					data.Headers = respHeaders
 					data.FinalUrl = url
 				}
-			}
-		})
-
-		chromedp.ListenTarget(ctx, func(ev any) {
-			if ev, ok := ev.(*network.EventRequestWillBeSent); ok {
+			case *network.EventRequestWillBeSent:
 				if ev.Type == network.ResourceTypeDocument {
+					reqHeaders := http.Header{}
+					for k, v := range ev.Request.Headers {
+						reqHeaders.Add(k, v.(string))
+					}
+					data.RequestHeaders = reqHeaders
+
 					lo := logObject
 					lo.Extra = append(
 						lo.Extra,
 						"type", ev.Type,
-						"headers", ev.Request.Headers,
+						"request_headers", data.RequestHeaders,
 					)
 					log.S.Debugw("Registered requestWillBeSent event", lo)
 				}
