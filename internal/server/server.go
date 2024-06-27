@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"os/signal"
 	"syscall"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
+	"golang.org/x/net/netutil"
 )
 
 func onStartup(ctx context.Context) error {
@@ -112,23 +114,39 @@ func Launch() {
 
 	// create new server
 	srv := &http.Server{
-		Addr: fmt.Sprintf(
-			"%s:%d",
-			config.AppConfig.Server.Host,
-			config.AppConfig.Server.Port,
-		),
 		Handler: r,
 	}
-
 	// setting onShutdown logic
 	srv.RegisterOnShutdown(onShutdown)
+
+	// create listener
+	listener, err := net.Listen("tcp", fmt.Sprintf(
+		"%s:%d",
+		config.AppConfig.Server.Host,
+		config.AppConfig.Server.Port,
+	))
+	// configure max connections
+	if config.AppConfig.Server.MaxConnections > 0 {
+		listener = netutil.LimitListener(
+			listener,
+			int(config.AppConfig.Server.MaxConnections),
+		)
+	}
+	defer listener.Close()
+
+	if err != nil {
+		log.S.Fatalw(
+			"Error to create listener",
+			log.L{Event: log.LogEventServerRunning, Error: err},
+		)
+	}
 	// perform startup logic
-	err := onStartup(ctx)
+	err = onStartup(ctx)
 
 	if err == nil {
 		// server runs in a goroutine
 		go func() {
-			if err := srv.ListenAndServe(); err != nil &&
+			if err := srv.Serve(listener); err != nil &&
 				err != http.ErrServerClosed {
 				log.S.Fatalw(
 					"An error occurred, cannot listen for requests anymore",
