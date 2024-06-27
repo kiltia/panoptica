@@ -1,0 +1,10 @@
+build:
+    docker compose -f compose.prod.yml build
+    docker compose -f compose.prod.yml push
+
+k8s-apply:
+    kubectl apply -f gcp/service.yaml
+    kubectl apply -f gcp/deployment.yaml
+
+k8s-redeploy:
+    kubectl rollout restart deployment/gin-crawler-deployment
