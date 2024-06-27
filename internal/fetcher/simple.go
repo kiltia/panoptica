@@ -51,7 +51,6 @@ func NewSimpleFetcher(
 	f := SimpleFetcher{}
 	f.ctx = ctx
 	f.cacheClient = cclient
-
 	f.lockManager = dlmanager.New(ctx)
 
 	// default headers
@@ -78,6 +77,7 @@ func NewSimpleFetcher(
 			config.AppConfig.Fetcher.Simple.HeadersConfig.CacheControlMaxAge,
 		),
 	}
+
 	// transport settings: connection pooling and keep-alive
 	transport := &http.Transport{
 		MaxIdleConns: config.AppConfig.Fetcher.Simple.MaxConnections,
@@ -122,7 +122,7 @@ func NewSimpleFetcher(
 	return &f, nil
 }
 
-// Fetches request using regular HTTP client.
+// Fetches content using regular HTTP client.
 func (f *SimpleFetcher) Do(
 	url string,
 	opts FetchOptions,
@@ -132,7 +132,7 @@ func (f *SimpleFetcher) Do(
 		Event:   log.LogEventSimpleFetch,
 		TraceId: opts.TraceId,
 	}
-	log.S.Debugw("Performing simple HTTP request", logObject)
+	log.S.Debugw("Performing simple fetching", logObject)
 	data, cached, err := f.simpleGet(url, opts)
 	data.UserAgent = config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent
 	return data, cached, err
@@ -143,7 +143,11 @@ func (f *SimpleFetcher) Do(
 func (f *SimpleFetcher) simpleGet(
 	origUrl string,
 	opts FetchOptions,
-) (FetchData, *cache.CacheResponse, error) {
+) (
+	data FetchData,
+	cached *cache.CacheResponse,
+	err error,
+) {
 	logObject := log.L{
 		Url:     origUrl,
 		Event:   log.LogEventSimpleFetch,
@@ -154,29 +158,25 @@ func (f *SimpleFetcher) simpleGet(
 		"url":  origUrl,
 	}
 
-	var redirects []string
 	prevUrl := &url.URL{}
 	currUrl, err := url.Parse(origUrl)
 	if err != nil {
-		return FetchData{}, nil, nil
+		return data, cached, err
 	}
 
-	okCh := make(chan FetchData, 1)
+	okCh := make(chan bool, 1)
 	errCh := make(chan error, 1)
+	defer close(okCh)
+	defer close(errCh)
+
 	ctx, cancel := context.WithTimeout(
 		f.ctx,
 		time.Duration(config.AppConfig.Fetcher.Simple.Timeout)*time.Second,
 	)
 	defer cancel()
 
-	var cached *cache.CacheResponse
 	go func() {
-		var data FetchData
-
 		for i := 0; i < config.AppConfig.Fetcher.Simple.MaxRedirects; i++ {
-			fmt.Println(currUrl.Host)
-			logObject.Url = currUrl.String()
-			debugInfo["url"] = currUrl.String()
 			if !currUrl.IsAbs() {
 				p := currUrl.Path
 				currUrl = prevUrl
@@ -197,53 +197,54 @@ func (f *SimpleFetcher) simpleGet(
 					logObject.Error = err
 					log.S.Errorw("Error in fetch request to cache", lo)
 					errCh <- err
-					close(errCh)
 					return
 				}
 
 				if cached != nil {
-					log.S.Debugw("Cache hit!", lo)
-					(&data).FromCache(cached.Data)
+					log.S.Debugw("Using cached response", lo)
+					data = FromCache(cached.Data)
 				}
 			}
 
 			if cached == nil {
+				data.RequestHeaders = f.httpClient.Header
 				if !config.AppConfig.Fetcher.Simple.IgnoreRobotsTxt {
+					log.S.Debugw("Performing robots.txt check", lo)
 					allowed, err := f.handleRobotsTxt(
 						ctx, *currUrl, opts.Tag, debugInfo,
 					)
+
+					if !allowed {
+						// NOTE(sokunkov): Need to stop tries on this
+						log.S.Debugw("robots.txt check failed", lo)
+						errCh <- err
+						return
+					}
+
 					if err != nil {
-						log.S.Infow(
+						log.S.Debugw(
 							"Minor error in the robots.txt handling. "+
 								"Recovered successfully",
 							lo,
 						)
-					} else if !allowed {
-						// NOTE(sokunkov): Need to stop tries on this
-						errCh <- err
-						close(errCh)
-						return
 					}
 				}
 
+				log.S.Debugw("Performing HTTP request", lo)
 				resp, err := f.httpClient.R().SetContext(ctx).Get(currUrlStr)
 				if err != nil {
 					lo.Error = err
-					log.S.Errorw("robots.txt GET request error", lo)
+					log.S.Debugw("Error while fetching website content", lo)
 					errCh <- err
-					close(errCh)
 					return
 				}
 
-				if resp.RawResponse.TLS != nil {
-					if len(resp.RawResponse.TLS.PeerCertificates) > 0 {
-						data.Certificate = resp.RawResponse.TLS.PeerCertificates[0].Raw
-					}
+				if resp.RawResponse.TLS != nil && len(resp.RawResponse.TLS.PeerCertificates) > 0 {
+					data.Certificate = resp.RawResponse.TLS.PeerCertificates[0].Raw
 				}
 				data.Content = resp.String()
 				data.Headers = resp.Header()
 				data.StatusCode = int16(resp.StatusCode())
-				data.Redirects = redirects
 				data.FinalUrl = resp.Request.URL
 				data.ResponseSize = resp.Size()
 
@@ -260,13 +261,23 @@ func (f *SimpleFetcher) simpleGet(
 						lo,
 					)
 					errCh <- err
-					close(errCh)
 					return
 				}
 			}
 
-			redirects = append(redirects, currUrlStr)
-			if data.StatusCode >= 300 && data.StatusCode < 400 {
+			data.Redirects = append(data.Redirects, currUrlStr)
+			switch s := data.StatusCode; {
+			case s >= 400:
+				reason := fmt.Sprintf(
+					"Got bad response with %d status code",
+					data.StatusCode,
+				)
+				err = errors.NewUnsuccessfulStatusError(reason, debugInfo)
+				lo.Error = err
+				log.S.Debugw("Got bad response", lo)
+				errCh <- err
+				return
+			case s >= 300:
 				prevUrl = currUrl
 				currUrl, err = url.Parse(data.Headers.Get("Location"))
 				if err != nil {
@@ -276,7 +287,6 @@ func (f *SimpleFetcher) simpleGet(
 						lo,
 					)
 					errCh <- err
-					close(errCh)
 					return
 				}
 
@@ -290,44 +300,36 @@ func (f *SimpleFetcher) simpleGet(
 					lo.Error = err
 					log.S.Debugw("Got redirect on domain from blacklist", lo)
 					errCh <- err
-					close(errCh)
 					return
 				}
-				log.S.Debugw("Got redirect", lo)
-				cached = nil
-				continue
-			}
 
-			if data.StatusCode >= 400 {
-				reason := fmt.Sprintf(
-					"Got bad response with %d status code",
-					data.StatusCode,
-				)
-				err = errors.NewUnsuccessfulStatusError(reason, debugInfo)
-				lo.Error = err
-				log.S.Debugw("Got bad response", lo)
-				errCh <- err
-				close(errCh)
+				// reset per-request fields
+				cached = nil
+				data.Content = ""
+				data.Headers = nil
+				data.StatusCode = 0
+				data.ResponseSize = 0
+				data.Certificate = nil
+				data.RequestHeaders = nil
+
+				log.S.Debugw("Got redirect", lo)
+				continue
+			default:
+				okCh <- true
 				return
 			}
-			okCh <- data
-			close(okCh)
-			return
 		}
 
-		err = errors.NewTooManyRedirectsError(debugInfo)
-
-		logObject.Error = err
 		errCh <- errors.NewTooManyRedirectsError(debugInfo)
 	}()
 
 	select {
-	case fd := <-okCh:
-		return fd, cached, nil
+	case <-okCh:
+		return data, cached, nil
 	case err := <-errCh:
-		return FetchData{}, cached, f.handleError(err, opts.TraceId, debugInfo)
+		return data, cached, f.handleError(err, opts.TraceId, debugInfo)
 	case <-ctx.Done():
-		return FetchData{}, cached, errors.NewSimpleTimeoutError(
+		return data, cached, errors.NewSimpleTimeoutError(
 			"Simple fetcher operation timed out",
 			debugInfo,
 			ctx.Err(),
@@ -359,7 +361,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	)
 	if err != nil {
 		return true, errors.NewUnexpectedError(
-			"Error fetching cached robots.txt.",
+			"Error fetching cached robots.txt",
 			debugInfo,
 			err,
 		)

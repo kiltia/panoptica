@@ -48,7 +48,22 @@ func GetParse(c *gin.Context) {
 	}
 	log.S.Debugw("Website data fetching successful", logObject)
 
-	parsed, encoding, err := parseData(data)
+	resp.FinalUrl = data.FinalUrl
+	resp.Headers = map[string]string{}
+	for name := range data.Headers {
+		resp.Headers[name] = data.Headers.Get(name)
+	}
+	resp.RequestHeaders = map[string]string{}
+	for name := range data.RequestHeaders {
+		resp.RequestHeaders[name] = data.RequestHeaders.Get(name)
+	}
+	resp.RedirectChain = data.Redirects
+	resp.Status = data.StatusCode
+	resp.HeadlessUsed = data.HeadlessUsed
+	resp.RequestUserAgent = data.UserAgent
+	resp.ResponseSize = data.ResponseSize
+
+	parsed, encoding, err := parseData(data, query.Parser)
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
@@ -56,16 +71,6 @@ func GetParse(c *gin.Context) {
 	}
 	log.S.Debugw("Website data parsing successful", logObject)
 
-	resp.FinalUrl = data.FinalUrl
-	resp.Headers = map[string]string{}
-	for name := range data.Headers {
-		resp.Headers[name] = data.Headers.Get(name)
-	}
-	resp.RedirectChain = data.Redirects
-	resp.Status = data.StatusCode
-	resp.HeadlessUsed = data.HeadlessUsed
-	resp.RequestUserAgent = data.UserAgent
-	resp.ResponseSize = data.ResponseSize
 	resp.Encoding = encoding
 	resp.Certificate = parsed.CertificateInfo
 	resp.Parsed = parsed.ParsedBody
@@ -80,7 +85,7 @@ func getQuery(c *gin.Context) (query dto.CrawlerRequest, err error) {
 	if query.Parser == "" {
 		query.Parser = contparser.ContentParserHtml
 	}
-	if query.HeadlessBrowser == fetcher.HeadlessStrategyRandom {
+	if query.HeadlessStrategy == fetcher.HeadlessStrategyRandom {
 		if query.HeadlessRandomPercent == 0 {
 			query.HeadlessRandomPercent = 50
 		}
@@ -109,7 +114,7 @@ func fetchData(
 	for i, tryUrl := range tryUrls {
 		triedOptions = append(triedOptions, variants[i])
 		opts := fetcher.FetchOptions{
-			Strat:                 query.HeadlessBrowser,
+			Strat:                 query.HeadlessStrategy,
 			HeadlessRandomPercent: query.HeadlessRandomPercent,
 			ForceRefresh:          query.ForceRefresh,
 			TraceId:               traceId,
@@ -181,6 +186,7 @@ func removePair(pairs []urlVariant, scheme string, prefix string) []urlVariant {
 
 func parseData(
 	data fetcher.FetchData,
+	parser contparser.ContentParserType,
 ) (parsed parser.ParsedResponse, encoding string, err error) {
 	content, encoding, err := util.ToUtf8(
 		data.Headers,
@@ -193,7 +199,7 @@ func parseData(
 		io.NopCloser(strings.NewReader(content)),
 		data.Certificate,
 		data.FinalUrl,
-		contparser.ContentParserHtml,
+		parser,
 	)
 	return parsed, encoding, err
 }

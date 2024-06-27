@@ -4,6 +4,7 @@ import (
 	"crypto/x509"
 	"io"
 
+	"crawler/internal/log"
 	"crawler/internal/parser/certparser"
 	"crawler/internal/parser/contparser"
 )
@@ -28,11 +29,18 @@ func (p *Parser) Parse(
 ) (ParsedResponse, error) {
 	var data contparser.ParsedData
 	var err error
+	logObject := log.L{
+		Event: log.LogEventParse,
+	}
 	switch cparser {
 	case contparser.ContentParserHtml:
 		data, err = p.HtmlParser.ParseBody(body, url)
 		// NOTE(evgenymng): possibly more parsers here
+	default:
+		log.S.Errorw("Unexpected parser type", logObject)
+
 	}
+
 	if err != nil {
 		return ParsedResponse{}, err
 	}

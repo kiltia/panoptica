@@ -41,7 +41,7 @@ type CrawlerRequest struct {
 	Parser contparser.ContentParserType `form:"parser" json:"parser"`
 
 	// Headless browser mode (false, true, smart, random).
-	HeadlessBrowser fetcher.HeadlessStrategy `form:"headless_browser" json:"headless_browser"`
+	HeadlessStrategy fetcher.HeadlessStrategy `form:"headless_browser" json:"headless_browser"`
 
 	// Useful urls threshold for smart headless mode.
 	// ModelThreshold float64 `form:"model_threshold" binding:"omitempty,min=0,max=1" json:"model_threshold"`
@@ -75,6 +75,7 @@ type CrawlerResponse struct {
 	Status           int16                        `json:"status"`
 	ResponseSize     int64                        `json:"response_size"`
 	Headers          map[string]string            `json:"headers"`
+	RequestHeaders   map[string]string            `json:"request_headers"`
 	Encoding         string                       `json:"encoding"`
 	Certificate      *certparser.CertificateInfo  `json:"certificate"`
 	HeadlessUsed     bool                         `json:"headless_used"`

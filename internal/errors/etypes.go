@@ -10,6 +10,7 @@ type ErrorType int16
 
 const (
 	ErrorTypeUnexpected ErrorType = iota
+	ErrorTypeFeature
 	ErrorTypeNetworkTransport
 	ErrorTypeTimeout
 	ErrorTypeContent
@@ -18,6 +19,7 @@ const (
 
 var errorTypeToString = map[ErrorType]string{
 	ErrorTypeUnexpected:       "unexpected",
+	ErrorTypeFeature:          "feature",
 	ErrorTypeNetworkTransport: "network/transport",
 	ErrorTypeContent:          "content",
 	ErrorTypeTimeout:          "timeout",
@@ -26,6 +28,7 @@ var errorTypeToString = map[ErrorType]string{
 
 var stringToErrorType = map[string]ErrorType{
 	"network/transport": ErrorTypeNetworkTransport,
+	"feature":           ErrorTypeFeature,
 	"content":           ErrorTypeContent,
 	"timeout":           ErrorTypeTimeout,
 	"unexpected":        ErrorTypeUnexpected,

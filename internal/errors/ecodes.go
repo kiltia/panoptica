@@ -29,8 +29,11 @@ const (
 	ErrorCodeSimpleTimeout
 	ErrorCodeHeadlessTimeout
 
-	// type : SSL
+	// type: SSL
 	ErrorCodeCertificateError
+
+	// type: Feature
+	ErrorCodeHeadlessNotEnabled
 )
 
 var errorCodeToString = map[ErrorCode]string{
@@ -47,6 +50,7 @@ var errorCodeToString = map[ErrorCode]string{
 	ErrorCodeSimpleTimeout:       "simple_timeout",
 	ErrorCodeHeadlessTimeout:     "headless_timeout",
 	ErrorCodeCertificateError:    "certificate_error",
+	ErrorCodeHeadlessNotEnabled:  "headless_not_enabled",
 }
 
 var stringToErrorCode = map[string]ErrorCode{
@@ -63,6 +67,7 @@ var stringToErrorCode = map[string]ErrorCode{
 	"simple_timeout":           ErrorCodeSimpleTimeout,
 	"headless_timeout":         ErrorCodeHeadlessTimeout,
 	"ssl_mismatch":             ErrorCodeCertificateError,
+	"headless_not_enabled":     ErrorCodeHeadlessNotEnabled,
 }
 
 // Implement the [fmt.Stringer] interface.
