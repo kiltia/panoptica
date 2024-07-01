@@ -3,6 +3,7 @@ package fetcher
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	stderrors "errors"
 	"fmt"
 	"net"
@@ -84,7 +85,11 @@ func NewSimpleFetcher(
 		IdleConnTimeout: time.Duration(
 			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
 		) * time.Second,
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		TLSClientConfig: &tls.Config{
+			InsecureSkipVerify: true,
+			VerifyPeerCertificate: func(rawCerts [][]byte, verifiedChains [][]*x509.Certificate) error {
+				return nil
+			}},
 		TLSHandshakeTimeout: time.Duration(
 			config.AppConfig.Fetcher.Simple.HandshakeTimeout,
 		) * time.Second,
@@ -268,18 +273,7 @@ func (f *SimpleFetcher) simpleGet(
 			}
 
 			data.Redirects = append(data.Redirects, currUrlStr)
-			switch s := data.StatusCode; {
-			case s >= 400:
-				reason := fmt.Sprintf(
-					"Got bad response with %d status code",
-					data.StatusCode,
-				)
-				err = errors.NewUnsuccessfulStatusError(reason, debugInfo)
-				lo.Error = err
-				log.S.Debugw("Got bad response", lo)
-				errCh <- err
-				return
-			case s >= 300:
+			if data.StatusCode >= 300 && data.StatusCode < 400 {
 				prevUrl = currUrl
 				currUrl, err = url.Parse(data.Headers.Get("Location"))
 				if err != nil {
@@ -316,10 +310,9 @@ func (f *SimpleFetcher) simpleGet(
 
 				log.S.Debugw("Got redirect", lo)
 				continue
-			default:
-				okCh <- true
-				return
 			}
+			okCh <- true
+			return
 		}
 
 		errCh <- errors.NewTooManyRedirectsError(debugInfo)
