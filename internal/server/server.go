@@ -136,7 +136,7 @@ func Launch() {
 
 	if err != nil {
 		log.S.Fatalw(
-			"Error to create listener",
+			"Failed to create listener",
 			log.L{Event: log.LogEventServerRunning, Error: err},
 		)
 	}
