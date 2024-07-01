@@ -27,7 +27,7 @@ server:
   shutdown_timeout: 10
 log:
   level: fatal
-  encoding: console # json or console
+  encoding: json
   output_paths: ["stdout"]
   error_output_paths: ["stderr"]
   dev_mode: false

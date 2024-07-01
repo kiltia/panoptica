@@ -151,13 +151,6 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 			cache.CollectionFastRotate,
 			opts.Tag,
 		)
-		if data.StatusCode >= 400 {
-			reason := fmt.Sprintf(
-				"Got bad response with %d status code",
-				data.StatusCode,
-			)
-			err = errors.NewUnsuccessfulStatusError(reason, map[string]any{})
-		}
 	}
 	return data, cached, err
 }
