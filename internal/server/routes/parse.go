@@ -139,10 +139,10 @@ func getUrlsToTry(origUrl string) (
 	err error,
 ) {
 	pairs := []urlVariant{
-		{"http", ""},
-		{"http", "www."},
 		{"https", ""},
 		{"https", "www."},
+		{"http", ""},
+		{"http", "www."},
 	}
 	parsedUrl, err := url.Parse(origUrl)
 	if err != nil {
