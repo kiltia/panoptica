@@ -54,6 +54,7 @@ fetcher:
   simple:
     timeout: 30
     ignore_robots_delay: true
+    ignore_robots_parse_errors: true
     http_timeout: 20
     keep_alive_timeout: 30
     max_connections: 100
