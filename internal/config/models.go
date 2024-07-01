@@ -34,15 +34,16 @@ type headersConfig struct {
 }
 
 type simpleConfig struct {
-	KeepAliveTimeout  int           `yaml:"keep_alive_timeout"`
-	MaxConnections    int           `yaml:"max_connections"`
-	IgnoreRobotsDelay bool          `yaml:"ignore_robots_delay"`
-	Timeout           int           `yaml:"timeout"`
-	HttpTimeout       int           `yaml:"http_timeout"`
-	HandshakeTimeout  int           `yaml:"handshake_timeout"`
-	MaxRetries        int           `yaml:"max_retries"`
-	MaxRedirects      int           `yaml:"max_redirects"`
-	HeadersConfig     headersConfig `yaml:"headers"`
+	KeepAliveTimeout        int           `yaml:"keep_alive_timeout"`
+	MaxConnections          int           `yaml:"max_connections"`
+	IgnoreRobotsParseErrors bool          `yaml:"ignore_robots_parse_errors"`
+	IgnoreRobotsDelay       bool          `yaml:"ignore_robots_delay"`
+	Timeout                 int           `yaml:"timeout"`
+	HttpTimeout             int           `yaml:"http_timeout"`
+	HandshakeTimeout        int           `yaml:"handshake_timeout"`
+	MaxRetries              int           `yaml:"max_retries"`
+	MaxRedirects            int           `yaml:"max_redirects"`
+	HeadersConfig           headersConfig `yaml:"headers"`
 }
 
 type headlessConfig struct {

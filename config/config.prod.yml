@@ -53,6 +53,7 @@ fetcher:
     user_agent: "Mozilla/5.0 (compatible; Orbbot/1.1;)"
   simple:
     timeout: 60
+    ignore_robots_parse_errors: true
     ignore_robots_delay: true
     http_timeout: 30
     keep_alive_timeout: 30

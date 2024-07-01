@@ -396,7 +396,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 
 		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), resp.Body())
 		if err != nil {
-			return false, errors.NewRobotsTxtParseError(debugInfo, err)
+			return config.AppConfig.Fetcher.Simple.IgnoreRobotsParseErrors, errors.NewRobotsTxtParseError(debugInfo, err)
 		}
 		if f.cacheClient != nil {
 			_, err = f.cacheClient.Upsert(
