@@ -150,7 +150,7 @@ func getUrlsToTry(origUrl string) (
 	}
 
 	if !parsedUrl.IsAbs() {
-		parsedUrl, err = url.Parse("http://" + origUrl)
+		parsedUrl, err = url.Parse("https://" + origUrl)
 		if err != nil {
 			return nil, nil, err
 		}
