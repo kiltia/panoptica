@@ -89,7 +89,8 @@ func NewSimpleFetcher(
 			InsecureSkipVerify: true,
 			VerifyPeerCertificate: func(rawCerts [][]byte, verifiedChains [][]*x509.Certificate) error {
 				return nil
-			}},
+			},
+		},
 		TLSHandshakeTimeout: time.Duration(
 			config.AppConfig.Fetcher.Simple.HandshakeTimeout,
 		) * time.Second,
