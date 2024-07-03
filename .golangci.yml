@@ -1,6 +1,0 @@
-issues:
-  exclude-dirs:
-    - tmp
-    - mongo
-    - deploy
-    - config

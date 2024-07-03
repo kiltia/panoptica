@@ -8,11 +8,11 @@ import (
 func joinUrl(baseUrlStr string, urlStr string) (string, *UrlParseError) {
 	baseURL, err := url.Parse(baseUrlStr)
 	if err != nil {
-		return "", &UrlParseError{baseUrlStr, BASE, err.Error()}
+		return "", &UrlParseError{baseUrlStr, UrlTypeBase, err.Error()}
 	}
 	parsedURL, err := url.Parse(urlStr)
 	if err != nil {
-		return "", &UrlParseError{urlStr, PARSED, err.Error()}
+		return "", &UrlParseError{urlStr, UrlTypeParsed, err.Error()}
 	}
 	resolvedURL := baseURL.ResolveReference(parsedURL).String()
 	return resolvedURL, nil

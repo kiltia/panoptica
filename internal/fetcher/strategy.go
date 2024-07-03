@@ -1,9 +1,6 @@
 package fetcher
 
 import (
-	"encoding/json"
-	"fmt"
-
 	"crawler/internal/fetcher/cache"
 )
 
@@ -21,55 +18,11 @@ type FetchOptions struct {
 	SkipRobotsCheck       bool
 }
 
-type HeadlessStrategy int8
+type HeadlessStrategy string
 
 const (
-	HeadlessStrategyFalse HeadlessStrategy = iota
-	HeadlessStrategyTrue
-	HeadlessStrategySmart
-	HeadlessStrategyRandom
+	HeadlessStrategyFalse  HeadlessStrategy = "false"
+	HeadlessStrategyTrue   HeadlessStrategy = "true"
+	HeadlessStrategySmart  HeadlessStrategy = "smart"
+	HeadlessStrategyRandom HeadlessStrategy = "random"
 )
-
-var hsToString = map[HeadlessStrategy]string{
-	HeadlessStrategyFalse:  "false",
-	HeadlessStrategyTrue:   "true",
-	HeadlessStrategySmart:  "smart",
-	HeadlessStrategyRandom: "random",
-}
-
-var stringToHs = map[string]HeadlessStrategy{
-	"false":  HeadlessStrategyFalse,
-	"true":   HeadlessStrategyTrue,
-	"smart":  HeadlessStrategySmart,
-	"random": HeadlessStrategyRandom,
-}
-
-// Implement [fmt.Stringer] interface.
-func (hs HeadlessStrategy) String() string {
-	str, ok := hsToString[hs]
-	if !ok {
-		return fmt.Sprintf("unknown_headless_strategy_%d", hs)
-	}
-	return str
-}
-
-// Implement [json.Marshaler] interface.
-func (hs HeadlessStrategy) MarshalJSON() ([]byte, error) {
-	return json.Marshal(hs.String())
-}
-
-// Implement [json.Unmarshaler] interface.
-func (hs *HeadlessStrategy) UnmarshalJSON(data []byte) error {
-	var str string
-	if err := json.Unmarshal(data, &str); err != nil {
-		return err
-	}
-
-	value, ok := stringToHs[str]
-	if ok {
-		*hs = value
-		return nil
-	}
-
-	return fmt.Errorf("unknown headless strategy: %s", str)
-}
