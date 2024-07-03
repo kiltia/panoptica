@@ -4,7 +4,12 @@ parse-test:
 format:
     @goimports -l -w cmd internal
     @gofumpt -l -w cmd internal
-    @golines -l -w -m 80 cmd internal
+    @golines -w -m 80 cmd internal
+
+check-format:
+    @goimports -d cmd internal
+    @gofumpt -d cmd internal
+    @golines --dry-run -m 80 cmd internal
 
 lint:
     @golangci-lint run

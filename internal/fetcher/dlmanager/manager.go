@@ -31,7 +31,10 @@ func New(ctx context.Context) *DomainLockManager {
 // function helps ensure that the crawler respects the "Crawl-Delay"
 // directive from the website's robots.txt, which specifies the minimum
 // amount of time between successive requests to the website.
-func (dlm *DomainLockManager) WaitDelay(domain string, delay time.Duration) chan bool {
+func (dlm *DomainLockManager) WaitDelay(
+	domain string,
+	delay time.Duration,
+) chan bool {
 	dlm.mu.Lock()
 	defer dlm.mu.Unlock()
 	if _, ok := dlm.locks[domain]; !ok {
