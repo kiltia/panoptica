@@ -239,7 +239,8 @@ func (f *SimpleFetcher) simpleGet(
 					return
 				}
 
-				if resp.RawResponse.TLS != nil && len(resp.RawResponse.TLS.PeerCertificates) > 0 {
+				if resp.RawResponse.TLS != nil &&
+					len(resp.RawResponse.TLS.PeerCertificates) > 0 {
 					data.Certificate = resp.RawResponse.TLS.PeerCertificates[0].Raw
 				}
 				data.Content = resp.String()

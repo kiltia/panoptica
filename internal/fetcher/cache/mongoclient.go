@@ -80,7 +80,8 @@ func (mc *MongoClient) Put(
 		{Key: "lastModified", Value: time.Now()},
 	}
 
-	collection := mc.client.Database(mc.databaseName).Collection(string(collName))
+	collection := mc.client.Database(mc.databaseName).
+		Collection(string(collName))
 	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
 	_, err = collection.UpdateOne(
@@ -112,7 +113,8 @@ func (mc *MongoClient) Add(
 		{Key: "lastModified", Value: time.Now()},
 	}
 
-	collection := mc.client.Database(mc.databaseName).Collection(string(collName))
+	collection := mc.client.Database(mc.databaseName).
+		Collection(string(collName))
 	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
 	_, err = collection.InsertOne(ctx, document)
@@ -157,7 +159,8 @@ func (mc *MongoClient) Get(
 		return nil, err
 	}
 
-	collection := mc.client.Database(mc.databaseName).Collection(string(collName))
+	collection := mc.client.Database(mc.databaseName).
+		Collection(string(collName))
 	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
 	var result struct {
