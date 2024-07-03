@@ -1,14 +1,15 @@
 package dto
 
 import (
+	"encoding/json"
+	"reflect"
+
 	"crawler/internal/errors"
 	"crawler/internal/fetcher"
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/parser/certparser"
 	"crawler/internal/parser/contparser"
 	"crawler/internal/util"
-	"encoding/json"
-	"reflect"
 )
 
 // The query parameters, which are sent to the Crawler.
