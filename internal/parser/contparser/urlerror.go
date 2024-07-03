@@ -5,8 +5,8 @@ import "fmt"
 type UrlType string
 
 const (
-	BASE   UrlType = "Base"
-	PARSED UrlType = "Parsed"
+	UrlTypeBase   UrlType = "Base"
+	UrlTypeParsed UrlType = "Parsed"
 )
 
 type UrlParseError struct {

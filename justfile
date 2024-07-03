@@ -12,7 +12,7 @@ check-format:
     @golines --dry-run -m 80 cmd internal
 
 lint:
-    @golangci-lint run
+    @golangci-lint run ./cmd/... ./internal/...
 
 test:
-    @go test ./internal/parser/test -v
+    @go test ./cmd/... ./internal/... -v
