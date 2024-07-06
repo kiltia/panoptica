@@ -12,6 +12,7 @@ type CrawlerError struct {
 	Reason    string         `json:"reason"`
 	DebugInfo map[string]any `json:"context"` // NOTE(evgenymng): subject to change
 	ErrorRepr string         `json:"error_repr"`
+	Retryable bool           `json:"-"`
 	Inner     []error        `json:"-"`
 }
 
@@ -55,6 +56,7 @@ func New(
 	etype ErrorType,
 	code ErrorCode,
 	reason string,
+	retryable bool,
 	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
@@ -70,6 +72,7 @@ func New(
 		Reason:    reason,
 		DebugInfo: debugInfo,
 		ErrorRepr: repr,
+		Retryable: retryable,
 		Inner:     inner,
 	}
 }

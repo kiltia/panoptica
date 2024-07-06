@@ -13,6 +13,7 @@ func NewUnexpectedError(
 		ErrorTypeUnexpected,
 		ErrorCodeUnexpected,
 		reason,
+		false,
 		debugInfo,
 		inner...,
 	)

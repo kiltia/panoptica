@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 
+	"crawler/internal/errors"
 	"crawler/internal/fetcher"
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/log"
@@ -43,7 +44,7 @@ func GetParse(c *gin.Context) {
 	if cached != nil {
 		resp.Cache = *cached
 	}
-	if err != nil {
+	if err != nil && data.Content == "" {
 		c.Set("resp", resp)
 		_ = c.Error(err)
 		return
@@ -124,7 +125,11 @@ func fetchData(
 			SkipRobotsCheck:       query.SkipRobotsCheck,
 		}
 		data, cached, err = state.AppState.Fetcher.Fetch(tryUrl, opts)
-		if err == nil {
+		if cerr, ok := err.(*errors.CrawlerError); ok {
+			if !cerr.Retryable {
+				break
+			}
+		} else {
 			break
 		}
 	}
@@ -139,10 +144,10 @@ func getUrlsToTry(origUrl string) (
 	err error,
 ) {
 	pairs := []urlVariant{
-		{"https", ""},
-		{"https", "www."},
 		{"http", ""},
 		{"http", "www."},
+		{"https", ""},
+		{"https", "www."},
 	}
 	parsedUrl, err := url.Parse(origUrl)
 	if err != nil {
@@ -150,7 +155,7 @@ func getUrlsToTry(origUrl string) (
 	}
 
 	if !parsedUrl.IsAbs() {
-		parsedUrl, err = url.Parse("https://" + origUrl)
+		parsedUrl, err = url.Parse("http://" + origUrl)
 		if err != nil {
 			return nil, nil, err
 		}

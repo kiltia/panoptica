@@ -17,6 +17,7 @@ func NewNetworkError(
 		ErrorTypeNetworkTransport,
 		code,
 		reason,
+		true,
 		debugInfo,
 		inner...,
 	)
@@ -72,9 +73,11 @@ func NewTooManyRedirectsError(
 		"Max redirects limit of %d was reached",
 		config.AppConfig.Fetcher.Headless.MaxRedirects,
 	)
-	return NewNetworkError(
+	return New(
+		ErrorTypeNetworkTransport,
 		ErrorCodeTooManyRedirects,
 		reason,
+		false,
 		debugInfo,
 		inner...,
 	)
@@ -88,6 +91,20 @@ func NewBlackListRedirectError(
 	return NewNetworkError(
 		ErrorCodeTooManyRedirects,
 		"Cite redirect on domain from blacklist",
+		debugInfo,
+		inner...,
+	)
+}
+
+// Constructor for "unsuccessful status code" errors.
+func NewForbiddenStatusError(
+	reason string,
+	debugInfo map[string]any,
+	inner ...error,
+) *CrawlerError {
+	return NewNetworkError(
+		ErrorCodeForbiddenStatus,
+		reason,
 		debugInfo,
 		inner...,
 	)
