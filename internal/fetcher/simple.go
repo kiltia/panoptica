@@ -56,12 +56,6 @@ func NewSimpleFetcher(
 
 	// default headers
 	headers := map[string]string{
-		"Connection": "keep-alive",
-		"Keep-Alive": fmt.Sprintf(
-			"timeout=%d, max=%d",
-			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
-			config.AppConfig.Fetcher.Simple.MaxConnections,
-		),
 		"User-Agent":      config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent,
 		"Accept":          config.AppConfig.Fetcher.Simple.HeadersConfig.Accept,
 		"Accept-Encoding": config.AppConfig.Fetcher.Simple.HeadersConfig.AcceptEncoding,
@@ -274,7 +268,14 @@ func (f *SimpleFetcher) simpleGet(
 			}
 
 			data.Redirects = append(data.Redirects, currUrlStr)
-			if data.StatusCode >= 300 && data.StatusCode < 400 {
+			switch {
+			case data.StatusCode == 429:
+				errCh <- errors.NewNotImplementedError("Crawler Delay", debugInfo)
+				return
+			case data.StatusCode == 403:
+				errCh <- errors.NewForbiddenStatusError("Gotten 403. Forbidden.", debugInfo)
+				return
+			case data.StatusCode >= 300 && data.StatusCode < 400:
 				prevUrl = currUrl
 				currUrl, err = url.Parse(data.Headers.Get("Location"))
 				if err != nil {
@@ -311,9 +312,10 @@ func (f *SimpleFetcher) simpleGet(
 
 				log.S.Debugw("Got redirect", lo)
 				continue
+			default:
+				okCh <- true
+				return
 			}
-			okCh <- true
-			return
 		}
 
 		errCh <- errors.NewTooManyRedirectsError(debugInfo)

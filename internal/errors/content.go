@@ -11,6 +11,7 @@ func NewContentError(
 		ErrorTypeContent,
 		code,
 		reason,
+		false,
 		debugInfo,
 		inner...,
 	)
@@ -66,20 +67,6 @@ func NewDisallowedError(
 	return NewContentError(
 		ErrorCodeDisallowed,
 		"URI is disallowed in robots.txt",
-		debugInfo,
-		inner...,
-	)
-}
-
-// Constructor for "unsuccessful status code" errors.
-func NewUnsuccessfulStatusError(
-	reason string,
-	debugInfo map[string]any,
-	inner ...error,
-) *CrawlerError {
-	return NewContentError(
-		ErrorCodeUnsuccessfulStatus,
-		reason,
 		debugInfo,
 		inner...,
 	)

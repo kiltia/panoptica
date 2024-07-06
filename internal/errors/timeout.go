@@ -12,6 +12,7 @@ func NewTimeoutError(
 		ErrorTypeTimeout,
 		code,
 		reason,
+		false,
 		debugInfo,
 		inner...,
 	)

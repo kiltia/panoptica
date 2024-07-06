@@ -17,7 +17,7 @@ const (
 	ErrorCodeInvalidByte
 	ErrorCodeRobotsTxtParseError
 	ErrorCodeDisallowed
-	ErrorCodeUnsuccessfulStatus
+	ErrorCodeForbiddenStatus
 
 	// type: Network
 	ErrorCodeDnsNotFound
@@ -34,23 +34,25 @@ const (
 
 	// type: Feature
 	ErrorCodeHeadlessNotEnabled
+	ErrorCodeFeatureNotImplemented
 )
 
 var errorCodeToString = map[ErrorCode]string{
-	ErrorCodeUnexpected:          "unexpected",
-	ErrorCodeDecodeError:         "decode_error",
-	ErrorCodeInvalidByte:         "invalid_byte",
-	ErrorCodeRobotsTxtParseError: "robots_txt_parse_error",
-	ErrorCodeDisallowed:          "disallowed",
-	ErrorCodeDnsNotFound:         "dns_not_found",
-	ErrorCodeNetOpFailed:         "network_operation_failed",
-	ErrorCodeAddressError:        "address_error",
-	ErrorCodeTooManyRedirects:    "too_many_redirects",
-	ErrorCodeUnsuccessfulStatus:  "unsuccessful_status",
-	ErrorCodeSimpleTimeout:       "simple_timeout",
-	ErrorCodeHeadlessTimeout:     "headless_timeout",
-	ErrorCodeCertificateError:    "certificate_error",
-	ErrorCodeHeadlessNotEnabled:  "headless_not_enabled",
+	ErrorCodeUnexpected:            "unexpected",
+	ErrorCodeDecodeError:           "decode_error",
+	ErrorCodeInvalidByte:           "invalid_byte",
+	ErrorCodeRobotsTxtParseError:   "robots_txt_parse_error",
+	ErrorCodeDisallowed:            "disallowed",
+	ErrorCodeDnsNotFound:           "dns_not_found",
+	ErrorCodeNetOpFailed:           "network_operation_failed",
+	ErrorCodeAddressError:          "address_error",
+	ErrorCodeTooManyRedirects:      "too_many_redirects",
+	ErrorCodeForbiddenStatus:       "forbidden_status",
+	ErrorCodeSimpleTimeout:         "simple_timeout",
+	ErrorCodeHeadlessTimeout:       "headless_timeout",
+	ErrorCodeCertificateError:      "certificate_error",
+	ErrorCodeHeadlessNotEnabled:    "headless_not_enabled",
+	ErrorCodeFeatureNotImplemented: "feature_not_implemented",
 }
 
 var stringToErrorCode = map[string]ErrorCode{
@@ -63,11 +65,12 @@ var stringToErrorCode = map[string]ErrorCode{
 	"network_operation_failed": ErrorCodeNetOpFailed,
 	"address_error":            ErrorCodeAddressError,
 	"too_many_redirects":       ErrorCodeTooManyRedirects,
-	"unsuccessful_status":      ErrorCodeUnsuccessfulStatus,
+	"forbidden_status":         ErrorCodeForbiddenStatus,
 	"simple_timeout":           ErrorCodeSimpleTimeout,
 	"headless_timeout":         ErrorCodeHeadlessTimeout,
 	"ssl_mismatch":             ErrorCodeCertificateError,
 	"headless_not_enabled":     ErrorCodeHeadlessNotEnabled,
+	"feature_not_implemented":  ErrorCodeFeatureNotImplemented,
 }
 
 // Implement the [fmt.Stringer] interface.
