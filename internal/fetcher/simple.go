@@ -270,7 +270,7 @@ func (f *SimpleFetcher) simpleGet(
 			data.Redirects = append(data.Redirects, currUrlStr)
 			switch {
 			case data.StatusCode == 429:
-				errCh <- errors.NewNotImplementedError("Crawler Delay", debugInfo)
+				errCh <- errors.NewNotImplementedError("Crawl-Delay", debugInfo)
 				return
 			case data.StatusCode == 403:
 				errCh <- errors.NewForbiddenStatusError("Gotten 403. Forbidden.", debugInfo)
