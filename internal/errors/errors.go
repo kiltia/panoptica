@@ -19,8 +19,8 @@ type CrawlerError struct {
 // Implement the [error] interface.
 func (e *CrawlerError) Error() string {
 	s := fmt.Sprintf(
-		"crawler error, type: %q, code: %q",
-		e.Type, e.Code,
+		"crawler error, type: %q, code: %q, retryable: %T",
+		e.Type, e.Code, e.Retryable,
 	)
 	if e.Reason != "" {
 		s += fmt.Sprintf(", reason: %q", e.Reason)
