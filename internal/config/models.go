@@ -86,7 +86,7 @@ type logConfig struct {
 
 type appConfig struct {
 	Version string        `yaml:"version"`
-	ApiKeys []string      `yaml:"api_key"`
+	ApiKeys []string      `yaml:"api_keys"`
 	Log     logConfig     `yaml:"log"`
 	Server  serverConfig  `yaml:"server"`
 	Fetcher fetcherConfig `yaml:"fetcher"`
