@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	v1docs "crawler/docs/v1"
 	"crawler/internal"
 	"crawler/internal/config"
 	"crawler/internal/fetcher"
@@ -16,11 +17,13 @@ import (
 	"crawler/internal/log"
 	"crawler/internal/parser"
 	"crawler/internal/server/middleware"
-	"crawler/internal/server/routes"
+	v1routes "crawler/internal/server/routes/v1"
 	"crawler/internal/state"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
+	swaggerfiles "github.com/swaggo/files"
+	ginswagger "github.com/swaggo/gin-swagger"
 	"golang.org/x/net/netutil"
 )
 
@@ -74,6 +77,10 @@ func onShutdown() {
 }
 
 func Launch() {
+	logObject := log.L{
+		Event: log.LogEventStartup,
+	}
+
 	// debug or release
 	gin.SetMode(config.AppConfig.Server.Mode)
 
@@ -93,22 +100,36 @@ func Launch() {
 		middleware.TraceIdMiddleware([]string{internal.TRACE_ID_HEADER}),
 		middleware.AccessLogMiddleware(),
 		middleware.AuthMiddleware([]string{
-			"/ping",
-			"/version",
+			"^/ping$",
+			"^/version$",
+			"^/swagger/.*$",
+			"^/docs$",
 		}),
 	)
 
 	// register handlers
-	r.GET("/ping", routes.GetPing)
-	r.GET("/version", routes.GetVersion)
-	r.GET("/delay", routes.GetDelay)
-	r.GET("/parse", routes.GetParse)
+	v1 := r.Group("")
+	{
+		v1.GET("/ping", v1routes.GetPing)
+		v1.GET("/version", v1routes.GetVersion)
+		v1.GET("/delay", v1routes.GetDelay)
+		v1.GET("/parse", v1routes.GetParse)
+	}
+	if config.AppConfig.EnableDocs {
+		v1docs.SwaggerInfo.Version = config.AppConfig.Version
+		r.GET("/swagger/*any", ginswagger.WrapHandler(swaggerfiles.Handler))
+		r.GET("/docs", func(c *gin.Context) {
+			c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
+		})
+		log.S.Debugw("Added /docs endpoint", logObject)
+	}
 
 	// disable trusted proxy warning
 	if err := r.SetTrustedProxies(nil); err != nil {
+		logObject.Error = err
 		log.S.Fatalw(
 			"Failed to configure trusted proxies settings",
-			log.L{Event: log.LogEventStartup, Error: err},
+			logObject,
 		)
 	}
 
@@ -134,10 +155,13 @@ func Launch() {
 	}
 	defer listener.Close()
 
+	logObject.Event = log.LogEventServerRunning
+
 	if err != nil {
+		logObject.Error = err
 		log.S.Fatalw(
 			"Failed to create listener",
-			log.L{Event: log.LogEventServerRunning, Error: err},
+			logObject,
 		)
 	}
 	// perform startup logic
@@ -148,9 +172,10 @@ func Launch() {
 		go func() {
 			if err := srv.Serve(listener); err != nil &&
 				err != http.ErrServerClosed {
+				logObject.Error = err
 				log.S.Fatalw(
 					"An error occurred, cannot listen for requests anymore",
-					log.L{Event: log.LogEventServerRunning, Error: err},
+					logObject,
 				)
 			}
 		}()
@@ -158,11 +183,13 @@ func Launch() {
 		// listen for the interrupt signal
 		<-ctx.Done()
 
+		logObject.Event = log.LogEventShutdown
+
 		// restore default behavior on the interrupt signal and notify user of shutdown
 		cancel()
 		log.S.Infow(
 			"Shutting down gracefully, press Ctrl+C to force",
-			log.L{Event: log.LogEventShutdown},
+			logObject,
 		)
 		ctx, cancel = context.WithTimeout(
 			context.Background(),
@@ -174,7 +201,7 @@ func Launch() {
 	if err := srv.Shutdown(ctx); err != nil {
 		log.S.Errorw(
 			"Server forced to shutdown",
-			log.L{Event: log.LogEventShutdown},
+			logObject,
 		)
 	}
 }

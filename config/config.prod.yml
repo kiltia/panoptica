@@ -20,6 +20,7 @@ api_keys:
   - 816df0ec-5eb0-4b52-ae41-a04ef0685bda
   - a50001e5-9875-4975-90ea-46901b4de99c
   - b6553ff8-6cf0-4b36-a519-1738939ba1bb
+enable_docs: false
 server:
   mode: release
   host: 0.0.0.0

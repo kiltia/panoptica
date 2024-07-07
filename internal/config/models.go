@@ -85,10 +85,11 @@ type logConfig struct {
 }
 
 type appConfig struct {
-	Version string        `yaml:"version"`
-	ApiKeys []string      `yaml:"api_keys"`
-	Log     logConfig     `yaml:"log"`
-	Server  serverConfig  `yaml:"server"`
-	Fetcher fetcherConfig `yaml:"fetcher"`
-	Mongo   mongoConfig   `yaml:"mongo"`
+	Version    string        `yaml:"version"`
+	ApiKeys    []string      `yaml:"api_keys"`
+	EnableDocs bool          `yaml:"enable_docs"`
+	Log        logConfig     `yaml:"log"`
+	Server     serverConfig  `yaml:"server"`
+	Fetcher    fetcherConfig `yaml:"fetcher"`
+	Mongo      mongoConfig   `yaml:"mongo"`
 }

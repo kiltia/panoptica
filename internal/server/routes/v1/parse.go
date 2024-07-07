@@ -1,4 +1,4 @@
-package routes
+package v1routes
 
 import (
 	"io"
@@ -19,6 +19,21 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// Parse controller.
+//
+//	@summary	Fetch and parse website content
+//	@tags		crawling
+//	@accept		plain
+//
+//	@produce	json
+//
+//	@param		request	query		dto.CrawlerRequest false	"Query params"
+//
+//	@success	200		{object}	dto.CrawlerResponse
+//
+//	@router		/parse [get]
+//
+//	@security	ApiKeyAuth
 func GetParse(c *gin.Context) {
 	traceId := c.GetString("trace_id")
 	logObject := log.L{

@@ -14,16 +14,13 @@ import (
 
 // The query parameters, which are sent to the Crawler.
 type CrawlerRequest struct {
-	Url string `form:"url" binding:"required" json:"url"`
+	Url string `form:"url" json:"url" binding:"required"`
 
 	// Add debug information to json response.
 	Debug bool `form:"debug" json:"debug"`
 
-	// Set rotation mode (rotate or keep). Default is rotate.
-	// Mode string `form:"tag" json:"tag"` // NOTE(evgenymng): prob not used
-
 	// Try to get the page version with this tag; if none found, get fresh
-	// page version from ms (and cache it with this tag)
+	// page version from cache storage (and cache it with this tag)
 	Tag string `form:"tag" json:"tag"`
 
 	// Refresh cached version; works with tag (rewrites cached version with
@@ -37,30 +34,30 @@ type CrawlerRequest struct {
 	ReadOnly bool `form:"read_only" json:"read_only"`
 
 	// Parser.
-	Parser contparser.ContentParserType `form:"parser" json:"parser"`
+	Parser contparser.ContentParserType `form:"parser" json:"parser" enums:"html"`
 
 	// Headless browser mode (false, true, smart, random).
-	HeadlessStrategy fetcher.HeadlessStrategy `form:"headless_browser" json:"headless_browser"`
+	HeadlessStrategy fetcher.HeadlessStrategy `form:"headless_browser" json:"headless_browser" enums:"false,true,smart,random"`
 
 	// Useful urls threshold for smart headless mode.
 	// ModelThreshold float64 `form:"model_threshold" binding:"omitempty,min=0,max=1" json:"model_threshold"`
 
 	// The probability of headless kicking in, in the random mode.
-	HeadlessRandomPercent int `form:"headless_random_percent" binding:"omitempty,min=0,max=100" json:"headless_random_percent"`
+	HeadlessRandomPercent int `form:"headless_random_percent" binding:"omitempty,min=0,max=100" json:"headless_random_percent" minimum:"0" maximum:"100"`
 
 	// Retry timeouts (with headless, then with fake user-agent).
-	SmartRetries bool `form:"smart_retries" json:"smart_retries"`
+	SmartRetries bool `form:"smart_retries" json:"smart_retries"` // TODO(evgenymng): implement
 
 	// Force skip robots.txt check.
 	SkipRobotsCheck bool `form:"skip_robots_check" json:"skip_robots_check"`
 
 	// Masquerade as a regular browser client, not as "orbbot".
 	// Only for headless mode, debug purposes only.
-	FakeUserAgent bool `form:"fake_user_agent" json:"fake_user_agent"` // NOTE(evgenymng): should make this for any mode
+	FakeUserAgent bool `form:"fake_user_agent" json:"fake_user_agent"` // NOTE(evgenymng): implement
 
 	// Sleep this number of seconds after completing query,
 	// debug purposes only.
-	DebugSleep *int `form:"debug_sleep" binding:"omitempty,min=0,max=100" json:"debug_sleep"`
+	DebugSleep *int `form:"debug_sleep" binding:"omitempty,min=0,max=100" json:"debug_sleep" minimum:"0" maximum:"100"` // TODO(evgenymng): implement?
 }
 
 // The main Crawler response that a client should expect to get from it.

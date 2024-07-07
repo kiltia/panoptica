@@ -54,3 +54,12 @@ func Contains[T comparable](ts []T, elem T) bool {
 	}
 	return false
 }
+
+func Any(ts []bool) bool {
+	for _, t := range ts {
+		if t {
+			return true
+		}
+	}
+	return false
+}

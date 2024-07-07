@@ -14,5 +14,20 @@ check-format:
 lint:
     @golangci-lint run ./cmd/... ./internal/...
 
+gen-docs:
+    @swag init \
+        -d ./cmd/crawler,./internal \
+        --collectionFormat multi \
+        --parseInternal \
+        -o ./docs/v1 \
+        --outputTypes go \
+        --packageName v1docs
+
+format-docs:
+    @swag fmt \
+        -d ./cmd/crawler,./internal/server/routes/v1
+
 test:
     @go test ./cmd/... ./internal/... -v
+
+pre-commit: format format-docs gen-docs lint test
