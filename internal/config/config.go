@@ -38,8 +38,9 @@ func Load(configFile string) appConfig {
 // Creates [appConfig] instance with default values.
 func Default() appConfig {
 	return appConfig{
-		Version: "n/a",
-		ApiKeys: []string{},
+		Version:    "n/a",
+		ApiKeys:    []string{},
+		EnableDocs: false,
 		Log: logConfig{
 			// NOTE(sokunkov): NewAtomicLevel() returns InfoLevel by default
 			Level:            zap.NewAtomicLevel(),

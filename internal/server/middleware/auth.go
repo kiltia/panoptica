@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"fmt"
+	"regexp"
 
 	"crawler/internal/config"
 	"crawler/internal/util"
@@ -12,8 +13,12 @@ import (
 // Middleware to perform access control.
 func AuthMiddleware(allowUri []string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if len(config.AppConfig.ApiKeys) == 0 ||
-			util.Contains(allowUri, c.Request.URL.Path) {
+		reqPath := []byte(c.Request.URL.Path)
+		allow := util.Any(util.Map(allowUri, func(au string) bool {
+			res, _ := regexp.Match(au, reqPath)
+			return res
+		}))
+		if len(config.AppConfig.ApiKeys) == 0 || allow {
 			c.Next()
 			return
 		}

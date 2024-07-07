@@ -1,4 +1,4 @@
-package routes
+package v1routes
 
 import (
 	"fmt"
@@ -11,12 +11,30 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// Delayed response controller.
+//
+//	@summary	Get delayed response
+//	@tags		misc
+//	@accept		plain
+//
+//	@produce	json
+//
+//	@param		request	query		dto.DelayQuery	false "Query params"
+//
+//	@success	200		{object}	any
+//
+//	@failure	400		{object}	any
+//
+//	@router		/delay [get]
+//
+//	@security ApiKeyAuth
 func GetDelay(c *gin.Context) {
 	var params dto.DelayQuery
-	if err := c.ShouldBind(&params); err != nil {
+	if err := c.ShouldBindQuery(&params); err != nil {
 		c.JSON(http.StatusUnprocessableEntity, gin.H{
 			"errors": err,
 		})
+		return
 	}
 
 	if params.Seconds < 0 {
