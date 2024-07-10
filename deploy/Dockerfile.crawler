@@ -9,12 +9,13 @@ RUN go mod download && go mod verify
 
 COPY cmd cmd
 COPY internal internal
-RUN go build -v -o ./crawler ./cmd/...
+COPY docs docs
+RUN mkdir ./bin && go build -v -o ./bin ./cmd/... ./docs/...
 
 FROM chromedp/headless-shell:latest AS final
 
 WORKDIR /app
 
-COPY --from=builder /app/crawler .
+COPY --from=builder /app/bin/crawler .
 
 ENTRYPOINT ["/app/crawler"]

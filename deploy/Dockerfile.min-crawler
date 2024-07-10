@@ -9,13 +9,14 @@ RUN go mod download && go mod verify
 
 COPY cmd cmd
 COPY internal internal
-RUN go build -v -o ./crawler ./cmd/...
+COPY docs docs
+RUN mkdir ./bin && go build -v -o ./bin ./cmd/... ./docs/...
 
 FROM scratch AS final
 
 WORKDIR /app
 
-COPY --from=builder /app/crawler .
+COPY --from=builder /app/bin/crawler .
 COPY config /config
 
 ENTRYPOINT ["/app/crawler"]
