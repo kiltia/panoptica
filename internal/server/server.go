@@ -21,6 +21,7 @@ import (
 	"crawler/internal/state"
 
 	"github.com/gin-contrib/gzip"
+	"github.com/gin-contrib/pprof"
 	"github.com/gin-gonic/gin"
 	swaggerfiles "github.com/swaggo/files"
 	ginswagger "github.com/swaggo/gin-swagger"
@@ -104,6 +105,7 @@ func Launch() {
 			"^/version$",
 			"^/swagger/.*$",
 			"^/docs$",
+			"^/debug/pprof/.*$",
 		}),
 	)
 
@@ -115,6 +117,10 @@ func Launch() {
 		v1.GET("/delay", v1routes.GetDelay)
 		v1.GET("/parse", v1routes.GetParse)
 		v1.GET("/table", v1routes.GetTable)
+	}
+
+	if config.AppConfig.EnablePprof {
+		pprof.Register(r)
 	}
 	if config.AppConfig.EnableDocs {
 		v1docs.SwaggerInfo.Version = config.AppConfig.Version
