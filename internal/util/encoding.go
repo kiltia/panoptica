@@ -10,7 +10,7 @@ import (
 	"golang.org/x/text/transform"
 )
 
-var UndefineEncodingsNames = map[string]string{"cp-1251": "windows-1251"}
+var encNamesMap = map[string]string{"cp-1251": "windows-1251"}
 
 func ToUtf8(header http.Header, data []byte) (string, string, error) {
 	encodingName, err := detectEncoding(header, data)
@@ -45,7 +45,7 @@ func detectEncoding(header http.Header, data []byte) (string, error) {
 		encodingName = encodingDetectResult.Charset
 		return encodingName, nil
 	} else {
-		encodinVal, exist := UndefineEncodingsNames[encodingName]
+		encodinVal, exist := encNamesMap[encodingName]
 		if exist {
 			return encodinVal, nil
 		}

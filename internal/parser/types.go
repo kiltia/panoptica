@@ -1,4 +1,4 @@
-package contparser
+package parser
 
 type ContentParserType string
 
