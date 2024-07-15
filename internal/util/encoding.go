@@ -1,6 +1,7 @@
 package util
 
 import (
+	"bytes"
 	"io"
 	"net/http"
 	"strings"
@@ -22,14 +23,16 @@ func ToUtf8(header http.Header, data []byte) (string, string, error) {
 		return "", "", err
 	}
 	reader := transform.NewReader(
-		strings.NewReader(string(data)),
+		bytes.NewReader(data),
 		enc.NewDecoder(),
 	)
-	decodedBytes, err := io.ReadAll(reader)
+	var decodedBytesBuffer bytes.Buffer
+	defer decodedBytesBuffer.Reset()
+	_, err = io.Copy(&decodedBytesBuffer, reader)
 	if err != nil {
 		return "", "", err
 	}
-	return string(decodedBytes), encodingName, nil
+	return decodedBytesBuffer.String(), encodingName, nil
 }
 
 func detectEncoding(header http.Header, data []byte) (string, error) {
