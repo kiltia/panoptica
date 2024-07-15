@@ -1,11 +1,11 @@
-package contparser
+package htmlparser
 
 import (
 	"net/url"
 	"strings"
 )
 
-func joinUrl(baseUrlStr string, urlStr string) (string, *UrlParseError) {
+func joinUrls(baseUrlStr string, urlStr string) (string, *UrlParseError) {
 	baseURL, err := url.Parse(baseUrlStr)
 	if err != nil {
 		return "", &UrlParseError{baseUrlStr, UrlTypeBase, err.Error()}

@@ -39,13 +39,14 @@ func ErrorHandler() gin.HandlerFunc {
 
 			if cerr, ok := err.Err.(*errors.CrawlerError); ok {
 				log.S.Errorw("Crawler fail", logObject)
-				if resp, ok := c.Value("resp").(dto.CrawlerResponse); ok {
+				switch resp := c.Value("resp").(type) {
+				case dto.FullParseResponse:
 					resp.Error = cerr
-					if cerr.Type == errors.ErrorTypeUnexpected {
-						c.JSON(http.StatusInternalServerError, resp)
-					} else {
-						c.JSON(http.StatusOK, resp)
-					}
+					respWithError(c, resp, cerr)
+					return
+				case dto.TableResponse:
+					resp.Error = cerr
+					respWithError(c, resp, cerr)
 					return
 				}
 
@@ -74,5 +75,13 @@ func ErrorHandler() gin.HandlerFunc {
 				"error":  err.Error(),
 			})
 		}
+	}
+}
+
+func respWithError(c *gin.Context, resp any, cerr *errors.CrawlerError) {
+	if cerr.Type == errors.ErrorTypeUnexpected {
+		c.JSON(http.StatusInternalServerError, resp)
+	} else {
+		c.JSON(http.StatusOK, resp)
 	}
 }

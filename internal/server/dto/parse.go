@@ -7,14 +7,16 @@ import (
 	"crawler/internal/errors"
 	"crawler/internal/fetcher"
 	"crawler/internal/fetcher/cache"
+	"crawler/internal/parser"
 	"crawler/internal/parser/certparser"
-	"crawler/internal/parser/contparser"
+	"crawler/internal/parser/contparser/htmlparser"
 	"crawler/internal/util"
 )
 
-// The query parameters, which are sent to the Crawler.
-type CrawlerRequest struct {
-	Url string `form:"url" json:"url" binding:"required"`
+// The query parameters, which are sent to the Crawler when
+// performing full parse request.
+type FullParseRequest struct {
+	Url string `form:"url" binding:"required" json:"url"`
 
 	// Add debug information to json response.
 	Debug bool `form:"debug" json:"debug"`
@@ -33,8 +35,8 @@ type CrawlerRequest struct {
 	// Don't try to download page if it's not already in the cache.
 	ReadOnly bool `form:"read_only" json:"read_only"`
 
-	// Parser.
-	Parser contparser.ContentParserType `form:"parser" json:"parser" enums:"html"`
+	// Parser type.
+	Parser parser.ContentParserType `form:"parser" json:"parser" enums:"html"`
 
 	// Headless browser mode (false, true, smart, random).
 	HeadlessStrategy fetcher.HeadlessStrategy `form:"headless_browser" json:"headless_browser" enums:"false,true,smart,random"`
@@ -60,32 +62,32 @@ type CrawlerRequest struct {
 	DebugSleep *int `form:"debug_sleep" binding:"omitempty,min=0,max=100" json:"debug_sleep" minimum:"0" maximum:"100"` // TODO(evgenymng): implement?
 }
 
-// The main Crawler response that a client should expect to get from it.
-type CrawlerResponse struct {
-	OriginalUrl      string                       `json:"original_url"`
-	Request          CrawlerRequest               `json:"request"` // NOTE(evgenymng): Let's not do that
-	Cache            cache.CacheResponse          `json:"cache"`
-	Parser           contparser.ContentParserType `json:"parser"`
-	FinalUrl         string                       `json:"final_url"`
-	RedirectChain    []string                     `json:"redirect_chain"`
-	Status           int16                        `json:"status"`
-	ResponseSize     int64                        `json:"response_size"`
-	Headers          map[string]string            `json:"headers"`
-	RequestHeaders   map[string]string            `json:"request_headers"`
-	Encoding         string                       `json:"encoding"`
-	Certificate      *certparser.CertificateInfo  `json:"certificate"`
-	HeadlessUsed     bool                         `json:"headless_used"`
-	RequestUserAgent string                       `json:"request_user_agent"`
-	Parsed           contparser.ParsedData        `json:"parsed"`
-	Error            *errors.CrawlerError         `json:"error"`
-	TriedUrlOptions  []string                     `json:"tried_url_options"`
+// The Crawler response which is returned after the full parse request.
+type FullParseResponse struct {
+	OriginalUrl      string                      `json:"original_url"`
+	Request          FullParseRequest            `json:"request"`
+	Cache            cache.CacheResponse         `json:"cache"`
+	Parser           parser.ContentParserType    `json:"parser"`
+	FinalUrl         string                      `json:"final_url"`
+	RedirectChain    []string                    `json:"redirect_chain"`
+	Status           int16                       `json:"status"`
+	ResponseSize     int64                       `json:"response_size"`
+	Headers          map[string]string           `json:"headers"`
+	RequestHeaders   map[string]string           `json:"request_headers"`
+	Encoding         string                      `json:"encoding"`
+	Certificate      *certparser.CertificateInfo `json:"certificate"`
+	HeadlessUsed     bool                        `json:"headless_used"`
+	RequestUserAgent string                      `json:"request_user_agent"`
+	Parsed           htmlparser.HtmlData         `json:"parsed"`
+	Error            *errors.CrawlerError        `json:"error"`
+	TriedUrlOptions  []string                    `json:"tried_url_options"`
 }
 
-func (cr CrawlerResponse) MarshalJSON() ([]byte, error) {
+func (resp FullParseResponse) MarshalJSON() ([]byte, error) {
 	output := make(map[string]interface{})
-	fields := cr.Request.Fields
+	fields := resp.Request.Fields
 
-	val := reflect.ValueOf(cr)
+	val := reflect.ValueOf(resp)
 	typ := val.Type()
 	for i := 0; i < val.NumField(); i++ {
 		field := typ.Field(i)
@@ -95,7 +97,7 @@ func (cr CrawlerResponse) MarshalJSON() ([]byte, error) {
 		}
 		if jsonTag == "parsed" {
 			parsedOutput := make(map[string]interface{})
-			parsedVal := reflect.ValueOf(cr.Parsed)
+			parsedVal := reflect.ValueOf(resp.Parsed)
 			parsedType := parsedVal.Type()
 			for j := 0; j < parsedVal.NumField(); j++ {
 				parsedField := parsedType.Field(j)

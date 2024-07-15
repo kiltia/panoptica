@@ -15,4 +15,4 @@ jobs:
         with:
           go-version: '1.22.2'
       - name: Run tests
-        run: go test ./internal/parser/test -v
+        run: go test ./cmd/... ./internal/... -v

@@ -149,7 +149,7 @@ const docTemplate = `{
                         "x-enum-varnames": [
                             "ContentParserHtml"
                         ],
-                        "description": "Parser.",
+                        "description": "Parser type.",
                         "name": "parser",
                         "in": "query"
                     },
@@ -188,7 +188,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dto.CrawlerResponse"
+                            "$ref": "#/definitions/dto.FullParseResponse"
                         }
                     }
                 }
@@ -376,159 +376,7 @@ const docTemplate = `{
                 }
             }
         },
-        "contparser.AttributeInfo": {
-            "type": "object",
-            "properties": {
-                "alt": {
-                    "type": "string"
-                },
-                "hreflang": {
-                    "type": "string"
-                },
-                "rel": {
-                    "type": "string"
-                },
-                "sizes": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                }
-            }
-        },
-        "contparser.ContentParserType": {
-            "type": "string",
-            "enum": [
-                "html"
-            ],
-            "x-enum-varnames": [
-                "ContentParserHtml"
-            ]
-        },
-        "contparser.CrawledUrl": {
-            "type": "object",
-            "properties": {
-                "anchor_text": {
-                    "type": "string"
-                },
-                "attributes": {
-                    "$ref": "#/definitions/contparser.AttributeInfo"
-                },
-                "original": {
-                    "type": "string"
-                },
-                "tag_name": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
-                }
-            }
-        },
-        "contparser.FacebookProperties": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "contparser.ParsedData": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "emails": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "facebook_properties": {
-                    "$ref": "#/definitions/contparser.FacebookProperties"
-                },
-                "footer": {
-                    "type": "string"
-                },
-                "full_text": {
-                    "type": "string"
-                },
-                "header": {
-                    "type": "string"
-                },
-                "keywords": {
-                    "type": "string"
-                },
-                "page_html": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "twitter_properties": {
-                    "$ref": "#/definitions/contparser.TwitterProperties"
-                },
-                "urls": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/contparser.CrawledUrl"
-                    }
-                },
-                "warnings": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/contparser.UrlParseError"
-                    }
-                }
-            }
-        },
-        "contparser.TwitterProperties": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "contparser.UrlParseError": {
-            "type": "object",
-            "properties": {
-                "reason": {
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
-                },
-                "url_type": {
-                    "$ref": "#/definitions/contparser.UrlType"
-                }
-            }
-        },
-        "contparser.UrlType": {
-            "type": "string",
-            "enum": [
-                "Base",
-                "Parsed"
-            ],
-            "x-enum-varnames": [
-                "UrlTypeBase",
-                "UrlTypeParsed"
-            ]
-        },
-        "dto.CrawlerRequest": {
+        "dto.FullParseRequest": {
             "type": "object",
             "required": [
                 "url"
@@ -580,13 +428,13 @@ const docTemplate = `{
                     "minimum": 0
                 },
                 "parser": {
-                    "description": "Parser.",
+                    "description": "Parser type.",
                     "enum": [
                         "html"
                     ],
                     "allOf": [
                         {
-                            "$ref": "#/definitions/contparser.ContentParserType"
+                            "$ref": "#/definitions/parser.ContentParserType"
                         }
                     ]
                 },
@@ -611,7 +459,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CrawlerResponse": {
+        "dto.FullParseResponse": {
             "type": "object",
             "properties": {
                 "cache": {
@@ -642,10 +490,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "parsed": {
-                    "$ref": "#/definitions/contparser.ParsedData"
+                    "$ref": "#/definitions/htmlparser.HtmlData"
                 },
                 "parser": {
-                    "$ref": "#/definitions/contparser.ContentParserType"
+                    "$ref": "#/definitions/parser.ContentParserType"
                 },
                 "redirect_chain": {
                     "type": "array",
@@ -654,12 +502,7 @@ const docTemplate = `{
                     }
                 },
                 "request": {
-                    "description": "NOTE(evgenymng): Let's not do that",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/dto.CrawlerRequest"
-                        }
-                    ]
+                    "$ref": "#/definitions/dto.FullParseRequest"
                 },
                 "request_headers": {
                     "type": "object",
@@ -775,6 +618,158 @@ const docTemplate = `{
                 "HeadlessStrategyTrue",
                 "HeadlessStrategySmart",
                 "HeadlessStrategyRandom"
+            ]
+        },
+        "htmlparser.AttributeInfo": {
+            "type": "object",
+            "properties": {
+                "alt": {
+                    "type": "string"
+                },
+                "hreflang": {
+                    "type": "string"
+                },
+                "rel": {
+                    "type": "string"
+                },
+                "sizes": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "htmlparser.CrawledUrl": {
+            "type": "object",
+            "properties": {
+                "anchor_text": {
+                    "type": "string"
+                },
+                "attributes": {
+                    "$ref": "#/definitions/htmlparser.AttributeInfo"
+                },
+                "original": {
+                    "type": "string"
+                },
+                "tag_name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "htmlparser.FacebookProperties": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "htmlparser.HtmlData": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "emails": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "facebook_properties": {
+                    "$ref": "#/definitions/htmlparser.FacebookProperties"
+                },
+                "footer": {
+                    "type": "string"
+                },
+                "full_text": {
+                    "type": "string"
+                },
+                "header": {
+                    "type": "string"
+                },
+                "keywords": {
+                    "type": "string"
+                },
+                "page_html": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "twitter_properties": {
+                    "$ref": "#/definitions/htmlparser.TwitterProperties"
+                },
+                "urls": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/htmlparser.CrawledUrl"
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/htmlparser.UrlParseError"
+                    }
+                }
+            }
+        },
+        "htmlparser.TwitterProperties": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "htmlparser.UrlParseError": {
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                },
+                "url_type": {
+                    "$ref": "#/definitions/htmlparser.UrlType"
+                }
+            }
+        },
+        "htmlparser.UrlType": {
+            "type": "string",
+            "enum": [
+                "Base",
+                "Parsed"
+            ],
+            "x-enum-varnames": [
+                "UrlTypeBase",
+                "UrlTypeParsed"
+            ]
+        },
+        "parser.ContentParserType": {
+            "type": "string",
+            "enum": [
+                "html"
+            ],
+            "x-enum-varnames": [
+                "ContentParserHtml"
             ]
         }
     },

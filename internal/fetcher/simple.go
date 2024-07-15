@@ -177,11 +177,7 @@ func (f *SimpleFetcher) simpleGet(
 		defer close(okCh)
 		defer close(errCh)
 		for i := 0; i < config.AppConfig.Fetcher.Simple.MaxRedirects; i++ {
-			if !currUrl.IsAbs() {
-				p := currUrl.Path
-				currUrl = prevUrl
-				currUrl.Path = p
-			}
+			currUrl = prevUrl.ResolveReference(currUrl)
 			currUrlStr := currUrl.String()
 			lo := logObject
 			lo.Url = currUrlStr

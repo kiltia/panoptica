@@ -6,53 +6,77 @@ import (
 
 	"crawler/internal/log"
 	"crawler/internal/parser/certparser"
-	"crawler/internal/parser/contparser"
+	"crawler/internal/parser/contparser/htmlparser"
+	"crawler/internal/parser/contparser/tableparser"
 )
 
 type Parser struct {
-	HtmlParser        *contparser.HtmlParser
-	CertificateParser *certparser.CertificateParser
+	htmlParser  *htmlparser.HtmlParser
+	certParser  *certparser.CertificateParser
+	tableParser *tableparser.TableParser
 }
 
 func New() *Parser {
 	return &Parser{
-		HtmlParser:        contparser.New(),
-		CertificateParser: certparser.New(),
+		htmlParser:  htmlparser.New(),
+		certParser:  certparser.New(),
+		tableParser: tableparser.New(),
 	}
 }
 
-func (p *Parser) Parse(
-	body io.ReadCloser,
+func (p *Parser) FullParse(
+	content io.ReadCloser,
 	certRaw []byte,
 	url string,
-	cparser contparser.ContentParserType,
-) (ParsedResponse, error) {
-	var data contparser.ParsedData
+	cparser ContentParserType,
+) (FullParseData, error) {
+	var data htmlparser.HtmlData
 	var err error
 	logObject := log.L{
-		Event: log.LogEventParse,
+		Event: log.LogEventFullParse,
+		Extra: []any{"parser", cparser},
 	}
+	log.S.Debugw("Performing full website parsing", logObject)
+
 	switch cparser {
-	case contparser.ContentParserHtml:
-		data, err = p.HtmlParser.ParseBody(body, url)
+	case ContentParserHtml:
+		data, err = p.htmlParser.Parse(content, url)
 		// NOTE(evgenymng): possibly more parsers here
 	default:
 		log.S.Errorw("Unexpected parser type", logObject)
-
 	}
-
 	if err != nil {
-		return ParsedResponse{}, err
+		return FullParseData{}, err
 	}
 
-	resp := ParsedResponse{ParsedBody: data}
+	resp := FullParseData{HtmlData: data}
 	if len(certRaw) != 0 {
 		cert, err := x509.ParseCertificate(certRaw)
 		if err != nil {
-			return ParsedResponse{}, err
+			return FullParseData{}, err
 		}
-		certInfo := p.CertificateParser.ParseCertificate(cert)
+		certInfo := p.certParser.ParseCertificate(cert)
 		resp.CertificateInfo = &certInfo
 	}
 	return resp, nil
+}
+
+func (p *Parser) ParseTables(
+	content io.ReadCloser,
+	classNames []string,
+	unwrapLinks bool,
+) (TableParseData, error) {
+	var data []tableparser.ParsedTable
+	var err error
+	logObject := log.L{
+		Event: log.LogEventTableParse,
+	}
+	log.S.Debugw("Performing website table parsing", logObject)
+
+	data, err = p.tableParser.Parse(content, classNames, unwrapLinks)
+	if err != nil {
+		return TableParseData{}, err
+	}
+
+	return TableParseData{ParsedTables: data}, nil
 }

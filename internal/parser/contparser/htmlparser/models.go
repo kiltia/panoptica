@@ -1,7 +1,7 @@
-package contparser
+package htmlparser
 
-// The actual data that was parsed from the page.
-type ParsedData struct {
+// The data that was parsed from the page.
+type HtmlData struct {
 	Title              *string            `json:"title"`
 	Header             string             `json:"header"`
 	Footer             string             `json:"footer"`

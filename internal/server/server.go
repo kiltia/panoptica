@@ -114,6 +114,7 @@ func Launch() {
 		v1.GET("/version", v1routes.GetVersion)
 		v1.GET("/delay", v1routes.GetDelay)
 		v1.GET("/parse", v1routes.GetParse)
+		v1.GET("/table", v1routes.GetTable)
 	}
 	if config.AppConfig.EnableDocs {
 		v1docs.SwaggerInfo.Version = config.AppConfig.Version

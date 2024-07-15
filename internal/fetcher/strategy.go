@@ -10,6 +10,7 @@ type FetchStrategy interface {
 }
 
 type FetchOptions struct {
+	Url                   string
 	Strat                 HeadlessStrategy
 	HeadlessRandomPercent int
 	ForceRefresh          bool

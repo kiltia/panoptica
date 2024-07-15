@@ -63,3 +63,29 @@ func Any(ts []bool) bool {
 	}
 	return false
 }
+
+// Represents given slice as a set. By convention, a set
+// is a [map] with keys of type [T] and values of the
+// [bool] type.
+func SliceToSet[T comparable](ts []T) (res map[T]bool) {
+	res = map[T]bool{}
+	for _, e := range ts {
+		res[e] = true
+	}
+	return res
+}
+
+// This function intersects two sets, represented
+// as [map]s with keys of type [T] and values of
+// [any] type (ideally, [bool]).
+func Intersect[T comparable, V any](s1, s2 map[T]V) (res map[T]bool) {
+	res = map[T]bool{}
+	for e1 := range s1 {
+		for e2 := range s2 {
+			if e1 == e2 {
+				res[e1] = true
+			}
+		}
+	}
+	return res
+}

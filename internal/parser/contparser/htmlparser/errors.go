@@ -1,4 +1,4 @@
-package contparser
+package htmlparser
 
 import "fmt"
 
@@ -17,7 +17,7 @@ type UrlParseError struct {
 
 func (err UrlParseError) Error() string {
 	return fmt.Sprintf(
-		"url parse error, url: %q, url type: %s, reason: %s",
+		"URL parse error, url: %q, url type: %s, reason: %s",
 		err.Url, err.UrlType, err.Reason,
 	)
 }
