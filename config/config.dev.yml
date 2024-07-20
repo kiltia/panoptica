@@ -26,7 +26,8 @@ server:
   mode: debug
   host: 0.0.0.0
   port: 8081
-  max_connections: 10000
+  max_connections: 50
+  max_requests: 10
   shutdown_timeout: 10
 log:
   level: debug

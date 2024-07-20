@@ -26,6 +26,8 @@ server:
   mode: release
   host: 0.0.0.0
   port: 80
+  max_connections: 300
+  max_requests: 50
   shutdown_timeout: 10
 log:
   level: fatal
@@ -51,7 +53,7 @@ fetcher:
     incognito: false
     # executable: google-chrome
     max_redirects: 10 # NOTE: chrome's limit for redirects is 20
-    #user_agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36
+    # user_agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36
     user_agent: "Mozilla/5.0 (compatible; Orbbot/1.1;)"
   simple:
     timeout: 60
@@ -65,7 +67,7 @@ fetcher:
     max_redirects: 10
     headers:
       user_agent: "Mozilla/5.0 (compatible; Orbbot/1.1;)"
-      #user_agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36
+      # user_agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36
       accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8
       accept_encoding: gzip, deflate
       accept_language: en-US,en;q=0.9

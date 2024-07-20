@@ -10,6 +10,10 @@ table-test:
         headless_browser==false \
         force_refresh==true
 
+delay-test:
+    @http :8010/delay api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
+        seconds==5
+
 format:
     @goimports -l -w cmd internal
     @gofumpt -l -w cmd internal
