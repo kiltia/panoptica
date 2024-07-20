@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 
+	"crawler/internal/config"
 	"crawler/internal/errors"
 	"crawler/internal/log"
 	"crawler/internal/server/dto"
@@ -38,7 +39,8 @@ func ErrorHandler() gin.HandlerFunc {
 			}
 
 			if cerr, ok := err.Err.(*errors.CrawlerError); ok {
-				log.S.Errorw("Crawler fail", logObject)
+				log.S.Errorw("Crawler error", logObject)
+
 				switch resp := c.Value("resp").(type) {
 				case dto.FullParseResponse:
 					resp.Error = cerr
@@ -58,7 +60,8 @@ func ErrorHandler() gin.HandlerFunc {
 				return
 			}
 
-			if err.Error() == "unauthorized" {
+			switch err.Error() {
+			case "unauthorized":
 				log.S.Errorw(
 					"API key is invalid or not supplied",
 					logObject,
@@ -66,14 +69,38 @@ func ErrorHandler() gin.HandlerFunc {
 				c.JSON(http.StatusUnauthorized, gin.H{
 					"detail": "API key is invalid or not supplied",
 				})
-				return
-			}
+			case "server_limit_reached":
+				log.S.Errorw(
+					"The server's limit of concurrent requests has been reached",
+					logObject,
+				)
+				c.JSON(http.StatusTooManyRequests, gin.H{
+					"api_key":      c.Value("api_key"),
+					"max_requests": config.AppConfig.Server.MaxRequests,
+					"detail":       "The server's limit of concurrent requests has been reached",
+				})
 
-			log.S.Errorw("Unexpected error", logObject)
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"detail": "Unexpected error",
-				"error":  err.Error(),
-			})
+			case "client_limit_reached":
+				log.S.Errorw(
+					"The limit of concurrent requests for the API key "+
+						"has been reached. "+
+						"Wait for other requests to complete and try again",
+					logObject,
+				)
+				c.JSON(http.StatusTooManyRequests, gin.H{
+					"api_key":      c.Value("api_key"),
+					"max_requests": config.AppConfig.Server.MaxRequests,
+					"detail": "You have reached the limit of concurrent requests for " +
+						"your API key. " +
+						"Wait for other requests to complete and try again",
+				})
+			default:
+				log.S.Errorw("Unexpected error", logObject)
+				c.JSON(http.StatusInternalServerError, gin.H{
+					"detail": "Unexpected error",
+					"error":  err.Error(),
+				})
+			}
 		}
 	}
 }

@@ -107,6 +107,7 @@ func Launch() {
 			"^/docs$",
 			"^/debug/pprof/.*$",
 		}),
+		middleware.ServerLimitMiddleware(),
 	)
 
 	// register handlers
