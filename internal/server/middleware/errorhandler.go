@@ -69,31 +69,20 @@ func ErrorHandler() gin.HandlerFunc {
 				c.JSON(http.StatusUnauthorized, gin.H{
 					"detail": "API key is invalid or not supplied",
 				})
+
 			case "server_limit_reached":
 				log.S.Errorw(
-					"The server's limit of concurrent requests has been reached",
+					"The server's limit of concurrent connections has been reached",
 					logObject,
 				)
 				c.JSON(http.StatusTooManyRequests, gin.H{
-					"api_key":      c.Value("api_key"),
-					"max_requests": config.AppConfig.Server.MaxRequests,
-					"detail":       "The server's limit of concurrent requests has been reached",
+					"api_key":                 c.Value("api_key"),
+					"max_connections":         config.AppConfig.Server.MaxConnections,
+					"max_requests":            config.AppConfig.Server.MaxRequests,
+					"max_concurrent_requests": config.AppConfig.Server.MaxConcurrentRequests,
+					"detail":                  "The server's limit of concurrent requests has been reached",
 				})
 
-			case "client_limit_reached":
-				log.S.Errorw(
-					"The limit of concurrent requests for the API key "+
-						"has been reached. "+
-						"Wait for other requests to complete and try again",
-					logObject,
-				)
-				c.JSON(http.StatusTooManyRequests, gin.H{
-					"api_key":      c.Value("api_key"),
-					"max_requests": config.AppConfig.Server.MaxRequests,
-					"detail": "You have reached the limit of concurrent requests for " +
-						"your API key. " +
-						"Wait for other requests to complete and try again",
-				})
 			default:
 				log.S.Errorw("Unexpected error", logObject)
 				c.JSON(http.StatusInternalServerError, gin.H{

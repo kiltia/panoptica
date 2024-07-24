@@ -6,12 +6,13 @@ import (
 )
 
 type serverConfig struct {
-	Mode            string `yaml:"mode"`
-	Host            string `yaml:"host"`
-	Port            uint16 `yaml:"port"`
-	MaxConnections  uint   `yaml:"max_connections"`
-	MaxRequests     uint   `yaml:"max_requests"`
-	ShutdownTimeout uint   `yaml:"shutdown_timeout"`
+	Mode                  string `yaml:"mode"`
+	Host                  string `yaml:"host"`
+	Port                  uint16 `yaml:"port"`
+	MaxConnections        uint   `yaml:"max_connections"`
+	MaxRequests           uint   `yaml:"max_requests"`
+	MaxConcurrentRequests uint   `yaml:"max_concurrent_requests"`
+	ShutdownTimeout       uint   `yaml:"shutdown_timeout"`
 }
 
 type fetcherConfig struct {
