@@ -26,8 +26,9 @@ server:
   mode: release
   host: 0.0.0.0
   port: 80
-  max_connections: 300
-  max_requests: 50
+  max_connections: 5000
+  max_requests: 2500
+  max_concurrent_requests: 1000
   shutdown_timeout: 10
 log:
   level: fatal

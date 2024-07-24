@@ -19,12 +19,17 @@ func init() {
 		)
 	}
 
-	configFile, status := os.LookupEnv("CONFIG_FILE")
-	if !status {
-		fmt.Printf("`CONFIG_FILE` env variable not set, using default values")
-		config.AppConfig = config.Default()
-	} else {
-		config.AppConfig = config.Load(configFile)
+	configFile, ok := os.LookupEnv("CONFIG_FILE")
+	if !ok {
+		panic(
+			"CONFIG_FILE env variable is not set, please provide the config file",
+		)
 	}
+	cfg := config.Load(configFile)
+	if err := config.Validate(cfg); err != nil {
+		panic(fmt.Errorf("config error, reason: %s", err))
+	}
+	config.AppConfig = cfg
+
 	log.Init()
 }
