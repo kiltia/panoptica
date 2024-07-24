@@ -31,10 +31,11 @@ type TableRequest struct {
 	// Force skip robots.txt check.
 	SkipRobotsCheck bool `form:"skip_robots_check" json:"skip_robots_check"`
 
-	// HTML class names to match found <table> elements against.
+	// HTML class names to match found &lt;table&gt; elements against.
+	// Matches all class names if none supplied.
 	ClassNames []string `form:"class" json:"class"`
 
-	// Unwrap links from <a> and similar elements, or just extract
+	// Unwrap links from &lt;a&gt; and similar elements, or just extract
 	// their text.
 	UnwrapLinks bool `form:"unwrap_links" json:"unwrap_links"`
 }

@@ -216,6 +216,107 @@ const docTemplate = `{
                 }
             }
         },
+        "/table": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "consumes": [
+                    "text/plain"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "crawling"
+                ],
+                "summary": "Find all tables by class names and parse them",
+                "parameters": [
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "HTML class names to match found \u0026lt;table\u0026gt; elements against.\nMatches all class names if none supplied.",
+                        "name": "class",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Refresh cached version; works with tag (rewrites cached version with\nthe one got from the ms).",
+                        "name": "force_refresh",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "false",
+                            "true",
+                            "smart",
+                            "random"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "HeadlessStrategyFalse",
+                            "HeadlessStrategyTrue",
+                            "HeadlessStrategySmart",
+                            "HeadlessStrategyRandom"
+                        ],
+                        "description": "Headless browser mode (false, true, smart, random).",
+                        "name": "headless_browser",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "integer",
+                        "description": "The probability of headless kicking in, in the random mode.",
+                        "name": "headless_random_percent",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Don't try to download page if it's not already in the cache.",
+                        "name": "read_only",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Force skip robots.txt check.",
+                        "name": "skip_robots_check",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Try to get the page version with this tag; if none found, get fresh\npage version from ms (and cache it with this tag). Should be used\nwith [service] and [mode] parameters.",
+                        "name": "tag",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Unwrap links from \u0026lt;a\u0026gt; and similar elements, or just extract\ntheir text.",
+                        "name": "unwrap_links",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "url",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.TableResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/version": {
             "get": {
                 "consumes": [
@@ -527,6 +628,123 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.TableRequest": {
+            "type": "object",
+            "required": [
+                "url"
+            ],
+            "properties": {
+                "class": {
+                    "description": "HTML class names to match found \u0026lt;table\u0026gt; elements against.\nMatches all class names if none supplied.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "force_refresh": {
+                    "description": "Refresh cached version; works with tag (rewrites cached version with\nthe one got from the ms).",
+                    "type": "boolean"
+                },
+                "headless_browser": {
+                    "description": "Headless browser mode (false, true, smart, random).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/fetcher.HeadlessStrategy"
+                        }
+                    ]
+                },
+                "headless_random_percent": {
+                    "description": "The probability of headless kicking in, in the random mode.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0
+                },
+                "read_only": {
+                    "description": "Don't try to download page if it's not already in the cache.",
+                    "type": "boolean"
+                },
+                "skip_robots_check": {
+                    "description": "Force skip robots.txt check.",
+                    "type": "boolean"
+                },
+                "tag": {
+                    "description": "Try to get the page version with this tag; if none found, get fresh\npage version from ms (and cache it with this tag). Should be used\nwith [service] and [mode] parameters.",
+                    "type": "string"
+                },
+                "unwrap_links": {
+                    "description": "Unwrap links from \u0026lt;a\u0026gt; and similar elements, or just extract\ntheir text.",
+                    "type": "boolean"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.TableResponse": {
+            "type": "object",
+            "properties": {
+                "cache": {
+                    "$ref": "#/definitions/cache.CacheResponse"
+                },
+                "encoding": {
+                    "type": "string"
+                },
+                "error": {
+                    "$ref": "#/definitions/errors.CrawlerError"
+                },
+                "final_url": {
+                    "type": "string"
+                },
+                "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "headless_used": {
+                    "type": "boolean"
+                },
+                "original_url": {
+                    "type": "string"
+                },
+                "parsed": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/tableparser.ParsedTable"
+                    }
+                },
+                "redirect_chain": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "request": {
+                    "$ref": "#/definitions/dto.TableRequest"
+                },
+                "request_headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "request_user_agent": {
+                    "type": "string"
+                },
+                "response_size": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "tried_url_options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "errors.CrawlerError": {
             "type": "object",
             "properties": {
@@ -771,6 +989,35 @@ const docTemplate = `{
             "x-enum-varnames": [
                 "ContentParserHtml"
             ]
+        },
+        "tableparser.ParsedTable": {
+            "type": "object",
+            "properties": {
+                "class_names": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "headers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "rows": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "table_html": {
+                    "type": "string"
+                }
+            }
         }
     },
     "securityDefinitions": {
