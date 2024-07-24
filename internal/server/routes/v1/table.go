@@ -15,6 +15,21 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// Parse controller.
+//
+//	@summary	Find all tables by class names and parse them
+//	@tags		crawling
+//	@accept		plain
+//
+//	@produce	json
+//
+//	@param		request	query		dto.TableRequest false	"Query params"
+//
+//	@success	200		{object}	dto.TableResponse
+//
+//	@router		/table [get]
+//
+//	@security	ApiKeyAuth
 func GetTable(c *gin.Context) {
 	traceId := c.GetString("trace_id")
 	logObject := log.L{
