@@ -13,7 +13,7 @@ import (
 
 var encNamesMap = map[string]string{"cp-1251": "windows-1251"}
 
-func ToUtf8(header http.Header, data []byte) (string, string, error) {
+func ToUtf8(header http.Header, data io.ReadCloser) (string, string, error) {
 	encodingName, err := detectEncoding(header, data)
 	if err != nil {
 		return "", "", err
@@ -23,7 +23,7 @@ func ToUtf8(header http.Header, data []byte) (string, string, error) {
 		return "", "", err
 	}
 	reader := transform.NewReader(
-		bytes.NewReader(data),
+		data,
 		enc.NewDecoder(),
 	)
 	var decodedBytesBuffer bytes.Buffer
@@ -32,16 +32,23 @@ func ToUtf8(header http.Header, data []byte) (string, string, error) {
 	if err != nil {
 		return "", "", err
 	}
+
 	return decodedBytesBuffer.String(), encodingName, nil
 }
 
-func detectEncoding(header http.Header, data []byte) (string, error) {
+func detectEncoding(header http.Header, data io.ReadCloser) (string, error) {
 	contentType := header.Get("Content-Type")
 
 	encodingName := parseCharset(contentType)
 	if encodingName == "" {
 		detector := chardet.NewTextDetector()
-		encodingDetectResult, err := detector.DetectBest(data)
+		var buff bytes.Buffer
+		defer buff.Reset()
+		_, err := io.Copy(&buff, data)
+		if err != nil {
+			return "", err
+		}
+		encodingDetectResult, err := detector.DetectBest(buff.Bytes())
 		if err != nil {
 			return "", err
 		}

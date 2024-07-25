@@ -10,7 +10,6 @@ import (
 	"crawler/internal/parser"
 	"crawler/internal/server/dto"
 	"crawler/internal/state"
-	"crawler/internal/util"
 
 	"github.com/gin-gonic/gin"
 )
@@ -85,7 +84,7 @@ func GetParse(c *gin.Context) {
 	resp.RequestUserAgent = data.UserAgent
 	resp.ResponseSize = data.ResponseSize
 
-	parsed, encoding, err := parseFullData(data, query.Parser)
+	parsed, err := parseFullData(data, query.Parser)
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
@@ -93,7 +92,7 @@ func GetParse(c *gin.Context) {
 	}
 	log.S.Debugw("Website data parsing successful", logObject)
 
-	resp.Encoding = encoding
+	resp.Encoding = data.Encoding
 	resp.Certificate = parsed.CertificateInfo
 	resp.Parsed = parsed.HtmlData
 
@@ -118,19 +117,12 @@ func getParseQuery(c *gin.Context) (query dto.FullParseRequest, err error) {
 func parseFullData(
 	data fetcher.FetchData,
 	parser parser.ContentParserType,
-) (parsed parser.FullParseData, encoding string, err error) {
-	content, encoding, err := util.ToUtf8(
-		data.Headers,
-		[]byte(data.Content),
-	)
-	if err != nil {
-		return parsed, encoding, err
-	}
+) (parsed parser.FullParseData, err error) {
 	parsed, err = state.AppState.Parser.FullParse(
-		io.NopCloser(strings.NewReader(content)),
+		io.NopCloser(strings.NewReader(data.Content)),
 		data.Certificate,
 		data.FinalUrl,
 		parser,
 	)
-	return parsed, encoding, err
+	return parsed, err
 }
