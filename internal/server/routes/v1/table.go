@@ -10,7 +10,6 @@ import (
 	"crawler/internal/parser"
 	"crawler/internal/server/dto"
 	"crawler/internal/state"
-	"crawler/internal/util"
 
 	"github.com/gin-gonic/gin"
 )
@@ -82,7 +81,7 @@ func GetTable(c *gin.Context) {
 	resp.RequestUserAgent = data.UserAgent
 	resp.ResponseSize = data.ResponseSize
 
-	parsed, encoding, err := parseTableData(
+	parsed, err := parseTableData(
 		data,
 		query.ClassNames,
 		query.UnwrapLinks,
@@ -94,7 +93,7 @@ func GetTable(c *gin.Context) {
 	}
 	log.S.Debugw("Website data parsing successful", logObject)
 
-	resp.Encoding = encoding
+	resp.Encoding = data.Encoding
 	resp.Parsed = parsed.ParsedTables
 
 	c.JSON(http.StatusOK, resp)
@@ -116,18 +115,11 @@ func parseTableData(
 	data fetcher.FetchData,
 	classNames []string,
 	unwrapLinks bool,
-) (parsed parser.TableParseData, encoding string, err error) {
-	content, encoding, err := util.ToUtf8(
-		data.Headers,
-		[]byte(data.Content),
-	)
-	if err != nil {
-		return parsed, encoding, err
-	}
+) (parsed parser.TableParseData, err error) {
 	parsed, err = state.AppState.Parser.ParseTables(
-		io.NopCloser(strings.NewReader(content)),
+		io.NopCloser(strings.NewReader(data.Content)),
 		classNames,
 		unwrapLinks,
 	)
-	return parsed, encoding, err
+	return parsed, err
 }

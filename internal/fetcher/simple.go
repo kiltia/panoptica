@@ -1,6 +1,7 @@
 package fetcher
 
 import (
+	"compress/gzip"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -10,6 +11,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"strings"
 	"time"
 
 	"crawler/internal/config"
@@ -79,7 +81,9 @@ func NewSimpleFetcher(
 		IdleConnTimeout: time.Duration(
 			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
 		) * time.Second,
+		DisableKeepAlives: true,
 		TLSClientConfig: &tls.Config{
+			ClientSessionCache: nil,
 			InsecureSkipVerify: true,
 			VerifyPeerCertificate: func(rawCerts [][]byte, verifiedChains [][]*x509.Certificate) error {
 				return nil
@@ -227,7 +231,10 @@ func (f *SimpleFetcher) simpleGet(
 				}
 
 				log.S.Debugw("Performing HTTP request", lo)
-				resp, err := f.httpClient.R().SetContext(ctx).Get(currUrlStr)
+				resp, err := f.httpClient.SetDoNotParseResponse(true).
+					R().
+					SetContext(ctx).
+					Get(currUrlStr)
 				if err != nil {
 					lo.Error = err
 					log.S.Debugw("Error while fetching website content", lo)
@@ -239,7 +246,17 @@ func (f *SimpleFetcher) simpleGet(
 					len(resp.RawResponse.TLS.PeerCertificates) > 0 {
 					data.Certificate = resp.RawResponse.TLS.PeerCertificates[0].Raw
 				}
-				data.Content = resp.String()
+
+				content, encoding, err := f.parseResponseBody(resp)
+				if err != nil {
+					lo.Error = err
+					log.S.Debugw("Error while parsing website body", lo)
+					errCh <- err
+					return
+				}
+				data.Content = content
+				data.Encoding = encoding
+
 				data.Headers = resp.Header()
 				data.StatusCode = int16(resp.StatusCode())
 				data.FinalUrl = resp.Request.URL
@@ -329,6 +346,27 @@ func (f *SimpleFetcher) simpleGet(
 			ctx.Err(),
 		)
 	}
+}
+
+func (f *SimpleFetcher) parseResponseBody(
+	resp *resty.Response,
+) (string, string, error) {
+	rawBody := resp.RawResponse.Body
+	defer rawBody.Close()
+
+	contentType := resp.Header().Get("Content-Encoding")
+	if strings.EqualFold(contentType, "gzip") &&
+		resp.RawResponse.ContentLength != 0 {
+		gzReader, err := gzip.NewReader(rawBody)
+		if err != nil {
+			return "", "", err
+		}
+		rawBody = gzReader
+		gzReader.Close()
+		gzReader = nil
+	}
+	content, encoding, err := util.ToUtf8(resp.Header(), rawBody)
+	return content, encoding, err
 }
 
 // This function tries to find out, if the crawler is banned
