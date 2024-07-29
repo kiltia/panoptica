@@ -177,7 +177,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	navCtx, cancel := chromedp.NewContext(f.brCtx)
 	defer cancel()
 
-	okCh := make(chan FetchData, 1)
+    okCh := make(chan FetchData, 1)
 	errCh := make(chan error, 1)
 
 	ctx, cancel := context.WithTimeout(
@@ -188,10 +188,16 @@ func (f *HeadlessFetcher) headlessNavigate(
 	defer cancel()
 
 	go func() {
+        defer close(okCh)
+        defer close(errCh)
+
 		var data FetchData
 		data.Redirects = append(data.Redirects, originalUrl)
 
-		chromedp.ListenTarget(ctx, func(ev any) {
+        eventCtx, cancel := context.WithCancel(ctx)
+        defer cancel()
+
+		chromedp.ListenTarget(eventCtx, func(ev any) {
 			switch ev := ev.(type) {
 			case *network.EventResponseReceived:
 				if ev.Type == network.ResourceTypeDocument {
@@ -253,6 +259,13 @@ func (f *HeadlessFetcher) headlessNavigate(
 						data.Redirects,
 						redirectedUrl.String(),
 					)
+					if len(
+						data.Redirects,
+					) > config.AppConfig.Fetcher.Headless.MaxRedirects+1 {
+						errCh <- errors.NewTooManyRedirectsError(map[string]any{})
+                        cancel()
+                        return
+					}
 					if util.Contains(blacklist, redirectedUrl.Host) {
 						err := errors.NewBlackListRedirectError(
 							map[string]any{},
@@ -263,15 +276,8 @@ func (f *HeadlessFetcher) headlessNavigate(
 							lo,
 						)
 						errCh <- err
-						return
-					}
-					if len(
-						data.Redirects,
-					) > config.AppConfig.Fetcher.Headless.MaxRedirects+1 {
-						// TODO(sokunkov): Fix after rebase
-						errCh <- errors.NewTooManyRedirectsError(map[string]any{})
-						close(errCh)
-						cancel()
+                        cancel()
+                        return
 					}
 				}
 			}
@@ -326,14 +332,11 @@ func (f *HeadlessFetcher) headlessNavigate(
 		}
 
 		if err := chromedp.Run(ctx, tasks); err != nil {
-			// TODO(sokunkov): Fix after rebase
 			errCh <- f.handleError(err, traceId, map[string]any{})
-			close(errCh)
 			return
 		}
 
 		okCh <- data
-		close(okCh)
 	}()
 
 	select {
