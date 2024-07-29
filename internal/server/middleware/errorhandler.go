@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"fmt"
 	"net/http"
 
 	"crawler/internal/config"
@@ -32,14 +33,16 @@ func ErrorHandler() gin.HandlerFunc {
 					logObject,
 				)
 				c.JSON(http.StatusUnprocessableEntity, gin.H{
-					"detail": "Request parameter binding error",
-					"error":  err,
+					"error": fmt.Sprintf(
+						"Request parameter binding error: %v",
+						err,
+					),
 				})
 				return
 			}
 
 			if cerr, ok := err.Err.(*errors.CrawlerError); ok {
-				log.S.Errorw("Crawler error", logObject)
+				log.S.Warnw("Crawler error", logObject)
 
 				switch resp := c.Value("resp").(type) {
 				case dto.FullParseResponse:
@@ -53,9 +56,13 @@ func ErrorHandler() gin.HandlerFunc {
 				}
 
 				if cerr.Type == errors.ErrorTypeUnexpected {
-					c.JSON(http.StatusInternalServerError, cerr)
+					c.JSON(http.StatusInternalServerError, gin.H{
+						"error": cerr,
+					})
 				} else {
-					c.JSON(http.StatusOK, cerr)
+					c.JSON(http.StatusOK, gin.H{
+						"error": cerr,
+					})
 				}
 				return
 			}
@@ -67,7 +74,7 @@ func ErrorHandler() gin.HandlerFunc {
 					logObject,
 				)
 				c.JSON(http.StatusUnauthorized, gin.H{
-					"detail": "API key is invalid or not supplied",
+					"error": "API key is invalid or not supplied",
 				})
 
 			case "server_limit_reached":
@@ -80,14 +87,16 @@ func ErrorHandler() gin.HandlerFunc {
 					"max_connections":         config.AppConfig.Server.MaxConnections,
 					"max_requests":            config.AppConfig.Server.MaxRequests,
 					"max_concurrent_requests": config.AppConfig.Server.MaxConcurrentRequests,
-					"detail":                  "The server's limit of concurrent requests has been reached",
+					"error":                   "The server's limit of concurrent requests has been reached",
 				})
 
 			default:
 				log.S.Errorw("Unexpected error", logObject)
 				c.JSON(http.StatusInternalServerError, gin.H{
-					"detail": "Unexpected error",
-					"error":  err.Error(),
+					"error": fmt.Sprintf(
+						"Unexpected error: %v",
+						err,
+					),
 				})
 			}
 		}
