@@ -12,7 +12,9 @@ COPY internal internal
 COPY docs docs
 RUN mkdir ./bin && go build -v -o ./bin ./cmd/... ./docs/...
 
-FROM chromedp/headless-shell:latest AS final
+# NOTE(evgenymng): chromedp doesn't work with
+# Chrome >= 127, so we must pin 126
+FROM chromedp/headless-shell:126.0.6478.127 AS final
 
 WORKDIR /app
 
