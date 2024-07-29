@@ -286,7 +286,7 @@ func (f *SimpleFetcher) simpleGet(
 				errCh <- errors.NewNotImplementedError("Crawl-Delay", debugInfo)
 				return
 			case data.StatusCode == 403:
-				errCh <- errors.NewForbiddenStatusError("Gotten 403. Forbidden.", debugInfo)
+				errCh <- errors.NewForbiddenStatusError("Got 403 Forbidden", debugInfo)
 				return
 			case data.StatusCode >= 300 && data.StatusCode < 400:
 				prevUrl = currUrl
