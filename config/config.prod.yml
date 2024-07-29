@@ -20,15 +20,15 @@ api_keys:
   - 816df0ec-5eb0-4b52-ae41-a04ef0685bda
   - a50001e5-9875-4975-90ea-46901b4de99c
   - b6553ff8-6cf0-4b36-a519-1738939ba1bb
-enable_docs: false
-enable_pprof: false
+enable_docs: true
+enable_pprof: true
 server:
   mode: release
   host: 0.0.0.0
   port: 80
-  max_connections: 5000
-  max_requests: 2500
-  max_concurrent_requests: 1000
+  max_connections: 1500
+  max_requests: 1500
+  max_concurrent_requests: 600
   shutdown_timeout: 10
 log:
   level: fatal
@@ -43,7 +43,7 @@ log:
     time_key: timestamp
     time_encoder: iso8601
 fetcher:
-  enable_headless: false
+  enable_headless: true
   enable_cache: false
   headless:
     ignore_certificate_errors: true
