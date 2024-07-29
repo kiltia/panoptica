@@ -3,7 +3,7 @@ services:
     container_name: gin-crawler
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.min-crawler
+      dockerfile: deploy/Dockerfile.crawler
     image: us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/gin-crawler:latest
     ports:
       - "8010:80"
