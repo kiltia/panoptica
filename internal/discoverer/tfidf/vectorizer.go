@@ -2,9 +2,10 @@ package tfidf
 
 import (
 	"crawler/internal/discoverer/tokenizers"
+	"crawler/internal/util"
+	"encoding/json"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 )
 
@@ -32,29 +33,48 @@ func New(docs []string, tokenizer tokenizers.Tokenizer) *TfidfVectorizer {
 	}
 }
 
-func NewFromFile(
+func NewFromJSON(
 	filepath string,
-	tokenizer tokenizers.Tokenizer,
 ) (*TfidfVectorizer, error) {
 	content, err := os.ReadFile(filepath)
 	if err != nil {
 		return nil, err
 	}
-	lines := strings.Split(string(content), "\n")
-	features := strings.Split(lines[0], " ")
-	idf := []float64{}
-	for _, strNum := range strings.Split(lines[1], " ") {
-		if num, err := strconv.ParseFloat(strNum, 64); err == nil {
-			idf = append(idf, num)
-		} else {
-			return nil, err
-		}
+	var config TfidfVectorizerConfig
+	if err := json.Unmarshal(content, &config); err != nil {
+		return nil, err
+	}
+	tokenizer, err := tokenizers.Load(
+		config.TokenizerName,
+		[]byte(config.TokenizerParams),
+	)
+	if err != nil {
+		return nil, err
 	}
 	return &TfidfVectorizer{
 		tokenizer: tokenizer,
-		features:  features,
-		idf:       idf,
+		features:  config.Features,
+		idf:       config.IDF,
 	}, nil
+}
+
+func (tfidf *TfidfVectorizer) SaveToJSON(filepath string) error {
+	tokenizerParams, err := json.Marshal(tfidf.tokenizer)
+	if err != nil {
+		return err
+	}
+	config := TfidfVectorizerConfig{
+		Features:        tfidf.features,
+		IDF:             tfidf.idf,
+		TokenizerName:   tfidf.tokenizer.GetName(),
+		TokenizerParams: util.JsonString(tokenizerParams),
+	}
+	content, err := json.Marshal(config)
+	if err != nil {
+		return err
+	}
+	err = os.WriteFile(filepath, []byte(content), 0644)
+	return err
 }
 
 func (tfidf *TfidfVectorizer) SaveToFile(filepath string) error {

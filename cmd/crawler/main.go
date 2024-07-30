@@ -206,7 +206,13 @@ func main() {
 		"and this is the third one",
 		"is this the first document",
 	}
-	tfidfVctorizer := tfidf.New(corpus, tokenizers.NewWordTokenizer(true))
+	tfidfVctorizer := tfidf.New(
+		corpus,
+		tokenizers.NewNGramTokenizer(true, 2, 5, 1),
+	)
+	fmt.Println(tfidfVctorizer.GetFeatures())
+	tfidfVctorizer.SaveToJSON("aboba.json")
+	tfidfVctorizer, _ = tfidf.NewFromJSON("aboba.json")
 	fmt.Println(tfidfVctorizer.GetFeatures())
 	/*
 		X := [][]float64{}
