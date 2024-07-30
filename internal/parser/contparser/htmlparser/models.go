@@ -16,15 +16,6 @@ type HtmlData struct {
 	Warnings           []UrlParseError    `json:"warnings"`
 }
 
-type CrawledUrl struct {
-	Original   string        `json:"original"`
-	URL        string        `json:"url"`
-	Type       string        `json:"type"`
-	TagName    string        `json:"tag_name"`
-	AnchorText *string       `json:"anchor_text"`
-	Attributes AttributeInfo `json:"attributes"`
-}
-
 type AttributeInfo struct {
 	Rel      *string `json:"rel"`
 	HrefLang *string `json:"hreflang"`
@@ -42,4 +33,22 @@ type FacebookProperties struct {
 type TwitterProperties struct {
 	Title       *string `json:"title"`
 	Description *string `json:"description"`
+}
+
+type CrawledUrl struct {
+	Original   string        `json:"original"`
+	URL        string        `json:"url"`
+	Type       string        `json:"type"`
+	TagName    string        `json:"tag_name"`
+	AnchorText *string       `json:"anchor_text"`
+	Attributes AttributeInfo `json:"attributes"`
+	PathText   string        `json:"-"`
+}
+
+func (cu *CrawledUrl) AsDiscovererInput() (string, string) {
+	anchorText := ""
+	if cu.AnchorText != nil {
+		anchorText = *cu.AnchorText
+	}
+	return anchorText, cu.PathText
 }

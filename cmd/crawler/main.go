@@ -1,59 +1,89 @@
 package main
 
 import (
-	"cmp"
 	"fmt"
 	"math"
 	"math/rand"
+	"os"
 	"slices"
+	"strconv"
 	"strings"
+
+	"crawler/internal/discoverer/tokenizers"
+	"crawler/internal/util"
 
 	"github.com/cdipaolo/goml/base"
 	"github.com/cdipaolo/goml/linear"
 )
 
 type TFIDF struct {
-	docs      []string
-	tokenizer func(string) []string
-	idf       map[string]float64
-	tfidf     []map[string]float64
+	tokenizer tokenizers.Tokenizer
+	words     []string
+	idf       []float64
 }
 
-func SortedKeys[T cmp.Ordered, C any](m map[T]C) []T {
-	keys := make([]T, 0)
-	for key := range m {
-		keys = append(keys, key)
-	}
-	slices.Sort(keys)
-	return keys
-}
-
-func Tokenize(text string) []string {
-	return strings.Fields(strings.ToLower(text))
-}
-
-func New(docs []string, tokenizer func(string) []string) *TFIDF {
+func New(docs []string, tokenizer tokenizers.Tokenizer) *TFIDF {
 	tokensArray := [][]string{}
+	wordsMap := make(map[string]bool)
 	for _, doc := range docs {
-		tokens := tokenizer(doc)
+		tokens := tokenizer.Tokenize(doc)
+		for _, token := range tokens {
+			wordsMap[token] = true
+		}
 		tokensArray = append(tokensArray, tokens)
 	}
 	idf := calculateIDF(tokensArray)
-	tfidf := calculateTFIDF(tokensArray)
+	words := util.Keys(wordsMap)
 	return &TFIDF{
-		docs:      docs,
 		tokenizer: tokenizer,
+		words:     words,
 		idf:       idf,
-		tfidf:     tfidf,
 	}
+}
+
+func NewTFIDFFromFile(
+	filepath string,
+	tokenizer tokenizers.Tokenizer,
+) (*TFIDF, error) {
+	content, err := os.ReadFile(filepath)
+	if err != nil {
+		return nil, err
+	}
+	lines := strings.Split(string(content), "\n")
+	words := strings.Split(lines[0], " ")
+	idf := []float64{}
+	for _, strNum := range strings.Split(lines[1], " ") {
+		if num, err := strconv.ParseFloat(strNum, 64); err == nil {
+			idf = append(idf, num)
+		} else {
+			return nil, err
+		}
+	}
+	return &TFIDF{
+		tokenizer: tokenizer,
+		words:     words,
+		idf:       idf,
+	}, nil
+}
+
+func (tfidf *TFIDF) SaveToFile(filepath string) error {
+	wordsStr := strings.Join(tfidf.words, " ")
+	idfStrArray := []string{}
+	for _, num := range tfidf.idf {
+		idfStrArray = append(idfStrArray, fmt.Sprintf("%f", num))
+	}
+	idfStr := strings.Join(idfStrArray, " ")
+	content := wordsStr + "\n" + idfStr
+	err := os.WriteFile(filepath, []byte(content), 0644)
+	return err
 }
 
 func (tfidf *TFIDF) GetEmbedding(doc string) []float64 {
 	vec := make([]float64, 0)
-	tokens := tfidf.tokenizer(doc)
+	tokens := tfidf.tokenizer.Tokenize(doc)
 	tf := calculateTF(tokens)
-	for _, token := range SortedKeys(tfidf.idf) {
-		vec = append(vec, tf[token]*tfidf.idf[token])
+	for i := range len(tfidf.words) {
+		vec = append(vec, tf[tfidf.words[i]]*tfidf.idf[i])
 	}
 	return l2Normalize(vec)
 }
@@ -79,7 +109,7 @@ func calculateTF(tokens []string) map[string]float64 {
 	return tf
 }
 
-func calculateIDF(tokensArray [][]string) map[string]float64 {
+func calculateIDF(tokensArray [][]string) []float64 {
 	idf := make(map[string]float64)
 	totalDocs := len(tokensArray)
 	for _, tokens := range tokensArray {
@@ -91,25 +121,11 @@ func calculateIDF(tokensArray [][]string) map[string]float64 {
 			}
 		}
 	}
-	for token, val := range idf {
-		idf[token] = math.Log(float64(totalDocs+1)/(1.0+val)) + 1
+	idfArray := make([]float64, 0)
+	for _, val := range idf {
+		idfArray = append(idfArray, math.Log(float64(totalDocs+1)/(1.0+val))+1)
 	}
-	return idf
-}
-
-func calculateTFIDF(
-	tokensArray [][]string,
-) []map[string]float64 {
-	idf := calculateIDF(tokensArray)
-	tfidf := make([]map[string]float64, len(tokensArray))
-	for i, tokens := range tokensArray {
-		tfidf[i] = make(map[string]float64)
-		tf := calculateTF(tokens)
-		for token, tfVal := range tf {
-			tfidf[i][token] = tfVal * idf[token]
-		}
-	}
-	return tfidf
+	return idfArray
 }
 
 type SmartStrategy struct {
@@ -300,43 +316,36 @@ func Validate(xTest [][]float64, yTest []float64) error {
 //	@name						api_key
 
 func main() {
+	corpus := []string{
+		"this is the first document",
+		"this document is the second document",
+		"and this is the third one",
+		"is this the first document",
+	}
+	tfidf := New(corpus, tokenizers.NewNGramTokenizer(true, 2, 5, 1))
+	fmt.Println(len(tfidf.words))
 	/*
-		corpus := []string{
-			"this is the first document",
-			"this document is the second document",
-			"and this is the third one",
-			"is this the first document",
-		}
-		tfidf := New(corpus, Tokenize)
-		fmt.Println(tfidf.idf)
-		fmt.Println(tfidf.GetEmbedding(corpus[0]))
-	*/
-	X := [][]float64{}
-	Y := []float64{}
-	for i := -40; i < 40; i += 4 {
-		for j := -40; j < 40; j += 4 {
-			for k := -40; k < 40; k += 4 {
-				X = append(
-					X,
-					[]float64{float64(i), float64(j), float64(k)},
-				)
-				if 10*i+j/20+k > 0 {
-					Y = append(Y, 1.0)
-				} else {
-					Y = append(Y, 0.0)
+		X := [][]float64{}
+		Y := []float64{}
+		for i := -40; i < 40; i += 4 {
+			for j := -40; j < 40; j += 4 {
+				for k := -40; k < 40; k += 4 {
+					X = append(
+						X,
+						[]float64{float64(i), float64(j), float64(k)},
+					)
+					if 10*i+j/20+k > 0 {
+						Y = append(Y, 1.0)
+					} else {
+						Y = append(Y, 0.0)
+					}
 				}
 			}
 		}
-	}
-	_, _, xTest, yTest := TrainTestSplit(X, Y, 0.2)
-	/*
-		ss := NewSmartStrategy(base.BatchGA, .000001, 0, 1000, 0.5)
-		ss.Fit(xTrain, yTrain)
+		_, _, xTest, yTest := TrainTestSplit(X, Y, 0.2)
+		ss, _ := NewFromFile("aboba.weights", 0.5)
 		ss.Validate(xTest, yTest)
-		ss.SaveModel("aboba.weights")
 	*/
-	ss, _ := NewFromFile("aboba.weights", 0.5)
-	ss.Validate(xTest, yTest)
 	/*
 		model := linear.NewLogistic(base.BatchGA, .000001, 0, 1000, xTrain, yTrain)
 		_ = model.Learn()
