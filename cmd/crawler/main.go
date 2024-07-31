@@ -1,27 +1,19 @@
 package main
 
 import (
+	"crawler/internal/discoverer/embedders"
 	"fmt"
-
-	"crawler/internal/discoverer/tfidf"
-	"crawler/internal/discoverer/tokenizers"
 )
 
 func main() {
-	corpus := []string{
-		"this is the first document",
-		"this document is the second document",
-		"and this is the third one",
-		"is this the first document",
+	brancher, err := embedders.NewBrancherFromDir("models")
+	if err != nil {
+		fmt.Println("ABOBA")
 	}
-	tfidfVctorizer := tfidf.New(
-		corpus,
-		tokenizers.NewNGramTokenizer(true, 2, 5, 1),
+	emb, _ := brancher.GetEmbedding(
+		"this is the first document",
 	)
-	fmt.Println(tfidfVctorizer.GetFeatures())
-	tfidfVctorizer.SaveToJSON("aboba.json")
-	tfidfVctorizer, _ = tfidf.NewFromJSON("aboba.json")
-	fmt.Println(tfidfVctorizer.GetFeatures())
+	fmt.Println(emb)
 	/*
 		X := [][]float64{}
 		Y := []float64{}
