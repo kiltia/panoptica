@@ -7,18 +7,18 @@ import (
 	"github.com/cdipaolo/goml/linear"
 )
 
-type LinearRegression struct {
+type LogisticRegression struct {
 	model     *linear.Logistic
 	threshold float64
 }
 
-func NewLinearRegression(
+func NewLogisticRegression(
 	method base.OptimizationMethod,
 	alpha float64,
 	regularization float64,
 	maxIterations int,
 	threshold float64,
-) *LinearRegression {
+) *LogisticRegression {
 	model := linear.NewLogistic(
 		method,
 		alpha,
@@ -27,7 +27,7 @@ func NewLinearRegression(
 		nil,
 		nil,
 	)
-	return &LinearRegression{
+	return &LogisticRegression{
 		model:     model,
 		threshold: threshold,
 	}
@@ -36,16 +36,16 @@ func NewLinearRegression(
 func NewFromFile(
 	filepath string,
 	threshold float64,
-) (*LinearRegression, error) {
+) (*LogisticRegression, error) {
 	model := linear.NewLogistic("", 0, 0, 0, nil, nil)
 	err := model.RestoreFromFile(filepath)
 	if err != nil {
 		return nil, err
 	}
-	return &LinearRegression{model: model, threshold: threshold}, nil
+	return &LogisticRegression{model: model, threshold: threshold}, nil
 }
 
-func (ss *LinearRegression) Fit(X [][]float64, y []float64) error {
+func (ss *LogisticRegression) Fit(X [][]float64, y []float64) error {
 	err := ss.model.UpdateTrainingSet(X, y)
 	ss.model.Parameters = make([]float64, len(X[0])+1)
 	if err != nil {
@@ -55,7 +55,7 @@ func (ss *LinearRegression) Fit(X [][]float64, y []float64) error {
 	return err
 }
 
-func (ss *LinearRegression) PredictProbs(
+func (ss *LogisticRegression) PredictProbs(
 	X [][]float64,
 ) ([]float64, error) {
 	probs := make([]float64, 0)
@@ -69,7 +69,7 @@ func (ss *LinearRegression) PredictProbs(
 	return probs, nil
 }
 
-func (ss *LinearRegression) Predict(
+func (ss *LogisticRegression) Predict(
 	X [][]float64,
 ) ([]int, error) {
 	predicts := make([]int, 0)
@@ -87,7 +87,10 @@ func (ss *LinearRegression) Predict(
 	return predicts, nil
 }
 
-func (ss *LinearRegression) Validate(xTest [][]float64, yTest []float64) error {
+func (ss *LogisticRegression) Validate(
+	xTest [][]float64,
+	yTest []float64,
+) error {
 	yPred, err := ss.Predict(xTest)
 	if err != nil {
 		return err
@@ -103,7 +106,7 @@ func (ss *LinearRegression) Validate(xTest [][]float64, yTest []float64) error {
 	return nil
 }
 
-func (ss *LinearRegression) SaveModel(outputPath string) error {
+func (ss *LogisticRegression) SaveModel(outputPath string) error {
 	err := ss.model.PersistToFile(outputPath)
 	return err
 }
