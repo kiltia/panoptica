@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"strings"
+	"path/filepath"
 )
 
 type TfidfVectorizer struct {
@@ -15,21 +15,9 @@ type TfidfVectorizer struct {
 	idf       []float64
 }
 
-func New(docs []string, tokenizer tokenizers.Tokenizer) *TfidfVectorizer {
-	tokensArray := [][]string{}
-	wordsMap := make(map[string]bool)
-	for _, doc := range docs {
-		tokens := tokenizer.Tokenize(doc)
-		for _, token := range tokens {
-			wordsMap[token] = true
-		}
-		tokensArray = append(tokensArray, tokens)
-	}
-	features, idf := calculateIDF(tokensArray)
+func New(tokenizer tokenizers.Tokenizer) *TfidfVectorizer {
 	return &TfidfVectorizer{
 		tokenizer: tokenizer,
-		features:  features,
-		idf:       idf,
 	}
 }
 
@@ -58,7 +46,7 @@ func NewFromJSON(
 	}, nil
 }
 
-func (tfidf *TfidfVectorizer) SaveToJSON(filepath string) error {
+func (tfidf *TfidfVectorizer) Save(path string) error {
 	tokenizerParams, err := json.Marshal(tfidf.tokenizer)
 	if err != nil {
 		return err
@@ -73,30 +61,46 @@ func (tfidf *TfidfVectorizer) SaveToJSON(filepath string) error {
 	if err != nil {
 		return err
 	}
-	err = os.WriteFile(filepath, []byte(content), 0644)
+	fileExtension := filepath.Ext(path)
+	if fileExtension == "" {
+		path += ".json"
+	}
+	err = os.WriteFile(path, []byte(content), 0755)
 	return err
 }
 
-func (tfidf *TfidfVectorizer) SaveToFile(filepath string) error {
-	wordsStr := strings.Join(tfidf.features, " ")
-	idfStrArray := []string{}
-	for _, num := range tfidf.idf {
-		idfStrArray = append(idfStrArray, fmt.Sprintf("%f", num))
+func (tfidf *TfidfVectorizer) Fit(docs []string) error {
+	tokensArray := [][]string{}
+	wordsMap := make(map[string]bool)
+	for _, doc := range docs {
+		tokens := tfidf.tokenizer.Tokenize(doc)
+		for _, token := range tokens {
+			wordsMap[token] = true
+		}
+		tokensArray = append(tokensArray, tokens)
 	}
-	idfStr := strings.Join(idfStrArray, " ")
-	content := wordsStr + "\n" + idfStr
-	err := os.WriteFile(filepath, []byte(content), 0644)
-	return err
+	features, idf := calculateIDF(tokensArray)
+	tfidf.features = features
+	tfidf.idf = idf
+	return nil
 }
 
-func (tfidf *TfidfVectorizer) GetEmbedding(text string) []float64 {
-	vec := make([]float64, 0)
-	tokens := tfidf.tokenizer.Tokenize(text)
-	tf := calculateTF(tokens)
-	for i := range len(tfidf.features) {
-		vec = append(vec, tf[tfidf.features[i]]*tfidf.idf[i])
+func (tfidf *TfidfVectorizer) GetEmbedding(text string) ([]float64, error) {
+	if tfidf.idf != nil && tfidf.features != nil {
+		vec := make([]float64, 0)
+		tokens := tfidf.tokenizer.Tokenize(text)
+		tf := calculateTF(tokens)
+		for i := range len(tfidf.features) {
+			vec = append(vec, tf[tfidf.features[i]]*tfidf.idf[i])
+		}
+		return l2Normalize(vec), nil
+	} else {
+		return nil, fmt.Errorf("need to train model first")
 	}
-	return l2Normalize(vec)
+}
+
+func (tfidf *TfidfVectorizer) GetName() string {
+	return "tfidf"
 }
 
 // NOTE(sokunkov): This function using for debug
