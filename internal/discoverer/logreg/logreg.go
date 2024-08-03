@@ -2,6 +2,7 @@ package logreg
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/cdipaolo/goml/base"
 	"github.com/cdipaolo/goml/linear"
@@ -12,7 +13,7 @@ type LogisticRegression struct {
 	threshold float64
 }
 
-func NewLogisticRegression(
+func New(
 	method base.OptimizationMethod,
 	alpha float64,
 	regularization float64,
@@ -64,6 +65,9 @@ func (ss *LogisticRegression) PredictProbs(
 		if err != nil {
 			return nil, err
 		}
+		if math.IsNaN(predict[0]) {
+			predict[0] = 0
+		}
 		probs = append(probs, predict[0])
 	}
 	return probs, nil
@@ -87,6 +91,7 @@ func (ss *LogisticRegression) Predict(
 	return predicts, nil
 }
 
+// NOTE(sokunkov):  This function using for debug
 func (ss *LogisticRegression) Validate(
 	xTest [][]float64,
 	yTest []float64,
