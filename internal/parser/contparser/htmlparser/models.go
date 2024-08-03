@@ -1,6 +1,7 @@
 package contparser
 
 import (
+	"crawler/internal/util"
 	"net/url"
 	"strings"
 )
@@ -85,5 +86,5 @@ func (cu *CrawledUrl) IsUseful(hostUrl string) bool {
 	if cu.Type != "href" {
 		return false
 	}
-	return true
+	return !util.Contains(IGNORED_EXTENSIONS, cu.URL)
 }
