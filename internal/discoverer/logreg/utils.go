@@ -13,10 +13,10 @@ func ShuffleData[T, C any](X []T, Y []C) ([]T, []C) {
 	return xDest, yDest
 }
 
-func TrainTestSplit(
-	X [][]float64, Y []float64,
+func TrainTestSplit[T any](
+	X []T, Y []T,
 	testSize float64,
-) ([][]float64, []float64, [][]float64, []float64) {
+) ([]T, []T, []T, []T) {
 	X, Y = ShuffleData(X, Y)
 
 	testSetSize := int64(testSize * float64(len(X)))
