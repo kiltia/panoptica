@@ -4,13 +4,42 @@ import (
 	"crawler/internal/discoverer/embedders"
 	"crawler/internal/discoverer/logreg"
 	"crawler/internal/parser/contparser"
+	"path/filepath"
 )
 
 type Discoverer struct {
-	linkFeatureExtractor embedders.Embedder
-	textFeatureExtractor embedders.Embedder
-	logisticRegression   *logreg.LogisticRegression
+	PathFeatureExtractor embedders.Embedder
+	TextFeatureExtractor embedders.Embedder
+	LogisticRegression   *logreg.LogisticRegression
 	usefulLinkThreshold  int
+}
+
+func NewFromFile(dirpath string) (*Discoverer, error) {
+	pathFeatureExtractor, err := embedders.NewBrancherFromDir(
+		filepath.Join(dirpath, "path"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	textFeatureExtractor, err := embedders.NewBrancherFromDir(
+		filepath.Join(dirpath, "text"),
+	)
+	if err != nil {
+		return nil, err
+	}
+	logisticRegression, err := logreg.NewFromFile(
+		filepath.Join(dirpath, "logreg.txt"),
+		0.4,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &Discoverer{
+		PathFeatureExtractor: pathFeatureExtractor,
+		TextFeatureExtractor: textFeatureExtractor,
+		LogisticRegression:   logisticRegression,
+		usefulLinkThreshold:  3,
+	}, nil
 }
 
 func (d *Discoverer) IsHeadlessNeed(
@@ -21,14 +50,14 @@ func (d *Discoverer) IsHeadlessNeed(
 	for _, url := range urls {
 		if url.IsUseful(hostUrl) {
 			text, pathText := url.AsDiscovererInput()
-			pathTextEmbedding, err := d.linkFeatureExtractor.GetEmbedding(
+			pathTextEmbedding, err := d.PathFeatureExtractor.GetEmbedding(
 				pathText,
 			)
 			if err != nil {
 				return false, err
 			}
 
-			textEmbedding, err := d.textFeatureExtractor.GetEmbedding(text)
+			textEmbedding, err := d.TextFeatureExtractor.GetEmbedding(text)
 			if err != nil {
 				return false, err
 			}
@@ -39,7 +68,7 @@ func (d *Discoverer) IsHeadlessNeed(
 			embeddings = append(embeddings, embedding)
 		}
 	}
-	preds, err := d.logisticRegression.Predict(embeddings)
+	preds, err := d.LogisticRegression.Predict(embeddings)
 	if err != nil {
 		return false, nil
 	}
