@@ -32,7 +32,7 @@ server:
   shutdown_timeout: 10
 log:
   level: debug
-  encoding: console # json or console
+  encoding: json # json or console
   output_paths: ["stdout"]
   error_output_paths: ["stderr"]
   dev_mode: true
