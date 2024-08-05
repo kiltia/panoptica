@@ -1,6 +1,6 @@
+name: grawler
 services:
   web-crawler:
-    container_name: web-crawler
     build:
       context: ..
       dockerfile: deploy/Dockerfile.crawler
@@ -13,10 +13,10 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
   mongo:
-    container_name: mongo-cont
     image: mongo:latest
-    hostname: mongo-host
     environment:
       - MONGO_INITDB_DATABASE=${MONGO_INITDB_DATABASE:-crawler_cache}
       - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME:-mongoadmin}
@@ -27,15 +27,12 @@ services:
       - ../mongo/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
     ports:
       - "27017:27017"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     healthcheck:
       test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
       interval: 5s
       timeout: 5s
       retries: 5
   mongo-express:
-    container_name: mongo-express-cont
     image: mongo-express:latest
     hostname: mongo-express-hostME_CONFIG_MONGODB_PORT
     environment:
