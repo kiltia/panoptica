@@ -1,6 +1,7 @@
-name: grawler
+name: crawler
 services:
-  web-crawler:
+  crawler:
+    hostname: crawler
     build:
       context: ..
       dockerfile: deploy/Dockerfile.crawler
