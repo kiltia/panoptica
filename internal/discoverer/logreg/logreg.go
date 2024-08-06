@@ -82,7 +82,7 @@ func (ss *LogisticRegression) Predict(
 		if err != nil {
 			return nil, err
 		}
-		if predict[0] > ss.threshold {
+		if predict[0] >= ss.threshold {
 			predicts = append(predicts, 1)
 		} else {
 			predicts = append(predicts, 0)
