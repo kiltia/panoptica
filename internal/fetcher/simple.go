@@ -260,7 +260,7 @@ func (f *SimpleFetcher) simpleGet(
 				data.Headers = resp.Header()
 				data.StatusCode = int16(resp.StatusCode())
 				data.FinalUrl = resp.Request.URL
-				data.ResponseSize = resp.Size()
+				data.ResponseSize = int64(len(content))
 				if f.cacheClient != nil {
 					cached, err = f.cacheClient.Upsert(
 						currUrlStr,
