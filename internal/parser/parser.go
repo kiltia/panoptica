@@ -86,43 +86,19 @@ func (p *Parser) ParseTables(
 func (p *Parser) ParseUrls(
 	body io.ReadCloser,
 	url string,
-	cparser contparser.ContentParserType,
-) ([]contparser.CrawledUrl, error) {
-	var data []contparser.CrawledUrl
+	cparser ContentParserType,
+) ([]htmlparser.CrawledUrl, error) {
+	var data []htmlparser.CrawledUrl
 	logObject := log.L{
-		Event: log.LogEventParse,
+		Event: log.LogEventUrlParse,
 	}
 	switch cparser {
-	case contparser.ContentParserHtml:
+	case ContentParserHtml:
 		doc, err := html.Parse(body)
 		if err != nil {
 			return nil, err
 		}
-		data, _ = p.HtmlParser.GetUrls(doc, url)
-		// NOTE(sokunkov): possibly more parsers here
-	default:
-		log.S.Errorw("Unexpected parser type", logObject)
-
-	}
-	return data, nil
-}
-
-func (p *Parser) ParseUrls(
-	body io.ReadCloser,
-	url string,
-	cparser contparser.ContentParserType,
-) ([]contparser.CrawledUrl, error) {
-	var data []contparser.CrawledUrl
-	logObject := log.L{
-		Event: log.LogEventParse,
-	}
-	switch cparser {
-	case contparser.ContentParserHtml:
-		doc, err := html.Parse(body)
-		if err != nil {
-			return nil, err
-		}
-		data, _ = p.HtmlParser.GetUrls(doc, url)
+		data, _ = p.htmlParser.ExtractUrls(doc, url)
 		// NOTE(sokunkov): possibly more parsers here
 	default:
 		log.S.Errorw("Unexpected parser type", logObject)

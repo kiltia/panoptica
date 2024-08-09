@@ -3,10 +3,9 @@ package discoverer
 import (
 	"crawler/internal/discoverer/embedders"
 	"crawler/internal/discoverer/logreg"
-	"crawler/internal/parser/contparser"
+	"crawler/internal/parser/contparser/htmlparser"
 	"crawler/internal/util"
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -80,11 +79,10 @@ func NewFromFile(
 }
 
 func (d *Discoverer) getUrlEmbedding(
-	url contparser.CrawledUrl,
+	url htmlparser.CrawledUrl,
 ) ([]float64, error) {
 	embedding := make([]float64, 0)
 	text, pathText := url.AsDiscovererInput()
-
 	pathTextEmbedding, err := d.pathFeatureExtractor.GetEmbedding(
 		pathText,
 	)
@@ -103,7 +101,7 @@ func (d *Discoverer) getUrlEmbedding(
 }
 
 func (d *Discoverer) IsHeadlessNeed(
-	urls []contparser.CrawledUrl,
+	urls []htmlparser.CrawledUrl,
 	hostUrl string,
 ) (bool, error) {
 	embeddings := make([][]float64, 0)
@@ -125,7 +123,6 @@ func (d *Discoverer) IsHeadlessNeed(
 	for _, pred := range preds {
 		usefulLinksNum += pred
 	}
-	fmt.Println(usefulLinksNum)
 	if usefulLinksNum <= d.usefulLinkThreshold {
 		return true, nil
 	}
@@ -135,7 +132,7 @@ func (d *Discoverer) IsHeadlessNeed(
 // NOTE(sokunkov): Logistic regression doesn't train
 // very optimally and quickly, so I wouldn't recommend
 // using it just yet.
-func (d *Discoverer) Fit(urls []contparser.CrawledUrl, isUseful []bool) error {
+func (d *Discoverer) Fit(urls []htmlparser.CrawledUrl, isUseful []bool) error {
 	texts := make([]string, 0)
 	pathTexts := make([]string, 0)
 	for _, url := range urls {
@@ -168,7 +165,7 @@ func (d *Discoverer) Fit(urls []contparser.CrawledUrl, isUseful []bool) error {
 }
 
 func (d *Discoverer) Validate(
-	urls []contparser.CrawledUrl,
+	urls []htmlparser.CrawledUrl,
 	isUseful []bool,
 ) error {
 	X := make([][]float64, 0)

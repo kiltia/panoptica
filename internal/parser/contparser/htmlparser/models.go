@@ -1,4 +1,4 @@
-package contparser
+package htmlparser
 
 import (
 	"crawler/internal/util"

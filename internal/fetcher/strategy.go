@@ -2,7 +2,7 @@ package fetcher
 
 import (
 	"crawler/internal/fetcher/cache"
-	"crawler/internal/parser/contparser"
+	"crawler/internal/parser"
 )
 
 // Interface for all fetching strategies to implement.
@@ -18,7 +18,7 @@ type FetchOptions struct {
 	Tag                   string
 	TraceId               string
 	SkipRobotsCheck       bool
-	UrlParser             contparser.ContentParserType
+	UrlParser             parser.ContentParserType
 }
 
 type HeadlessStrategy string
