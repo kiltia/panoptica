@@ -7,6 +7,31 @@ import (
 	"strings"
 )
 
+var IGNORED_EXTENSIONS = []string{
+	"avi",
+	"csv",
+	"doc",
+	"docx",
+	"dotx",
+	"exe",
+	"gif",
+	"jpeg",
+	"jpg",
+	"mp3",
+	"odt",
+	"pdf",
+	"png",
+	"rar",
+	"rtf",
+	"sha512",
+	"wav",
+	"wmv",
+	"xls",
+	"xlsx",
+	"xml",
+	"zip",
+}
+
 func joinUrls(baseUrlStr string, urlStr string) (string, *UrlParseError) {
 	baseURL, err := url.Parse(baseUrlStr)
 	if err != nil {

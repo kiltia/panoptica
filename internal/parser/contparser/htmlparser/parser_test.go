@@ -54,7 +54,7 @@ func TestExtractUrls(t *testing.T) {
 					err,
 				)
 			}
-			urls, warnings := parser.extractUrls(
+			urls, warnings := parser.ExtractUrls(
 				doc,
 				testCase.baseLink,
 			)

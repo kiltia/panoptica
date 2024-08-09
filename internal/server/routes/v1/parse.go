@@ -54,6 +54,8 @@ func GetParse(c *gin.Context) {
 		HeadlessRandomPercent: query.HeadlessRandomPercent,
 		ForceRefresh:          query.ForceRefresh,
 		Tag:                   query.Tag,
+		UrlParser:             query.Parser,
+		SkipRobotsCheck:       query.SkipRobotsCheck,
 		TraceId:               traceId,
 	}
 	data, cached, triedOptions, err := fetchData(opts)

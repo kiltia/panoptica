@@ -1,215 +1,215 @@
-package routes
+package server
 
 import (
-	"io"
+	"context"
+	"fmt"
+	"net"
 	"net/http"
-	"net/url"
-	"strings"
+	"os/signal"
+	"syscall"
+	"time"
 
-	"crawler/internal/errors"
+	v1docs "crawler/docs/v1"
+	"crawler/internal"
+	"crawler/internal/config"
 	"crawler/internal/fetcher"
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/log"
 	"crawler/internal/parser"
-	"crawler/internal/parser/contparser"
-	"crawler/internal/server/dto"
+	"crawler/internal/server/middleware"
+	v1routes "crawler/internal/server/routes/v1"
 	"crawler/internal/state"
-	"crawler/internal/util"
 
+	"github.com/gin-contrib/gzip"
+	"github.com/gin-contrib/pprof"
 	"github.com/gin-gonic/gin"
+	swaggerfiles "github.com/swaggo/files"
+	ginswagger "github.com/swaggo/gin-swagger"
+	"golang.org/x/net/netutil"
 )
 
-func GetParse(c *gin.Context) {
-	traceId := c.GetString("trace_id")
-	logObject := log.L{
-		Event:   log.LogEventProcessingRequest,
-		TraceId: traceId,
-	}
-	var resp dto.CrawlerResponse
+func onStartup(ctx context.Context) error {
+	logObject := log.L{Event: log.LogEventStartup}
+	log.S.Debugw("Initializing application state", logObject)
 
-	query, err := getQuery(c)
-	if err != nil {
-		c.Set("resp", resp)
-		_ = c.Error(err).SetType(gin.ErrorTypeBind)
-		return
-	}
-	log.S.Debugw("Query parameters validation successful", logObject)
-
-	resp.Request = query
-	resp.OriginalUrl = query.Url
-	resp.Parser = query.Parser
-
-	data, cached, triedOptions, err := fetchData(query, traceId)
-	resp.TriedUrlOptions = triedOptions
-	if cached != nil {
-		resp.Cache = *cached
-	}
-	if err != nil && data.Content == "" {
-		c.Set("resp", resp)
-		_ = c.Error(err)
-		return
-	}
-	log.S.Debugw("Website data fetching successful", logObject)
-
-	resp.FinalUrl = data.FinalUrl
-	resp.Headers = map[string]string{}
-	for name := range data.Headers {
-		resp.Headers[name] = data.Headers.Get(name)
-	}
-	resp.RequestHeaders = map[string]string{}
-	for name := range data.RequestHeaders {
-		resp.RequestHeaders[name] = data.RequestHeaders.Get(name)
-	}
-	resp.RedirectChain = data.Redirects
-	resp.Status = data.StatusCode
-	resp.HeadlessUsed = data.HeadlessUsed
-	resp.RequestUserAgent = data.UserAgent
-	resp.ResponseSize = data.ResponseSize
-
-	parsed, encoding, err := parseData(data, query.Parser)
-	if err != nil {
-		c.Set("resp", resp)
-		_ = c.Error(err)
-		return
-	}
-	log.S.Debugw("Website data parsing successful", logObject)
-
-	resp.Encoding = encoding
-	resp.Certificate = parsed.CertificateInfo
-	resp.Parsed = parsed.ParsedBody
-
-	c.JSON(http.StatusOK, resp)
-}
-
-func getQuery(c *gin.Context) (query dto.CrawlerRequest, err error) {
-	if err = c.ShouldBindQuery(&query); err != nil {
-		return dto.CrawlerRequest{}, err
-	}
-	if query.Parser == "" {
-		query.Parser = contparser.ContentParserHtml
-	}
-	if query.HeadlessStrategy == fetcher.HeadlessStrategyRandom {
-		if query.HeadlessRandomPercent == 0 {
-			query.HeadlessRandomPercent = 50
-		}
-	}
-	return query, err
-}
-
-type urlVariant struct {
-	Scheme string
-	Prefix string
-}
-
-func fetchData(
-	query dto.CrawlerRequest,
-	traceId string,
-) (
-	data fetcher.FetchData,
-	cached *cache.CacheResponse,
-	triedOptions []string,
-	err error,
-) {
-	tryUrls, variants, err := getUrlsToTry(query.Url)
-	if err != nil {
-		return data, cached, triedOptions, err
-	}
-	for i, tryUrl := range tryUrls {
-		triedOptions = append(triedOptions, variants[i])
-		opts := fetcher.FetchOptions{
-			Strat:                 query.HeadlessStrategy,
-			HeadlessRandomPercent: query.HeadlessRandomPercent,
-			ForceRefresh:          query.ForceRefresh,
-			Tag:                   query.Tag,
-			TraceId:               traceId,
-			SkipRobotsCheck:       query.SkipRobotsCheck,
-			UrlParser:             query.Parser,
-		}
-		data, cached, err = state.AppState.Fetcher.Fetch(tryUrl, opts)
-		if cerr, ok := err.(*errors.CrawlerError); ok {
-			if !cerr.Retryable {
-				break
-			}
-		} else {
-			break
-		}
-	}
-	return data, cached, triedOptions, err
-}
-
-// Tries different variants of an [origUrl]:
-// different schemas, w/ and w/o "www" prefix.
-func getUrlsToTry(origUrl string) (
-	urlsToTry []string,
-	variants []string,
-	err error,
-) {
-	pairs := []urlVariant{
-		{"http", ""},
-		{"http", "www."},
-		{"https", ""},
-		{"https", "www."},
-	}
-	parsedUrl, err := url.Parse(origUrl)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if !parsedUrl.IsAbs() {
-		parsedUrl, err = url.Parse("http://" + origUrl)
+	if config.AppConfig.Fetcher.EnableCache {
+		log.S.Debugw("Initializing MongoDB client", logObject)
+		var err error
+		state.AppState.MongoClient, err = cache.New(ctx)
 		if err != nil {
-			return nil, nil, err
+			logObject.Error = err
+			log.S.Debugw("Error in MongoDB client initializing", logObject)
+			return err
 		}
+		log.S.Debugw("MongoDB client initialized", logObject)
 	}
 
-	urlsToTry = append(urlsToTry, parsedUrl.String())
-	host := parsedUrl.Host
-	if strings.HasPrefix(parsedUrl.Host, "www.") {
-		host = strings.TrimPrefix(host, "www.")
-		pairs = removePair(pairs, parsedUrl.Scheme, "www.")
-	} else {
-		pairs = removePair(pairs, parsedUrl.Scheme, "")
-	}
-	for _, pair := range pairs {
-		currentUrl := *parsedUrl
-		currentUrl.Scheme = pair.Scheme
-		currentUrl.Host = pair.Prefix + host
-		urlsToTry = append(urlsToTry, currentUrl.String())
-	}
+	log.S.Debugw("Initializing Fetcher", logObject)
+	state.AppState.Fetcher = fetcher.New(ctx, state.AppState.MongoClient)
+	log.S.Debugw("Fetcher initialized", logObject)
 
-	variants = append(variants, "original")
-	for _, pair := range pairs {
-		variants = append(variants, pair.Scheme+"_"+pair.Prefix)
-	}
-	return urlsToTry, variants, nil
+	log.S.Debugw("Initializing Parser", logObject)
+	state.AppState.Parser = parser.New()
+	log.S.Debugw("Parser initialized", logObject)
+
+	log.S.Debugw("Application state initialized", logObject)
+	return nil
 }
 
-func removePair(pairs []urlVariant, scheme string, prefix string) []urlVariant {
-	newPairs := []urlVariant{}
-	for _, pair := range pairs {
-		if pair.Scheme != scheme || pair.Prefix != prefix {
-			newPairs = append(newPairs, pair)
+func onShutdown() {
+	logObject := log.L{Event: log.LogEventShutdown}
+
+	if state.AppState.Fetcher != nil {
+		log.S.Debugw("Shutting down Fetcher", logObject)
+		state.AppState.Fetcher.Close()
+		log.S.Debugw("Fetcher shutdown complete", logObject)
+	}
+
+	if state.AppState.MongoClient != nil {
+		log.S.Debugw("Shutting down MongoDB client", logObject)
+		err := state.AppState.MongoClient.Close()
+		if err != nil {
+			logObject.Error = err
+			log.S.Debugw("Error in MongoDB client shutdown", logObject)
+		} else {
+			log.S.Debugw("MongoDB client shutdown complete", logObject)
 		}
 	}
-	return newPairs
 }
 
-func parseData(
-	data fetcher.FetchData,
-	parser contparser.ContentParserType,
-) (parsed parser.ParsedResponse, encoding string, err error) {
-	content, encoding, err := util.ToUtf8(
-		data.Headers,
-		[]byte(data.Content),
+func Launch() {
+	logObject := log.L{
+		Event: log.LogEventStartup,
+	}
+
+	// debug or release
+	gin.SetMode(config.AppConfig.Server.Mode)
+
+	// server will run using this context
+	ctx, cancel := signal.NotifyContext(
+		context.Background(),
+		syscall.SIGINT,
+		syscall.SIGTERM,
 	)
+	defer cancel()
+
+	// new gin server engine
+	r := gin.New()
+	r.Use(
+		gzip.Gzip(gzip.DefaultCompression),
+		middleware.ErrorHandler(),
+		middleware.TraceIdMiddleware([]string{internal.TRACE_ID_HEADER}),
+		middleware.AccessLogMiddleware(),
+		middleware.AuthMiddleware([]string{
+			"^/ping$",
+			"^/version$",
+			"^/swagger/.*$",
+			"^/docs$",
+			"^/debug/pprof/.*$",
+		}),
+		middleware.ServerLimitMiddleware(),
+	)
+
+	// register handlers
+	v1 := r.Group("")
+	{
+		v1.GET("/ping", v1routes.GetPing)
+		v1.GET("/version", v1routes.GetVersion)
+		v1.GET("/delay", v1routes.GetDelay)
+		v1.GET("/parse", v1routes.GetParse)
+		v1.GET("/table", v1routes.GetTable)
+	}
+
+	if config.AppConfig.EnablePprof {
+		pprof.Register(r)
+	}
+	if config.AppConfig.EnableDocs {
+		v1docs.SwaggerInfo.Version = config.AppConfig.Version
+		r.GET("/swagger/*any", ginswagger.WrapHandler(swaggerfiles.Handler))
+		r.GET("/docs", func(c *gin.Context) {
+			c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
+		})
+		log.S.Debugw("Added /docs endpoint", logObject)
+	}
+
+	// disable trusted proxy warning
+	if err := r.SetTrustedProxies(nil); err != nil {
+		logObject.Error = err
+		log.S.Fatalw(
+			"Failed to configure trusted proxies settings",
+			logObject,
+		)
+	}
+
+	// create new server
+	srv := &http.Server{
+		Handler: r,
+	}
+	// setting onShutdown logic
+	srv.RegisterOnShutdown(onShutdown)
+
+	// create listener
+	listener, err := net.Listen("tcp", fmt.Sprintf(
+		"%s:%d",
+		config.AppConfig.Server.Host,
+		config.AppConfig.Server.Port,
+	))
+	// configure max connections
+	if config.AppConfig.Server.MaxConnections > 0 {
+		listener = netutil.LimitListener(
+			listener,
+			int(config.AppConfig.Server.MaxConnections),
+		)
+	}
+	defer listener.Close()
+
+	logObject.Event = log.LogEventServerRunning
+
 	if err != nil {
-		return parsed, encoding, err
+		logObject.Error = err
+		log.S.Fatalw(
+			"Failed to create listener",
+			logObject,
+		)
 	}
-	parsed, err = state.AppState.Parser.Parse(
-		io.NopCloser(strings.NewReader(content)),
-		data.Certificate,
-		data.FinalUrl,
-		parser,
-	)
-	return parsed, encoding, err
+	// perform startup logic
+	err = onStartup(ctx)
+
+	if err == nil {
+		// server runs in a goroutine
+		go func() {
+			if err := srv.Serve(listener); err != nil &&
+				err != http.ErrServerClosed {
+				logObject.Error = err
+				log.S.Fatalw(
+					"An error occurred, cannot listen for requests anymore",
+					logObject,
+				)
+			}
+		}()
+
+		// listen for the interrupt signal
+		<-ctx.Done()
+
+		logObject.Event = log.LogEventShutdown
+
+		// restore default behavior on the interrupt signal and notify user of shutdown
+		cancel()
+		log.S.Infow(
+			"Shutting down gracefully, press Ctrl+C to force",
+			logObject,
+		)
+		ctx, cancel = context.WithTimeout(
+			context.Background(),
+			time.Duration(config.AppConfig.Server.ShutdownTimeout)*time.Second,
+		)
+		defer cancel()
+	}
+	// perform shutdown logic
+	if err := srv.Shutdown(ctx); err != nil {
+		log.S.Errorw(
+			"Server forced to shutdown",
+			logObject,
+		)
+	}
 }

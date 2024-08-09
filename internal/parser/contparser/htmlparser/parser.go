@@ -32,7 +32,7 @@ func (hp *HtmlParser) Parse(
 		return HtmlData{}, err
 	}
 
-	parsedUrls, warnings := hp.extractUrls(doc, baseUrl)
+	parsedUrls, warnings := hp.ExtractUrls(doc, baseUrl)
 	rawHtml, err := htmlutil.NodeToHtml(doc)
 	if err != nil {
 		return HtmlData{}, err
@@ -81,7 +81,7 @@ func (hp *HtmlParser) Parse(
 	}, nil
 }
 
-func (hp *HtmlParser) extractUrls(
+func (hp *HtmlParser) ExtractUrls(
 	node *html.Node,
 	baseUrl string,
 ) ([]CrawledUrl, []UrlParseError) {
@@ -122,6 +122,7 @@ func (hp *HtmlParser) extractUrls(
 						Type:       pattern,
 						TagName:    n.Data,
 						AnchorText: anchorText,
+						PathText:   getPathText(finalUrl),
 						Attributes: AttributeInfo{
 							Rel:      util.GetOrNil(attrsMap, "rel"),
 							HrefLang: util.GetOrNil(attrsMap, "hreflang"),
