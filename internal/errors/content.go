@@ -12,6 +12,7 @@ func NewContentError(
 		code,
 		reason,
 		false,
+		true,
 		debugInfo,
 		inner...,
 	)

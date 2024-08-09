@@ -12,6 +12,7 @@ func NewSslError(
 		code,
 		reason,
 		true,
+		false,
 		debugInfo,
 		inner...,
 	)

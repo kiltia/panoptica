@@ -283,11 +283,8 @@ func (f *SimpleFetcher) simpleGet(
 
 			data.Redirects = append(data.Redirects, currUrlStr)
 			switch {
-			case data.StatusCode == 429:
-				errCh <- errors.NewStatusTooManyRequestsError("Website responded with 429", debugInfo)
-				return
-			case data.StatusCode == 403:
-				errCh <- errors.NewStatusForbiddenError("Website responded with 403", debugInfo)
+			case data.StatusCode >= 400:
+				errCh <- errors.NewBadStatusError(data.StatusCode, debugInfo)
 				return
 			case data.StatusCode >= 300 && data.StatusCode < 400:
 				prevUrl = currUrl
