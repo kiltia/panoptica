@@ -14,6 +14,7 @@ func NewFeatureError(
 		ecode,
 		reason,
 		false,
+		false,
 		debugInfo,
 		inner...,
 	)

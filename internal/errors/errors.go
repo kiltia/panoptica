@@ -7,13 +7,14 @@ import (
 // A struct, which holds information about any error
 // this crawler might potentially produce.
 type CrawlerError struct {
-	Type      ErrorType      `json:"error_type"`
-	Code      ErrorCode      `json:"code"`
-	Reason    string         `json:"reason"`
-	DebugInfo map[string]any `json:"context"` // NOTE(evgenymng): subject to change
-	ErrorRepr string         `json:"error_repr"`
-	Retryable bool           `json:"-"`
-	Inner     []error        `json:"-"`
+	Type         ErrorType      `json:"error_type"`
+	Code         ErrorCode      `json:"code"`
+	Reason       string         `json:"reason"`
+	DebugInfo    map[string]any `json:"context"` // NOTE(evgenymng): subject to change
+	ErrorRepr    string         `json:"error_repr"`
+	NeedHeadless bool           `json:"-"`
+	Retryable    bool           `json:"-"`
+	Inner        []error        `json:"-"`
 }
 
 // Implement the [error] interface.
@@ -57,6 +58,7 @@ func New(
 	code ErrorCode,
 	reason string,
 	retryable bool,
+	needHeadless bool,
 	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
@@ -67,12 +69,13 @@ func New(
 		delim = "; "
 	}
 	return &CrawlerError{
-		Type:      etype,
-		Code:      code,
-		Reason:    reason,
-		DebugInfo: debugInfo,
-		ErrorRepr: repr,
-		Retryable: retryable,
-		Inner:     inner,
+		Type:         etype,
+		Code:         code,
+		Reason:       reason,
+		DebugInfo:    debugInfo,
+		ErrorRepr:    repr,
+		Retryable:    retryable,
+		NeedHeadless: needHeadless,
+		Inner:        inner,
 	}
 }

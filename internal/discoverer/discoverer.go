@@ -6,6 +6,7 @@ import (
 	"crawler/internal/parser/contparser"
 	"crawler/internal/util"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -124,7 +125,8 @@ func (d *Discoverer) IsHeadlessNeed(
 	for _, pred := range preds {
 		usefulLinksNum += pred
 	}
-	if usefulLinksNum < d.usefulLinkThreshold {
+	fmt.Println(usefulLinksNum)
+	if usefulLinksNum <= d.usefulLinkThreshold {
 		return true, nil
 	}
 	return false, nil

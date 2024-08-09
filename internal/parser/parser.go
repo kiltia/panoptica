@@ -8,6 +8,8 @@ import (
 	"crawler/internal/parser/certparser"
 	"crawler/internal/parser/contparser/htmlparser"
 	"crawler/internal/parser/contparser/tableparser"
+
+	"golang.org/x/net/html"
 )
 
 type Parser struct {
@@ -79,4 +81,52 @@ func (p *Parser) ParseTables(
 	}
 
 	return TableParseData{ParsedTables: data}, nil
+}
+
+func (p *Parser) ParseUrls(
+	body io.ReadCloser,
+	url string,
+	cparser contparser.ContentParserType,
+) ([]contparser.CrawledUrl, error) {
+	var data []contparser.CrawledUrl
+	logObject := log.L{
+		Event: log.LogEventParse,
+	}
+	switch cparser {
+	case contparser.ContentParserHtml:
+		doc, err := html.Parse(body)
+		if err != nil {
+			return nil, err
+		}
+		data, _ = p.HtmlParser.GetUrls(doc, url)
+		// NOTE(sokunkov): possibly more parsers here
+	default:
+		log.S.Errorw("Unexpected parser type", logObject)
+
+	}
+	return data, nil
+}
+
+func (p *Parser) ParseUrls(
+	body io.ReadCloser,
+	url string,
+	cparser contparser.ContentParserType,
+) ([]contparser.CrawledUrl, error) {
+	var data []contparser.CrawledUrl
+	logObject := log.L{
+		Event: log.LogEventParse,
+	}
+	switch cparser {
+	case contparser.ContentParserHtml:
+		doc, err := html.Parse(body)
+		if err != nil {
+			return nil, err
+		}
+		data, _ = p.HtmlParser.GetUrls(doc, url)
+		// NOTE(sokunkov): possibly more parsers here
+	default:
+		log.S.Errorw("Unexpected parser type", logObject)
+
+	}
+	return data, nil
 }

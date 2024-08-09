@@ -102,14 +102,22 @@ type metadataConfig struct {
 	Connection        connectionConfig `yaml:"connection"`
 }
 
+type discovererConfig struct {
+	ModelPath           string  `yaml:"model_path"`
+	ConfigFileName      string  `yaml:"config_file_name"`
+	LogregThreshold     float64 `yaml:"logreg_threshold"`
+	UsefulLinkThreshold int     `yaml:"useful_link_threshold"`
+}
+
 type appConfig struct {
-	Version     string         `yaml:"version"`
-	ApiKeys     []string       `yaml:"api_keys"`
-	EnableDocs  bool           `yaml:"enable_docs"`
-	EnablePprof bool           `yaml:"enable_pprof"`
-	Metadata    metadataConfig `yaml:"metadata"`
-	Log         logConfig      `yaml:"log"`
-	Server      serverConfig   `yaml:"server"`
-	Fetcher     fetcherConfig  `yaml:"fetcher"`
-	Mongo       mongoConfig    `yaml:"mongo"`
+	Version     string           `yaml:"version"`
+	ApiKeys     []string         `yaml:"api_keys"`
+	EnableDocs  bool             `yaml:"enable_docs"`
+	EnablePprof bool             `yaml:"enable_pprof"`
+	Metadata    metadataConfig   `yaml:"metadata"`
+	Log         logConfig        `yaml:"log"`
+	Server      serverConfig     `yaml:"server"`
+	Fetcher     fetcherConfig    `yaml:"fetcher"`
+	Discoverer  discovererConfig `yaml:"discoverer"`
+	Mongo       mongoConfig      `yaml:"mongo"`
 }

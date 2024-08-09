@@ -2,11 +2,16 @@ package fetcher
 
 import (
 	"context"
+	"io"
 	"math/rand/v2"
+	"strings"
 
 	"crawler/internal/config"
+	"crawler/internal/discoverer"
+	"crawler/internal/errors"
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/log"
+	"crawler/internal/parser"
 )
 
 // The [Fetcher] component of the Web Crawler.
@@ -14,8 +19,10 @@ import (
 // Its goal is to perform HTTP requests to remote websites
 // and try to successfully retrieve pages' content.
 type Fetcher struct {
-	headless *HeadlessFetcher
-	simple   *SimpleFetcher
+	headless   *HeadlessFetcher
+	simple     *SimpleFetcher
+	discoverer *discoverer.Discoverer
+	urlParser  *parser.Parser
 }
 
 // Creates new [Fetcher] instance.
@@ -36,6 +43,17 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 			logObject.Error = err
 			log.S.Fatalw("Error in browser initialization", logObject)
 		}
+		f.discoverer, err = discoverer.NewFromFile(
+			config.AppConfig.Discoverer.ModelPath,
+			config.AppConfig.Discoverer.ConfigFileName,
+			config.AppConfig.Discoverer.LogregThreshold,
+			config.AppConfig.Discoverer.UsefulLinkThreshold,
+		)
+		if err != nil {
+			logObject.Error = err
+			log.S.Fatalw("Error to initialize discoverer", logObject)
+		}
+		f.urlParser = parser.New()
 	}
 	return &f
 }
@@ -44,13 +62,13 @@ func (f *Fetcher) Fetch(
 	url string,
 	opts FetchOptions,
 ) (data FetchData, cached *cache.CacheResponse, err error) {
+	logObject := log.L{Event: log.LogEventFetching, TraceId: opts.TraceId}
 	switch opts.Strat {
 	case HeadlessStrategyTrue:
 		data, cached, err = f.headless.Do(url, opts)
 	case HeadlessStrategyFalse:
 		data, cached, err = f.simple.Do(url, opts)
 	case HeadlessStrategyRandom:
-		logObject := log.L{Event: log.LogEventFetching, TraceId: opts.TraceId}
 		if rand.IntN(100) >= opts.HeadlessRandomPercent {
 			log.S.Debugw(
 				"Randomly drawn the headless client",
@@ -60,6 +78,25 @@ func (f *Fetcher) Fetch(
 		} else {
 			log.S.Debugw("Randomly drawn the simple client", logObject)
 			data, cached, err = f.simple.Do(url, opts)
+		}
+	case HeadlessStrategySmart:
+		headlessNeed := false
+		data, cached, err = f.simple.Do(url, opts)
+		if cerr, ok := err.(*errors.CrawlerError); ok {
+			headlessNeed = cerr.NeedHeadless
+		} else {
+			urls, err := f.urlParser.ParseUrls(io.NopCloser(strings.NewReader(data.Content)), data.FinalUrl, opts.UrlParser)
+			if err != nil {
+				return data, cached, errors.NewContentDecodeError(map[string]any{})
+			}
+			headlessNeed, err = f.discoverer.IsHeadlessNeed(urls, data.FinalUrl)
+			if err != nil {
+				return data, cached, err
+			}
+		}
+		if headlessNeed {
+			log.S.Debugw("Need to use headless client", logObject)
+			data, cached, err = f.headless.Do(url, opts)
 		}
 	default: // TODO(evgenymng): smart strategy
 		data, cached, err = f.simple.Do(url, opts)

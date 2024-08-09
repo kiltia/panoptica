@@ -13,6 +13,7 @@ func NewTimeoutError(
 		code,
 		reason,
 		false,
+		false,
 		debugInfo,
 		inner...,
 	)
