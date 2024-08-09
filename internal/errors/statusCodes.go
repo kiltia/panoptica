@@ -9,7 +9,7 @@ func NewBadStatusError(
 	inner ...error,
 ) *CrawlerError {
 	reason := fmt.Sprintf(
-		"%d not implemented",
+		"Got %d status code",
 		statusCode,
 	)
 	return New(
