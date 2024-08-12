@@ -1,6 +1,7 @@
 package tfidf
 
 import (
+	"crawler/internal/discoverer/embedders/names"
 	"crawler/internal/discoverer/tokenizers"
 	"crawler/internal/util"
 	"encoding/json"
@@ -99,8 +100,8 @@ func (tfidf *TfidfVectorizer) GetEmbedding(text string) ([]float64, error) {
 	}
 }
 
-func (tfidf *TfidfVectorizer) GetName() string {
-	return "tfidf"
+func (tfidf *TfidfVectorizer) GetName() names.EmbedderName {
+	return names.EmbedderNameTfidf
 }
 
 // NOTE(sokunkov): This function using for debug
