@@ -1,9 +1,10 @@
 package htmlparser
 
 import (
-	"crawler/internal/util"
 	"net/url"
 	"strings"
+
+	"crawler/internal/util"
 )
 
 // The data that was parsed from the page.

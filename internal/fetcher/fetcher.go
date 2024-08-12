@@ -85,7 +85,11 @@ func (f *Fetcher) Fetch(
 		if cerr, ok := err.(*errors.CrawlerError); ok {
 			headlessNeed = cerr.NeedHeadless
 		} else {
-			urls, err := f.urlParser.ParseUrls(io.NopCloser(strings.NewReader(data.Content)), data.FinalUrl, opts.UrlParser)
+			urls, err := f.urlParser.ParseUrls(
+				io.NopCloser(strings.NewReader(data.Content)),
+				data.FinalUrl,
+				opts.UrlParser,
+			)
 			if err != nil {
 				return data, cached, errors.NewContentDecodeError(map[string]any{})
 			}
