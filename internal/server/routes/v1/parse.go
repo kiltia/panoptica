@@ -72,6 +72,14 @@ func GetParse(c *gin.Context) {
 	if cached != nil {
 		resp.Cache = *cached
 	}
+	if err != nil && data.StatusCode == 0 {
+		c.Set("resp", resp)
+		_ = c.Error(err)
+		return
+	}
+	log.S.Debugw("Website data fetching successful", logObject)
+
+	resp.FinalUrl = data.FinalUrl
 	resp.Headers = map[string]string{}
 	for name := range data.Headers {
 		resp.Headers[name] = data.Headers.Get(name)
