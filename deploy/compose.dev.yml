@@ -12,7 +12,6 @@ services:
       - CONFIG_FILE=${CONFIG_FILE:-config/config.dev.yml}
     volumes:
       - ../config:/app/config
-      - ../models:/app/models
     depends_on:
       mongo:
         condition: service_healthy
