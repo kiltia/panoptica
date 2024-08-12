@@ -1,6 +1,7 @@
 package embedders
 
 import (
+	"crawler/internal/discoverer/embedders/names"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -25,7 +26,7 @@ func NewBrancherFromDir(dirpath string) (*FeatureBrancher, error) {
 		for _, configDir := range configDirs {
 			finalPath := filepath.Join(dirpath, embedderName, configDir.Name())
 			embedder, err := Load(
-				EmbedderName(embedderName),
+				names.EmbedderName(embedderName),
 				finalPath,
 			)
 			if err != nil {
@@ -59,8 +60,8 @@ func (fb *FeatureBrancher) GetEmbedding(text string) ([]float64, error) {
 	return embeddings, nil
 }
 
-func (fb *FeatureBrancher) GetName() string {
-	return "brancher"
+func (fb *FeatureBrancher) GetName() names.EmbedderName {
+	return names.EmbedderNameBrancher
 }
 
 func (fb *FeatureBrancher) Save(dirpath string) error {
@@ -69,7 +70,7 @@ func (fb *FeatureBrancher) Save(dirpath string) error {
 	}
 
 	for i, model := range fb.Models {
-		modelsPath := filepath.Join(dirpath, model.GetName())
+		modelsPath := filepath.Join(dirpath, string(model.GetName()))
 		if _, err := os.Stat(modelsPath); os.IsNotExist(err) {
 			os.MkdirAll(modelsPath, 0700)
 		}

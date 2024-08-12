@@ -1,23 +1,17 @@
 package embedders
 
 import (
+	"crawler/internal/discoverer/embedders/names"
 	"crawler/internal/discoverer/embedders/tfidf"
 	"fmt"
 )
 
-type EmbedderName string
-
-const (
-	EmbedderNameTfidf    EmbedderName = "tfidf"
-	EmbedderNameBrancher EmbedderName = "brancher"
-)
-
-func Load(name EmbedderName, path string) (Embedder, error) {
+func Load(name names.EmbedderName, path string) (Embedder, error) {
 	switch name {
-	case EmbedderNameTfidf:
+	case names.EmbedderNameTfidf:
 		emb, err := tfidf.NewFromJSON(path)
 		return emb, err
-	case EmbedderNameBrancher:
+	case names.EmbedderNameBrancher:
 		emb, err := NewBrancherFromDir(path)
 		return emb, err
 	default:
