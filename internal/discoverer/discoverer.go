@@ -1,13 +1,14 @@
 package discoverer
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+
 	"crawler/internal/discoverer/embedders"
 	"crawler/internal/discoverer/logreg"
 	"crawler/internal/parser/contparser/htmlparser"
 	"crawler/internal/util"
-	"encoding/json"
-	"os"
-	"path/filepath"
 )
 
 type discovererConfig struct {

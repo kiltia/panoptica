@@ -1,13 +1,14 @@
 package tfidf
 
 import (
-	"crawler/internal/discoverer/embedders/names"
-	"crawler/internal/discoverer/tokenizers"
-	"crawler/internal/util"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"crawler/internal/discoverer/embedders/names"
+	"crawler/internal/discoverer/tokenizers"
+	"crawler/internal/util"
 )
 
 type TfidfVectorizer struct {
@@ -66,7 +67,7 @@ func (tfidf *TfidfVectorizer) Save(path string) error {
 	if fileExtension == "" {
 		path += ".json"
 	}
-	err = os.WriteFile(path, []byte(content), 0755)
+	err = os.WriteFile(path, []byte(content), 0o755)
 	return err
 }
 

@@ -1,9 +1,10 @@
 package embedders
 
 import (
+	"fmt"
+
 	"crawler/internal/discoverer/embedders/names"
 	"crawler/internal/discoverer/embedders/tfidf"
-	"fmt"
 )
 
 func Load(name names.EmbedderName, path string) (Embedder, error) {
