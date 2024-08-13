@@ -68,12 +68,18 @@ func (fb *FeatureBrancher) GetName() names.EmbedderName {
 func (fb *FeatureBrancher) Save(dirpath string) error {
 	if _, err := os.Stat(dirpath); os.IsNotExist(err) {
 		os.MkdirAll(dirpath, 0o700)
+		if err != nil {
+			return err
+		}
 	}
 
 	for i, model := range fb.Models {
 		modelsPath := filepath.Join(dirpath, string(model.GetName()))
 		if _, err := os.Stat(modelsPath); os.IsNotExist(err) {
-			os.MkdirAll(modelsPath, 0o700)
+			err = os.MkdirAll(modelsPath, 0o700)
+			if err != nil {
+				return err
+			}
 		}
 
 		err := model.Save(
