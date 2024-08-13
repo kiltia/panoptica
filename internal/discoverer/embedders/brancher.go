@@ -67,7 +67,7 @@ func (fb *FeatureBrancher) GetName() names.EmbedderName {
 
 func (fb *FeatureBrancher) Save(dirpath string) error {
 	if _, err := os.Stat(dirpath); os.IsNotExist(err) {
-		os.MkdirAll(dirpath, 0o700)
+		err = os.MkdirAll(dirpath, 0o700)
 		if err != nil {
 			return err
 		}
