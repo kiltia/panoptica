@@ -3,6 +3,9 @@ package config
 import (
 	"fmt"
 	"os"
+	"strings"
+
+	"crawler/internal/util"
 
 	"gopkg.in/yaml.v3"
 )
@@ -30,6 +33,42 @@ func Load(configFile string) appConfig {
 		)
 		panic("failed to load the config")
 	}
+	return cfg
+}
+
+func LoadEnvs(cfg appConfig) appConfig {
+	apiKeys, ok := os.LookupEnv("API_KEYS")
+	if ok {
+		apiKeysList := strings.Split(apiKeys, "\n")
+		cfg.ApiKeys = append(
+			cfg.ApiKeys,
+			util.Filter(
+				apiKeysList,
+				func(key string) bool {
+					return len(key) > 0
+				},
+			)...,
+		)
+	} else {
+		fmt.Println(
+			"WARNING: API_KEYS env variable is not set, not " +
+				"appending anything to the set of keys defined in the " +
+				"config file.",
+		)
+	}
+
+	if mongodbUser, ok := os.LookupEnv("MONGODB_USER"); ok {
+		cfg.Mongo.Username = mongodbUser
+	} else {
+		fmt.Println("WARNING: MONGODB_USER env variable is not set, using value from the config file")
+	}
+
+	if mongodbPassword, ok := os.LookupEnv("MONGODB_PASSWORD"); ok {
+		cfg.Mongo.Username = mongodbPassword
+	} else {
+		fmt.Println("WARNING: MONGODB_PASSWORD env variable is not set, using value from the config file")
+	}
+
 	return cfg
 }
 
