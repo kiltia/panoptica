@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crawler
+  labels:
+    app.kubernetes.io/name: crawler
+    app.kubernetes.io/component: service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: crawler
+      app.kubernetes.io/component: service
+  replicas: 10
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: crawler
+        app.kubernetes.io/component: service
+        drn: "3390"
+        dnb_environment: production
+    spec:
+      containers:
+      - name: crawler
+        image: "us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:latest"
+        env:
+        - name: CONFIG_FILE
+          value: /config/config.prod.yml
+        envFrom:
+        - secretRef:
+            name: crawler-env
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: "7"
+            memory: 15Gi
+        volumeMounts:
+        - name: crawler-config
+          mountPath: /config
+        tty: true
+        stdin: true
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /ping
+            port: 80
+          periodSeconds: 10
+          initialDelaySeconds: 5
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /ping
+            port: 80
+          periodSeconds: 10
+          initialDelaySeconds: 20
+      volumes:
+      - name: crawler-config
+        configMap:
+          name: crawler-config
+      nodeSelector:
+        cloud.google.com/gke-spot: "true"
+        node_pool: orb-crawler-node-pool

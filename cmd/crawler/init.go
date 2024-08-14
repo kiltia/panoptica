@@ -13,7 +13,7 @@ import (
 func init() {
 	if err := godotenv.Load(); err != nil {
 		fmt.Printf(
-			"godotenv failed to load .env file, err: %v\n"+
+			"WARNING: godotenv failed to load .env file: %v\n"+
 				"continuing...\n",
 			err,
 		)
@@ -26,9 +26,11 @@ func init() {
 		)
 	}
 	cfg := config.Load(configFile)
+	cfg = config.LoadEnvs(cfg)
 	if err := config.Validate(cfg); err != nil {
-		panic(fmt.Errorf("config error, reason: %s", err))
+		panic(fmt.Sprintf("config validation error: %v", err))
 	}
+
 	config.AppConfig = cfg
 
 	log.Init()

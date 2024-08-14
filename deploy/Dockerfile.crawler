@@ -19,6 +19,5 @@ FROM chromedp/headless-shell:126.0.6478.127 AS final
 WORKDIR /app
 
 COPY --from=builder /app/bin/crawler .
-COPY config /config
 
 ENTRYPOINT ["/app/crawler"]

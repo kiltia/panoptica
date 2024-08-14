@@ -2,9 +2,26 @@ build:
     docker compose -f compose.prod.yml build
     docker compose -f compose.prod.yml push
 
-k8s-apply:
-    kubectl apply -f gcp/service.yaml
-    kubectl apply -f gcp/deployment.yaml
+gen-configmap:
+    -kubectl delete configmap crawler-config
+    kubectl create configmap crawler-config --from-file=../config
+    kubectl label configmap crawler-config \
+        app.kunernetes.io/name=crawler \
+        app.kubernetes.io/component=service
 
-k8s-redeploy:
-    kubectl rollout restart deployment/gin-crawler-deployment
+apply:
+    kubectl apply -f gcp/prod
+
+redeploy:
+    kubectl rollout restart deployment/crawler
+
+dev-build:
+    docker compose -f compose.dev.yml build
+    docker image save -o /tmp/crawler.tar crawler:latest
+    minikube image load /tmp/crawler.tar
+
+dev-apply:
+    kubectl apply -f gcp/dev
+
+dev-delete:
+    kubectl delete -f gcp/dev

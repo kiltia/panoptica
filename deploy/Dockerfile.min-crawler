@@ -17,6 +17,5 @@ FROM scratch AS final
 WORKDIR /app
 
 COPY --from=builder /app/bin/crawler .
-COPY config /config
 
 ENTRYPOINT ["/app/crawler"]

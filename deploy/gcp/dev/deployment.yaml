@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crawler
+  labels:
+    app.kubernetes.io/name: crawler
+    app.kubernetes.io/component: service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: crawler
+      app.kubernetes.io/component: service
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: crawler
+        app.kubernetes.io/component: service
+        vector.dev/include: "true"
+    spec:
+      containers:
+      - name: crawler
+        image: "crawler:latest"
+        env:
+        - name: CONFIG_FILE
+          value: "/config/config.dev.yml"
+        envFrom:
+        - secretRef:
+            name: crawler-env
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: 1000m
+            memory: 1Gi
+        volumeMounts:
+        - name: crawler-config
+          mountPath: /config
+        imagePullPolicy: Never
+        tty: true
+        stdin: true
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /ping
+            port: 80
+          periodSeconds: 10
+          initialDelaySeconds: 5
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /ping
+            port: 80
+          periodSeconds: 10
+          initialDelaySeconds: 20
+      volumes:
+      - name: crawler-config
+        configMap:
+          name: crawler-config
