@@ -58,7 +58,7 @@ fetcher:
       sec_fetch_user: ?1
       cache_control_max_age: 60
 mongo:
-  host: mongo
+  host: crawler-mongo
   port: 27017
   timeout: 10
   database_name: crawler_cache

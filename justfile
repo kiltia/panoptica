@@ -1,19 +1,19 @@
 parse-test:
-    @http http-api.crawler.host/parse \
+    @http :8010/parse \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='https://gmpg.org/xfn/' \
         headless_browser==false \
         force_refresh==true
 
 table-test:
-    @http http-api.crawler.host/table \
+    @http :8010/table \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='https://pl.wikipedia.org/wiki/Energetyka_wiatrowa_w_Polsce' \
         headless_browser==false \
         force_refresh==true
 
 delay-test:
-    @http http-api.crawler.host/delay \
+    @http :8010/delay \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         seconds==5
 
