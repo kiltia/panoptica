@@ -4,7 +4,7 @@ build:
 
 apply:
     # create namespace
-    kubectl apply -f gcp/dev/namespace.yaml
+    kubectl apply -f gcp/prod/namespace.yaml
 
     # generate ConfigMap
     -kubectl delete configmap crawler-config
@@ -14,6 +14,9 @@ apply:
         app.kubernetes.io/component=crawler
 
     kubectl apply -f gcp/prod
+
+delete:
+    kubectl delete -f gcp/prod/namespace.yaml
 
 redeploy:
     kubectl rollout restart deployment/crawler
