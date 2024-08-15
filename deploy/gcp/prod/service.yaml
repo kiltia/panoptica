@@ -2,9 +2,10 @@ apiVersion: v1
 kind: Service
 metadata:
   name: crawler
+  namespace: crawler
   labels:
     app.kubernetes.io/name: crawler
-    app.kubernetes.io/component: service
+    app.kubernetes.io/component: crawler
     drn: "3941"
     dnb_environment: production
   annotations:
@@ -12,9 +13,9 @@ metadata:
 spec:
   selector:
     app.kubernetes.io/name: crawler
-    app.kubernetes.io/component: service
+    app.kubernetes.io/component: crawler
   ports:
-  - name: http
+  - name: http-api
     port: 80
-    targetPort: 80
+    targetPort: http-api
   type: LoadBalancer
