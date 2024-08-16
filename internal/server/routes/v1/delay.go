@@ -31,14 +31,14 @@ import (
 func GetDelay(c *gin.Context) {
 	var params dto.DelayQuery
 	if err := c.ShouldBindQuery(&params); err != nil {
-		c.JSON(http.StatusUnprocessableEntity, gin.H{
-			"errors": err,
-		})
+		c.Set("resp", gin.H{})
+		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
 
 	if params.Seconds < 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
+		c.Set("status", http.StatusBadRequest)
+		c.Set("resp", gin.H{
 			"detail": "Seconds must be a non-negative integer",
 		})
 		return
@@ -52,7 +52,7 @@ func GetDelay(c *gin.Context) {
 	}
 
 	time.Sleep(dur)
-	c.JSON(http.StatusOK, gin.H{
+	c.Set("resp", gin.H{
 		"message": fmt.Sprintf("Response after %.2f seconds", dur.Seconds()),
 	})
 }

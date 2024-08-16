@@ -1,8 +1,6 @@
 package v1routes
 
 import (
-	"net/http"
-
 	"crawler/internal/config"
 
 	"github.com/gin-gonic/gin"
@@ -12,13 +10,13 @@ import (
 //
 //	@summary	Get Crawler version
 //	@tags		misc
-//	@accept		json
+//	@accept		plain
 //
-//	@produce	plain
+//	@produce	json
 //
 //	@success	200	{string}	string
 //
 //	@router		/version [get]
 func GetVersion(c *gin.Context) {
-	c.String(http.StatusOK, config.AppConfig.Version)
+	c.Set("resp", config.AppConfig.Version)
 }

@@ -16,7 +16,9 @@ const (
 	LogEventRequest             LogEvent = "request"
 	LogEventResponse            LogEvent = "response"
 	LogEventProcessingRequest   LogEvent = "processing_request"
-	LogEventProcessingError     LogEvent = "processing_error"
+	LogEventProcessingResponse  LogEvent = "processing_response"
+	LogEventUrlMetadata         LogEvent = "url_metadata"
+	LogEventDomainMetadata      LogEvent = "domain_metadata"
 	LogEventShutdown            LogEvent = "shutdown"
 )
 

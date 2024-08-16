@@ -2,7 +2,6 @@ package v1routes
 
 import (
 	"io"
-	"net/http"
 	"strings"
 
 	"crawler/internal/fetcher"
@@ -95,8 +94,7 @@ func GetTable(c *gin.Context) {
 
 	resp.Encoding = data.Encoding
 	resp.Parsed = parsed.ParsedTables
-
-	c.JSON(http.StatusOK, resp)
+	c.Set("resp", resp)
 }
 
 func getTableQuery(c *gin.Context) (query dto.TableRequest, err error) {

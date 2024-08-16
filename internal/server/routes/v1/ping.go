@@ -1,8 +1,6 @@
 package v1routes
 
 import (
-	"net/http"
-
 	"github.com/gin-gonic/gin"
 )
 
@@ -10,13 +8,13 @@ import (
 //
 //	@summary	Ping the service
 //	@tags		misc
-//	@accept		json
+//	@accept		plain
 //
-//	@produce	plain
+//	@produce	json
 //
 //	@success	200	{string}	string
 //
 //	@router		/ping [get]
 func GetPing(c *gin.Context) {
-	c.String(http.StatusOK, "pong")
+	c.Set("resp", "pong")
 }

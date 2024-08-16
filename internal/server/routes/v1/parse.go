@@ -2,7 +2,6 @@ package v1routes
 
 import (
 	"io"
-	"net/http"
 	"strings"
 
 	"crawler/internal/fetcher"
@@ -96,8 +95,7 @@ func GetParse(c *gin.Context) {
 	resp.Encoding = data.Encoding
 	resp.Certificate = parsed.CertificateInfo
 	resp.Parsed = parsed.HtmlData
-
-	c.JSON(http.StatusOK, resp)
+	c.Set("resp", resp)
 }
 
 func getParseQuery(c *gin.Context) (query dto.FullParseRequest, err error) {
