@@ -2,6 +2,7 @@ package dto
 
 import (
 	"encoding/json"
+	"net/url"
 	"reflect"
 
 	"crawler/internal/errors"
@@ -142,10 +143,11 @@ func (resp FullParseResponse) ToUrlMetadata() (md FullParseUrlMetadata) {
 }
 
 func (resp FullParseResponse) ToDomainMetadata() (md FullParseDomainMetadata) {
-	md.Certificate = resp.Certificate
-	if resp.RobotsTxt != nil {
-		md.RobotsTxt = *resp.RobotsTxt
+	if link, err := url.Parse(resp.OriginalUrl); err == nil {
+		md.Domain = link.Host
 	}
+	md.Certificate = resp.Certificate
+	md.RobotsTxt = resp.RobotsTxt
 
 	return md
 }
@@ -167,6 +169,7 @@ type FullParseUrlMetadata struct {
 
 // Per-domain metadata that gets printed to logs whenever request finishes.
 type FullParseDomainMetadata struct {
-	RobotsTxt   string                      `json:"robots_txt"`
+	Domain      string                      `json:"domain"`
+	RobotsTxt   *string                     `json:"robots_txt"`
 	Certificate *certparser.CertificateInfo `json:"certificate"`
 }
