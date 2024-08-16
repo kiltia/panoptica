@@ -216,6 +216,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 					}
 					data.StatusCode = int16(ev.Response.Status)
 					data.ResponseSize = int64(ev.Response.EncodedDataLength)
+					data.ResponseTime = ev.Response.Timing.RequestTime
 					data.Headers = respHeaders
 					data.FinalUrl = originalUrl
 				}

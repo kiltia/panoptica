@@ -48,6 +48,7 @@ type TableResponse struct {
 	RedirectChain    []string                  `json:"redirect_chain"`
 	Status           int16                     `json:"status"`
 	ResponseSize     int64                     `json:"response_size"`
+	ResponseTime     float64                   `json:"response_time"`
 	Headers          map[string]string         `json:"headers"`
 	RequestHeaders   map[string]string         `json:"request_headers"`
 	Encoding         string                    `json:"encoding"`

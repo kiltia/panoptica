@@ -210,9 +210,10 @@ func (f *SimpleFetcher) simpleGet(
 				data.RequestHeaders = f.httpClient.Header
 				if !opts.SkipRobotsCheck {
 					log.S.Debugw("Performing robots.txt check", lo)
-					allowed, err := f.handleRobotsTxt(
+					robotsTxt, allowed, err := f.handleRobotsTxt(
 						ctx, *currUrl, opts.Tag, debugInfo,
 					)
+					data.RobotsTxt = robotsTxt
 
 					if !allowed {
 						log.S.Debugw("robots.txt check failed", lo)
@@ -260,6 +261,7 @@ func (f *SimpleFetcher) simpleGet(
 				data.StatusCode = int16(resp.StatusCode())
 				data.FinalUrl = resp.Request.URL
 				data.ResponseSize = int64(len(content))
+				data.ResponseTime = resp.Time().Seconds()
 				if f.cacheClient != nil {
 					cached, err = f.cacheClient.Upsert(
 						currUrlStr,
@@ -319,6 +321,7 @@ func (f *SimpleFetcher) simpleGet(
 				data.Headers = nil
 				data.StatusCode = 0
 				data.ResponseSize = 0
+				data.ResponseTime = 0
 				data.Certificate = nil
 				data.RequestHeaders = nil
 
@@ -381,7 +384,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	currUrl url.URL,
 	tag string,
 	debugInfo map[string]any,
-) (bool, error) {
+) (*string, bool, error) {
 	robotsUrl := currUrl
 	robotsUrl.Path = "/robots.txt"
 	robotsUrlStr := robotsUrl.String()
@@ -394,7 +397,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 			tag,
 		)
 		if err != nil {
-			return true, errors.NewUnexpectedError(
+			return nil, true, errors.NewUnexpectedError(
 				"Error fetching cached robots.txt",
 				debugInfo,
 				err,
@@ -403,18 +406,20 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	}
 
 	// take robots.txt from the cache or fetch from the net
+	var content *string
 	var robots *robotstxt.RobotsData
 	if cached != nil {
-		content, ok := cached.Data["robots"]
-		if !ok {
-			return false, errors.NewUnexpectedError(
+		if c, ok := cached.Data["robots"]; !ok {
+			return nil, false, errors.NewUnexpectedError(
 				"Cached response document is malformed",
 				debugInfo,
 			)
+		} else {
+			content = &c
 		}
-		robots, err = robotstxt.FromString(content)
+		robots, err = robotstxt.FromString(*content)
 		if err != nil {
-			return false, errors.NewUnexpectedError(
+			return content, false, errors.NewUnexpectedError(
 				"Failed to parse cached robots.txt",
 				debugInfo,
 				err,
@@ -423,20 +428,25 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	} else {
 		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
 		if err != nil {
-			return true, errors.NewUnexpectedError(
+			return nil, true, errors.NewUnexpectedError(
 				"Error fetching robots.txt from the website. Allowing access",
 				debugInfo,
 				err,
 			)
 		}
 
-		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), resp.Body())
+		robotsBytes := resp.Body()
+		robotsStr := string(robotsBytes)
+		content = &robotsStr
+		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), robotsBytes)
 		if err != nil {
-			return config.AppConfig.Fetcher.Simple.IgnoreRobotsParseErrors, errors.NewRobotsTxtParseError(debugInfo, err)
+			return content,
+				config.AppConfig.Fetcher.Simple.IgnoreRobotsParseErrors,
+				errors.NewRobotsTxtParseError(debugInfo, err)
 		}
 		if f.cacheClient != nil {
 			_, err = f.cacheClient.Upsert(
-				robotsUrl.String(),
+				robotsUrlStr,
 				map[string]string{
 					"robots": string(resp.Body()),
 				},
@@ -444,7 +454,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 				tag,
 			)
 			if err != nil {
-				return false, errors.NewUnexpectedError(
+				return content, false, errors.NewUnexpectedError(
 					"Error writing robots.txt to the cache",
 					debugInfo,
 					err,
@@ -458,11 +468,11 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent,
 	)
 	if grp == nil {
-		return true, nil
+		return content, true, nil
 	}
 
 	if !grp.Test(currUrl.Path) {
-		return false, errors.NewDisallowedError(debugInfo)
+		return content, false, errors.NewDisallowedError(debugInfo)
 	}
 
 	if !config.AppConfig.Fetcher.Simple.IgnoreRobotsDelay &&
@@ -470,11 +480,11 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		select {
 		case <-f.lockManager.WaitDelay(currUrl.Host, grp.CrawlDelay):
 		case <-ctx.Done():
-			return false, ctx.Err()
+			return content, false, ctx.Err()
 		}
 	}
 
-	return true, nil
+	return content, true, nil
 }
 
 // This function tries to convert generic [error] to

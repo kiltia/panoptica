@@ -72,6 +72,7 @@ type FullParseResponse struct {
 	RedirectChain    []string                    `json:"redirect_chain"`
 	Status           int16                       `json:"status"`
 	ResponseSize     int64                       `json:"response_size"`
+	ResponseTime     float64                     `json:"response_time"`
 	Headers          map[string]string           `json:"headers"`
 	RequestHeaders   map[string]string           `json:"request_headers"`
 	Encoding         string                      `json:"encoding"`
@@ -81,6 +82,7 @@ type FullParseResponse struct {
 	Parsed           htmlparser.HtmlData         `json:"parsed"`
 	Error            *errors.CrawlerError        `json:"error"`
 	TriedUrlOptions  []string                    `json:"tried_url_options"`
+	RobotsTxt        *string                     `json:"-"`
 }
 
 func (resp FullParseResponse) MarshalJSON() ([]byte, error) {
@@ -116,4 +118,55 @@ func (resp FullParseResponse) MarshalJSON() ([]byte, error) {
 	}
 
 	return json.Marshal(output)
+}
+
+func (resp FullParseResponse) ToUrlMetadata() (md FullParseUrlMetadata) {
+	md.OriginalUrl = resp.OriginalUrl
+	md.FinalUrl = resp.FinalUrl
+	md.Status = resp.Status
+	md.ResponseSize = resp.ResponseSize
+	md.ResponseTime = resp.ResponseTime
+	md.HeadlessUsed = resp.HeadlessUsed
+	md.UrlCount = len(resp.Parsed.Urls)
+	md.RedirectChain = resp.RedirectChain
+	md.TriedUrlOptions = resp.TriedUrlOptions
+
+	if resp.Parsed.Title != nil {
+		md.HtmlTitle = *resp.Parsed.Title
+	}
+	if resp.Error != nil {
+		md.Error = resp.Error.ErrorRepr
+	}
+
+	return md
+}
+
+func (resp FullParseResponse) ToDomainMetadata() (md FullParseDomainMetadata) {
+	md.Certificate = resp.Certificate
+	if resp.RobotsTxt != nil {
+		md.RobotsTxt = *resp.RobotsTxt
+	}
+
+	return md
+}
+
+// Per-URL metadata that gets printed to logs whenever request finishes.
+type FullParseUrlMetadata struct {
+	OriginalUrl     string   `json:"original_url"`
+	FinalUrl        string   `json:"final_url"`
+	Status          int16    `json:"status"`
+	ResponseSize    int64    `json:"response_size"`
+	ResponseTime    float64  `json:"response_time"`
+	Error           string   `json:"error"`
+	HeadlessUsed    bool     `json:"headless_used"`
+	HtmlTitle       string   `json:"html_title"`
+	UrlCount        int      `json:"url_count"`
+	RedirectChain   []string `json:"redirect_chain"`
+	TriedUrlOptions []string `json:"tried_url_options"`
+}
+
+// Per-domain metadata that gets printed to logs whenever request finishes.
+type FullParseDomainMetadata struct {
+	RobotsTxt   string                      `json:"robots_txt"`
+	Certificate *certparser.CertificateInfo `json:"certificate"`
 }

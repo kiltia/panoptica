@@ -17,11 +17,13 @@ type FetchData struct {
 	Redirects      []string
 	FinalUrl       string
 	ResponseSize   int64
+	ResponseTime   float64
 	Headers        http.Header
 	HeadlessUsed   bool
 	RequestHeaders http.Header
 	Encoding       string
 	UserAgent      string
+	RobotsTxt      *string
 }
 
 func FromCache(data map[string]string) FetchData {
@@ -30,6 +32,7 @@ func FromCache(data map[string]string) FetchData {
 	_, _ = fmt.Sscan(data["status_code"], &fetchData.StatusCode)
 	fetchData.Redirects = strings.Split(data["redirects"], " ")
 	_, _ = fmt.Sscan(data["response_size"], &fetchData.ResponseSize)
+	_, _ = fmt.Sscan(data["response_time"], &fetchData.ResponseTime)
 	fetchData.UserAgent = data["user_agent"]
 	fetchData.FinalUrl = data["final_url"]
 	fetchData.Encoding = data["encoding"]
@@ -50,6 +53,7 @@ func (fetchData FetchData) ToCache() map[string]string {
 		"redirects":       strings.Join(fetchData.Redirects, " "),
 		"final_url":       fetchData.FinalUrl,
 		"response_size":   fmt.Sprint(fetchData.ResponseSize),
+		"response_time":   fmt.Sprint(fetchData.ResponseTime),
 		"headers":         string(headers),
 		"headless_used":   strconv.FormatBool(fetchData.HeadlessUsed),
 		"request_headers": string(reqHeaders),
