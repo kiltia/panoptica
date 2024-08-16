@@ -97,7 +97,7 @@ func Launch() {
 	r := gin.New()
 	r.Use(
 		gzip.Gzip(gzip.DefaultCompression),
-		middleware.ErrorHandler(),
+		middleware.ResponseHandler(),
 		middleware.TraceIdMiddleware([]string{internal.TRACE_ID_HEADER}),
 		middleware.AccessLogMiddleware(),
 		middleware.AuthMiddleware([]string{

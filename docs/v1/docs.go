@@ -197,10 +197,10 @@ const docTemplate = `{
         "/ping": {
             "get": {
                 "consumes": [
-                    "application/json"
+                    "text/plain"
                 ],
                 "produces": [
-                    "text/plain"
+                    "application/json"
                 ],
                 "tags": [
                     "misc"
@@ -320,10 +320,10 @@ const docTemplate = `{
         "/version": {
             "get": {
                 "consumes": [
-                    "application/json"
+                    "text/plain"
                 ],
                 "produces": [
-                    "text/plain"
+                    "application/json"
                 ],
                 "tags": [
                     "misc"
