@@ -216,9 +216,15 @@ func (f *HeadlessFetcher) headlessNavigate(
 					}
 					data.StatusCode = int16(ev.Response.Status)
 					data.ResponseSize = int64(ev.Response.EncodedDataLength)
-					data.ResponseTime = ev.Response.Timing.RequestTime
 					data.Headers = respHeaders
 					data.FinalUrl = originalUrl
+					// NOTE(evgenymng): There is no conventional way of
+					// calculating response time in Chrome Debug Protocol.
+					// I've tried to make calculations as close as possible to
+					// what Resty actually does, and the results are very convincing.
+					if ev.Response.Timing != nil {
+						data.ResponseTime = (ev.Response.Timing.ConnectEnd - ev.Response.Timing.PushEnd) / 1000.0
+					}
 				}
 			case *network.EventRequestWillBeSent:
 				if ev.Type == network.ResourceTypeDocument {

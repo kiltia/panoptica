@@ -135,6 +135,7 @@ func respond(c *gin.Context, status int, obj any) {
 		}
 		log.S.Infow("URL metadata", logObject)
 
+		logObject.Event = log.LogEventDomainMetadata
 		logObject.Extra = []any{"data", resp.ToDomainMetadata()}
 		log.S.Infow("Domain metadata", logObject)
 	}
