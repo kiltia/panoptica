@@ -617,6 +617,9 @@ const docTemplate = `{
                 "response_size": {
                     "type": "integer"
                 },
+                "response_time": {
+                    "type": "number"
+                },
                 "status": {
                     "type": "integer"
                 },
@@ -733,6 +736,9 @@ const docTemplate = `{
                 },
                 "response_size": {
                     "type": "integer"
+                },
+                "response_time": {
+                    "type": "number"
                 },
                 "status": {
                     "type": "integer"

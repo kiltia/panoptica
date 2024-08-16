@@ -127,15 +127,16 @@ func respondWithError(c *gin.Context, cerr *errors.CrawlerError) {
 
 func respond(c *gin.Context, status int, obj any) {
 	if c.Request.URL.Path == "/parse" {
-		resp := c.Value("resp")
+		resp := c.Value("resp").(dto.FullParseResponse)
 		logObject := log.L{
 			Event:   log.LogEventUrlMetadata,
 			TraceId: c.GetString("trace_id"),
-			Extra:   []any{"data", resp}, // for now, resp
+			Extra:   []any{"data", resp.ToUrlMetadata()},
 		}
 		log.S.Infow("URL metadata", logObject)
 
-		// TODO(evgenymng): proper conversion and domain metadata
+		logObject.Extra = []any{"data", resp.ToDomainMetadata()}
+		log.S.Infow("Domain metadata", logObject)
 	}
 
 	c.JSON(status, obj)

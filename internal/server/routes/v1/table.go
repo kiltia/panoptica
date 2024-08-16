@@ -79,6 +79,7 @@ func GetTable(c *gin.Context) {
 	resp.HeadlessUsed = data.HeadlessUsed
 	resp.RequestUserAgent = data.UserAgent
 	resp.ResponseSize = data.ResponseSize
+	resp.ResponseTime = data.ResponseTime
 
 	parsed, err := parseTableData(
 		data,
