@@ -8,6 +8,7 @@ import (
 	"crawler/internal/errors"
 	"crawler/internal/log"
 	"crawler/internal/server/dto"
+	"crawler/internal/state"
 
 	"github.com/gin-gonic/gin"
 )
@@ -16,8 +17,8 @@ import (
 // which includes error-handling and uniform responses, whenever
 // error happens.
 //
-// It also logs URL-specific and domain-specific metadata for
-// the external tools to pick up and store to then analyze.
+// It also logs/[writes to the DB] URL-specific and domain-specific
+// metadata for the external tools to pick up and store to then analyze.
 // It does this, when a request to the /parse endpoint is sent.
 //
 // Use [gin.Context.Error] to register a new error during
@@ -128,16 +129,21 @@ func respondWithError(c *gin.Context, cerr *errors.CrawlerError) {
 func respond(c *gin.Context, status int, obj any) {
 	if c.Request.URL.Path == "/parse" {
 		resp := c.Value("resp").(dto.FullParseResponse)
-		logObject := log.L{
-			Event:   log.LogEventUrlMetadata,
-			TraceId: c.GetString("trace_id"),
-			Extra:   []any{"data", resp.ToUrlMetadata()},
-		}
-		log.S.Infow("URL metadata", logObject)
+		if config.AppConfig.Metadata.Type == "logs" {
+			logObject := log.L{
+				Event:   log.LogEventUrlMetadata,
+				TraceId: c.GetString("trace_id"),
+				Extra:   []any{"data", resp.ToUrlMetadata()},
+			}
+			log.S.Infow("URL metadata", logObject)
 
-		logObject.Event = log.LogEventDomainMetadata
-		logObject.Extra = []any{"data", resp.ToDomainMetadata()}
-		log.S.Infow("Domain metadata", logObject)
+			logObject.Event = log.LogEventDomainMetadata
+			logObject.Extra = []any{"data", resp.ToDomainMetadata()}
+			log.S.Infow("Domain metadata", logObject)
+		} else if config.AppConfig.Metadata.Type == "clickhouse" {
+			state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
+			state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
+		}
 	}
 
 	c.JSON(status, obj)
