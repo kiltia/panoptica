@@ -11,6 +11,7 @@ import (
 
 	v1docs "crawler/docs/v1"
 	"crawler/internal"
+	"crawler/internal/clickhouse"
 	"crawler/internal/config"
 	"crawler/internal/fetcher"
 	"crawler/internal/fetcher/cache"
@@ -38,10 +39,38 @@ func onStartup(ctx context.Context) error {
 		state.AppState.MongoClient, err = cache.New(ctx)
 		if err != nil {
 			logObject.Error = err
-			log.S.Debugw("Error in MongoDB client initializing", logObject)
+			log.S.Debugw(
+				"Error in the MongoDB client initialization",
+				logObject,
+			)
 			return err
 		}
 		log.S.Debugw("MongoDB client initialized", logObject)
+	}
+
+	if config.AppConfig.Metadata.Type == "clickhouse" {
+		log.S.Debugw("Initializing ClickHouse client", logObject)
+		var err error
+		state.AppState.ClickHouseClient, err = clickhouse.New(
+			config.AppConfig.Metadata.Connection.Host,
+			config.AppConfig.Metadata.Connection.Port,
+			config.AppConfig.Metadata.Connection.Database,
+			config.AppConfig.Metadata.Connection.Username,
+			config.AppConfig.Metadata.Connection.Password,
+		)
+		if err != nil {
+			logObject.Error = err
+			log.S.Debugw(
+				"Error in the ClickHouse client initialization",
+				logObject,
+			)
+			return err
+		}
+		log.S.Debugw("ClickHouse client initialized", logObject)
+
+		log.S.Debugw("Initializing metadata queue monitor", logObject)
+		go state.AppState.ClickHouseClient.QueueMonitor(ctx)
+		log.S.Debugw("Metadata queue monitor has been launched", logObject)
 	}
 
 	log.S.Debugw("Initializing Fetcher", logObject)
@@ -74,6 +103,12 @@ func onShutdown() {
 		} else {
 			log.S.Debugw("MongoDB client shutdown complete", logObject)
 		}
+	}
+
+	if state.AppState.ClickHouseClient != nil {
+		log.S.Debugw("Shutting down ClickHouse client", logObject)
+		state.AppState.ClickHouseClient.Close()
+		log.S.Debugw("ClickHouse client shutdown complete", logObject)
 	}
 }
 
@@ -172,6 +207,7 @@ func Launch() {
 			logObject,
 		)
 	}
+
 	// perform startup logic
 	err = onStartup(ctx)
 

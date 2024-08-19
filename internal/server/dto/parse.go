@@ -8,6 +8,7 @@ import (
 	"crawler/internal/errors"
 	"crawler/internal/fetcher"
 	"crawler/internal/fetcher/cache"
+	"crawler/internal/metadata"
 	"crawler/internal/parser"
 	"crawler/internal/parser/certparser"
 	"crawler/internal/parser/contparser/htmlparser"
@@ -121,7 +122,7 @@ func (resp FullParseResponse) MarshalJSON() ([]byte, error) {
 	return json.Marshal(output)
 }
 
-func (resp FullParseResponse) ToUrlMetadata() (md FullParseUrlMetadata) {
+func (resp FullParseResponse) ToUrlMetadata() (md metadata.FullParseUrlMetadata) {
 	md.OriginalUrl = resp.OriginalUrl
 	md.FinalUrl = resp.FinalUrl
 	md.Status = resp.Status
@@ -142,34 +143,14 @@ func (resp FullParseResponse) ToUrlMetadata() (md FullParseUrlMetadata) {
 	return md
 }
 
-func (resp FullParseResponse) ToDomainMetadata() (md FullParseDomainMetadata) {
+func (resp FullParseResponse) ToDomainMetadata() (md metadata.FullParseDomainMetadata) {
 	if link, err := url.Parse(resp.OriginalUrl); err == nil {
 		md.Domain = link.Host
 	}
 	md.Certificate = resp.Certificate
-	md.RobotsTxt = resp.RobotsTxt
+	if resp.RobotsTxt != nil {
+		md.RobotsTxt = *resp.RobotsTxt
+	}
 
 	return md
-}
-
-// Per-URL metadata that gets printed to logs whenever request finishes.
-type FullParseUrlMetadata struct {
-	OriginalUrl     string   `json:"original_url"`
-	FinalUrl        string   `json:"final_url"`
-	Status          int16    `json:"status"`
-	ResponseSize    int64    `json:"response_size"`
-	ResponseTime    float64  `json:"response_time"`
-	Error           string   `json:"error"`
-	HeadlessUsed    bool     `json:"headless_used"`
-	HtmlTitle       string   `json:"html_title"`
-	UrlCount        int      `json:"url_count"`
-	RedirectChain   []string `json:"redirect_chain"`
-	TriedUrlOptions []string `json:"tried_url_options"`
-}
-
-// Per-domain metadata that gets printed to logs whenever request finishes.
-type FullParseDomainMetadata struct {
-	Domain      string                      `json:"domain"`
-	RobotsTxt   *string                     `json:"robots_txt"`
-	Certificate *certparser.CertificateInfo `json:"certificate"`
 }

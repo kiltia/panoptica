@@ -86,13 +86,30 @@ type logConfig struct {
 	EncoderConfig    encoderConfig   `yaml:"encoder_config"`
 }
 
+type connectionConfig struct {
+	Username string `yaml:"username"`
+	Database string `yaml:"database"`
+	Password string `yaml:"password"`
+	Host     string `yaml:"host"`
+	Port     string `yaml:"port"`
+}
+
+type metadataConfig struct {
+	Type              string           `yaml:"type"`
+	BatchSize         int              `yaml:"batch_size"`
+	UnloadTimeout     int              `yaml:"unload_timeout"`
+	HealthcheckPeriod int              `yaml:"healthcheck_period"`
+	Connection        connectionConfig `yaml:"connection"`
+}
+
 type appConfig struct {
-	Version     string        `yaml:"version"`
-	ApiKeys     []string      `yaml:"api_keys"`
-	EnableDocs  bool          `yaml:"enable_docs"`
-	EnablePprof bool          `yaml:"enable_pprof"`
-	Log         logConfig     `yaml:"log"`
-	Server      serverConfig  `yaml:"server"`
-	Fetcher     fetcherConfig `yaml:"fetcher"`
-	Mongo       mongoConfig   `yaml:"mongo"`
+	Version     string         `yaml:"version"`
+	ApiKeys     []string       `yaml:"api_keys"`
+	EnableDocs  bool           `yaml:"enable_docs"`
+	EnablePprof bool           `yaml:"enable_pprof"`
+	Metadata    metadataConfig `yaml:"metadata"`
+	Log         logConfig      `yaml:"log"`
+	Server      serverConfig   `yaml:"server"`
+	Fetcher     fetcherConfig  `yaml:"fetcher"`
+	Mongo       mongoConfig    `yaml:"mongo"`
 }

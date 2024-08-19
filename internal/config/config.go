@@ -69,6 +69,18 @@ func LoadEnvs(cfg appConfig) appConfig {
 		fmt.Println("WARNING: MONGODB_PASSWORD env variable is not set, using value from the config file")
 	}
 
+	if user, ok := os.LookupEnv("METADATA_CONNECTION_USERNAME"); ok {
+		cfg.Metadata.Connection.Username = user
+	} else {
+		fmt.Println("WARNING: METADATA_CONNECTION_USERNAME env variable is not set, using value from the config file")
+	}
+
+	if pass, ok := os.LookupEnv("METADATA_CONNECTION_PASSWORD"); ok {
+		cfg.Metadata.Connection.Password = pass
+	} else {
+		fmt.Println("WARNING: METADATA_CONNECTION_PASSWORD env variable is not set, using value from the config file")
+	}
+
 	return cfg
 }
 
