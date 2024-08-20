@@ -10,7 +10,8 @@ type ErrorCode int16
 
 const (
 	// type: Any
-	ErrorCodeUnexpected ErrorCode = iota
+	ErrorCodeNone ErrorCode = iota
+	ErrorCodeUnexpected
 
 	// type: Content
 	ErrorCodeDecodeError
@@ -39,6 +40,7 @@ const (
 )
 
 var errorCodeToString = map[ErrorCode]string{
+	ErrorCodeNone:                  "",
 	ErrorCodeUnexpected:            "unexpected",
 	ErrorCodeDecodeError:           "decode_error",
 	ErrorCodeInvalidByte:           "invalid_byte",
@@ -58,6 +60,7 @@ var errorCodeToString = map[ErrorCode]string{
 }
 
 var stringToErrorCode = map[string]ErrorCode{
+	"":                         ErrorCodeNone,
 	"unexpected":               ErrorCodeUnexpected,
 	"decode_error":             ErrorCodeDecodeError,
 	"invalid_byte":             ErrorCodeInvalidByte,

@@ -137,7 +137,9 @@ func (resp FullParseResponse) ToUrlMetadata() (md metadata.FullParseUrlMetadata)
 		md.HtmlTitle = *resp.Parsed.Title
 	}
 	if resp.Error != nil {
-		md.Error = resp.Error.ErrorRepr
+		md.ErrorReason = resp.Error.Reason
+		md.ErrorType = resp.Error.Type
+		md.ErrorCode = resp.Error.Code
 	}
 
 	return md

@@ -794,6 +794,7 @@ const docTemplate = `{
                 15
             ],
             "x-enum-varnames": [
+                "ErrorCodeNone",
                 "ErrorCodeUnexpected",
                 "ErrorCodeDecodeError",
                 "ErrorCodeInvalidByte",
@@ -820,9 +821,11 @@ const docTemplate = `{
                 2,
                 3,
                 4,
-                5
+                5,
+                6
             ],
             "x-enum-varnames": [
+                "ErrorTypeNone",
                 "ErrorTypeUnexpected",
                 "ErrorTypeFeature",
                 "ErrorTypeNetworkTransport",
