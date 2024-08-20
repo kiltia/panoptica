@@ -54,11 +54,11 @@ func ResponseHandler() gin.HandlerFunc {
 					switch resp := c.Value("resp").(type) {
 					case dto.FullParseResponse:
 						resp.Error = cerr
-						respondWithError(c, cerr)
+						respondWithError(c, resp, cerr)
 						return
 					case dto.TableResponse:
 						resp.Error = cerr
-						respondWithError(c, cerr)
+						respondWithError(c, resp, cerr)
 						return
 					}
 
@@ -117,8 +117,7 @@ func ResponseHandler() gin.HandlerFunc {
 	}
 }
 
-func respondWithError(c *gin.Context, cerr *errors.CrawlerError) {
-	resp := c.Value("resp")
+func respondWithError(c *gin.Context, resp any, cerr *errors.CrawlerError) {
 	if cerr.Type == errors.ErrorTypeUnexpected {
 		respond(c, http.StatusInternalServerError, resp)
 	} else {
@@ -128,7 +127,7 @@ func respondWithError(c *gin.Context, cerr *errors.CrawlerError) {
 
 func respond(c *gin.Context, status int, obj any) {
 	if c.Request.URL.Path == "/parse" {
-		resp := c.Value("resp").(dto.FullParseResponse)
+		resp := obj.(dto.FullParseResponse)
 		if config.AppConfig.Metadata.Type == "logs" {
 			logObject := log.L{
 				Event:   log.LogEventUrlMetadata,
