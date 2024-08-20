@@ -147,7 +147,12 @@ func (resp FullParseResponse) ToUrlMetadata() (md metadata.FullParseUrlMetadata)
 
 func (resp FullParseResponse) ToDomainMetadata() (md metadata.FullParseDomainMetadata) {
 	if link, err := url.Parse(resp.OriginalUrl); err == nil {
-		md.Domain = link.Host
+		if !link.IsAbs() {
+			link, err = url.Parse("http://" + resp.OriginalUrl)
+		}
+		if err == nil {
+			md.Domain = link.Host
+		}
 	}
 	md.Certificate = resp.Certificate
 	if resp.RobotsTxt != nil {
