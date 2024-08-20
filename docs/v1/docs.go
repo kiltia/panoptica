@@ -792,7 +792,7 @@ const docTemplate = `{
                 "ErrorCodeInvalidByte",
                 "ErrorCodeRobotsTxtParseError",
                 "ErrorCodeDisallowed",
-                "ErrorCodeForbiddenStatus",
+                "ErrorCodeStatusForbidden",
                 "ErrorCodeDnsNotFound",
                 "ErrorCodeNetOpFailed",
                 "ErrorCodeAddressError",
