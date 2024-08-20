@@ -103,7 +103,7 @@ func NewForbiddenStatusError(
 	inner ...error,
 ) *CrawlerError {
 	return NewNetworkError(
-		ErrorCodeForbiddenStatus,
+		ErrorCodeStatusForbidden,
 		reason,
 		debugInfo,
 		inner...,

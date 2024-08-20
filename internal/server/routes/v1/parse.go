@@ -58,18 +58,17 @@ func GetParse(c *gin.Context) {
 		TraceId:               traceId,
 	}
 	data, cached, triedOptions, err := fetchData(opts)
+
 	resp.TriedUrlOptions = triedOptions
+	resp.FinalUrl = data.FinalUrl
+	resp.RedirectChain = data.Redirects
+	resp.Status = data.StatusCode
+	resp.HeadlessUsed = data.HeadlessUsed
+	resp.RequestUserAgent = data.UserAgent
+	resp.ResponseSize = data.ResponseSize
 	if cached != nil {
 		resp.Cache = *cached
 	}
-	if err != nil && data.Content == "" {
-		c.Set("resp", resp)
-		_ = c.Error(err)
-		return
-	}
-	log.S.Debugw("Website data fetching successful", logObject)
-
-	resp.FinalUrl = data.FinalUrl
 	resp.Headers = map[string]string{}
 	for name := range data.Headers {
 		resp.Headers[name] = data.Headers.Get(name)
@@ -78,11 +77,13 @@ func GetParse(c *gin.Context) {
 	for name := range data.RequestHeaders {
 		resp.RequestHeaders[name] = data.RequestHeaders.Get(name)
 	}
-	resp.RedirectChain = data.Redirects
-	resp.Status = data.StatusCode
-	resp.HeadlessUsed = data.HeadlessUsed
-	resp.RequestUserAgent = data.UserAgent
-	resp.ResponseSize = data.ResponseSize
+
+	if err != nil && data.Content == "" {
+		c.Set("resp", resp)
+		_ = c.Error(err)
+		return
+	}
+	log.S.Debugw("Website data fetching successful", logObject)
 
 	parsed, err := parseFullData(data, query.Parser)
 	if err != nil {
