@@ -215,7 +215,6 @@ func (f *SimpleFetcher) simpleGet(
 					)
 
 					if !allowed {
-						// NOTE(sokunkov): Need to stop tries on this
 						log.S.Debugw("robots.txt check failed", lo)
 						errCh <- err
 						return
@@ -283,10 +282,10 @@ func (f *SimpleFetcher) simpleGet(
 			data.Redirects = append(data.Redirects, currUrlStr)
 			switch {
 			case data.StatusCode == 429:
-				errCh <- errors.NewNotImplementedError("Crawl-Delay", debugInfo)
+				errCh <- errors.NewStatusTooManyRequestsError("Website responded with 429", debugInfo)
 				return
 			case data.StatusCode == 403:
-				errCh <- errors.NewForbiddenStatusError("Got 403 Forbidden", debugInfo)
+				errCh <- errors.NewStatusForbiddenError("Website responded with 403", debugInfo)
 				return
 			case data.StatusCode >= 300 && data.StatusCode < 400:
 				prevUrl = currUrl
