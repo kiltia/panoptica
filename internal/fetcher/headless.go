@@ -403,6 +403,6 @@ func (f *HeadlessFetcher) handleError(
 				TraceId: traceId,
 			},
 		)
-		return errors.NewUnexpectedError("", debugInfo, err)
+		return errors.NewUnexpectedError(err.Error(), debugInfo, err)
 	}
 }

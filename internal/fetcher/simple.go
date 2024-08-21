@@ -506,17 +506,17 @@ func (f *SimpleFetcher) handleError(
 		opFields["net"] = opErr.Net
 		opFields["source"] = opErr.Source
 		opFields["address"] = opErr.Addr
-		return errors.NewNetworkOperationError("", opFields, err)
+		return errors.NewNetworkOperationError("Could not establish connection", opFields, err)
 	} else if stderrors.As(err, &addrErr) {
 		addrFields := debugInfo
 		addrFields["address"] = addrErr.Addr
-		return errors.NewAddressError("", addrFields, err)
+		return errors.NewAddressError(addrErr.Error(), addrFields, err)
 	} else if stderrors.As(err, &timeoutError) {
 		return errors.NewSimpleTimeoutError("TLS handshake timeout reached", debugInfo, err)
 	} else if stderrors.As(err, &unknownNetErr) {
 		netFields := debugInfo
 		netFields["network"] = unknownNetErr
-		return errors.NewNetworkError(errors.ErrorCodeUnexpected, "", netFields, err)
+		return errors.NewNetworkError(errors.ErrorCodeUnexpected, err.Error(), netFields, err)
 	}
 
 	strErr := err.Error()
@@ -541,7 +541,7 @@ func (f *SimpleFetcher) handleError(
 			TraceId: traceId,
 		},
 	)
-	return errors.NewUnexpectedError("", debugInfo, err)
+	return errors.NewUnexpectedError(err.Error(), debugInfo, err)
 }
 
 func (f *SimpleFetcher) Close() {
