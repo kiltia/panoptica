@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: crawler
-  namespace: crawler
+  # namespace: crawler
   labels:
     app.kubernetes.io/name: crawler
     app.kubernetes.io/component: crawler
@@ -11,12 +11,14 @@ metadata:
 spec:
   selector:
     matchLabels:
+      app: gin-crawler
       app.kubernetes.io/name: crawler
       app.kubernetes.io/component: crawler
   replicas: 10
   template:
     metadata:
       labels:
+        app: gin-crawler
         app.kubernetes.io/name: crawler
         app.kubernetes.io/component: crawler
         drn: "3390"

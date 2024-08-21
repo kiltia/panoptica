@@ -7,7 +7,7 @@ apply:
     kubectl apply -f gcp/prod
 
 delete:
-    kubectl delete -f gcp/prod/namespace.yaml
+    kubectl delete -f gcp/prod
 
 redeploy:
     kubectl rollout restart deployment/crawler
