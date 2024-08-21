@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strings"
 
+	"crawler/internal/errors"
 	"crawler/internal/fetcher"
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/state"
@@ -25,6 +26,8 @@ func fetchData(
 		triedOptions = append(triedOptions, variants[i])
 		data, cached, err = state.AppState.Fetcher.Fetch(tryUrl, opts)
 		if err == nil {
+			break
+		} else if cerr, ok := err.(*errors.CrawlerError); ok && !cerr.Retryable {
 			break
 		}
 	}
