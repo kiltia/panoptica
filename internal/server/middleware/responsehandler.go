@@ -31,7 +31,7 @@ func ResponseHandler() gin.HandlerFunc {
 			Event:   log.LogEventProcessingResponse,
 			TraceId: c.GetString("trace_id"),
 		}
-		if c.Errors != nil {
+		if len(c.Errors) > 0 {
 			for _, err := range c.Errors {
 				logObject.Error = err
 				if err.Type == gin.ErrorTypeBind {
