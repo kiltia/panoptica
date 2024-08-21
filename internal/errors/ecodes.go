@@ -17,13 +17,14 @@ const (
 	ErrorCodeInvalidByte
 	ErrorCodeRobotsTxtParseError
 	ErrorCodeDisallowed
-	ErrorCodeStatusForbidden
 
 	// type: Network
 	ErrorCodeDnsNotFound
 	ErrorCodeNetOpFailed
 	ErrorCodeAddressError
 	ErrorCodeTooManyRedirects
+	ErrorCodeStatusForbidden
+	ErrorCodeStatusTooManyRequests
 
 	// type: Timeout
 	ErrorCodeSimpleTimeout
@@ -48,6 +49,7 @@ var errorCodeToString = map[ErrorCode]string{
 	ErrorCodeAddressError:          "address_error",
 	ErrorCodeTooManyRedirects:      "too_many_redirects",
 	ErrorCodeStatusForbidden:       "status_forbidden",
+	ErrorCodeStatusTooManyRequests: "status_too_many_requests",
 	ErrorCodeSimpleTimeout:         "simple_timeout",
 	ErrorCodeHeadlessTimeout:       "headless_timeout",
 	ErrorCodeCertificateError:      "certificate_error",
@@ -66,6 +68,7 @@ var stringToErrorCode = map[string]ErrorCode{
 	"address_error":            ErrorCodeAddressError,
 	"too_many_redirects":       ErrorCodeTooManyRedirects,
 	"status_forbidden":         ErrorCodeStatusForbidden,
+	"status_too_many_requests": ErrorCodeStatusTooManyRequests,
 	"simple_timeout":           ErrorCodeSimpleTimeout,
 	"headless_timeout":         ErrorCodeHeadlessTimeout,
 	"ssl_mismatch":             ErrorCodeCertificateError,

@@ -784,7 +784,8 @@ const docTemplate = `{
                 11,
                 12,
                 13,
-                14
+                14,
+                15
             ],
             "x-enum-varnames": [
                 "ErrorCodeUnexpected",
@@ -792,11 +793,12 @@ const docTemplate = `{
                 "ErrorCodeInvalidByte",
                 "ErrorCodeRobotsTxtParseError",
                 "ErrorCodeDisallowed",
-                "ErrorCodeStatusForbidden",
                 "ErrorCodeDnsNotFound",
                 "ErrorCodeNetOpFailed",
                 "ErrorCodeAddressError",
                 "ErrorCodeTooManyRedirects",
+                "ErrorCodeStatusForbidden",
+                "ErrorCodeStatusTooManyRequests",
                 "ErrorCodeSimpleTimeout",
                 "ErrorCodeHeadlessTimeout",
                 "ErrorCodeCertificateError",

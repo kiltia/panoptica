@@ -97,13 +97,26 @@ func NewBlackListRedirectError(
 }
 
 // Constructor for "unsuccessful status code" errors.
-func NewForbiddenStatusError(
+func NewStatusForbiddenError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
 	return NewNetworkError(
 		ErrorCodeStatusForbidden,
+		reason,
+		debugInfo,
+		inner...,
+	)
+}
+
+func NewStatusTooManyRequestsError(
+	reason string,
+	debugInfo map[string]any,
+	inner ...error,
+) *CrawlerError {
+	return NewNetworkError(
+		ErrorCodeStatusTooManyRequests,
 		reason,
 		debugInfo,
 		inner...,
