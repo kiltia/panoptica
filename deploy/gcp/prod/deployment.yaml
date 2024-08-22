@@ -6,6 +6,8 @@ metadata:
   labels:
     app.kubernetes.io/name: crawler
     app.kubernetes.io/component: crawler
+    drn: "3390"
+    dnb_environment: production
 spec:
   selector:
     matchLabels:
@@ -35,7 +37,7 @@ spec:
           protocol: TCP
         resources:
           requests:
-            cpu: "7"
+            cpu: 7000m
             memory: 15Gi
         volumeMounts:
         - name: crawler-config

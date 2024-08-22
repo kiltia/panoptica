@@ -4,5 +4,9 @@ services:
     container_name: crawler
     build:
       context: ..
-      dockerfile: "deploy/Dockerfile.crawler"
-    image: "us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:latest"
+      dockerfile: deploy/Dockerfile.crawler
+    image: us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:latest
+    ports:
+      - "8010:80"
+    environment:
+      - CONFIG_FILE=${CONFIG_FILE:-/config/config.prod.yml}

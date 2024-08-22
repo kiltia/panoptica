@@ -22,9 +22,10 @@ spec:
       containers:
       - name: crawler
         image: "crawler:latest"
+        imagePullPolicy: Never
         env:
         - name: CONFIG_FILE
-          value: "/config/config.dev.yml"
+          value: /config/config.dev.yml
         envFrom:
         - secretRef:
             name: crawler-env
@@ -39,9 +40,6 @@ spec:
         volumeMounts:
         - name: crawler-config
           mountPath: /config
-        imagePullPolicy: Never
-        tty: true
-        stdin: true
         readinessProbe:
           failureThreshold: 3
           httpGet:

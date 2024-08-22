@@ -3,16 +3,7 @@ build:
     docker compose -f compose.prod.yml push
 
 apply:
-    # create namespace
     kubectl apply -f gcp/prod/namespace.yaml
-
-    # generate ConfigMap
-    -kubectl delete configmap crawler-config
-    kubectl create configmap -n crawler crawler-config --from-file=../config
-    kubectl label configmap -n crawler crawler-config \
-        app.kunernetes.io/name=crawler \
-        app.kubernetes.io/component=crawler
-
     kubectl apply -f gcp/prod
 
 delete:
@@ -23,21 +14,11 @@ redeploy:
 
 dev-build:
     docker compose -f compose.dev.yml build
-    docker image save -o /tmp/crawler.tar crawler:latest
-    minikube image load /tmp/crawler.tar
 
 dev-apply:
-    # create namespace
     kubectl apply -f gcp/dev/namespace.yaml
-
-    # generate ConfigMap
-    -kubectl delete configmap crawler-config
-    kubectl create configmap -n crawler crawler-config --from-file=../config
-    kubectl label configmap -n crawler crawler-config \
-        app.kunernetes.io/name=crawler \
-        app.kubernetes.io/component=crawler
-
     kubectl apply -f gcp/dev
 
 dev-delete:
+    kubectl delete -f gcp/dev
     kubectl delete -f gcp/dev/namespace.yaml
