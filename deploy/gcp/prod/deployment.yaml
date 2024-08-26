@@ -15,7 +15,7 @@ spec:
     matchLabels:
       # NOTE(evgenymng): Need this for the backwards compatibility,
       # until we've redeployed our service in the production.
-      app: gin-crawler
+      app: crawler
       app.kubernetes.io/name: crawler
       app.kubernetes.io/component: crawler
   replicas: 10
