@@ -20,9 +20,13 @@ type FullParseUrlMetadata struct {
 }
 
 const urlInsertQuery = `
-    INSERT INTO url_metadata VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), 'direct', ''
+    INSERT INTO url_metadata (
+        original_url, final_url, status, response_size, response_time,
+        error_reason, error_type, error_code, headless_used,
+        html_title, url_count, redirect_chain, tried_url_options,
+        timestamp, source_type, last_transform
     )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), 'direct', '')
 `
 
 func (md FullParseUrlMetadata) InsertQuery() string {

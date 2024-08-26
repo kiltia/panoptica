@@ -1,0 +1,8 @@
+name: crawler
+services:
+  crawler:
+    image: crawler:latest
+    pull_policy: never
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.crawler

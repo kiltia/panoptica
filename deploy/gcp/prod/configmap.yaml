@@ -11,6 +11,14 @@ metadata:
 data:
   config.prod.yml: |
     version: Crawler-2024-08-22.prod
+    metadata:
+      type: clickhouse # clickhouse or logs
+      batch_size: 500
+      unload_timeout: 60
+      connection:
+        database: wv
+        host: 10.2.0.106
+        port: 9000
     enable_docs: true
     enable_pprof: true
     server:

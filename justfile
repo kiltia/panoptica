@@ -1,5 +1,5 @@
 parse-test:
-    @http :8010/parse \
+    @http 10.109.227.129/parse \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='https://gmpg.org/xfn/' \
         headless_browser==false \

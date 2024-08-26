@@ -791,7 +791,8 @@ const docTemplate = `{
                 12,
                 13,
                 14,
-                15
+                15,
+                16
             ],
             "x-enum-varnames": [
                 "ErrorCodeNone",
