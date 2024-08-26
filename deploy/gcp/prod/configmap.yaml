@@ -1,7 +1,9 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  namespace: crawler
+  # NOTE(evgenymng): Have to do this for the backwards compatibility,
+  # until we've redeployed our service in the production.
+  # namespace: crawler
   name: crawler-config
   labels:
     app.kubernetes.io/name: crawler

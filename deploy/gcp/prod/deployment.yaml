@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: crawler
+  # NOTE(evgenymng): Have to do this for the backwards compatibility,
+  # until we've redeployed our service in the production.
   # namespace: crawler
   labels:
     app.kubernetes.io/name: crawler
@@ -11,6 +13,8 @@ metadata:
 spec:
   selector:
     matchLabels:
+      # NOTE(evgenymng): Need this for the backwards compatibility,
+      # until we've redeployed our service in the production.
       app: gin-crawler
       app.kubernetes.io/name: crawler
       app.kubernetes.io/component: crawler
