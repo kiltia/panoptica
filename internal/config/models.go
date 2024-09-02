@@ -103,10 +103,11 @@ type metadataConfig struct {
 }
 
 type discovererConfig struct {
-	ModelPath           string  `yaml:"model_path"`
-	ConfigFileName      string  `yaml:"config_file_name"`
-	LogregThreshold     float64 `yaml:"logreg_threshold"`
-	UsefulLinkThreshold int     `yaml:"useful_link_threshold"`
+	PathFeatureExtractorPath string  `yaml:"path_feature_extractor_path"`
+	TextFeatureExtractorPath string  `yaml:"text_feature_extractor_path"`
+	LogisticRegressionPath   string  `yaml:"logistic_regression_path"`
+	LogregThreshold          float64 `yaml:"logreg_threshold"`
+	UsefulLinkThreshold      int     `yaml:"useful_link_threshold"`
 }
 
 type appConfig struct {

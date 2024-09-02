@@ -44,8 +44,9 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 			log.S.Fatalw("Error in browser initialization", logObject)
 		}
 		f.discoverer, err = discoverer.NewFromFile(
-			config.AppConfig.Discoverer.ModelPath,
-			config.AppConfig.Discoverer.ConfigFileName,
+			config.AppConfig.Discoverer.PathFeatureExtractorPath,
+			config.AppConfig.Discoverer.TextFeatureExtractorPath,
+			config.AppConfig.Discoverer.LogisticRegressionPath,
 			config.AppConfig.Discoverer.LogregThreshold,
 			config.AppConfig.Discoverer.UsefulLinkThreshold,
 		)

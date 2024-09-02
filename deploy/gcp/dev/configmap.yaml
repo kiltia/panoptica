@@ -95,8 +95,9 @@ data:
           sec_fetch_user: ?1
           cache_control_max_age: 60
     discoverer:
-      model_path: models
-      config_file_name: info.json
+      path_feature_extractor_path: models/path
+      text_feature_extractor_path: models/text
+      logistic_regression_path: models/logreg.json
       logreg_threshold: 0.05
       useful_link_threshold: 1
     mongo:
