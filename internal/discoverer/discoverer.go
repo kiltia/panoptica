@@ -19,8 +19,8 @@ func New(
 	textFeatureExtractor embedders.Embedder,
 	logisticRegression *logreg.LogisticRegression,
 	usefulLinkThreshold int,
-) Discoverer {
-	return Discoverer{
+) *Discoverer {
+	return &Discoverer{
 		pathFeatureExtractor: pathFeatureExtractor,
 		textFeatureExtractor: textFeatureExtractor,
 		logisticRegression:   logisticRegression,
@@ -54,12 +54,12 @@ func NewFromFile(
 	if err != nil {
 		return nil, err
 	}
-	return &Discoverer{
-		pathFeatureExtractor: pathFeatureExtractor,
-		textFeatureExtractor: textFeatureExtractor,
-		logisticRegression:   logisticRegression,
-		usefulLinkThreshold:  usefulLinkThreshold,
-	}, nil
+	return New(
+		pathFeatureExtractor,
+		textFeatureExtractor,
+		logisticRegression,
+		usefulLinkThreshold,
+	), nil
 }
 
 func (d *Discoverer) getUrlEmbedding(
@@ -84,7 +84,7 @@ func (d *Discoverer) getUrlEmbedding(
 	return embedding, nil
 }
 
-func (d *Discoverer) IsHeadlessNeed(
+func (d *Discoverer) IsHeadlessNeeded(
 	urls []htmlparser.CrawledUrl,
 	hostUrl string,
 ) (bool, error) {
@@ -103,17 +103,14 @@ func (d *Discoverer) IsHeadlessNeed(
 		return false, nil
 	}
 
-	usefulLinksNum := 0
-	for _, pred := range preds {
-		usefulLinksNum += pred
-	}
+	usefulLinksNum := util.Sum(preds)
 	if usefulLinksNum <= d.usefulLinkThreshold {
 		return true, nil
 	}
 	return false, nil
 }
 
-// NOTE(sokunkov): Logistic regression doesn't train
+// NOTE(sokunkov): Train of logistic regression doesn't
 // very optimally and quickly, so I wouldn't recommend
 // using it just yet.
 func (d *Discoverer) Fit(urls []htmlparser.CrawledUrl, isUseful []bool) error {
@@ -124,13 +121,11 @@ func (d *Discoverer) Fit(urls []htmlparser.CrawledUrl, isUseful []bool) error {
 		texts = append(texts, text)
 		pathTexts = append(pathTexts, path)
 	}
-	err := d.textFeatureExtractor.Fit(texts)
-	if err != nil {
+	if err := d.textFeatureExtractor.Fit(texts); err != nil {
 		return err
 	}
 
-	err = d.pathFeatureExtractor.Fit(pathTexts)
-	if err != nil {
+	if err := d.pathFeatureExtractor.Fit(pathTexts); err != nil {
 		return err
 	}
 
