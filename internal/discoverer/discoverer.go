@@ -1,21 +1,11 @@
 package discoverer
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
-
 	"crawler/internal/discoverer/embedders"
 	"crawler/internal/discoverer/logreg"
 	"crawler/internal/parser/contparser/htmlparser"
 	"crawler/internal/util"
 )
-
-type discovererConfig struct {
-	PathFeatureExtractorPath string `json:"path_feature_extractor_path"`
-	TextFeatureExtractorPath string `json:"text_feature_extractor_path"`
-	LogisticRegressionPath   string `json:"logistic_regression_path"`
-}
 
 type Discoverer struct {
 	pathFeatureExtractor embedders.Embedder
@@ -39,33 +29,26 @@ func New(
 }
 
 func NewFromFile(
-	dirpath string,
-	configFilePath string,
+	pathFeatureExtractorPath string,
+	textFeatureExtractorPath string,
+	logisticRegressionPath string,
 	logregThreshold float64,
 	usefulLinkThreshold int,
 ) (*Discoverer, error) {
-	content, err := os.ReadFile(filepath.Join(dirpath, configFilePath))
-	if err != nil {
-		return nil, err
-	}
-	var config discovererConfig
-	if err := json.Unmarshal(content, &config); err != nil {
-		return nil, err
-	}
 	pathFeatureExtractor, err := embedders.NewBrancherFromDir(
-		filepath.Join(dirpath, config.PathFeatureExtractorPath),
+		pathFeatureExtractorPath,
 	)
 	if err != nil {
 		return nil, err
 	}
 	textFeatureExtractor, err := embedders.NewBrancherFromDir(
-		filepath.Join(dirpath, config.TextFeatureExtractorPath),
+		textFeatureExtractorPath,
 	)
 	if err != nil {
 		return nil, err
 	}
 	logisticRegression, err := logreg.NewFromFile(
-		filepath.Join(dirpath, config.LogisticRegressionPath),
+		logisticRegressionPath,
 		logregThreshold,
 	)
 	if err != nil {

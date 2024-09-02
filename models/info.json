@@ -1,5 +1,0 @@
-{
-    "path_feature_extractor_path": "path",
-    "text_feature_extractor_path": "text",
-    "logistic_regression_path": "logreg.txt"
-}
