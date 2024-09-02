@@ -87,5 +87,5 @@ func (cu *CrawledUrl) IsUseful(hostUrl string) bool {
 	if cu.Type != "href" {
 		return false
 	}
-	return !util.Contains(IGNORED_EXTENSIONS, cu.URL)
+	return !util.Contains(ignoredExtensions, cu.URL)
 }

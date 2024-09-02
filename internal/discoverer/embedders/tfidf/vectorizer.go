@@ -44,7 +44,7 @@ func NewFromJSON(
 	return &TfidfVectorizer{
 		tokenizer: tokenizer,
 		features:  config.Features,
-		idf:       config.IDF,
+		idf:       config.Idf,
 	}, nil
 }
 
@@ -55,7 +55,7 @@ func (tfidf *TfidfVectorizer) Save(path string) error {
 	}
 	config := TfidfVectorizerConfig{
 		Features:        tfidf.features,
-		IDF:             tfidf.idf,
+		Idf:             tfidf.idf,
 		TokenizerName:   tfidf.tokenizer.GetName(),
 		TokenizerParams: util.JsonString(tokenizerParams),
 	}
@@ -72,7 +72,7 @@ func (tfidf *TfidfVectorizer) Save(path string) error {
 }
 
 func (tfidf *TfidfVectorizer) Fit(docs []string) error {
-	tokensArray := [][]string{}
+	tokensArray := make([][]string, 0)
 	wordsMap := make(map[string]bool)
 	for _, doc := range docs {
 		tokens := tfidf.tokenizer.Tokenize(doc)
@@ -97,7 +97,7 @@ func (tfidf *TfidfVectorizer) GetEmbedding(text string) ([]float64, error) {
 		}
 		return l2Normalize(vec), nil
 	} else {
-		return nil, fmt.Errorf("need to train model first")
+		return nil, fmt.Errorf("need to train the model first")
 	}
 }
 

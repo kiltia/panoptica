@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var IGNORED_EXTENSIONS = []string{
+var ignoredExtensions = []string{
 	"avi",
 	"csv",
 	"doc",

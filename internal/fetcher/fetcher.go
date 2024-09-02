@@ -22,7 +22,7 @@ type Fetcher struct {
 	headless   *HeadlessFetcher
 	simple     *SimpleFetcher
 	discoverer *discoverer.Discoverer
-	urlParser  *parser.Parser
+	parser     *parser.Parser
 }
 
 // Creates new [Fetcher] instance.
@@ -54,7 +54,7 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 			logObject.Error = err
 			log.S.Fatalw("Error to initialize discoverer", logObject)
 		}
-		f.urlParser = parser.New()
+		f.parser = parser.New()
 	}
 	return &f
 }
@@ -86,7 +86,7 @@ func (f *Fetcher) Fetch(
 		if cerr, ok := err.(*errors.CrawlerError); ok {
 			headlessNeed = cerr.NeedHeadless
 		} else {
-			urls, err := f.urlParser.ParseUrls(
+			urls, err := f.parser.ParseUrls(
 				io.NopCloser(strings.NewReader(data.Content)),
 				data.FinalUrl,
 				opts.UrlParser,
@@ -94,13 +94,13 @@ func (f *Fetcher) Fetch(
 			if err != nil {
 				return data, cached, errors.NewContentDecodeError(map[string]any{})
 			}
-			headlessNeed, err = f.discoverer.IsHeadlessNeed(urls, data.FinalUrl)
+			headlessNeed, err = f.discoverer.IsHeadlessNeeded(urls, data.FinalUrl)
 			if err != nil {
 				return data, cached, err
 			}
 		}
 		if headlessNeed {
-			log.S.Debugw("Need to use headless client", logObject)
+			log.S.Debugw("Need to use the headless client", logObject)
 			data, cached, err = f.headless.Do(url, opts)
 		}
 	default: // TODO(evgenymng): smart strategy

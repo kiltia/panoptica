@@ -55,6 +55,14 @@ func Contains[T comparable](ts []T, elem T) bool {
 	return false
 }
 
+func Sum[T int64 | float64 | int | int32 | float32](ts []T) (o T) {
+	var res T
+	for _, pred := range ts {
+		res += pred
+	}
+	return res
+}
+
 func Any(ts []bool) bool {
 	for _, t := range ts {
 		if t {

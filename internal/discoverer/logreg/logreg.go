@@ -39,8 +39,7 @@ func NewFromFile(
 	threshold float64,
 ) (*LogisticRegression, error) {
 	model := linear.NewLogistic("", 0, 0, 0, nil, nil)
-	err := model.RestoreFromFile(filepath)
-	if err != nil {
+	if err := model.RestoreFromFile(filepath); err != nil {
 		return nil, err
 	}
 	return &LogisticRegression{model: model, threshold: threshold}, nil
@@ -91,7 +90,7 @@ func (ss *LogisticRegression) Predict(
 	return predicts, nil
 }
 
-// NOTE(sokunkov):  This function using for debug
+// NOTE(sokunkov):  This function using for debugging
 func (ss *LogisticRegression) Validate(
 	xTest [][]float64,
 	yTest []float64,

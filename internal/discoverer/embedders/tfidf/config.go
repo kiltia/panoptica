@@ -7,7 +7,7 @@ import (
 
 type TfidfVectorizerConfig struct {
 	Features        []string                 `json:"features"`
-	IDF             []float64                `json:"idf"`
+	Idf             []float64                `json:"idf"`
 	TokenizerName   tokenizers.TokenizerName `json:"tokenizer_name"`
 	TokenizerParams util.JsonString          `json:"tokenizer_params"`
 }
