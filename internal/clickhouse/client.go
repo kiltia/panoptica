@@ -87,14 +87,12 @@ func (client *ClickHouseClient) QueueMonitor(ctx context.Context) {
 	logObject := log.L{Event: log.LogEventMetadataQueueMonitor}
 	log.S.Debugw("Watching over the metadata queue", logObject)
 
-	lastOp := time.Now()
+	nextUnload := time.Now().Add(
+		time.Duration(config.AppConfig.Metadata.UnloadTimeout) * time.Second,
+	)
 	var buffer []metadata.Metadata
 Loop:
 	for {
-		nextOpTimeout := lastOp.Add(
-			time.Duration(config.AppConfig.Metadata.UnloadTimeout) * time.Second,
-		)
-
 		select {
 		case <-ctx.Done():
 			log.S.Debugw("Context is cancelled, unloading and exiting", logObject)
@@ -109,9 +107,12 @@ Loop:
 			if len(buffer) >= config.AppConfig.Metadata.BatchSize {
 				client.unloadBatch(ctx, buffer)
 				buffer = nil
+				nextUnload = time.Now().Add(
+					time.Duration(config.AppConfig.Metadata.UnloadTimeout) * time.Second,
+				)
 			}
 
-		case <-time.After(time.Until(nextOpTimeout)):
+		case <-time.After(time.Until(nextUnload)):
 			if len(buffer) > 0 {
 				log.S.Debugw(
 					"Too much time has passed since last operation, unloading now",
@@ -119,10 +120,11 @@ Loop:
 				)
 				client.unloadBatch(ctx, buffer)
 				buffer = nil
+				nextUnload = time.Now().Add(
+					time.Duration(config.AppConfig.Metadata.UnloadTimeout) * time.Second,
+				)
 			}
 		}
-
-		lastOp = time.Now()
 	}
 
 	log.S.Debugw("Stopped watching over the metadata queue", logObject)
