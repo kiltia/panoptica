@@ -78,14 +78,7 @@ func (cu *CrawledUrl) isSubdomainOfDomain(hostUrl string) bool {
 
 func (cu *CrawledUrl) IsUseful(hostUrl string) bool {
 	finalURL, _ := url.Parse(cu.URL)
-	if finalURL.Hostname() == "" {
-		return false
-	}
-	if !cu.isSubdomainOfDomain(hostUrl) {
-		return false
-	}
-	if cu.Type != "href" {
-		return false
-	}
-	return !util.Contains(ignoredExtensions, cu.URL)
+	return finalURL.Hostname() != "" && cu.isSubdomainOfDomain(hostUrl) &&
+		cu.Type == "href" &&
+		!util.Contains(ignoredExtensions, cu.URL)
 }

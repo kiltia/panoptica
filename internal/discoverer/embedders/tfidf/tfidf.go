@@ -2,9 +2,9 @@ package tfidf
 
 import "math"
 
-func calculateTF(tokens []string) map[string]float64 {
+func calculateTF(tokensArray []string) map[string]float64 {
 	tf := make(map[string]float64)
-	for _, token := range tokens {
+	for _, token := range tokensArray {
 		tf[token]++
 	}
 	return tf
