@@ -80,7 +80,7 @@ data:
     discoverer:
       path_feature_extractor_path: models/path
       text_feature_extractor_path: models/text
-      logistic_regression_path: models/logreg.json
+      logistic_regression_path: models/logistic_regression.json
       logreg_threshold: 0.05
       useful_link_threshold: 1
     mongo:
