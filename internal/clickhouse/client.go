@@ -155,6 +155,8 @@ func (client *ClickHouseClient) unloadBatch(
 		log.S.Debugw("Sending query to the database", lo)
 
 		err := client.conn.AsyncInsert(ctx, query, false, params...)
+		// NOTE(evgenymng): err != nil doesn't guarantee, that there
+		// aren't any errors during the insertion operation.
 		if err != nil {
 			logObject.Error = err
 			log.S.Warnw(
