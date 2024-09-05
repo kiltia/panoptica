@@ -13,7 +13,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: crawler
       app.kubernetes.io/component: crawler
-  replicas: 10
+  replicas: 20
   template:
     metadata:
       labels:

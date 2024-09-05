@@ -3,7 +3,7 @@ build:
     docker compose -f compose.prod.yml push
 
 apply:
-    kubectl apply -f gcp/prod/namespace.yaml
+    kubectl apply -f gcp/namespace.yaml
     kubectl apply -f gcp/prod
 
 delete:
@@ -16,7 +16,7 @@ dev-build:
     docker compose -f compose.dev.yml build
 
 dev-apply:
-    kubectl apply -f gcp/dev/namespace.yaml
+    kubectl apply -f gcp/namespace.yaml
     kubectl apply -f gcp/dev
 
 dev-delete:

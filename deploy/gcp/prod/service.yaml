@@ -1,5 +1,3 @@
-# NOTE(evgenymng): currently not used in the production
-
 apiVersion: v1
 kind: Service
 metadata:
