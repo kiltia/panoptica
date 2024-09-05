@@ -1,6 +1,8 @@
 package main
 
-import "crawler/internal/server"
+import (
+	"crawler/internal/server"
+)
 
 //	@title	Web Crawler
 //	@version
