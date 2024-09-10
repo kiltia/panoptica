@@ -3,8 +3,8 @@ module crawler
 go 1.22.2
 
 require (
-	github.com/chromedp/cdproto v0.0.0-20240602235142-49d0e97b7881
-	github.com/chromedp/chromedp v0.9.5
+	github.com/chromedp/cdproto v0.0.0-20240810084448-b931b754e476
+	github.com/chromedp/chromedp v0.10.0
 	github.com/go-resty/resty/v2 v2.13.1
 	github.com/joho/godotenv v1.5.1
 	github.com/temoto/robotstxt v1.1.2
@@ -93,6 +93,6 @@ require (
 	github.com/saintfish/chardet v0.0.0-20230101081208-5e3ef4b5456d
 	github.com/sjwhitworth/golearn v0.0.0-20221228163002-74ae077eafb2
 	go.mongodb.org/mongo-driver v1.15.0
-	golang.org/x/sys v0.22.0 // indirect
+	golang.org/x/sys v0.25.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1
 )

@@ -792,7 +792,8 @@ const docTemplate = `{
                 13,
                 14,
                 15,
-                16
+                16,
+                17
             ],
             "x-enum-varnames": [
                 "ErrorCodeNone",
@@ -801,6 +802,7 @@ const docTemplate = `{
                 "ErrorCodeInvalidByte",
                 "ErrorCodeRobotsTxtParseError",
                 "ErrorCodeDisallowed",
+                "ErrorBadStatusCode",
                 "ErrorCodeDnsNotFound",
                 "ErrorCodeNetOpFailed",
                 "ErrorCodeAddressError",
@@ -823,7 +825,8 @@ const docTemplate = `{
                 3,
                 4,
                 5,
-                6
+                6,
+                7
             ],
             "x-enum-varnames": [
                 "ErrorTypeNone",
@@ -832,6 +835,7 @@ const docTemplate = `{
                 "ErrorTypeNetworkTransport",
                 "ErrorTypeTimeout",
                 "ErrorTypeContent",
+                "ErrorTypeStatusCode",
                 "ErrorTypeSsl"
             ]
         },

@@ -49,15 +49,15 @@ type simpleConfig struct {
 }
 
 type headlessConfig struct {
-	Timeout                 int    `yaml:"timeout"`
-	ShowBrowser             bool   `yaml:"show_browser"`
-	ShowImages              bool   `yaml:"show_images"`
-	Incognito               bool   `yaml:"incognito"`
-	IgnoreCertificateErrors bool   `yaml:"ignore_certificate_errors"`
-	ExecutablePath          string `yaml:"executable"`
-	JsWaitTimeout           int    `yaml:"js_wait_timeout"`
-	MaxRedirects            int    `yaml:"max_redirects"`
-	UserAgent               string `yaml:"user_agent"`
+	Timeout                 int           `yaml:"timeout"`
+	ShowBrowser             bool          `yaml:"show_browser"`
+	ShowImages              bool          `yaml:"show_images"`
+	Incognito               bool          `yaml:"incognito"`
+	IgnoreCertificateErrors bool          `yaml:"ignore_certificate_errors"`
+	ExecutablePath          string        `yaml:"executable"`
+	JsWaitTimeout           int           `yaml:"js_wait_timeout"`
+	MaxRedirects            int           `yaml:"max_redirects"`
+	HeadersConfig           headersConfig `yaml:"headers"`
 }
 
 type mongoConfig struct {
