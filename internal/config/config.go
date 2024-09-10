@@ -83,17 +83,3 @@ func LoadEnvs(cfg appConfig) appConfig {
 
 	return cfg
 }
-
-func Validate(cfg appConfig) error {
-	if cfg.Server.MaxConnections < cfg.Server.MaxRequests {
-		return fmt.Errorf(
-			"max_connections must be greater than or equal to max_requests",
-		)
-	}
-	if cfg.Server.MaxRequests < cfg.Server.MaxConcurrentRequests {
-		return fmt.Errorf(
-			"max_requests must be greater than or equal to max_concurrent_requests",
-		)
-	}
-	return nil
-}
