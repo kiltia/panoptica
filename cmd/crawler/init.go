@@ -27,9 +27,6 @@ func init() {
 	}
 	cfg := config.Load(configFile)
 	cfg = config.LoadEnvs(cfg)
-	if err := config.Validate(cfg); err != nil {
-		panic(fmt.Sprintf("config validation error: %v", err))
-	}
 
 	config.AppConfig = cfg
 

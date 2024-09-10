@@ -90,11 +90,9 @@ func ResponseHandler() gin.HandlerFunc {
 						logObject,
 					)
 					respond(c, http.StatusTooManyRequests, gin.H{
-						"api_key":                 c.Value("api_key"),
-						"max_connections":         config.AppConfig.Server.MaxConnections,
-						"max_requests":            config.AppConfig.Server.MaxRequests,
-						"max_concurrent_requests": config.AppConfig.Server.MaxConcurrentRequests,
-						"error":                   "The server's limit of concurrent requests has been reached",
+						"api_key":            c.Value("api_key"),
+						"cpu_load_threshold": config.AppConfig.Server.CpuLoadThreshold,
+						"error":              "The server's limit of concurrent requests has been reached",
 					})
 
 				default:
@@ -127,21 +125,22 @@ func respondWithError(c *gin.Context, resp any, cerr *errors.CrawlerError) {
 
 func respond(c *gin.Context, status int, obj any) {
 	if c.Request.URL.Path == "/parse" {
-		resp := obj.(dto.FullParseResponse)
-		if config.AppConfig.Metadata.Type == "logs" {
-			logObject := log.L{
-				Event:   log.LogEventUrlMetadata,
-				TraceId: c.GetString("trace_id"),
-				Extra:   []any{"data", resp.ToUrlMetadata()},
-			}
-			log.S.Infow("URL metadata", logObject)
+		if resp, ok := obj.(dto.FullParseResponse); ok {
+			if config.AppConfig.Metadata.Type == "logs" {
+				logObject := log.L{
+					Event:   log.LogEventUrlMetadata,
+					TraceId: c.GetString("trace_id"),
+					Extra:   []any{"data", resp.ToUrlMetadata()},
+				}
+				log.S.Infow("URL metadata", logObject)
 
-			logObject.Event = log.LogEventDomainMetadata
-			logObject.Extra = []any{"data", resp.ToDomainMetadata()}
-			log.S.Infow("Domain metadata", logObject)
-		} else if config.AppConfig.Metadata.Type == "clickhouse" {
-			state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
-			state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
+				logObject.Event = log.LogEventDomainMetadata
+				logObject.Extra = []any{"data", resp.ToDomainMetadata()}
+				log.S.Infow("Domain metadata", logObject)
+			} else if config.AppConfig.Metadata.Type == "clickhouse" {
+				state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
+				state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
+			}
 		}
 	}
 
