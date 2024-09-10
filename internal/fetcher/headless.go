@@ -36,6 +36,9 @@ type HeadlessFetcher struct {
 
 	// Fetcher's cache client
 	cclient *cache.MongoClient
+
+	// HTTP headers that fetcher sends with each request
+	headers network.Headers
 }
 
 func NewHeadlessFetcher(
@@ -67,11 +70,13 @@ func NewHeadlessFetcher(
 			"ignore-certificate-errors",
 			config.AppConfig.Fetcher.Headless.IgnoreCertificateErrors,
 		),
-		chromedp.UserAgent(config.AppConfig.Fetcher.Headless.UserAgent),
+		// NOTE(evgenymng): https://github.com/chromedp/chromedp/issues/557
+		chromedp.Flag("disable-blink-features", "AutomationControlled"),
 		chromedp.ExecPath(
 			config.AppConfig.Fetcher.Headless.ExecutablePath,
 		),
 	)
+
 	// create a new allocator context for the browser
 	f.allocCtx, f.allocCancel = chromedp.NewExecAllocator(parent, opts...)
 	// create a browser context with the allocator
@@ -84,6 +89,25 @@ func NewHeadlessFetcher(
 			).Debugf,
 		),
 	)
+
+	// unpack and store the headers
+	f.headers = network.Headers{
+		"User-Agent":      config.AppConfig.Fetcher.Headless.HeadersConfig.UserAgent,
+		"Accept":          config.AppConfig.Fetcher.Headless.HeadersConfig.Accept,
+		"Accept-Encoding": config.AppConfig.Fetcher.Headless.HeadersConfig.AcceptEncoding,
+		"Accept-Language": config.AppConfig.Fetcher.Headless.HeadersConfig.AcceptLanguage,
+		"Upgrade-Insecure-Requests": fmt.Sprint(
+			config.AppConfig.Fetcher.Headless.HeadersConfig.UpgradeInsecureRequests,
+		),
+		"Sec-Fetch-Dest": config.AppConfig.Fetcher.Headless.HeadersConfig.SecFetchDest,
+		"Sec-Fetch-Mode": config.AppConfig.Fetcher.Headless.HeadersConfig.SecFetchMode,
+		"Sec-Fetch-Site": config.AppConfig.Fetcher.Headless.HeadersConfig.SecFetchSite,
+		"Sec-Fetch-User": config.AppConfig.Fetcher.Headless.HeadersConfig.SecFetchUser,
+		"Cache-Control": fmt.Sprintf(
+			"max-age=%d",
+			config.AppConfig.Fetcher.Headless.HeadersConfig.CacheControlMaxAge,
+		),
+	}
 
 	// call [Run] for the first time to initialize the browser
 	err := chromedp.Run(f.brCtx)
@@ -139,7 +163,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 
 	data, err = f.headlessNavigate(url, opts.TraceId)
 	data.HeadlessUsed = true
-	data.UserAgent = config.AppConfig.Fetcher.Headless.UserAgent
+	data.UserAgent = config.AppConfig.Fetcher.Headless.HeadersConfig.UserAgent
 	if err != nil {
 		return data, cached, err
 	}
@@ -293,6 +317,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 		// tasks to navigate and wait for JavaScript execution
 		tasks := chromedp.Tasks{
 			network.Enable(),
+			network.SetExtraHTTPHeaders(f.headers),
 			chromedp.Navigate(originalUrl),
 			chromedp.ActionFunc(func(ctx context.Context) error {
 				// wait for JavaScript to hydrate the page after load

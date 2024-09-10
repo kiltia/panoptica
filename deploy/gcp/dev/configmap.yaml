@@ -31,13 +31,7 @@ data:
       - a50001e5-9875-4975-90ea-46901b4de99c
       - b6553ff8-6cf0-4b36-a519-1738939ba1bb
     metadata:
-      type: clickhouse # clickhouse or logs
-      batch_size: 20
-      unload_timeout: 10
-      connection:
-        database: wv
-        host: clickhouse.vcg
-        port: 9000
+      type: logs
     enable_docs: true
     enable_pprof: true
     server:
@@ -70,9 +64,18 @@ data:
         show_browser: false
         show_images: false
         incognito: false
-        # executable: google-chrome
         max_redirects: 10 # NOTE: chrome's limit for redirects is 20
-        user_agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36
+        headers:
+          user_agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36
+          accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8
+          accept_encoding: gzip, deflate
+          accept_language: en-US,en;q=0.9
+          upgrade_insecure_requests: 1
+          sec_fetch_dest: document
+          sec_fetch_mode: navigate
+          sec_fetch_site: none
+          sec_fetch_user: ?1
+          cache_control_max_age: 60
       simple:
         timeout: 30
         ignore_robots_delay: false
