@@ -241,7 +241,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 					data.StatusCode = int16(ev.Response.Status)
 					data.ResponseSize = int64(ev.Response.EncodedDataLength)
 					data.Headers = respHeaders
-					data.FinalUrl = originalUrl
+					data.FinalUrl = data.Redirects[len(data.Redirects)-1]
 					// NOTE(evgenymng): There is no conventional way of
 					// calculating response time in Chrome Debug Protocol.
 					// I've tried to make calculations as close as possible to
@@ -290,6 +290,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 						data.Redirects,
 						redirectedUrl.String(),
 					)
+					data.FinalUrl = redirectedUrl.String()
 					if len(
 						data.Redirects,
 					) > config.AppConfig.Fetcher.Headless.MaxRedirects+1 {
@@ -332,6 +333,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 			}),
 			chromedp.ActionFunc(func(ctx context.Context) error {
 				var currUrl string
+
 				if err := chromedp.Location(&currUrl).Do(ctx); err != nil {
 					return err
 				}
