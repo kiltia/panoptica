@@ -284,7 +284,7 @@ func (f *SimpleFetcher) simpleGet(
 			data.Redirects = append(data.Redirects, currUrlStr)
 			switch {
 			case data.StatusCode >= 400:
-				errCh <- errors.NewBadStatusError(data.StatusCode, debugInfo)
+				errCh <- errors.NewSiteErrorStatusError(data.StatusCode, debugInfo)
 				return
 			case data.StatusCode >= 300 && data.StatusCode < 400:
 				prevUrl = currUrl
