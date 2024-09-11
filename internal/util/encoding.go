@@ -11,7 +11,10 @@ import (
 	"golang.org/x/text/transform"
 )
 
-var encNamesMap = map[string]string{"cp-1251": "windows-1251", "GB-18030": "gb18030"}
+var encNamesMap = map[string]string{
+	"cp-1251":  "windows-1251",
+	"GB-18030": "gb18030",
+}
 
 func ToUtf8(header http.Header, data io.ReadCloser) (string, string, error) {
 	encodingName, err := detectEncoding(header, data)
@@ -44,7 +47,10 @@ func ToUtf8(header http.Header, data io.ReadCloser) (string, string, error) {
 	return decodedBytesBuffer.String(), encodingName, nil
 }
 
-func detectEncoding(header http.Header, data io.ReadCloser) (encodingName string, err error) {
+func detectEncoding(
+	header http.Header,
+	data io.ReadCloser,
+) (encodingName string, err error) {
 	contentType := header.Get("Content-Type")
 
 	encodingName = parseCharset(contentType)
@@ -55,8 +61,7 @@ func detectEncoding(header http.Header, data io.ReadCloser) (encodingName string
 			return "", err
 		}
 	} else {
-		encodingVal, exists := encNamesMap[encodingName]
-		if exists {
+		if encodingVal, exists := encNamesMap[encodingName]; exists {
 			return encodingVal, nil
 		}
 	}
