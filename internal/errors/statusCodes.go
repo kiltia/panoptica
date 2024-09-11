@@ -3,7 +3,7 @@ package errors
 import "fmt"
 
 // Constructor for "unsuccessful status code" errors.
-func NewBadStatusError(
+func NewSiteErrorStatusError(
 	statusCode int16,
 	debugInfo map[string]any,
 	inner ...error,
