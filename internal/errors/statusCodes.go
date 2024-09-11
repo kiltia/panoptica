@@ -14,7 +14,7 @@ func NewBadStatusError(
 	)
 	return New(
 		ErrorTypeContent,
-		ErrorBadStatusCode,
+		ErrorCodeErrorStatus,
 		reason,
 		true,
 		true,

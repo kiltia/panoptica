@@ -793,7 +793,8 @@ const docTemplate = `{
                 14,
                 15,
                 16,
-                17
+                17,
+                18
             ],
             "x-enum-varnames": [
                 "ErrorCodeNone",
@@ -802,7 +803,8 @@ const docTemplate = `{
                 "ErrorCodeInvalidByte",
                 "ErrorCodeRobotsTxtParseError",
                 "ErrorCodeDisallowed",
-                "ErrorBadStatusCode",
+                "ErrorCodeErrorStatus",
+                "ErrorCodeCloudflareBan",
                 "ErrorCodeDnsNotFound",
                 "ErrorCodeNetOpFailed",
                 "ErrorCodeAddressError",

@@ -2,8 +2,10 @@ package v1routes
 
 import (
 	"io"
+	"regexp"
 	"strings"
 
+	"crawler/internal/errors"
 	"crawler/internal/fetcher"
 	"crawler/internal/log"
 	"crawler/internal/parser"
@@ -102,7 +104,16 @@ func GetParse(c *gin.Context) {
 	resp.Certificate = parsed.CertificateInfo
 	resp.Parsed = parsed.HtmlData
 	c.Set("resp", resp)
+
+	if cloudflareRegex.MatchString(resp.Parsed.FullText) {
+		err := errors.NewCloudflareBanError(map[string]any{})
+		_ = c.Error(err)
+	}
 }
+
+var cloudflareRegex = regexp.MustCompile(
+	`.*Verifying you are human.*This may take a few seconds.*`,
+)
 
 func getParseQuery(c *gin.Context) (query dto.FullParseRequest, err error) {
 	if err = c.ShouldBindQuery(&query); err != nil {
