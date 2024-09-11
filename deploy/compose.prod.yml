@@ -4,4 +4,9 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.crawler
+      tags:
+        - us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:latest
+        - us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:${GIT_HASH}
+      args:
+        - RELEASE=${RELEASE}
     image: us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:latest

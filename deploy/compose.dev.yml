@@ -1,53 +1,13 @@
 name: crawler
 services:
   crawler:
-    image: crawler:latest
     pull_policy: never
     build:
       context: ..
       dockerfile: deploy/Dockerfile.crawler
-    ports:
-      - "8010:8081"
-    environment:
-      - CONFIG_FILE=${CONFIG_FILE:-config/config.dev.yml}
-    volumes:
-      - ../config:/app/config
-    depends_on:
-      mongo:
-        condition: service_healthy
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  mongo:
-    container_name: "${COMPOSE_PROJECT_NAME}-mongo"
-    image: mongo:latest
-    environment:
-      - MONGO_INITDB_DATABASE=${MONGO_INITDB_DATABASE:-crawler_cache}
-      - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME:-mongoadmin}
-      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD:-secret}
-      - ORB_LOGLEVEL=DEBUG
-    volumes:
-      - ../mongo/data:/data/db
-      - ../mongo/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
-    ports:
-      - "27017:27017"
-    healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
-  mongo-express:
-    container_name: "${COMPOSE_PROJECT_NAME}-mongo-express"
-    image: mongo-express:latest
-    environment:
-      - ME_CONFIG_MONGODB_AUTH_USERNAME=${MONGO_INITDB_ROOT_USERNAME:-mongoadmin}
-      - ME_CONFIG_MONGODB_AUTH_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD:-secret}
-      - ME_CONFIG_MONGODB_SERVER=mongo-host
-      - ME_CONFIG_MONGODB_ENABLE_ADMIN=true
-      - ME_CONFIG_BASICAUTH=false
-    ports:
-      - "8023:8081"
-    depends_on:
-      mongo:
-        condition: service_healthy
+      tags:
+        - crawler:latest
+        - crawler:${GIT_HASH}
+      args:
+        - RELEASE=${RELEASE}
+    image: crawler:latest

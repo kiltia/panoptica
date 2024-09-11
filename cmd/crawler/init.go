@@ -13,7 +13,7 @@ import (
 func init() {
 	if err := godotenv.Load(); err != nil {
 		fmt.Printf(
-			"WARNING: godotenv failed to load .env file: %v\n"+
+			"INFO: godotenv failed to load .env file: %v\n"+
 				"continuing...\n",
 			err,
 		)
