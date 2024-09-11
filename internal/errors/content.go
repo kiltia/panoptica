@@ -72,3 +72,16 @@ func NewDisallowedError(
 		inner...,
 	)
 }
+
+// Constructor for situations, when Cloudflare bans a fetcher request.
+func NewCloudflareBanError(
+	debugInfo map[string]any,
+	inner ...error,
+) *CrawlerError {
+	return NewContentError(
+		ErrorCodeCloudflareBan,
+		"Client has been banned by Cloudflare",
+		debugInfo,
+		inner...,
+	)
+}
