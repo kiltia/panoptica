@@ -113,4 +113,3 @@ dev-apply:
 
 dev-delete:
     kubectl delete -f deploy/gcp/dev
-    kubectl delete -f deploy/gcp/dev/namespace.yaml
