@@ -10,8 +10,8 @@ data:
   config.prod.yml: |
     metadata:
       type: clickhouse # clickhouse or logs
-      batch_size: 500
-      unload_timeout: 60
+      batch_size: 5000
+      unload_timeout: 300
       connection:
         database: crawler
         host: 10.2.0.106
