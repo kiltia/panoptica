@@ -90,7 +90,7 @@ setup-hooks:
 
 # Deployment
 
-build:
+build: update-tag
     docker compose --env-file .env -f deploy/compose.prod.yml build
     docker compose --env-file .env -f deploy/compose.prod.yml push
 
@@ -104,7 +104,7 @@ delete:
 redeploy:
     kubectl rollout restart -n crawler deployment/crawler
 
-dev-build:
+dev-build: update-tag
     docker compose --env-file .env -f deploy/compose.dev.yml build
 
 dev-apply:
