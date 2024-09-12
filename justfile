@@ -95,11 +95,11 @@ build:
     docker compose --env-file .env -f deploy/compose.prod.yml push
 
 apply:
-    kubectl apply -f gcp/namespace.yaml
-    kubectl apply -f gcp/prod
+    kubectl apply -f deploy/gcp/namespace.yaml
+    kubectl apply -f deploy/gcp/prod
 
 delete:
-    kubectl delete -f gcp/prod
+    kubectl delete -f deploy/gcp/prod
 
 redeploy:
     kubectl rollout restart -n crawler deployment/crawler
@@ -108,9 +108,9 @@ dev-build:
     docker compose --env-file .env -f deploy/compose.dev.yml build
 
 dev-apply:
-    kubectl apply -f gcp/namespace.yaml
-    kubectl apply -f gcp/dev
+    kubectl apply -f deploy/gcp/namespace.yaml
+    kubectl apply -f deploy/gcp/dev
 
 dev-delete:
-    kubectl delete -f gcp/dev
-    kubectl delete -f gcp/dev/namespace.yaml
+    kubectl delete -f deploy/gcp/dev
+    kubectl delete -f deploy/gcp/dev/namespace.yaml
