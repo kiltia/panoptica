@@ -13,6 +13,7 @@ const (
 	LogEventHeadlessFetch        LogEvent = "headless_fetch"
 	LogEventServerRunning        LogEvent = "server_running"
 	LogEventLimitMiddlware       LogEvent = "limit_middleware"
+	LogEventLoadMonitor          LogEvent = "load_monitor"
 	LogEventSimpleHandleError    LogEvent = "simple_handle_error"
 	LogEventHeadlessHandleError  LogEvent = "headless_handle_error"
 	LogEventRequest              LogEvent = "request"

@@ -16,6 +16,7 @@ import (
 	"crawler/internal/fetcher"
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/log"
+	"crawler/internal/monitor"
 	"crawler/internal/parser"
 	"crawler/internal/server/middleware"
 	v1routes "crawler/internal/server/routes/v1"
@@ -80,6 +81,18 @@ func onStartup(ctx context.Context) error {
 	log.S.Debugw("Initializing Parser", logObject)
 	state.AppState.Parser = parser.New()
 	log.S.Debugw("Parser initialized", logObject)
+
+	log.S.Debugw("Initializing load monitor", logObject)
+	state.AppState.LoadMonitor = monitor.New(ctx)
+	if state.AppState.LoadMonitor == nil {
+		log.S.Warnw(
+			"Seems like your platform doesn't have /proc/stat file. "+
+				"Load monitor will be disabled.",
+			logObject,
+		)
+	} else {
+		log.S.Debugw("Load monitor initialized", logObject)
+	}
 
 	log.S.Debugw("Application state initialized", logObject)
 	return nil
