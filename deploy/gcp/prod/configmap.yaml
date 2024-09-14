@@ -27,6 +27,7 @@ data:
       shutdown_timeout: 10
     log:
       level: error
+      resty_level: fatal
       encoding: json
       output_paths: ["stdout"]
       error_output_paths: ["stderr"]

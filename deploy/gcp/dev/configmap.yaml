@@ -42,6 +42,7 @@ data:
       shutdown_timeout: 10
     log:
       level: debug
+      resty_level: debug
       encoding: json # json or console
       output_paths: ["stdout"]
       error_output_paths: ["stderr"]
