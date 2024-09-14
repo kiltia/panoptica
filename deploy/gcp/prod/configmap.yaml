@@ -26,7 +26,7 @@ data:
       max_connections: 3000
       shutdown_timeout: 10
     log:
-      level: error
+      level: fatal
       resty_level: fatal
       encoding: json
       output_paths: ["stdout"]
