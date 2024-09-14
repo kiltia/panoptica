@@ -109,6 +109,9 @@ func NewSimpleFetcher(
 		return nil, err
 	}
 
+	restyLogger := log.NewRestyLogger().
+		With("context", map[string]string{"from": "resty"})
+
 	// main HTTP client
 	f.httpClient = resty.New().
 		SetTimeout(time.Duration(config.AppConfig.Fetcher.Simple.HttpTimeout) * time.Second).
@@ -119,7 +122,7 @@ func NewSimpleFetcher(
 			return http.ErrUseLastResponse
 		})).
 		SetCookieJar(jar).
-		SetLogger(log.S.With("context", map[string]string{"from": "resty"})).
+		SetLogger(restyLogger).
 		SetDebug(false)
 
 	f.httpClient.SetTransport(transport)

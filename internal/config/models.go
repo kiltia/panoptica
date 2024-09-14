@@ -78,6 +78,7 @@ type encoderConfig struct {
 
 type logConfig struct {
 	Level            zap.AtomicLevel `yaml:"level"`
+	RestyLevel       zap.AtomicLevel `yaml:"resty_level"`
 	Encoding         string          `yaml:"encoding"`
 	OutputPaths      []string        `yaml:"output_paths"`
 	ErrorOutputPaths []string        `yaml:"error_output_paths"`
