@@ -25,9 +25,10 @@ func ServerLimitMiddleware() gin.HandlerFunc {
 			Extra: []any{"load", fmt.Sprintf("%.2f%%", load)},
 		}
 		log.S.Debugw("CPU load", logObject)
-		if load > float64(
-			config.AppConfig.Server.CpuLoadThreshold,
-		) {
+		if config.AppConfig.Server.CpuLoadThreshold > 0 &&
+			load > float64(
+				config.AppConfig.Server.CpuLoadThreshold,
+			) {
 			_ = c.Error(fmt.Errorf("server_limit_reached"))
 			c.Abort()
 			return
