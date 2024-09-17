@@ -64,7 +64,7 @@ func LoadEnvs(cfg appConfig) appConfig {
 	}
 
 	if mongodbPassword, ok := os.LookupEnv("MONGODB_PASSWORD"); ok {
-		cfg.Mongo.Username = mongodbPassword
+		cfg.Mongo.Password = mongodbPassword
 	} else {
 		fmt.Println("INFO: MONGODB_PASSWORD env variable is not set, using value from the config file")
 	}

@@ -113,3 +113,9 @@ dev-apply:
 
 dev-delete:
     kubectl delete -f deploy/gcp/dev
+
+mongo-apply:
+    kubectl apply -f deploy/gcp/opt/mongo
+
+mongo-delete:
+    kubectl delete -f deploy/gcp/opt/mongo
