@@ -55,7 +55,7 @@ data:
         time_encoder: iso8601
     fetcher:
       enable_headless: true
-      enable_cache: false
+      enable_cache: true
       headless:
         ignore_certificate_errors: true
         timeout: 20
@@ -103,8 +103,8 @@ data:
       logreg_threshold: 0.05
       useful_link_threshold: 1
     mongo:
-      host: mongo
-      port: 27017
+      host: mongodb
+      port: 80
       timeout: 10
       database_name: crawler_cache
       username: mongoadmin

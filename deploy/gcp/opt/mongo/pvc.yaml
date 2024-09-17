@@ -1,0 +1,15 @@
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  namespace: crawler
+  name: mongodb-data
+  labels:
+    app.kubernetes.io/name: crawler
+    app.kubernetes.io/component: mongodb
+spec:
+  storageClassName: crawler-mongodb-data
+  resources:
+    requests:
+      storage: 1Gi # change in production
+  accessModes:
+  - ReadWriteOnce

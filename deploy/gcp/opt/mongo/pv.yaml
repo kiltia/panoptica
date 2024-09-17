@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: crawler-mongodb-data
+  labels:
+    app.kubernetes.io/name: crawler
+    app.kubernetes.io/component: mongodb
+spec:
+  storageClassName: crawler-mongodb-data
+  capacity:
+    storage: 1Gi # change in production
+  hostPath:
+    path: /mnt/mongodb
+  accessModes:
+  - ReadWriteOnce
