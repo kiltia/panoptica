@@ -9,7 +9,7 @@ metadata:
     drn: "3390"
     dnb_environment: production
 spec:
-  storageClassName: crawler-mongodb-data
+  storageClassName: standard-rwo
   resources:
     requests:
       storage: 1Gi # change in production

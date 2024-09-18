@@ -1,0 +1,12 @@
+kind: StorageClass
+apiVersion: storage.k8s.io/v1
+metadata:
+  name: standard-rwo
+  labels:
+    app.kubernetes.io/name: crawler
+    app.kubernetes.io/component: mongodb
+    drn: "3390"
+    dnb_environment: production
+provisioner: k8s.io/minikube-hostpath
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true

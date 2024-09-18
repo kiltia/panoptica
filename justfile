@@ -119,3 +119,11 @@ mongo-apply:
 
 mongo-delete:
     kubectl delete -f deploy/gcp/opt/mongo
+
+dev-mongo-apply:
+    kubectl apply -f deploy/gcp/opt/mongo/dev
+    kubectl apply -f deploy/gcp/opt/mongo
+
+dev-mongo-delete:
+    kubectl delete -f deploy/gcp/opt/mongo/dev
+    kubectl delete -f deploy/gcp/opt/mongo
