@@ -5,6 +5,8 @@ metadata:
   labels:
     app.kubernetes.io/name: crawler
     app.kubernetes.io/component: mongodb
+    drn: "3390"
+    dnb_environment: production
 spec:
   storageClassName: crawler-mongodb-data
   capacity:

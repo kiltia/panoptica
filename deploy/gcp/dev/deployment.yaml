@@ -26,9 +26,6 @@ spec:
         env:
         - name: CONFIG_FILE
           value: /config/config.dev.yml
-        envFrom:
-        - secretRef:
-            name: crawler-env
         ports:
         - name: http-api
           containerPort: 80
