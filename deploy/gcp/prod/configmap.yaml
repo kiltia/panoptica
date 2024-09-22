@@ -12,6 +12,8 @@ data:
       type: clickhouse # clickhouse or logs
       batch_size: 5000
       unload_timeout: 300
+      url_metadata_table: url_metadata
+      domain_metadata_table: domain_metadata
       connection:
         database: crawler
         host: 10.2.0.106

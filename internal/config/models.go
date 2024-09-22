@@ -95,10 +95,12 @@ type connectionConfig struct {
 }
 
 type metadataConfig struct {
-	Type          string           `yaml:"type"`
-	BatchSize     int              `yaml:"batch_size"`
-	UnloadTimeout int              `yaml:"unload_timeout"`
-	Connection    connectionConfig `yaml:"connection"`
+	Type                string           `yaml:"type"`
+	BatchSize           int              `yaml:"batch_size"`
+	UnloadTimeout       int              `yaml:"unload_timeout"`
+	UrlMetadataTable    string           `yaml:"url_metadata_table"`
+	DomainMetadataTable string           `yaml:"domain_metadata_table"`
+	Connection          connectionConfig `yaml:"connection"`
 }
 
 type discovererConfig struct {

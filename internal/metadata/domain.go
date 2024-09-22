@@ -1,6 +1,9 @@
 package metadata
 
 import (
+	"fmt"
+
+	"crawler/internal/config"
 	"crawler/internal/parser/certparser"
 )
 
@@ -12,7 +15,7 @@ type FullParseDomainMetadata struct {
 }
 
 const domainInsertQuery = `
-    INSERT INTO domain_metadata VALUES (
+    INSERT INTO %s VALUES (
         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, now(), 'direct', ''
@@ -20,17 +23,23 @@ const domainInsertQuery = `
 `
 
 const domainInsertQueryNoCertificate = `
-    INSERT INTO domain_metadata
-        (domain, robots_txt, timestamp, source_type, last_transform)
+    INSERT INTO %s
+        (domain, robots_txt, timestamp, source_type, origin)
     VALUES
         (?, ?, now(), 'direct', '')
 `
 
 func (md FullParseDomainMetadata) InsertQuery() string {
 	if md.Certificate == nil {
-		return domainInsertQueryNoCertificate
+		return fmt.Sprintf(
+			domainInsertQueryNoCertificate,
+			config.AppConfig.Metadata.DomainMetadataTable,
+		)
 	}
-	return domainInsertQuery
+	return fmt.Sprintf(
+		domainInsertQuery,
+		config.AppConfig.Metadata.DomainMetadataTable,
+	)
 }
 
 func (md FullParseDomainMetadata) QueryParams() []any {

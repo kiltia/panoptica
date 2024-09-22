@@ -30,15 +30,7 @@ data:
       - a50001e5-9875-4975-90ea-46901b4de99c
       - b6553ff8-6cf0-4b36-a519-1738939ba1bb
     metadata:
-      type: clickhouse
-      batch_size: 50
-      unload_timeout: 10
-      connection:
-        username: user
-        password: 12345
-        database: wv
-        host: clickhouse.vcg
-        port: 9000
+      type: logs
     enable_docs: true
     enable_pprof: true
     server:
