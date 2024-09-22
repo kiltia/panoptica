@@ -1,6 +1,9 @@
 package metadata
 
 import (
+	"fmt"
+
+	"crawler/internal/config"
 	"crawler/internal/errors"
 )
 
@@ -26,18 +29,21 @@ type FullParseUrlMetadata struct {
 }
 
 const urlInsertQuery = `
-    INSERT INTO url_metadata (
+    INSERT INTO %s (
         original_url, final_url, status, response_size, response_time,
         error_reason, error_type, error_code, headless_used,
         html_title, url_count, redirect_chain, tried_url_options,
         facebook_title, facebook_description, twitter_title, twitter_description,
-        timestamp, source_type, last_transform
+        timestamp, source_type, origin
     )
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), 'direct', '')
 `
 
 func (md FullParseUrlMetadata) InsertQuery() string {
-	return urlInsertQuery
+	return fmt.Sprintf(
+		urlInsertQuery,
+		config.AppConfig.Metadata.UrlMetadataTable,
+	)
 }
 
 func (md FullParseUrlMetadata) QueryParams() []any {
