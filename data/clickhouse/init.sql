@@ -15,10 +15,14 @@ CREATE TABLE url_metadata
     url_count Int32,
     redirect_chain Array(String),
     tried_url_options Array(String),
+    facebook_title String,
+    facebook_description String,
+    twitter_title String,
+    twitter_description String,
     timestamp DateTime64(3, 'UTC'),
     source_type String,
     last_transform String,
-) ENGINE MergeTree ORDER BY (final_url, timestamp);
+) ENGINE MergeTree ORDER BY (original_domain, final_domain, final_url, timestamp);
 
 CREATE TABLE domain_metadata
 (

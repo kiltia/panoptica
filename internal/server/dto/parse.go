@@ -132,6 +132,18 @@ func (resp FullParseResponse) ToUrlMetadata() (md metadata.FullParseUrlMetadata)
 	md.UrlCount = len(resp.Parsed.Urls)
 	md.RedirectChain = resp.RedirectChain
 	md.TriedUrlOptions = resp.TriedUrlOptions
+	if title := resp.Parsed.FacebookProperties.Title; title != nil {
+		md.FacebookTitle = *title
+	}
+	if desc := resp.Parsed.FacebookProperties.Description; desc != nil {
+		md.FacebookDescription = *desc
+	}
+	if title := resp.Parsed.TwitterProperties.Title; title != nil {
+		md.TwitterTitle = *title
+	}
+	if desc := resp.Parsed.TwitterProperties.Description; desc != nil {
+		md.TwitterDescription = *desc
+	}
 
 	if resp.Parsed.Title != nil {
 		md.HtmlTitle = *resp.Parsed.Title

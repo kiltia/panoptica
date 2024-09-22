@@ -95,11 +95,10 @@ type connectionConfig struct {
 }
 
 type metadataConfig struct {
-	Type              string           `yaml:"type"`
-	BatchSize         int              `yaml:"batch_size"`
-	UnloadTimeout     int              `yaml:"unload_timeout"`
-	HealthcheckPeriod int              `yaml:"healthcheck_period"`
-	Connection        connectionConfig `yaml:"connection"`
+	Type          string           `yaml:"type"`
+	BatchSize     int              `yaml:"batch_size"`
+	UnloadTimeout int              `yaml:"unload_timeout"`
+	Connection    connectionConfig `yaml:"connection"`
 }
 
 type discovererConfig struct {
