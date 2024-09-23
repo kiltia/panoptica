@@ -29,12 +29,25 @@ func (l L) MarshalLogObject(enc zapcore.ObjectEncoder) error {
 		enc.AddString("error_type", fmt.Sprintf("%T", l.Error))
 	}
 
-	if len(l.Extra)%2 == 0 {
+	if len(l.Extra) == 0 {
+		return nil
+	} else if len(l.Extra)%2 == 0 {
+		extra := map[string]any{}
 		for i := 0; i < len(l.Extra)-1; i = i + 2 {
-			err := enc.AddReflected(l.Extra[i].(string), l.Extra[i+1])
-			if err != nil {
-				return err
+			if s, ok := l.Extra[i].(string); ok {
+				extra[s] = l.Extra[i+1]
+			} else {
+				S.Errorw(
+					"Log Extra contains a key, which isn't a string",
+					L{
+						Event:   LogEventLogParsing,
+						TraceId: l.TraceId,
+					},
+				)
 			}
+		}
+		if err := enc.AddReflected("extra", extra); err != nil {
+			return err
 		}
 	} else {
 		S.Errorw(
