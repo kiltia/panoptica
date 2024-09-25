@@ -42,14 +42,21 @@ spec:
         volumeMounts:
         - name: mongodb-data
           mountPath: /data/db
-        - name: mongodb-init
+        - name: mongodb-config
           mountPath: /docker-entrypoint-initdb.d/mongo-init.js
           subPath: mongo-init.js
+          readOnly: true
+        - name: mongodb-config
+          mountPath: /etc/mongod.conf
+          subPath: mongod.conf
           readOnly: true
         resources:
           requests:
             cpu: 500m
             memory: 1Gi
+          # limits:
+          #  cpu: 4000m
+          #  memory: 8Gi
         livenessProbe:
           exec:
             command:
@@ -64,6 +71,6 @@ spec:
       - name: mongodb-data
         persistentVolumeClaim:
           claimName: mongodb-data
-      - name: mongodb-init
+      - name: mongodb-config
         configMap:
-          name: mongodb-init
+          name: mongodb-config
