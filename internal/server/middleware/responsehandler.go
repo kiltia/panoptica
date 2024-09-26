@@ -125,7 +125,8 @@ func respondWithError(c *gin.Context, resp any, cerr *errors.CrawlerError) {
 
 func respond(c *gin.Context, status int, obj any) {
 	if c.Request.URL.Path == "/parse" {
-		if resp, ok := obj.(dto.FullParseResponse); ok {
+		if resp, ok := obj.(dto.FullParseResponse); ok &&
+			!resp.Cache.IsFromCache {
 			if config.AppConfig.Metadata.Type == "logs" {
 				logObject := log.L{
 					Event:   log.LogEventUrlMetadata,
