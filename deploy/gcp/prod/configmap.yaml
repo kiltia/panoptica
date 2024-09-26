@@ -24,8 +24,8 @@ data:
       mode: release
       host: 0.0.0.0
       port: 80
-      max_connections: 4000
-      max_requests: 3000
+      max_parallel_requests: 3000
+      request_queue_size: 1000
       shutdown_timeout: 10
     log:
       level: fatal

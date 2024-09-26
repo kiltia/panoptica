@@ -37,8 +37,8 @@ data:
       mode: debug
       host: 0.0.0.0
       port: 80
-      max_connections: 100
-      max_requests: 75
+      max_parallel_requests: 75
+      request_queue_size: 25
       shutdown_timeout: 10
     log:
       level: debug
