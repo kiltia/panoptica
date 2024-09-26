@@ -16,6 +16,7 @@ type HtmlData struct {
 	Description        *string            `json:"description"`
 	Keywords           *string            `json:"keywords"`
 	FullText           string             `json:"full_text"`
+	SocialLinks        SocialLinks        `json:"social_links"`
 	FacebookProperties FacebookProperties `json:"facebook_properties"`
 	TwitterProperties  TwitterProperties  `json:"twitter_properties"`
 	Urls               []CrawledUrl       `json:"urls"`
@@ -50,6 +51,16 @@ type CrawledUrl struct {
 	AnchorText *string       `json:"anchor_text"`
 	Attributes AttributeInfo `json:"attributes"`
 	PathText   string        `json:"-"`
+}
+
+type SocialLinks struct {
+	Instagram []string `json:"instagram"`
+	LinkedIn  []string `json:"linkedin"`
+	Facebook  []string `json:"facebook"`
+	YouTube   []string `json:"youtube"`
+	Twitter   []string `json:"twitter"`
+	Pinterest []string `json:"pinterest"`
+	TikTok    []string `json:"tiktok"`
 }
 
 func (cu *CrawledUrl) AsDiscovererInput() (string, string) {

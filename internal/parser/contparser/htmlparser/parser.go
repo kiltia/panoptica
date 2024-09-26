@@ -37,6 +37,11 @@ func (hp *HtmlParser) Parse(
 	if err != nil {
 		return HtmlData{}, err
 	}
+
+	strUrls := util.Map(parsedUrls, func(cu CrawledUrl) string {
+		return cu.URL
+	})
+
 	return HtmlData{
 		Title: joinTexts(htmlutil.ExtractTextTitles(doc), "\n"),
 		Description: joinTexts(
@@ -51,6 +56,15 @@ func (hp *HtmlParser) Parse(
 			htmlutil.ExtractMetaInfo(doc, "name", "keywords"),
 			" ",
 		),
+		SocialLinks: SocialLinks{
+			Instagram: instagramUrlFilter(strUrls),
+			LinkedIn:  linkedUrlFilter(strUrls),
+			Facebook:  facebookUrlFilter(strUrls),
+			YouTube:   youtubeUrlFilter(strUrls),
+			Twitter:   twitterUrlFilter(strUrls),
+			Pinterest: pinterestUrlFilter(strUrls),
+			TikTok:    tiktokUrlFilter(strUrls),
+		},
 		FacebookProperties: FacebookProperties{
 			Title: joinTexts(
 				htmlutil.ExtractMetaInfo(doc, "property", "og:title"),

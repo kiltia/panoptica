@@ -943,6 +943,9 @@ const docTemplate = `{
                 "page_html": {
                     "type": "string"
                 },
+                "social_links": {
+                    "$ref": "#/definitions/htmlparser.SocialLinks"
+                },
                 "title": {
                     "type": "string"
                 },
@@ -959,6 +962,53 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/htmlparser.UrlParseError"
+                    }
+                }
+            }
+        },
+        "htmlparser.SocialLinks": {
+            "type": "object",
+            "properties": {
+                "facebook": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "instagram": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "linkedin": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "pinterest": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tiktok": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "twitter": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "youtube": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
                     }
                 }
             }
