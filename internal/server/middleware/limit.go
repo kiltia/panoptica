@@ -13,7 +13,17 @@ import (
 // as it can in parallel. Other get enqueued. If more requests
 // are coming, they are simply cancelled with Too Many Requests.
 func ServerLimitMiddleware() gin.HandlerFunc {
-	semaphore := make(chan bool, config.AppConfig.Server.MaxRequests)
+	// static state
+	parallel := make(
+		chan struct{},
+		config.AppConfig.Server.MaxParallelRequests,
+	)
+	all := make(
+		chan struct{},
+		config.AppConfig.Server.MaxParallelRequests+
+			config.AppConfig.Server.RequestQueueSize,
+	)
+
 	return func(c *gin.Context) {
 		if c.Request.URL.Path == "/ping" {
 			c.Next()
@@ -21,46 +31,20 @@ func ServerLimitMiddleware() gin.HandlerFunc {
 		}
 
 		select {
-		case semaphore <- true:
-			c.Next()
-			<-semaphore
+		case <-c.Done():
+			c.Abort()
+		case all <- struct{}{}:
+			select {
+			case <-c.Done():
+				c.Abort()
+			case parallel <- struct{}{}:
+				c.Next()
+				<-parallel
+			}
+			<-all
 		default:
 			_ = c.Error(fmt.Errorf("server_limit_reached"))
 			c.Abort()
-		}
-	}
-}
-
-// NOTE(evgenymng): currently not used.
-func ClientLimitMiddleware() gin.HandlerFunc {
-	semaphores := map[string]chan bool{}
-
-	return func(c *gin.Context) {
-		apiKey := c.Value("api_key")
-		if apiKey == nil {
-			// endpoint not protected by auth
-			c.Next()
-			return
-		}
-
-		apiKeyStr := apiKey.(string)
-		if _, ok := semaphores[apiKeyStr]; !ok {
-			// buffered channel with [MaxRequests] elements
-			semaphores[apiKeyStr] = make(
-				chan bool,
-				config.AppConfig.Server.MaxRequests,
-			)
-		}
-		semaphore := semaphores[apiKeyStr]
-
-		select {
-		case semaphore <- true:
-			c.Next()
-			<-semaphore
-		default:
-			_ = c.Error(fmt.Errorf("client_limit_reached"))
-			c.Abort()
-			return
 		}
 	}
 }

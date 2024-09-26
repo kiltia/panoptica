@@ -27,7 +27,6 @@ import (
 	"github.com/gin-gonic/gin"
 	swaggerfiles "github.com/swaggo/files"
 	ginswagger "github.com/swaggo/gin-swagger"
-	"golang.org/x/net/netutil"
 )
 
 func onStartup(ctx context.Context) error {
@@ -202,13 +201,6 @@ func Launch() {
 		config.AppConfig.Server.Host,
 		config.AppConfig.Server.Port,
 	))
-	// configure max connections
-	if config.AppConfig.Server.MaxConnections > 0 {
-		listener = netutil.LimitListener(
-			listener,
-			int(config.AppConfig.Server.MaxConnections),
-		)
-	}
 	defer listener.Close()
 
 	logObject.Event = log.LogEventServerRunning
