@@ -90,9 +90,10 @@ func ResponseHandler() gin.HandlerFunc {
 						logObject,
 					)
 					respond(c, http.StatusTooManyRequests, gin.H{
-						"api_key":            c.Value("api_key"),
-						"cpu_load_threshold": config.AppConfig.Server.CpuLoadThreshold,
-						"error":              "The server's limit of concurrent requests has been reached",
+						"api_key":               c.Value("api_key"),
+						"max_parallel_requests": config.AppConfig.Server.MaxParallelRequests,
+						"request_queue_size":    config.AppConfig.Server.RequestQueueSize,
+						"error":                 "The server's limit of concurrent requests has been reached",
 					})
 
 				default:
