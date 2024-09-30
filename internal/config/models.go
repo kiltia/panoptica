@@ -11,7 +11,7 @@ type serverConfig struct {
 	Port                uint16 `yaml:"port"`
 	ShutdownTimeout     uint   `yaml:"shutdown_timeout"`
 	MaxParallelRequests uint   `yaml:"max_parallel_requests"`
-	RequestQueueSize    uint   `yaml:"request_queue_size`
+	RequestQueueSize    uint   `yaml:"request_queue_size"`
 }
 
 type fetcherConfig struct {
