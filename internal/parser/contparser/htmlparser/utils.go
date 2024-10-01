@@ -62,14 +62,16 @@ func urlFilter(
 	skipRe *regexp.Regexp,
 ) func([]string) []string {
 	return func(urls []string) []string {
-		return util.Filter(
-			urls,
-			func(s string) bool {
-				if skipRe != nil {
-					return re.MatchString(s) && !skipRe.MatchString(s)
-				}
-				return re.MatchString(s)
-			},
+		return util.Unique(
+			util.Filter(
+				urls,
+				func(s string) bool {
+					if skipRe != nil {
+						return re.MatchString(s) && !skipRe.MatchString(s)
+					}
+					return re.MatchString(s)
+				},
+			),
 		)
 	}
 }

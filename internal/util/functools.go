@@ -74,24 +74,36 @@ func Any(ts []bool) bool {
 
 // Represents given slice as a set. By convention, a set
 // is a [map] with keys of type [T] and values of the
-// [bool] type.
-func SliceToSet[T comparable](ts []T) (res map[T]bool) {
-	res = map[T]bool{}
+// [struct{}] type.
+func SliceToSet[T comparable](ts []T) (res map[T]any) {
+	res = map[T]any{}
 	for _, e := range ts {
-		res[e] = true
+		res[e] = struct{}{}
 	}
 	return res
 }
 
+func SetToSlice[T comparable](ts map[T]any) (res []T) {
+	res = []T{}
+	for k := range ts {
+		res = append(res, k)
+	}
+	return res
+}
+
+func Unique[T comparable](ts []T) []T {
+	return SetToSlice(SliceToSet(ts))
+}
+
 // This function intersects two sets, represented
 // as [map]s with keys of type [T] and values of
-// [any] type (ideally, [bool]).
-func Intersect[T comparable, V any](s1, s2 map[T]V) (res map[T]bool) {
-	res = map[T]bool{}
+// [any] type (ideally, [struct{}]).
+func Intersect[T comparable, V any](s1, s2 map[T]V) (res map[T]any) {
+	res = map[T]any{}
 	for e1 := range s1 {
 		for e2 := range s2 {
 			if e1 == e2 {
-				res[e1] = true
+				res[e1] = struct{}{}
 			}
 		}
 	}
