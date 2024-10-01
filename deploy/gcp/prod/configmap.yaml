@@ -92,5 +92,5 @@ data:
     mongo:
       host: mongodb
       port: 80
-      timeout: 3
+      timeout: 5
       database_name: crawler_cache
