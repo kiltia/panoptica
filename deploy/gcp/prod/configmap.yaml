@@ -9,7 +9,7 @@ metadata:
 data:
   config.prod.yml: |
     metadata:
-      type: clickhouse # clickhouse or logs
+      output: clickhouse # clickhouse or logs
       batch_size: 5000
       unload_timeout: 300
       url_metadata_table: url_metadata

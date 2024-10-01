@@ -95,7 +95,7 @@ type connectionConfig struct {
 }
 
 type metadataConfig struct {
-	Type                string           `yaml:"type"`
+	Output              string           `yaml:"output"`
 	BatchSize           int              `yaml:"batch_size"`
 	UnloadTimeout       int              `yaml:"unload_timeout"`
 	UrlMetadataTable    string           `yaml:"url_metadata_table"`
