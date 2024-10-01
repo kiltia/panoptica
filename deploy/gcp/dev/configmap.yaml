@@ -58,7 +58,7 @@ data:
       enable_cache: true
       headless:
         ignore_certificate_errors: true
-        timeout: 20
+        timeout: 40
         js_wait_timeout: 10
         show_browser: false
         show_images: false
