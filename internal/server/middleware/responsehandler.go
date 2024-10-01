@@ -3,6 +3,7 @@ package middleware
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"crawler/internal/config"
 	"crawler/internal/errors"
@@ -126,25 +127,43 @@ func respondWithError(c *gin.Context, resp any, cerr *errors.CrawlerError) {
 
 func respond(c *gin.Context, status int, obj any) {
 	if c.Request.URL.Path == "/parse" {
-		if resp, ok := obj.(dto.FullParseResponse); ok &&
-			!resp.Cache.IsFromCache {
-			if config.AppConfig.Metadata.Type == "logs" {
-				logObject := log.L{
-					Event:   log.LogEventUrlMetadata,
-					TraceId: c.GetString("trace_id"),
-					Extra:   []any{"data", resp.ToUrlMetadata()},
+		if resp, ok := obj.(dto.FullParseResponse); ok {
+			if !resp.Cache.IsFromCache {
+				urlMetadata(c, resp)
+				if orig, err := url.Parse(resp.OriginalUrl); err == nil {
+					if len(orig.Path) == 0 || orig.Path == "/" {
+						domainMetadata(c, resp)
+					}
 				}
-				log.S.Infow("URL metadata", logObject)
-
-				logObject.Event = log.LogEventDomainMetadata
-				logObject.Extra = []any{"data", resp.ToDomainMetadata()}
-				log.S.Infow("Domain metadata", logObject)
-			} else if config.AppConfig.Metadata.Type == "clickhouse" {
-				state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
-				state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
 			}
 		}
 	}
 
 	c.JSON(status, obj)
+}
+
+func urlMetadata(c *gin.Context, resp dto.FullParseResponse) {
+	if config.AppConfig.Metadata.Output == "logs" {
+		logObject := log.L{
+			Event:   log.LogEventUrlMetadata,
+			TraceId: c.GetString("trace_id"),
+			Extra:   []any{"data", resp.ToUrlMetadata()},
+		}
+		log.S.Infow("URL metadata", logObject)
+	} else if config.AppConfig.Metadata.Output == "clickhouse" {
+		state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
+	}
+}
+
+func domainMetadata(c *gin.Context, resp dto.FullParseResponse) {
+	if config.AppConfig.Metadata.Output == "logs" {
+		logObject := log.L{
+			Event:   log.LogEventDomainMetadata,
+			TraceId: c.GetString("trace_id"),
+			Extra:   []any{"data", resp.ToDomainMetadata()},
+		}
+		log.S.Infow("Domain metadata", logObject)
+	} else if config.AppConfig.Metadata.Output == "clickhouse" {
+		state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
+	}
 }

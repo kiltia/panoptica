@@ -47,7 +47,7 @@ func onStartup(ctx context.Context) error {
 		log.S.Debugw("MongoDB client initialized", logObject)
 	}
 
-	if config.AppConfig.Metadata.Type == "clickhouse" {
+	if config.AppConfig.Metadata.Output == "clickhouse" {
 		log.S.Debugw("Initializing ClickHouse client", logObject)
 		var err error
 		state.AppState.ClickHouseClient, err = clickhouse.New(
