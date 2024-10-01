@@ -49,8 +49,6 @@ func NewSimpleFetcher(
 	ctx context.Context,
 	cclient *cache.MongoClient,
 ) (*SimpleFetcher, error) {
-	// TODO(evgenymng): custom DNS resolver?
-
 	f := SimpleFetcher{}
 	f.ctx = ctx
 	f.cacheClient = cclient
@@ -197,13 +195,11 @@ func (f *SimpleFetcher) simpleGet(
 					opts.Tag,
 				)
 				if err != nil {
-					logObject.Error = err
-					log.S.Errorw("Error in fetch request to cache", lo)
-					errCh <- err
-					return
-				}
-
-				if cached != nil {
+					l := lo
+					l.Error = err
+					log.S.Warnw("Failed to fetch data from the cache", l)
+					err = nil
+				} else if cached != nil {
 					log.S.Debugw("Using cached response", lo)
 					data = FromCache(cached.Data)
 				}
@@ -273,13 +269,9 @@ func (f *SimpleFetcher) simpleGet(
 						opts.Tag,
 					)
 					if err != nil {
-						lo.Error = err
-						log.S.Errorw(
-							"Error adding request to the cache",
-							lo,
-						)
-						errCh <- err
-						return
+						l := lo
+						l.Error = err
+						log.S.Warnw("Failed to store data in the cache", l)
 					}
 				}
 			}
@@ -397,11 +389,12 @@ func (f *SimpleFetcher) handleRobotsTxt(
 			tag,
 		)
 		if err != nil {
-			return nil, true, errors.NewUnexpectedError(
-				"Error fetching cached robots.txt",
-				debugInfo,
-				err,
-			)
+			logObject := log.L{
+				Event: log.LogEventSimpleFetch,
+				Error: err,
+			}
+			log.S.Warnw("Failed to fetch data from the cache", logObject)
+			return nil, true, nil
 		}
 	}
 
