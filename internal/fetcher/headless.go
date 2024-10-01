@@ -130,7 +130,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 	}
 	if f == nil {
 		log.S.Errorw(
-			"Attempt to perform headless browser fetch "+
+			"Attempt to perform headless browser fetch, "+
 				"when it wasn't enabled in the first place.",
 			logObject,
 		)
@@ -151,10 +151,10 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 			opts.Tag,
 		)
 		if err != nil {
-			return data, cached, err
-		}
-
-		if cached != nil {
+			lo := logObject
+			lo.Error = err
+			log.S.Warnw("Failed to fetch data from the cache", lo)
+		} else if cached != nil {
 			log.S.Debugw("Using cached response", logObject)
 			data = FromCache(cached.Data)
 			return data, cached, nil
@@ -175,6 +175,12 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 			cache.CollectionFastRotate,
 			opts.Tag,
 		)
+	}
+	if err != nil {
+		lo := logObject
+		lo.Error = err
+		log.S.Warnw("Failed to store data in the cache", lo)
+		err = nil
 	}
 	return data, cached, err
 }
