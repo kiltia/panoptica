@@ -76,10 +76,10 @@ data:
           sec_fetch_user: ?1
           cache_control_max_age: 60
       simple:
-        timeout: 30
+        timeout: 60
         ignore_robots_delay: false
         ignore_robots_parse_errors: true
-        http_timeout: 20
+        http_timeout: 30
         keep_alive_timeout: 30
         max_connections: 100
         handshake_timeout: 10
@@ -105,7 +105,7 @@ data:
     mongo:
       host: mongodb
       port: 80
-      timeout: 10
+      timeout: 5
       database_name: crawler_cache
       username: mongoadmin
       password: secret
