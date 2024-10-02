@@ -10,10 +10,10 @@ metadata:
     dnb_environment: production
 data:
   mongo-init.js: |
-    db = db.getSiblingDB('crawler_cache');
+    db = db.getSiblingDB("crawler_cache");
 
-    db.createCollection('fast_rotate');
-    db.createCollection('robots');
+    db.createCollection("fast_rotate");
+    db.createCollection("robots");
 
     db.fast_rotate.createIndex(
         {"last_modified": 1},

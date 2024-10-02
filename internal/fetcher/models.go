@@ -1,16 +1,15 @@
 package fetcher
 
 import (
-	"encoding/json"
-	"fmt"
 	"net/http"
-	"strconv"
-	"strings"
+
+	"crawler/internal/fetcher/cache"
 )
 
 // Represents data that has been gathered as a result
 // of the fetching process.
 type FetchData struct {
+	Cache          *cache.CacheEntry[cache.WebpageData]
 	Content        string
 	StatusCode     int16
 	Certificate    []byte
@@ -26,39 +25,35 @@ type FetchData struct {
 	RobotsTxt      *string
 }
 
-func FromCache(data map[string]string) FetchData {
-	fetchData := FetchData{}
-	fetchData.Content = data["content"]
-	_, _ = fmt.Sscan(data["status_code"], &fetchData.StatusCode)
-	fetchData.Redirects = strings.Split(data["redirects"], " ")
-	_, _ = fmt.Sscan(data["response_size"], &fetchData.ResponseSize)
-	_, _ = fmt.Sscan(data["response_time"], &fetchData.ResponseTime)
-	fetchData.UserAgent = data["user_agent"]
-	fetchData.FinalUrl = data["final_url"]
-	fetchData.Encoding = data["encoding"]
-	fetchData.Certificate = []byte(data["certificate"])
-	fetchData.HeadlessUsed, _ = strconv.ParseBool(data["headless_used"])
-	// TODO(nrydanov): Would nice to add error handling (see: #50)
-	_ = json.Unmarshal([]byte(data["headers"]), &fetchData.Headers)
-	return fetchData
+func FromCache(data cache.WebpageData) (fd FetchData) {
+	fd.FinalUrl = data.Url
+	fd.Content = string(data.Content)
+	fd.StatusCode = data.StatusCode
+	fd.Redirects = data.Redirects
+	fd.ResponseSize = data.ResponseSize
+	fd.ResponseTime = data.ResponseTime
+	fd.UserAgent = data.UserAgent
+	fd.Encoding = data.Encoding
+	fd.Certificate = data.Certificate
+	fd.HeadlessUsed = data.HeadlessUsed
+	fd.Headers = data.Headers
+	fd.RequestHeaders = data.RequestHeaders
+	return fd
 }
 
-func (fetchData FetchData) ToCache() map[string]string {
-	headers, _ := json.Marshal(fetchData.Headers)
-	reqHeaders, _ := json.Marshal(fetchData.RequestHeaders)
-	cacheData := map[string]string{
-		"content":         fetchData.Content,
-		"status_code":     fmt.Sprint(fetchData.StatusCode),
-		"certificate":     string(fetchData.Certificate),
-		"redirects":       strings.Join(fetchData.Redirects, " "),
-		"final_url":       fetchData.FinalUrl,
-		"response_size":   fmt.Sprint(fetchData.ResponseSize),
-		"response_time":   fmt.Sprint(fetchData.ResponseTime),
-		"headers":         string(headers),
-		"headless_used":   strconv.FormatBool(fetchData.HeadlessUsed),
-		"request_headers": string(reqHeaders),
-		"user_agent":      fetchData.UserAgent,
-		"encoding":        fetchData.Encoding,
+func (fd FetchData) ToCache() cache.WebpageData {
+	return cache.WebpageData{
+		Url:            fd.FinalUrl,
+		Content:        []byte(fd.Content),
+		StatusCode:     fd.StatusCode,
+		Certificate:    fd.Certificate,
+		Redirects:      fd.Redirects,
+		ResponseSize:   fd.ResponseSize,
+		ResponseTime:   fd.ResponseTime,
+		Headers:        fd.Headers,
+		HeadlessUsed:   fd.HeadlessUsed,
+		RequestHeaders: fd.RequestHeaders,
+		UserAgent:      fd.UserAgent,
+		Encoding:       fd.Encoding,
 	}
-	return cacheData
 }

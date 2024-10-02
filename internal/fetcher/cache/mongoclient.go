@@ -62,22 +62,83 @@ func New(pctx context.Context) (*MongoClient, error) {
 	return &mc, nil
 }
 
-func (mc *MongoClient) Upsert(
-	rawUrl string,
-	data map[string]string,
-	collName Collection,
-	tag string,
-) (*CacheResponse, error) {
-	key, err := mc.getCacheKey(rawUrl, tag)
+// Update or insert webpage data in the database.
+func (mc *MongoClient) UpsertWebpage(data WebpageData) error {
+	/*
+		var compressed bytes.Buffer
+		zw := gzip.NewWriter(&compressed)
+		defer func() {
+			_ = zw.Close()
+		}()
+
+		if _, err := zw.Write(data.Content); err != nil {
+			return err
+		}
+		if err := zw.Flush(); err != nil {
+			return err
+		}
+
+		data.Content = compressed.Bytes()
+	*/
+	return upsert(mc, CollectionFastRotate, data.Url, data)
+}
+
+// Fetch webpage data from the database. [nil] as the
+// first return value, if there is no record.
+func (mc *MongoClient) GetWebpage(
+	url string,
+) (*CacheEntry[WebpageData], error) {
+	document, err := get[WebpageData](mc, CollectionFastRotate, url)
 	if err != nil {
-		return nil, err
+		return nil, err // error
 	}
-	document := bson.D{
-		{Key: "_id", Value: key},
-		{Key: "data", Value: data},
-		{Key: "tag", Value: tag},
-		{Key: "url", Value: rawUrl},
-		{Key: "lastModified", Value: time.Now()},
+	if document == nil {
+		return nil, nil // no record found
+	}
+
+	/*
+		compressed := bytes.NewBuffer(document.Data.Content)
+		zr, err := gzip.NewReader(compressed)
+		if err != nil {
+			return nil, err
+		}
+
+		var uncompressed bytes.Buffer
+		if _, err = uncompressed.ReadFrom(zr); err != nil {
+			return nil, err
+		}
+
+		document.Data.Content = uncompressed.Bytes()
+	*/
+	return document, nil
+}
+
+// Update or insert `robots.txt` data in the database.
+func (mc *MongoClient) UpsertRobots(data RobotsData) error {
+	return upsert(mc, CollectionRobots, data.Url, data)
+}
+
+// Fetch `robots.txt` data from the database. [nil] as the
+// first return value, if there is no record.
+func (mc *MongoClient) GetRobots(url string) (*CacheEntry[RobotsData], error) {
+	return get[RobotsData](mc, CollectionRobots, url)
+}
+
+func upsert[T any](
+	mc *MongoClient,
+	collName Collection,
+	url string,
+	data T,
+) error {
+	key, err := mc.getCacheKey(url)
+	if err != nil {
+		return err
+	}
+
+	document := CacheEntry[T]{
+		Id:           key,
+		LastModified: time.Now(),
+		Data:         data,
 	}
 
 	collection := mc.client.Database(mc.databaseName).
@@ -93,44 +154,38 @@ func (mc *MongoClient) Upsert(
 		opts,
 	)
 	if err != nil {
-		return nil, err
+		return err
 	}
-
-	return &CacheResponse{CacheKey: key}, nil
+	return nil
 }
 
-func (mc *MongoClient) Get(
-	rawUrl string,
+func get[T any](
+	mc *MongoClient,
 	collName Collection,
-	tag string,
-) (*CacheResponse, error) {
-	key, err := mc.getCacheKey(rawUrl, tag)
+	url string,
+) (*CacheEntry[T], error) {
+	key, err := mc.getCacheKey(url)
 	if err != nil {
 		return nil, err
 	}
 
 	collection := mc.client.Database(mc.databaseName).
 		Collection(string(collName))
+
 	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
-	var result struct {
-		Data         map[string]string
-		LastModified time.Time
-	}
+
+	var document CacheEntry[T]
 	err = collection.FindOne(ctx, bson.D{{Key: "_id", Value: key}}).
-		Decode(&result)
+		Decode(&document)
 	if err != nil {
 		if err == mongo.ErrNoDocuments {
 			return nil, nil
 		}
 		return nil, err
 	}
-	return &CacheResponse{
-		IsFromCache:  true,
-		Data:         result.Data,
-		LastModified: result.LastModified,
-		CacheKey:     key,
-	}, nil
+
+	return &document, nil
 }
 
 func (mc *MongoClient) Close() error {
@@ -141,8 +196,8 @@ func (mc *MongoClient) Close() error {
 	return nil
 }
 
-func (mc *MongoClient) getCacheKey(rawUrl, tag string) (string, error) {
-	key, err := getCacheKey(rawUrl, tag)
+func (mc *MongoClient) getCacheKey(rawUrl string) (string, error) {
+	key, err := buildCacheKey(rawUrl)
 	if err != nil {
 		return "", err
 	}

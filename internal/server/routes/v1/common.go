@@ -6,7 +6,6 @@ import (
 
 	"crawler/internal/errors"
 	"crawler/internal/fetcher"
-	"crawler/internal/fetcher/cache"
 	"crawler/internal/state"
 )
 
@@ -14,24 +13,23 @@ func fetchData(
 	opts fetcher.FetchOptions,
 ) (
 	data fetcher.FetchData,
-	cached *cache.CacheResponse,
 	triedOptions []string,
 	err error,
 ) {
 	tryUrls, variants, err := getUrlsToTry(opts.Url)
 	if err != nil {
-		return data, cached, triedOptions, err
+		return data, triedOptions, err
 	}
 	for i, tryUrl := range tryUrls {
 		triedOptions = append(triedOptions, variants[i])
-		data, cached, err = state.AppState.Fetcher.Fetch(tryUrl, opts)
+		data, err = state.AppState.Fetcher.Fetch(tryUrl, opts)
 		if err == nil {
 			break
 		} else if cerr, ok := err.(*errors.CrawlerError); ok && !cerr.Retryable {
 			break
 		}
 	}
-	return data, cached, triedOptions, err
+	return data, triedOptions, err
 }
 
 type urlVariant struct {

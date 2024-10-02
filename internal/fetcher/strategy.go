@@ -1,13 +1,13 @@
 package fetcher
 
-import (
-	"crawler/internal/fetcher/cache"
-	"crawler/internal/parser"
-)
+import "crawler/internal/parser"
 
 // Interface for all fetching strategies to implement.
 type FetchStrategy interface {
-	Do(url string, opts FetchOptions) (FetchData, *cache.CacheResponse, error)
+	Do(
+		url string,
+		opts FetchOptions,
+	) (FetchData, error)
 }
 
 type FetchOptions struct {
@@ -15,7 +15,6 @@ type FetchOptions struct {
 	Strat                 HeadlessStrategy
 	HeadlessRandomPercent int
 	ForceRefresh          bool
-	Tag                   string
 	TraceId               string
 	SkipRobotsCheck       bool
 	UrlParser             parser.ContentParserType

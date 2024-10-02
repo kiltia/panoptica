@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-func getCacheKey(rawUrl, tag string) (string, error) {
+func buildCacheKey(rawUrl string) (string, error) {
 	parsedURL, err := url.Parse(rawUrl)
 	if err != nil {
 		return "", err
@@ -22,11 +22,7 @@ func getCacheKey(rawUrl, tag string) (string, error) {
 		path += "?" + url.QueryEscape(parsedURL.RawQuery)
 	}
 
-	if tag != "" {
-		path += ":" + url.QueryEscape(tag)
-	}
 	scheme := parsedURL.Scheme + "_"
-
 	finalKey := scheme + host + path
 	finalKey += ".jbin.gz"
 	return finalKey, nil
