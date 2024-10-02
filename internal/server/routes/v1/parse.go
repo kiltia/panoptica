@@ -55,12 +55,11 @@ func GetParse(c *gin.Context) {
 		Strat:                 query.HeadlessStrategy,
 		HeadlessRandomPercent: query.HeadlessRandomPercent,
 		ForceRefresh:          query.ForceRefresh,
-		Tag:                   query.Tag,
 		UrlParser:             query.Parser,
 		SkipRobotsCheck:       query.SkipRobotsCheck,
 		TraceId:               traceId,
 	}
-	data, cached, triedOptions, err := fetchData(opts)
+	data, triedOptions, err := fetchData(opts)
 
 	if err != nil && data.StatusCode == 0 {
 		c.Set("resp", resp)
@@ -78,10 +77,7 @@ func GetParse(c *gin.Context) {
 	resp.ResponseSize = data.ResponseSize
 	resp.ResponseTime = data.ResponseTime
 	resp.RobotsTxt = data.RobotsTxt
-
-	if cached != nil {
-		resp.Cache = *cached
-	}
+	resp.Cache = data.Cache
 
 	resp.Headers = map[string]string{}
 	for name := range data.Headers {

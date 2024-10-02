@@ -62,27 +62,31 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 func (f *Fetcher) Fetch(
 	url string,
 	opts FetchOptions,
-) (data FetchData, cached *cache.CacheResponse, err error) {
+) (data FetchData, err error) {
 	logObject := log.L{Event: log.LogEventFetching, TraceId: opts.TraceId}
+
 	switch opts.Strat {
 	case HeadlessStrategyTrue:
-		data, cached, err = f.headless.Do(url, opts)
+		data, err = f.headless.Do(url, opts)
+
 	case HeadlessStrategyFalse:
-		data, cached, err = f.simple.Do(url, opts)
+		data, err = f.simple.Do(url, opts)
+
 	case HeadlessStrategyRandom:
 		if rand.IntN(100) >= opts.HeadlessRandomPercent {
 			log.S.Debugw(
 				"Randomly drawn the headless client",
 				logObject,
 			)
-			data, cached, err = f.headless.Do(url, opts)
+			data, err = f.headless.Do(url, opts)
 		} else {
 			log.S.Debugw("Randomly drawn the simple client", logObject)
-			data, cached, err = f.simple.Do(url, opts)
+			data, err = f.simple.Do(url, opts)
 		}
+
 	case HeadlessStrategySmart:
 		headlessNeed := false
-		data, cached, err = f.simple.Do(url, opts)
+		data, err = f.simple.Do(url, opts)
 		if cerr, ok := err.(*errors.CrawlerError); ok {
 			headlessNeed = cerr.NeedHeadless
 		} else {
@@ -92,21 +96,22 @@ func (f *Fetcher) Fetch(
 				opts.UrlParser,
 			)
 			if err != nil {
-				return data, cached, errors.NewContentDecodeError(map[string]any{})
+				return data, errors.NewContentDecodeError(map[string]any{})
 			}
 			headlessNeed, err = f.discoverer.IsHeadlessNeeded(urls, data.FinalUrl)
 			if err != nil {
-				return data, cached, err
+				return data, err
 			}
 		}
 		if headlessNeed {
 			log.S.Debugw("Need to use the headless client", logObject)
-			data, cached, err = f.headless.Do(url, opts)
+			data, err = f.headless.Do(url, opts)
 		}
-	default: // TODO(evgenymng): smart strategy
-		data, cached, err = f.simple.Do(url, opts)
+
+	default:
+		data, err = f.simple.Do(url, opts)
 	}
-	return data, cached, err
+	return data, err
 }
 
 // Frees all resources, closes remaining connections.

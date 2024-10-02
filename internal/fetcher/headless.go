@@ -120,7 +120,6 @@ func NewHeadlessFetcher(
 
 func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 	data FetchData,
-	cached *cache.CacheResponse,
 	err error,
 ) {
 	logObject := log.L{
@@ -134,7 +133,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 				"when it wasn't enabled in the first place.",
 			logObject,
 		)
-		return data, cached, errors.NewHeadlessNotEnabledError(
+		return data, errors.NewHeadlessNotEnabledError(
 			map[string]any{},
 		)
 	}
@@ -145,11 +144,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 	)
 
 	if !opts.ForceRefresh && f.cclient != nil {
-		cached, err = f.cclient.Get(
-			url,
-			cache.CollectionFastRotate,
-			opts.Tag,
-		)
+		cached, err := f.cclient.GetWebpage(url)
 		if err != nil {
 			lo := logObject
 			lo.Error = err
@@ -157,7 +152,8 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 		} else if cached != nil {
 			log.S.Debugw("Using cached response", logObject)
 			data = FromCache(cached.Data)
-			return data, cached, nil
+			data.Cache = cached
+			return data, nil
 		}
 	}
 
@@ -165,24 +161,19 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 	data.HeadlessUsed = true
 	data.UserAgent = config.AppConfig.Fetcher.Headless.HeadersConfig.UserAgent
 	if err != nil {
-		return data, cached, err
+		return data, err
 	}
 
 	if f.cclient != nil {
-		cached, err = f.cclient.Upsert(
-			url,
-			data.ToCache(),
-			cache.CollectionFastRotate,
-			opts.Tag,
-		)
+		err = f.cclient.UpsertWebpage(data.ToCache())
+		if err != nil {
+			lo := logObject
+			lo.Error = err
+			log.S.Warnw("Failed to store data in the cache", lo)
+			err = nil
+		}
 	}
-	if err != nil {
-		lo := logObject
-		lo.Error = err
-		log.S.Warnw("Failed to store data in the cache", lo)
-		err = nil
-	}
-	return data, cached, err
+	return data, err
 }
 
 // Close all remaining connections, shutdown a headless

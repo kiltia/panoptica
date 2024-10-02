@@ -173,12 +173,6 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Try to get the page version with this tag; if none found, get fresh\npage version from cache storage (and cache it with this tag)",
-                        "name": "tag",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
                         "name": "url",
                         "in": "query",
                         "required": true
@@ -341,18 +335,9 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "cache.CacheResponse": {
+        "cache.CacheEntry-cache_WebpageData": {
             "type": "object",
             "properties": {
-                "cache_key": {
-                    "type": "string"
-                },
-                "expires": {
-                    "type": "boolean"
-                },
-                "is_from_cache": {
-                    "type": "boolean"
-                },
                 "last_modified": {
                     "type": "string"
                 }
@@ -551,10 +536,6 @@ const docTemplate = `{
                     "description": "Retry timeouts (with headless, then with fake user-agent).",
                     "type": "boolean"
                 },
-                "tag": {
-                    "description": "Try to get the page version with this tag; if none found, get fresh\npage version from cache storage (and cache it with this tag)",
-                    "type": "string"
-                },
                 "url": {
                     "type": "string"
                 }
@@ -564,7 +545,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "cache": {
-                    "$ref": "#/definitions/cache.CacheResponse"
+                    "$ref": "#/definitions/cache.CacheEntry-cache_WebpageData"
                 },
                 "certificate": {
                     "$ref": "#/definitions/certparser.CertificateInfo"
@@ -687,7 +668,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "cache": {
-                    "$ref": "#/definitions/cache.CacheResponse"
+                    "$ref": "#/definitions/cache.CacheEntry-cache_WebpageData"
                 },
                 "encoding": {
                     "type": "string"

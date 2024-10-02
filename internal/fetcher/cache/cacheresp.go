@@ -2,11 +2,8 @@ package cache
 
 import "time"
 
-type CacheResponse struct {
-	IsFromCache  bool              `json:"is_from_cache"`
-	LastModified time.Time         `json:"last_modified"`
-	Expiration   string            `json:"-"`
-	Expires      bool              `json:"expires"`
-	Data         map[string]string `json:"-"`
-	CacheKey     string            `json:"cache_key"`
+type CacheEntry[T any] struct {
+	Id           string    `json:"-"             bson:"_id,omitempty"`
+	LastModified time.Time `json:"last_modified" bson:"last_modified,omitempty"`
+	Data         T         `json:"-"             bson:"data,omitempty"`
 }

@@ -42,7 +42,7 @@ type SimpleFetcher struct {
 	cancel context.CancelFunc
 
 	// Fetcher's cache client.
-	cacheClient *cache.MongoClient
+	cclient *cache.MongoClient
 }
 
 func NewSimpleFetcher(
@@ -51,7 +51,7 @@ func NewSimpleFetcher(
 ) (*SimpleFetcher, error) {
 	f := SimpleFetcher{}
 	f.ctx = ctx
-	f.cacheClient = cclient
+	f.cclient = cclient
 	f.lockManager = dlmanager.New(ctx)
 
 	// default headers
@@ -131,26 +131,22 @@ func NewSimpleFetcher(
 func (f *SimpleFetcher) Do(
 	url string,
 	opts FetchOptions,
-) (FetchData, *cache.CacheResponse, error) {
+) (FetchData, error) {
 	logObject := log.L{
 		Url:     url,
 		Event:   log.LogEventSimpleFetch,
 		TraceId: opts.TraceId,
 	}
 	log.S.Debugw("Performing simple fetching", logObject)
-	data, cached, err := f.simpleGet(url, opts)
+	data, err := f.simpleGet(url, opts)
 	data.UserAgent = config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent
-	return data, cached, err
+	return data, err
 }
 
 // Navigate to the specified URL, follow redirects,
 // and get page's content, response status code, or error, if any.
-func (f *SimpleFetcher) simpleGet(
-	origUrl string,
-	opts FetchOptions,
-) (
+func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 	data FetchData,
-	cached *cache.CacheResponse,
 	err error,
 ) {
 	logObject := log.L{
@@ -166,7 +162,7 @@ func (f *SimpleFetcher) simpleGet(
 	prevUrl := &url.URL{}
 	currUrl, err := url.Parse(origUrl)
 	if err != nil {
-		return data, cached, err
+		return data, err
 	}
 
 	okCh := make(chan bool, 1)
@@ -188,12 +184,9 @@ func (f *SimpleFetcher) simpleGet(
 			lo.Url = currUrlStr
 			debugInfo["url"] = currUrlStr
 
-			if !opts.ForceRefresh && f.cacheClient != nil {
-				cached, err = f.cacheClient.Get(
-					currUrlStr,
-					cache.CollectionFastRotate,
-					opts.Tag,
-				)
+			var cached *cache.CacheEntry[cache.WebpageData]
+			if !opts.ForceRefresh && f.cclient != nil {
+				cached, err = f.cclient.GetWebpage(currUrlStr)
 				if err != nil {
 					l := lo
 					l.Error = err
@@ -202,6 +195,7 @@ func (f *SimpleFetcher) simpleGet(
 				} else if cached != nil {
 					log.S.Debugw("Using cached response", lo)
 					data = FromCache(cached.Data)
+					data.Cache = cached
 				}
 			}
 
@@ -210,7 +204,7 @@ func (f *SimpleFetcher) simpleGet(
 				if !opts.SkipRobotsCheck {
 					log.S.Debugw("Performing robots.txt check", lo)
 					robotsTxt, allowed, err := f.handleRobotsTxt(
-						ctx, *currUrl, opts.Tag, debugInfo,
+						ctx, *currUrl, debugInfo,
 					)
 					data.RobotsTxt = robotsTxt
 
@@ -261,13 +255,9 @@ func (f *SimpleFetcher) simpleGet(
 				data.FinalUrl = resp.Request.URL
 				data.ResponseSize = int64(len(content))
 				data.ResponseTime = resp.Time().Seconds()
-				if f.cacheClient != nil {
-					cached, err = f.cacheClient.Upsert(
-						currUrlStr,
-						data.ToCache(),
-						cache.CollectionFastRotate,
-						opts.Tag,
-					)
+
+				if f.cclient != nil {
+					err = f.cclient.UpsertWebpage(data.ToCache())
 					if err != nil {
 						l := lo
 						l.Error = err
@@ -308,7 +298,6 @@ func (f *SimpleFetcher) simpleGet(
 				}
 
 				// reset per-request fields
-				cached = nil
 				data.Content = ""
 				data.Headers = nil
 				data.StatusCode = 0
@@ -316,6 +305,7 @@ func (f *SimpleFetcher) simpleGet(
 				data.ResponseTime = 0
 				data.Certificate = nil
 				data.RequestHeaders = nil
+				data.Cache = nil
 
 				log.S.Debugw("Got redirect", lo)
 				continue
@@ -330,11 +320,11 @@ func (f *SimpleFetcher) simpleGet(
 
 	select {
 	case <-okCh:
-		return data, cached, nil
+		return data, nil
 	case err := <-errCh:
-		return data, cached, f.handleError(err, opts.TraceId, debugInfo)
+		return data, f.handleError(err, opts.TraceId, debugInfo)
 	case <-ctx.Done():
-		return data, cached, errors.NewSimpleTimeoutError(
+		return data, errors.NewSimpleTimeoutError(
 			"Simple fetcher operation timed out",
 			debugInfo,
 			ctx.Err(),
@@ -374,20 +364,16 @@ func (f *SimpleFetcher) parseResponseBody(
 func (f *SimpleFetcher) handleRobotsTxt(
 	ctx context.Context,
 	currUrl url.URL,
-	tag string,
 	debugInfo map[string]any,
 ) (*string, bool, error) {
 	robotsUrl := currUrl
 	robotsUrl.Path = "/robots.txt"
 	robotsUrlStr := robotsUrl.String()
-	var cached *cache.CacheResponse
+
+	var cached *cache.CacheEntry[cache.RobotsData]
 	var err error
-	if f.cacheClient != nil {
-		cached, err = f.cacheClient.Get(
-			robotsUrl.String(),
-			cache.CollectionRobots,
-			tag,
-		)
+	if f.cclient != nil {
+		cached, err = f.cclient.GetRobots(robotsUrlStr)
 		if err != nil {
 			logObject := log.L{
 				Event: log.LogEventSimpleFetch,
@@ -398,27 +384,19 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		}
 	}
 
-	// take robots.txt from the cache or fetch from the net
-	var content *string
+	var content string
 	var robots *robotstxt.RobotsData
-	if cached != nil {
-		if c, ok := cached.Data["robots"]; !ok {
-			return nil, false, errors.NewUnexpectedError(
-				"Cached response document is malformed",
-				debugInfo,
-			)
-		} else {
-			content = &c
-		}
-		robots, err = robotstxt.FromString(*content)
+	if cached != nil { // parse from the cache
+		content = cached.Data.Content
+		robots, err = robotstxt.FromString(content)
 		if err != nil {
-			return content, false, errors.NewUnexpectedError(
+			return &content, false, errors.NewUnexpectedError(
 				"Failed to parse cached robots.txt",
 				debugInfo,
 				err,
 			)
 		}
-	} else {
+	} else { // fetch from the web
 		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
 		if err != nil {
 			return nil, true, errors.NewUnexpectedError(
@@ -429,25 +407,22 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		}
 
 		robotsBytes := resp.Body()
-		robotsStr := string(robotsBytes)
-		content = &robotsStr
+		content = string(robotsBytes)
 		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), robotsBytes)
 		if err != nil {
-			return content,
+			return &content,
 				config.AppConfig.Fetcher.Simple.IgnoreRobotsParseErrors,
 				errors.NewRobotsTxtParseError(debugInfo, err)
 		}
-		if f.cacheClient != nil {
-			_, err = f.cacheClient.Upsert(
-				robotsUrlStr,
-				map[string]string{
-					"robots": string(resp.Body()),
-				},
-				cache.CollectionRobots,
-				tag,
-			)
-			if err != nil {
-				return content, false, errors.NewUnexpectedError(
+
+		if f.cclient != nil {
+			content := string(resp.Body())
+			data := cache.RobotsData{
+				Url:     robotsUrlStr,
+				Content: content,
+			}
+			if err = f.cclient.UpsertRobots(data); err != nil {
+				return &content, false, errors.NewUnexpectedError(
 					"Error writing robots.txt to the cache",
 					debugInfo,
 					err,
@@ -461,23 +436,21 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent,
 	)
 	if grp == nil {
-		return content, true, nil
+		return &content, true, nil
 	}
-
 	if !grp.Test(currUrl.Path) {
-		return content, false, errors.NewDisallowedError(debugInfo)
+		return &content, false, errors.NewDisallowedError(debugInfo)
 	}
 
 	if !config.AppConfig.Fetcher.Simple.IgnoreRobotsDelay &&
 		grp.CrawlDelay != 0 {
-		select {
-		case <-f.lockManager.WaitDelay(currUrl.Host, grp.CrawlDelay):
-		case <-ctx.Done():
-			return content, false, ctx.Err()
-		}
+		return &content, true, errors.NewNotImplementedError(
+			"Crawl-Delay",
+			debugInfo,
+		)
 	}
 
-	return content, true, nil
+	return &content, true, nil
 }
 
 // This function tries to convert generic [error] to

@@ -52,12 +52,11 @@ func GetTable(c *gin.Context) {
 		Strat:                 query.HeadlessStrategy,
 		HeadlessRandomPercent: query.HeadlessRandomPercent,
 		ForceRefresh:          query.ForceRefresh,
-		Tag:                   query.Tag,
 		TraceId:               traceId,
 	}
-	data, cached, triedOptions, err := fetchData(opts)
+	data, triedOptions, err := fetchData(opts)
 	resp.TriedUrlOptions = triedOptions
-	resp.Cache = cached
+	resp.Cache = data.Cache
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)

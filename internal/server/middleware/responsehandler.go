@@ -128,7 +128,7 @@ func respondWithError(c *gin.Context, resp any, cerr *errors.CrawlerError) {
 func respond(c *gin.Context, status int, obj any) {
 	if c.Request.URL.Path == "/parse" {
 		if resp, ok := obj.(dto.FullParseResponse); ok {
-			if !resp.Cache.IsFromCache {
+			if resp.Cache == nil {
 				urlMetadata(c, resp)
 				if orig, err := url.Parse(resp.OriginalUrl); err == nil {
 					if len(orig.Path) == 0 || orig.Path == "/" {

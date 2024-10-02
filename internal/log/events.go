@@ -27,6 +27,7 @@ const (
 	LogEventMetadataPush         LogEvent = "metadata_push"
 	LogEventMetadataUnload       LogEvent = "metadata_unload"
 	LogEventMetadataQueueMonitor LogEvent = "metadata_queue_monitor"
+	LogEventCacheUpsert          LogEvent = "cache_upsert"
 )
 
 // Implement [fmt.Stringer] interface.
