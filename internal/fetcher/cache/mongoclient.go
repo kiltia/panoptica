@@ -62,91 +62,41 @@ func New(pctx context.Context) (*MongoClient, error) {
 	return &mc, nil
 }
 
-func (mc *MongoClient) Put(
-	rawUrl string,
-	data map[string]string,
-	collName Collection,
-	tag string,
-) (*CacheResponse, error) {
-	key, err := mc.getCacheKey(rawUrl, tag)
-	if err != nil {
-		return nil, err
-	}
-	document := bson.D{
-		{Key: "_id", Value: key},
-		{Key: "data", Value: data},
-		{Key: "tag", Value: tag},
-		{Key: "url", Value: rawUrl},
-		{Key: "lastModified", Value: time.Now()},
-	}
-
-	collection := mc.client.Database(mc.databaseName).
-		Collection(string(collName))
-	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
-	defer cancel()
-	_, err = collection.UpdateOne(
-		ctx,
-		bson.D{{Key: "_id", Value: key}},
-		bson.D{{Key: "$set", Value: document}},
-	)
-	if err != nil {
-		return nil, err
-	}
-	return &CacheResponse{CacheKey: key}, nil
-}
-
-func (mc *MongoClient) Add(
-	rawUrl string,
-	data map[string]string,
-	collName Collection,
-	tag string,
-) (*CacheResponse, error) {
-	key, err := mc.getCacheKey(rawUrl, tag)
-	if err != nil {
-		return nil, err
-	}
-	document := bson.D{
-		{Key: "_id", Value: key},
-		{Key: "data", Value: data},
-		{Key: "tag", Value: tag},
-		{Key: "url", Value: rawUrl},
-		{Key: "lastModified", Value: time.Now()},
-	}
-
-	collection := mc.client.Database(mc.databaseName).
-		Collection(string(collName))
-	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
-	defer cancel()
-	_, err = collection.InsertOne(ctx, document)
-	if err != nil {
-		return nil, err
-	}
-	return &CacheResponse{CacheKey: key}, nil
-}
-
 func (mc *MongoClient) Upsert(
 	rawUrl string,
 	data map[string]string,
 	collName Collection,
 	tag string,
 ) (*CacheResponse, error) {
-	cacheResponse, err := mc.Get(rawUrl, collName, tag)
+	key, err := mc.getCacheKey(rawUrl, tag)
 	if err != nil {
 		return nil, err
 	}
-	if cacheResponse != nil {
-		cacheResponse, err := mc.Put(rawUrl, data, collName, tag)
-		if err != nil {
-			return nil, err
-		}
-		return cacheResponse, nil
-	} else {
-		cacheResponse, err := mc.Add(rawUrl, data, collName, tag)
-		if err != nil {
-			return nil, err
-		}
-		return cacheResponse, nil
+	document := bson.D{
+		{Key: "_id", Value: key},
+		{Key: "data", Value: data},
+		{Key: "tag", Value: tag},
+		{Key: "url", Value: rawUrl},
+		{Key: "lastModified", Value: time.Now()},
 	}
+
+	collection := mc.client.Database(mc.databaseName).
+		Collection(string(collName))
+	opts := options.Update().SetUpsert(true)
+
+	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
+	defer cancel()
+	_, err = collection.UpdateOne(
+		ctx,
+		bson.D{{Key: "_id", Value: key}},
+		bson.D{{Key: "$set", Value: document}},
+		opts,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &CacheResponse{CacheKey: key}, nil
 }
 
 func (mc *MongoClient) Get(
