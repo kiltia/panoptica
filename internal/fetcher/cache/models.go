@@ -1,6 +1,15 @@
 package cache
 
-import "net/http"
+import (
+	"net/http"
+	"time"
+)
+
+type CacheEntry[T any] struct {
+	Id           string    `json:"cache_key"     bson:"_id,omitempty"`
+	LastModified time.Time `json:"last_modified" bson:"last_modified,omitempty"`
+	Data         T         `json:"-"             bson:"data,omitempty"`
+}
 
 type WebpageData struct {
 	Url            string      `bson:"url,omitempty"`

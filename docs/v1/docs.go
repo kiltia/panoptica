@@ -338,6 +338,9 @@ const docTemplate = `{
         "cache.CacheEntry-cache_WebpageData": {
             "type": "object",
             "properties": {
+                "cache_key": {
+                    "type": "string"
+                },
                 "last_modified": {
                     "type": "string"
                 }
