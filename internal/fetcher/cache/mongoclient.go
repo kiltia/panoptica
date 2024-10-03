@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"crawler/internal/config"
+	"crawler/internal/log"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -67,6 +68,10 @@ func New(pctx context.Context) (*MongoClient, error) {
 
 // Update or insert webpage data in the database.
 func (mc *MongoClient) UpsertWebpage(data WebpageData) error {
+	logObject := log.L{Event: log.LogEventCacheUpsert}
+	log.S.Debugw("Compressing webpage content", logObject)
+	start := time.Now()
+
 	var compressed bytes.Buffer
 	zw := gzip.NewWriter(&compressed)
 
@@ -81,6 +86,12 @@ func (mc *MongoClient) UpsertWebpage(data WebpageData) error {
 	}
 
 	data.Content = compressed.Bytes()
+	logObject.Extra = append(
+		logObject.Extra,
+		"elapsed", fmt.Sprintf("%.3f ms", float64(time.Since(start))/1e6),
+	)
+	log.S.Debugw("Finished compressing website content", logObject)
+
 	return upsert(mc, CollectionFastRotate, data.Url, data)
 }
 
@@ -97,6 +108,10 @@ func (mc *MongoClient) GetWebpage(
 		return nil, nil // no record found
 	}
 
+	logObject := log.L{Event: log.LogEventCacheUpsert}
+	log.S.Debugw("Decompressing webpage content", logObject)
+	start := time.Now()
+
 	compressed := bytes.NewBuffer(document.Data.Content)
 	zr, err := gzip.NewReader(compressed)
 	if err != nil {
@@ -109,6 +124,11 @@ func (mc *MongoClient) GetWebpage(
 	}
 
 	document.Data.Content = uncompressed.Bytes()
+	logObject.Extra = append(
+		logObject.Extra,
+		"elapsed", fmt.Sprintf("%.3f ms", float64(time.Since(start))/1e6),
+	)
+	log.S.Debugw("Finished decompressing website content", logObject)
 
 	return document, nil
 }
