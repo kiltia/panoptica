@@ -1,10 +1,13 @@
 package cache
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"time"
 
 	"crawler/internal/config"
@@ -64,22 +67,20 @@ func New(pctx context.Context) (*MongoClient, error) {
 
 // Update or insert webpage data in the database.
 func (mc *MongoClient) UpsertWebpage(data WebpageData) error {
-	/*
-		var compressed bytes.Buffer
-		zw := gzip.NewWriter(&compressed)
-		defer func() {
-			_ = zw.Close()
-		}()
+	var compressed bytes.Buffer
+	zw := gzip.NewWriter(&compressed)
 
-		if _, err := zw.Write(data.Content); err != nil {
-			return err
-		}
-		if err := zw.Flush(); err != nil {
-			return err
-		}
+	if _, err := zw.Write(data.Content); err != nil { // initiate write
+		return err
+	}
+	if err := zw.Flush(); err != nil { // flush any remaining bytes
+		return err
+	}
+	if err := zw.Close(); err != nil { // flush again & write gzip footer
+		return err
+	}
 
-		data.Content = compressed.Bytes()
-	*/
+	data.Content = compressed.Bytes()
 	return upsert(mc, CollectionFastRotate, data.Url, data)
 }
 
@@ -96,20 +97,19 @@ func (mc *MongoClient) GetWebpage(
 		return nil, nil // no record found
 	}
 
-	/*
-		compressed := bytes.NewBuffer(document.Data.Content)
-		zr, err := gzip.NewReader(compressed)
-		if err != nil {
-			return nil, err
-		}
+	compressed := bytes.NewBuffer(document.Data.Content)
+	zr, err := gzip.NewReader(compressed)
+	if err != nil {
+		return nil, err
+	}
 
-		var uncompressed bytes.Buffer
-		if _, err = uncompressed.ReadFrom(zr); err != nil {
-			return nil, err
-		}
+	var uncompressed bytes.Buffer
+	if _, err = io.Copy(&uncompressed, zr); err != nil {
+		return nil, err
+	}
 
-		document.Data.Content = uncompressed.Bytes()
-	*/
+	document.Data.Content = uncompressed.Bytes()
+
 	return document, nil
 }
 
