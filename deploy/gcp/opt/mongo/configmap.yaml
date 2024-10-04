@@ -17,7 +17,7 @@ data:
 
     db.fast_rotate.createIndex(
         {"last_modified": 1},
-        {"expireAfterSeconds": 345600}
+        {"expireAfterSeconds": 2419200}
     );
     db.robots.createIndex(
         {"last_modified": 1},
