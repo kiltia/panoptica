@@ -55,8 +55,9 @@ func GetTable(c *gin.Context) {
 		TraceId:               traceId,
 	}
 	data, triedOptions, err := fetchData(opts)
+
 	resp.TriedUrlOptions = triedOptions
-	resp.Cache = data.Cache
+
 	if err != nil {
 		c.Set("resp", resp)
 		_ = c.Error(err)
@@ -79,6 +80,10 @@ func GetTable(c *gin.Context) {
 	resp.RequestUserAgent = data.UserAgent
 	resp.ResponseSize = data.ResponseSize
 	resp.ResponseTime = data.ResponseTime
+	if data.Cache != nil {
+		resp.Cache = *data.Cache
+		resp.Cache.IsFromCache = true
+	}
 
 	parsed, err := parseTableData(
 		data,

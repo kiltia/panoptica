@@ -77,7 +77,10 @@ func GetParse(c *gin.Context) {
 	resp.ResponseSize = data.ResponseSize
 	resp.ResponseTime = data.ResponseTime
 	resp.RobotsTxt = data.RobotsTxt
-	resp.Cache = data.Cache
+	if data.Cache != nil {
+		resp.Cache = *data.Cache
+		resp.Cache.IsFromCache = true
+	}
 
 	resp.Headers = map[string]string{}
 	for name := range data.Headers {
