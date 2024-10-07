@@ -173,6 +173,12 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "NOTE(evgenymng): This is for the backwards compatibility with\nthe Contact Extractor.",
+                        "name": "-",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "name": "url",
                         "in": "query",
                         "required": true
@@ -340,6 +346,10 @@ const docTemplate = `{
             "properties": {
                 "cache_key": {
                     "type": "string"
+                },
+                "is_from_cache": {
+                    "description": "NOTE(evgenymng): This is for the backwards compatibility with\nthe Contact Extractor.",
+                    "type": "boolean"
                 },
                 "last_modified": {
                     "type": "string"
@@ -538,6 +548,10 @@ const docTemplate = `{
                 "smart_retries": {
                     "description": "Retry timeouts (with headless, then with fake user-agent).",
                     "type": "boolean"
+                },
+                "tag": {
+                    "description": "NOTE(evgenymng): This is for the backwards compatibility with\nthe Contact Extractor.",
+                    "type": "string"
                 },
                 "url": {
                     "type": "string"

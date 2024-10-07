@@ -36,6 +36,10 @@ type FullParseRequest struct {
 	// Parser type.
 	Parser parser.ContentParserType `form:"parser" json:"parser" enums:"html"`
 
+	// NOTE(evgenymng): This is for the backwards compatibility with
+	// the Contact Extractor.
+	Tag string `form:"-" json:"tag"`
+
 	// Headless browser mode (false, true, smart, random).
 	HeadlessStrategy fetcher.HeadlessStrategy `form:"headless_browser" json:"headless_browser" enums:"false,true,smart,random"`
 
@@ -62,25 +66,25 @@ type FullParseRequest struct {
 
 // The Crawler response which is returned after the full parse request.
 type FullParseResponse struct {
-	OriginalUrl      string                               `json:"original_url"`
-	Request          FullParseRequest                     `json:"request"`
-	Cache            *cache.CacheEntry[cache.WebpageData] `json:"cache"`
-	Parser           parser.ContentParserType             `json:"parser"`
-	FinalUrl         string                               `json:"final_url"`
-	RedirectChain    []string                             `json:"redirect_chain"`
-	Status           int16                                `json:"status"`
-	ResponseSize     int64                                `json:"response_size"`
-	ResponseTime     float64                              `json:"response_time"`
-	Headers          map[string]string                    `json:"headers"`
-	RequestHeaders   map[string]string                    `json:"request_headers"`
-	Encoding         string                               `json:"encoding"`
-	Certificate      *certparser.CertificateInfo          `json:"certificate"`
-	HeadlessUsed     bool                                 `json:"headless_used"`
-	RequestUserAgent string                               `json:"request_user_agent"`
-	Parsed           htmlparser.HtmlData                  `json:"parsed"`
-	Error            *errors.CrawlerError                 `json:"error"`
-	TriedUrlOptions  []string                             `json:"tried_url_options"`
-	RobotsTxt        *string                              `json:"-"`
+	OriginalUrl      string                              `json:"original_url"`
+	Request          FullParseRequest                    `json:"request"`
+	Cache            cache.CacheEntry[cache.WebpageData] `json:"cache"`
+	Parser           parser.ContentParserType            `json:"parser"`
+	FinalUrl         string                              `json:"final_url"`
+	RedirectChain    []string                            `json:"redirect_chain"`
+	Status           int16                               `json:"status"`
+	ResponseSize     int64                               `json:"response_size"`
+	ResponseTime     float64                             `json:"response_time"`
+	Headers          map[string]string                   `json:"headers"`
+	RequestHeaders   map[string]string                   `json:"request_headers"`
+	Encoding         string                              `json:"encoding"`
+	Certificate      *certparser.CertificateInfo         `json:"certificate"`
+	HeadlessUsed     bool                                `json:"headless_used"`
+	RequestUserAgent string                              `json:"request_user_agent"`
+	Parsed           htmlparser.HtmlData                 `json:"parsed"`
+	Error            *errors.CrawlerError                `json:"error"`
+	TriedUrlOptions  []string                            `json:"tried_url_options"`
+	RobotsTxt        *string                             `json:"-"`
 }
 
 func (resp FullParseResponse) MarshalJSON() ([]byte, error) {

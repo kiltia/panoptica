@@ -41,20 +41,20 @@ type TableRequest struct {
 }
 
 type TableResponse struct {
-	OriginalUrl      string                               `json:"original_url"`
-	Request          TableRequest                         `json:"request"`
-	Cache            *cache.CacheEntry[cache.WebpageData] `json:"cache"`
-	FinalUrl         string                               `json:"final_url"`
-	RedirectChain    []string                             `json:"redirect_chain"`
-	Status           int16                                `json:"status"`
-	ResponseSize     int64                                `json:"response_size"`
-	ResponseTime     float64                              `json:"response_time"`
-	Headers          map[string]string                    `json:"headers"`
-	RequestHeaders   map[string]string                    `json:"request_headers"`
-	Encoding         string                               `json:"encoding"`
-	HeadlessUsed     bool                                 `json:"headless_used"`
-	RequestUserAgent string                               `json:"request_user_agent"`
-	Parsed           []tableparser.ParsedTable            `json:"parsed"`
-	Error            *errors.CrawlerError                 `json:"error"`
-	TriedUrlOptions  []string                             `json:"tried_url_options"`
+	OriginalUrl      string                              `json:"original_url"`
+	Request          TableRequest                        `json:"request"`
+	Cache            cache.CacheEntry[cache.WebpageData] `json:"cache"`
+	FinalUrl         string                              `json:"final_url"`
+	RedirectChain    []string                            `json:"redirect_chain"`
+	Status           int16                               `json:"status"`
+	ResponseSize     int64                               `json:"response_size"`
+	ResponseTime     float64                             `json:"response_time"`
+	Headers          map[string]string                   `json:"headers"`
+	RequestHeaders   map[string]string                   `json:"request_headers"`
+	Encoding         string                              `json:"encoding"`
+	HeadlessUsed     bool                                `json:"headless_used"`
+	RequestUserAgent string                              `json:"request_user_agent"`
+	Parsed           []tableparser.ParsedTable           `json:"parsed"`
+	Error            *errors.CrawlerError                `json:"error"`
+	TriedUrlOptions  []string                            `json:"tried_url_options"`
 }

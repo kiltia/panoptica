@@ -9,6 +9,10 @@ type CacheEntry[T any] struct {
 	Id           string    `json:"cache_key"     bson:"_id,omitempty"`
 	LastModified time.Time `json:"last_modified" bson:"last_modified,omitempty"`
 	Data         T         `json:"-"             bson:"data,omitempty"`
+
+	// NOTE(evgenymng): This is for the backwards compatibility with
+	// the Contact Extractor.
+	IsFromCache bool `json:"is_from_cache" bson:"-"`
 }
 
 type WebpageData struct {
