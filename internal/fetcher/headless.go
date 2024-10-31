@@ -208,16 +208,17 @@ func (f *HeadlessFetcher) headlessNavigate(
 	)
 	defer cancel()
 
+	var data FetchData
+	data.Redirects = append(data.Redirects, originalUrl)
+
 	go func() {
 		defer close(okCh)
 		defer close(errCh)
 
-		var data FetchData
-		data.Redirects = append(data.Redirects, originalUrl)
-
 		eventCtx, cancel := context.WithCancel(ctx)
 		defer cancel()
 
+		// NOTE(evgenymng): this is blocking by design
 		chromedp.ListenTarget(eventCtx, func(ev any) {
 			switch ev := ev.(type) {
 			case *network.EventResponseReceived:
@@ -249,12 +250,6 @@ func (f *HeadlessFetcher) headlessNavigate(
 				}
 			case *network.EventRequestWillBeSent:
 				if ev.Type == network.ResourceTypeDocument {
-					reqHeaders := http.Header{}
-					for k, v := range ev.Request.Headers {
-						reqHeaders.Add(k, v.(string))
-					}
-					data.RequestHeaders = reqHeaders
-
 					lo := logObject
 					lo.Extra = append(
 						lo.Extra,
@@ -262,6 +257,21 @@ func (f *HeadlessFetcher) headlessNavigate(
 						"request_headers", data.RequestHeaders,
 					)
 					log.S.Debugw("Registered requestWillBeSent event", lo)
+
+					// preare for the `responseReceived` event
+					reqHeaders := http.Header{}
+					for k, v := range ev.Request.Headers {
+						reqHeaders.Add(k, v.(string))
+					}
+					// reset everything (in case we wouldn't get any response)
+					data.RequestHeaders = reqHeaders
+					data.Content = ""
+					data.Headers = nil
+					data.StatusCode = 0
+					data.ResponseSize = 0
+					data.ResponseTime = 0
+					data.Certificate = nil
+					data.Cache = nil
 				}
 			}
 		})
@@ -301,7 +311,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 						)
 						lo.Error = err
 						log.S.Debugw(
-							"Got redirect on domain from blacklist",
+							"Got redirect to domain from the blacklist",
 							lo,
 						)
 						errCh <- err
@@ -374,7 +384,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	case res := <-okCh:
 		return res, nil
 	case err := <-errCh:
-		return FetchData{}, err
+		return data, err
 	case <-ctx.Done():
 		err := ctx.Err()
 		// TODO(sokunkov): Fix after rebase

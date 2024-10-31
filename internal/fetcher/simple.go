@@ -228,6 +228,11 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 					R().
 					SetContext(ctx).
 					Get(currUrlStr)
+				data.Headers = resp.Header()
+				data.StatusCode = int16(resp.StatusCode())
+				data.FinalUrl = resp.Request.URL
+				data.ResponseSize = resp.Size()
+				data.ResponseTime = resp.Time().Seconds()
 				if err != nil {
 					lo.Error = err
 					log.S.Debugw("Error while fetching website content", lo)
@@ -249,12 +254,6 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 				}
 				data.Content = content
 				data.Encoding = encoding
-
-				data.Headers = resp.Header()
-				data.StatusCode = int16(resp.StatusCode())
-				data.FinalUrl = resp.Request.URL
-				data.ResponseSize = int64(len(content))
-				data.ResponseTime = resp.Time().Seconds()
 
 				if f.cclient != nil {
 					err = f.cclient.UpsertWebpage(data.ToCache())
