@@ -7,44 +7,45 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
+var S *Logger
+
 type Logger struct {
 	internal *zap.SugaredLogger
 }
 
-var S *Logger
-
-// Configures the global logger.
-func Init() {
-	conf := fromConfig(config.AppConfig.Log.Level)
-	S = &Logger{
-		internal: zap.Must(conf.Build()).Sugar(),
-	}
+func (l *Logger) GetInternal() *zap.SugaredLogger {
+	return l.internal
 }
 
-func NewRestyLogger() *Logger {
-	conf := fromConfig(config.AppConfig.Log.RestyLevel)
+// Creates a new [Logger] using the global configuration and level.
+func New(level zap.AtomicLevel) *Logger {
+	encConf := zapcore.EncoderConfig{
+		MessageKey:    config.C.Log.EncoderConfig.MessageKey,
+		LevelKey:      config.C.Log.EncoderConfig.LevelKey,
+		TimeKey:       config.C.Log.EncoderConfig.TimeKey,
+		NameKey:       config.C.Log.EncoderConfig.NameKey,
+		CallerKey:     config.C.Log.EncoderConfig.CallerKey,
+		FunctionKey:   config.C.Log.EncoderConfig.FunctionKey,
+		StacktraceKey: config.C.Log.EncoderConfig.StacktraceKey,
+		EncodeLevel:   config.C.Log.EncoderConfig.LevelEncoder,
+		EncodeTime:    config.C.Log.EncoderConfig.TimeEncoder,
+	}
+
+	conf := zap.Config{
+		Level:            level,
+		Encoding:         config.C.Log.Encoding,
+		OutputPaths:      config.C.Log.OutputPaths,
+		ErrorOutputPaths: config.C.Log.ErrorOutputPaths,
+		Development:      config.C.Log.DevMode,
+		EncoderConfig:    encConf,
+	}
+
 	return &Logger{
 		internal: zap.Must(conf.Build()).Sugar(),
 	}
 }
 
-func encoderConfig() zapcore.EncoderConfig {
-	return zapcore.EncoderConfig{
-		MessageKey:  config.AppConfig.Log.EncoderConfig.MessageKey,
-		LevelKey:    config.AppConfig.Log.EncoderConfig.LevelKey,
-		EncodeLevel: config.AppConfig.Log.EncoderConfig.LevelEncoder,
-		TimeKey:     config.AppConfig.Log.EncoderConfig.TimeKey,
-		EncodeTime:  config.AppConfig.Log.EncoderConfig.TimeEncoder,
-	}
-}
-
-func fromConfig(level zap.AtomicLevel) zap.Config {
-	return zap.Config{
-		Level:            level,
-		Encoding:         config.AppConfig.Log.Encoding,
-		OutputPaths:      config.AppConfig.Log.OutputPaths,
-		ErrorOutputPaths: config.AppConfig.Log.ErrorOutputPaths,
-		Development:      config.AppConfig.Log.DevMode,
-		EncoderConfig:    encoderConfig(),
-	}
+// Configures the global logger.
+func Init() {
+	S = New(config.C.Log.Level)
 }

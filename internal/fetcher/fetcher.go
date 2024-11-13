@@ -27,32 +27,29 @@ type Fetcher struct {
 
 // Creates new [Fetcher] instance.
 func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
-	logObject := log.L{Event: log.LogEventStartup}
+	l := log.L().Tag(log.TagStartup)
 
 	var err error
 	f := Fetcher{}
 	f.simple, err = NewSimpleFetcher(ctx, cclient)
 	if err != nil {
-		logObject.Error = err
-		log.S.Fatalw("Error in simple client initialization", logObject)
+		log.S.Fatal("Error in simple client initialization", l.Error(err))
 	}
 
-	if config.AppConfig.Fetcher.EnableHeadless {
+	if config.C.Fetcher.EnableHeadless {
 		f.headless, err = NewHeadlessFetcher(ctx, cclient)
 		if err != nil {
-			logObject.Error = err
-			log.S.Fatalw("Error in browser initialization", logObject)
+			log.S.Fatal("Error in browser initialization", l.Error(err))
 		}
 		f.discoverer, err = discoverer.NewFromFile(
-			config.AppConfig.Discoverer.PathFeatureExtractorPath,
-			config.AppConfig.Discoverer.TextFeatureExtractorPath,
-			config.AppConfig.Discoverer.LogisticRegressionPath,
-			config.AppConfig.Discoverer.LogregThreshold,
-			config.AppConfig.Discoverer.UsefulLinkThreshold,
+			config.C.Discoverer.PathFeatureExtractorPath,
+			config.C.Discoverer.TextFeatureExtractorPath,
+			config.C.Discoverer.LogisticRegressionPath,
+			config.C.Discoverer.LogregThreshold,
+			config.C.Discoverer.UsefulLinkThreshold,
 		)
 		if err != nil {
-			logObject.Error = err
-			log.S.Fatalw("Error to initialize discoverer", logObject)
+			log.S.Fatal("Error to initialize discoverer", l.Error(err))
 		}
 		f.parser = parser.New()
 	}
@@ -63,7 +60,7 @@ func (f *Fetcher) Fetch(
 	url string,
 	opts FetchOptions,
 ) (data FetchData, err error) {
-	logObject := log.L{Event: log.LogEventFetching, TraceId: opts.TraceId}
+	l := log.L().Tag(log.TagFetching).TraceId(opts.TraceId)
 
 	switch opts.Strat {
 	case HeadlessStrategyTrue:
@@ -74,13 +71,10 @@ func (f *Fetcher) Fetch(
 
 	case HeadlessStrategyRandom:
 		if rand.IntN(100) >= opts.HeadlessRandomPercent {
-			log.S.Debugw(
-				"Randomly drawn the headless client",
-				logObject,
-			)
+			log.S.Debug("Randomly drawn the headless client", l)
 			data, err = f.headless.Do(url, opts)
 		} else {
-			log.S.Debugw("Randomly drawn the simple client", logObject)
+			log.S.Debug("Randomly drawn the simple client", l)
 			data, err = f.simple.Do(url, opts)
 		}
 
@@ -104,7 +98,7 @@ func (f *Fetcher) Fetch(
 			}
 		}
 		if headlessNeed {
-			log.S.Debugw("Need to use the headless client", logObject)
+			log.S.Debug("Need to use the headless client", l)
 			data, err = f.headless.Do(url, opts)
 		}
 
@@ -116,7 +110,7 @@ func (f *Fetcher) Fetch(
 
 // Frees all resources, closes remaining connections.
 func (f *Fetcher) Close() {
-	if config.AppConfig.Fetcher.EnableHeadless {
+	if config.C.Fetcher.EnableHeadless {
 		f.headless.Close()
 	}
 	f.simple.Close()

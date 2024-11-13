@@ -16,12 +16,12 @@ func ServerLimitMiddleware() gin.HandlerFunc {
 	// static state
 	parallel := make(
 		chan struct{},
-		config.AppConfig.Server.MaxParallelRequests,
+		config.C.Server.MaxParallelRequests,
 	)
 	all := make(
 		chan struct{},
-		config.AppConfig.Server.MaxParallelRequests+
-			config.AppConfig.Server.RequestQueueSize,
+		config.C.Server.MaxParallelRequests+
+			config.C.Server.RequestQueueSize,
 	)
 
 	return func(c *gin.Context) {

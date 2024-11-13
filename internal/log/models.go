@@ -6,56 +6,77 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-type L struct {
-	Event   LogEvent
-	TraceId string
-	Url     string
-	Error   error
-	Extra   []any
+type LogObject struct {
+	tag     Tag
+	error   error
+	traceId string
+	data    []any
 }
 
-func (l L) MarshalLogObject(enc zapcore.ObjectEncoder) error {
-	if l.Event != "" {
-		enc.AddString("event", l.Event.String())
-	}
-	if l.TraceId != "" {
-		enc.AddString("trace_id", l.TraceId)
-	}
-	if l.Url != "" {
-		enc.AddString("url", l.Url)
-	}
-	if l.Error != nil {
-		enc.AddString("error", l.Error.Error())
-		enc.AddString("error_type", fmt.Sprintf("%T", l.Error))
+func L() LogObject {
+	return LogObject{}
+}
+
+func (l LogObject) Tag(t Tag) LogObject {
+	l.tag = t
+	return l
+}
+
+func (l LogObject) Error(e error) LogObject {
+	l.error = e
+	return l
+}
+
+func (l LogObject) TraceId(id string) LogObject {
+	l.traceId = id
+	return l
+}
+
+func (l LogObject) Add(k string, v any) LogObject {
+	// NOTE(evgenymng): no actual array copying is supposed to happen
+	// when you call this method. Remember that slices are simply
+	// views into the underlying data storage, so they may share it.
+	l.data = append(l.data, k, v)
+	return l
+}
+
+func (l LogObject) MarshalLogObject(enc zapcore.ObjectEncoder) error {
+	// tag should always be present
+	enc.AddString("tag", l.tag.String())
+
+	// in case there is an error
+	if l.error != nil {
+		enc.AddString("error", l.error.Error())
+		enc.AddString("error_type", fmt.Sprintf("%T", l.error))
 	}
 
-	if len(l.Extra) == 0 {
-		return nil
-	} else if len(l.Extra)%2 == 0 {
-		extra := map[string]any{}
-		for i := 0; i < len(l.Extra)-1; i = i + 2 {
-			if s, ok := l.Extra[i].(string); ok {
-				extra[s] = l.Extra[i+1]
-			} else {
-				S.Errorw(
-					"Log Extra contains a key, which isn't a string",
-					L{
-						Event:   LogEventLogParsing,
-						TraceId: l.TraceId,
-					},
+	// optional stuff
+	if l.traceId != "" {
+		enc.AddString("trace_id", l.traceId)
+	}
+
+	if len(l.data)%2 == 0 {
+		for i := 0; i < len(l.data)-1; i = i + 2 {
+			var ok bool
+			var strKey string
+			if strKey, ok = l.data[i].(string); !ok {
+				S.Error(
+					"L's data array has a key that cannot be cast to string",
+					L().Tag(TagLogParsing),
 				)
+				continue
+			}
+			// NOTE(evgenymng): the docs say that this function might be slow
+			// and allocation-heavy.
+			err := enc.AddReflected(strKey, l.data[i+1])
+			if err != nil {
+				return err
 			}
 		}
-		if err := enc.AddReflected("extra", extra); err != nil {
-			return err
-		}
 	} else {
-		S.Errorw(
-			"Log Extra array isn't of even size, ignoring",
-			L{
-				Event:   LogEventLogParsing,
-				TraceId: l.TraceId,
-			},
+		S.Error(
+			"L's data array isn't of even size, ignoring",
+			L().Tag(TagLogParsing),
 		)
 	}
 	return nil

@@ -56,28 +56,28 @@ func NewSimpleFetcher(
 
 	// default headers
 	headers := map[string]string{
-		"User-Agent":      config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent,
-		"Accept":          config.AppConfig.Fetcher.Simple.HeadersConfig.Accept,
-		"Accept-Encoding": config.AppConfig.Fetcher.Simple.HeadersConfig.AcceptEncoding,
-		"Accept-Language": config.AppConfig.Fetcher.Simple.HeadersConfig.AcceptLanguage,
+		"User-Agent":      config.C.Fetcher.Simple.HeadersConfig.UserAgent,
+		"Accept":          config.C.Fetcher.Simple.HeadersConfig.Accept,
+		"Accept-Encoding": config.C.Fetcher.Simple.HeadersConfig.AcceptEncoding,
+		"Accept-Language": config.C.Fetcher.Simple.HeadersConfig.AcceptLanguage,
 		"Upgrade-Insecure-Requests": fmt.Sprint(
-			config.AppConfig.Fetcher.Simple.HeadersConfig.UpgradeInsecureRequests,
+			config.C.Fetcher.Simple.HeadersConfig.UpgradeInsecureRequests,
 		),
-		"Sec-Fetch-Dest": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchDest,
-		"Sec-Fetch-Mode": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchMode,
-		"Sec-Fetch-Site": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchSite,
-		"Sec-Fetch-User": config.AppConfig.Fetcher.Simple.HeadersConfig.SecFetchUser,
+		"Sec-Fetch-Dest": config.C.Fetcher.Simple.HeadersConfig.SecFetchDest,
+		"Sec-Fetch-Mode": config.C.Fetcher.Simple.HeadersConfig.SecFetchMode,
+		"Sec-Fetch-Site": config.C.Fetcher.Simple.HeadersConfig.SecFetchSite,
+		"Sec-Fetch-User": config.C.Fetcher.Simple.HeadersConfig.SecFetchUser,
 		"Cache-Control": fmt.Sprintf(
 			"max-age=%d",
-			config.AppConfig.Fetcher.Simple.HeadersConfig.CacheControlMaxAge,
+			config.C.Fetcher.Simple.HeadersConfig.CacheControlMaxAge,
 		),
 	}
 
 	// transport settings: connection pooling and keep-alive
 	transport := &http.Transport{
-		MaxIdleConns: config.AppConfig.Fetcher.Simple.MaxConnections,
+		MaxIdleConns: config.C.Fetcher.Simple.MaxConnections,
 		IdleConnTimeout: time.Duration(
-			config.AppConfig.Fetcher.Simple.KeepAliveTimeout,
+			config.C.Fetcher.Simple.KeepAliveTimeout,
 		) * time.Second,
 		DisableKeepAlives: true,
 		TLSClientConfig: &tls.Config{
@@ -88,11 +88,11 @@ func NewSimpleFetcher(
 			},
 		},
 		TLSHandshakeTimeout: time.Duration(
-			config.AppConfig.Fetcher.Simple.HandshakeTimeout,
+			config.C.Fetcher.Simple.HandshakeTimeout,
 		) * time.Second,
 		DialContext: (&net.Dialer{
-			KeepAlive: time.Duration(config.AppConfig.Fetcher.Simple.KeepAliveTimeout) * time.Second,
-			Timeout:   time.Duration(config.AppConfig.Fetcher.Simple.HttpTimeout) * time.Second,
+			KeepAlive: time.Duration(config.C.Fetcher.Simple.KeepAliveTimeout) * time.Second,
+			Timeout:   time.Duration(config.C.Fetcher.Simple.HttpTimeout) * time.Second,
 		}).DialContext,
 	}
 
@@ -102,19 +102,22 @@ func NewSimpleFetcher(
 	}
 	jar, err := cookiejar.New(&options)
 	if err != nil {
-		logObject := log.L{Event: log.LogEventStartup, Error: err}
-		log.S.Errorw("Cookie jar initialization failed", logObject)
+		log.S.Error(
+			"Cookie jar initialization failed",
+			log.L().Tag(log.TagStartup).Error(err),
+		)
 		return nil, err
 	}
 
-	restyLogger := log.NewRestyLogger().
+	restyLogger := log.New(config.C.Log.RestyLevel).
+		GetInternal().
 		With("context", map[string]string{"from": "resty"})
 
 	// main HTTP client
 	f.httpClient = resty.New().
-		SetTimeout(time.Duration(config.AppConfig.Fetcher.Simple.HttpTimeout) * time.Second).
+		SetTimeout(time.Duration(config.C.Fetcher.Simple.HttpTimeout) * time.Second).
 		SetHeaders(headers).
-		SetRetryCount(config.AppConfig.Fetcher.Simple.MaxRetries).
+		SetRetryCount(config.C.Fetcher.Simple.MaxRetries).
 		SetCloseConnection(true).
 		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -132,14 +135,12 @@ func (f *SimpleFetcher) Do(
 	url string,
 	opts FetchOptions,
 ) (FetchData, error) {
-	logObject := log.L{
-		Url:     url,
-		Event:   log.LogEventSimpleFetch,
-		TraceId: opts.TraceId,
-	}
-	log.S.Debugw("Performing simple fetching", logObject)
+	log.S.Debug(
+		"Performing simple fetching",
+		log.L().Tag(log.TagCacheFetch).TraceId(opts.TraceId).Add("url", url),
+	)
 	data, err := f.simpleGet(url, opts)
-	data.UserAgent = config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent
+	data.UserAgent = config.C.Fetcher.Simple.HeadersConfig.UserAgent
 	return data, err
 }
 
@@ -149,11 +150,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 	data FetchData,
 	err error,
 ) {
-	logObject := log.L{
-		Url:     origUrl,
-		Event:   log.LogEventSimpleFetch,
-		TraceId: opts.TraceId,
-	}
+	logInfo := log.L().Tag(log.TagSimpleFetch).TraceId(opts.TraceId)
 	debugInfo := map[string]any{
 		"from": "resty",
 		"url":  origUrl,
@@ -170,30 +167,30 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 
 	ctx, cancel := context.WithTimeout(
 		f.ctx,
-		time.Duration(config.AppConfig.Fetcher.Simple.Timeout)*time.Second,
+		time.Duration(config.C.Fetcher.Simple.Timeout)*time.Second,
 	)
 	defer cancel()
 
 	go func() {
 		defer close(okCh)
 		defer close(errCh)
-		for i := 0; i < config.AppConfig.Fetcher.Simple.MaxRedirects; i++ {
+		for i := 0; i < config.C.Fetcher.Simple.MaxRedirects; i++ {
 			currUrl = prevUrl.ResolveReference(currUrl)
 			currUrlStr := currUrl.String()
-			lo := logObject
-			lo.Url = currUrlStr
+			l := logInfo.Add("url", currUrlStr)
 			debugInfo["url"] = currUrlStr
 
 			var cached *cache.CacheEntry[cache.WebpageData]
 			if !opts.ForceRefresh && f.cclient != nil {
 				cached, err = f.cclient.GetWebpage(currUrlStr)
 				if err != nil {
-					l := lo
-					l.Error = err
-					log.S.Warnw("Failed to fetch data from the cache", l)
+					log.S.Warn(
+						"Failed to fetch data from the cache",
+						l.Error(err),
+					)
 					err = nil
 				} else if cached != nil {
-					log.S.Debugw("Using cached response", lo)
+					log.S.Debug("Using cached response", l)
 					data = FromCache(cached.Data)
 					data.Cache = cached
 				}
@@ -202,28 +199,28 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 			if cached == nil {
 				data.RequestHeaders = f.httpClient.Header
 				if !opts.SkipRobotsCheck {
-					log.S.Debugw("Performing robots.txt check", lo)
+					log.S.Debug("Performing robots.txt check", l)
 					robotsTxt, allowed, err := f.handleRobotsTxt(
-						ctx, *currUrl, debugInfo,
+						ctx, *currUrl, opts.TraceId, debugInfo,
 					)
 					data.RobotsTxt = robotsTxt
 
 					if !allowed {
-						log.S.Debugw("robots.txt check failed", lo)
+						log.S.Debug("robots.txt check failed", l)
 						errCh <- err
 						return
 					}
 
 					if err != nil {
-						log.S.Debugw(
+						log.S.Debug(
 							"Minor error in the robots.txt handling. "+
 								"Recovered successfully",
-							lo,
+							l.Error(err),
 						)
 					}
 				}
 
-				log.S.Debugw("Performing HTTP request", lo)
+				log.S.Debug("Performing HTTP request", l)
 				resp, err := f.httpClient.SetDoNotParseResponse(true).
 					R().
 					SetContext(ctx).
@@ -234,8 +231,10 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 				data.ResponseSize = resp.Size()
 				data.ResponseTime = resp.Time().Seconds()
 				if err != nil {
-					lo.Error = err
-					log.S.Debugw("Error while fetching website content", lo)
+					log.S.Debug(
+						"Error while fetching website content",
+						l.Error(err),
+					)
 					errCh <- err
 					return
 				}
@@ -247,8 +246,10 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 
 				content, encoding, err := f.parseResponseBody(resp)
 				if err != nil {
-					lo.Error = err
-					log.S.Debugw("Error while parsing website body", lo)
+					log.S.Debug(
+						"Error while parsing website body",
+						l.Error(err),
+					)
 					errCh <- err
 					return
 				}
@@ -258,9 +259,10 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 				if f.cclient != nil {
 					err = f.cclient.UpsertWebpage(data.ToCache())
 					if err != nil {
-						l := lo
-						l.Error = err
-						log.S.Warnw("Failed to store data in the cache", l)
+						log.S.Warn(
+							"Failed to store data in the cache",
+							l.Error(err),
+						)
 					}
 				}
 			}
@@ -274,24 +276,19 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 				prevUrl = currUrl
 				currUrl, err = url.Parse(data.Headers.Get("Location"))
 				if err != nil {
-					lo.Error = err
-					log.S.Errorw(
+					log.S.Error(
 						"Error retrieving redirect location from headers after GET",
-						lo,
+						l.Error(err),
 					)
 					errCh <- err
 					return
 				}
 
-				lo.Extra = append(
-					lo.Extra,
-					"status", data.StatusCode,
-					"location", currUrl.String(),
-				)
+				l = l.Add("status", data.StatusCode).
+					Add("location", currUrl.String())
 				if util.Contains(blacklist, currUrl.Host) {
 					err = errors.NewBlackListRedirectError(debugInfo)
-					lo.Error = err
-					log.S.Debugw("Got redirect on domain from blacklist", lo)
+					log.S.Debug("Got redirect on domain from blacklist", l)
 					errCh <- err
 					return
 				}
@@ -306,7 +303,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 				data.RequestHeaders = nil
 				data.Cache = nil
 
-				log.S.Debugw("Got redirect", lo)
+				log.S.Debug("Got redirect", l)
 				continue
 			default:
 				okCh <- true
@@ -363,8 +360,10 @@ func (f *SimpleFetcher) parseResponseBody(
 func (f *SimpleFetcher) handleRobotsTxt(
 	ctx context.Context,
 	currUrl url.URL,
+	traceId string,
 	debugInfo map[string]any,
 ) (*string, bool, error) {
+	l := log.L().Tag(log.TagSimpleFetch).TraceId(traceId)
 	robotsUrl := currUrl
 	robotsUrl.Path = "/robots.txt"
 	robotsUrlStr := robotsUrl.String()
@@ -374,11 +373,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	if f.cclient != nil {
 		cached, err = f.cclient.GetRobots(robotsUrlStr)
 		if err != nil {
-			logObject := log.L{
-				Event: log.LogEventSimpleFetch,
-				Error: err,
-			}
-			log.S.Warnw("Failed to fetch data from the cache", logObject)
+			log.S.Warn("Failed to fetch data from the cache", l.Error(err))
 			return nil, true, nil
 		}
 	}
@@ -410,7 +405,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), robotsBytes)
 		if err != nil {
 			return &content,
-				config.AppConfig.Fetcher.Simple.IgnoreRobotsParseErrors,
+				config.C.Fetcher.Simple.IgnoreRobotsParseErrors,
 				errors.NewRobotsTxtParseError(debugInfo, err)
 		}
 
@@ -432,7 +427,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 
 	// group that matches crawler's user agent
 	grp := robots.FindGroup(
-		config.AppConfig.Fetcher.Simple.HeadersConfig.UserAgent,
+		config.C.Fetcher.Simple.HeadersConfig.UserAgent,
 	)
 	if grp == nil {
 		return &content, true, nil
@@ -441,7 +436,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		return &content, false, errors.NewDisallowedError(debugInfo)
 	}
 
-	if !config.AppConfig.Fetcher.Simple.IgnoreRobotsDelay &&
+	if !config.C.Fetcher.Simple.IgnoreRobotsDelay &&
 		grp.CrawlDelay != 0 {
 		return &content, true, errors.NewNotImplementedError(
 			"Crawl-Delay",
@@ -507,14 +502,13 @@ func (f *SimpleFetcher) handleError(
 	if diUrl, ok := debugInfo["url"]; ok {
 		url = diUrl.(string)
 	}
-	log.S.Debugw(
+	log.S.Debug(
 		"Unknown error in simple error handling routine",
-		log.L{
-			Event:   log.LogEventSimpleFetch,
-			Url:     url,
-			Error:   err,
-			TraceId: traceId,
-		},
+		log.L().
+			Tag(log.TagSimpleFetch).
+			TraceId(traceId).
+			Error(err).
+			Add("url", url),
 	)
 	return errors.NewUnexpectedError(err.Error(), debugInfo, err)
 }

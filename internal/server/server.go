@@ -29,95 +29,90 @@ import (
 )
 
 func onStartup(ctx context.Context) error {
-	logObject := log.L{Event: log.LogEventStartup}
-	log.S.Debugw("Initializing application state", logObject)
+	l := log.L().Tag(log.TagStartup)
+	log.S.Debug("Initializing application state", l)
 
-	if config.AppConfig.Fetcher.EnableCache {
-		log.S.Debugw("Initializing MongoDB client", logObject)
+	if config.C.Fetcher.EnableCache {
+		log.S.Debug("Initializing MongoDB client", l)
 		var err error
 		state.AppState.MongoClient, err = cache.New(ctx)
 		if err != nil {
-			logObject.Error = err
-			log.S.Debugw(
+			log.S.Debug(
 				"Error in the MongoDB client initialization",
-				logObject,
+				l.Error(err),
 			)
 			return err
 		}
-		log.S.Debugw("MongoDB client initialized", logObject)
+		log.S.Debug("MongoDB client initialized", l)
 	}
 
-	if config.AppConfig.Metadata.Output == "clickhouse" {
-		log.S.Debugw("Initializing ClickHouse client", logObject)
+	if config.C.Metadata.Output == "clickhouse" {
+		log.S.Debug("Initializing ClickHouse client", l)
 		var err error
 		state.AppState.ClickHouseClient, err = clickhouse.New(
-			config.AppConfig.Metadata.Connection.Host,
-			config.AppConfig.Metadata.Connection.Port,
-			config.AppConfig.Metadata.Connection.Database,
-			config.AppConfig.Metadata.Connection.Username,
-			config.AppConfig.Metadata.Connection.Password,
+			config.C.Metadata.Connection.Host,
+			config.C.Metadata.Connection.Port,
+			config.C.Metadata.Connection.Database,
+			config.C.Metadata.Connection.Username,
+			config.C.Metadata.Connection.Password,
 		)
 		if err != nil {
-			logObject.Error = err
-			log.S.Debugw(
+			log.S.Debug(
 				"Error in the ClickHouse client initialization",
-				logObject,
+				l.Error(err),
 			)
 			return err
 		}
-		log.S.Debugw("ClickHouse client initialized", logObject)
+		log.S.Debug("ClickHouse client initialized", l)
 
-		log.S.Debugw("Initializing metadata queue monitor", logObject)
+		log.S.Debug("Initializing metadata queue monitor", l)
 		go state.AppState.ClickHouseClient.QueueMonitor(ctx)
-		log.S.Debugw("Metadata queue monitor has been launched", logObject)
+		log.S.Debug("Metadata queue monitor has been launched", l)
 	}
 
-	log.S.Debugw("Initializing Fetcher", logObject)
+	log.S.Debug("Initializing Fetcher", l)
 	state.AppState.Fetcher = fetcher.New(ctx, state.AppState.MongoClient)
-	log.S.Debugw("Fetcher initialized", logObject)
+	log.S.Debug("Fetcher initialized", l)
 
-	log.S.Debugw("Initializing Parser", logObject)
+	log.S.Debug("Initializing Parser", l)
 	state.AppState.Parser = parser.New()
-	log.S.Debugw("Parser initialized", logObject)
+	log.S.Debug("Parser initialized", l)
 
-	log.S.Debugw("Application state initialized", logObject)
+	log.S.Debug("Application state initialized", l)
 	return nil
 }
 
 func onShutdown() {
-	logObject := log.L{Event: log.LogEventShutdown}
+	l := log.L().Tag(log.TagShutdown)
 
 	if state.AppState.Fetcher != nil {
-		log.S.Debugw("Shutting down Fetcher", logObject)
+		log.S.Debug("Shutting down Fetcher", l)
 		state.AppState.Fetcher.Close()
-		log.S.Debugw("Fetcher shutdown complete", logObject)
+		log.S.Debug("Fetcher shutdown complete", l)
 	}
 
 	if state.AppState.MongoClient != nil {
-		log.S.Debugw("Shutting down MongoDB client", logObject)
+		log.S.Debug("Shutting down MongoDB client", l)
 		err := state.AppState.MongoClient.Close()
 		if err != nil {
-			logObject.Error = err
-			log.S.Debugw("Error in MongoDB client shutdown", logObject)
+			log.S.Debug("Error in MongoDB client shutdown", l.Error(err))
 		} else {
-			log.S.Debugw("MongoDB client shutdown complete", logObject)
+			log.S.Debug("MongoDB client shutdown complete", l)
 		}
 	}
 
 	if state.AppState.ClickHouseClient != nil {
-		log.S.Debugw("Shutting down ClickHouse client", logObject)
+		log.S.Debug("Shutting down ClickHouse client", l)
 		state.AppState.ClickHouseClient.Close()
-		log.S.Debugw("ClickHouse client shutdown complete", logObject)
+		log.S.Debug("ClickHouse client shutdown complete", l)
 	}
 }
 
 func Launch() {
-	logObject := log.L{
-		Event: log.LogEventStartup,
-	}
+	l := log.L().Tag(log.TagStartup)
 
 	// debug or release
-	gin.SetMode(config.AppConfig.Server.Mode)
+	gin.SetMode(config.C.Server.Mode)
 
 	// server will run using this context
 	ctx, cancel := signal.NotifyContext(
@@ -154,24 +149,23 @@ func Launch() {
 		v1.GET("/table", v1routes.GetTable)
 	}
 
-	if config.AppConfig.EnablePprof {
+	if config.C.EnablePprof {
 		pprof.Register(r)
 	}
-	if config.AppConfig.EnableDocs {
-		v1docs.SwaggerInfo.Version = config.AppConfig.Version
+	if config.C.EnableDocs {
+		v1docs.SwaggerInfo.Version = config.C.Version
 		r.GET("/swagger/*any", ginswagger.WrapHandler(swaggerfiles.Handler))
 		r.GET("/docs", func(c *gin.Context) {
 			c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
 		})
-		log.S.Debugw("Added /docs endpoint", logObject)
+		log.S.Debug("Added /docs endpoint", l)
 	}
 
 	// disable trusted proxy warning
 	if err := r.SetTrustedProxies(nil); err != nil {
-		logObject.Error = err
-		log.S.Fatalw(
+		log.S.Fatal(
 			"Failed to configure trusted proxies settings",
-			logObject,
+			l.Error(err),
 		)
 	}
 
@@ -185,21 +179,17 @@ func Launch() {
 	// create listener
 	listener, err := net.Listen("tcp", fmt.Sprintf(
 		"%s:%d",
-		config.AppConfig.Server.Host,
-		config.AppConfig.Server.Port,
+		config.C.Server.Host,
+		config.C.Server.Port,
 	))
 	defer func() {
 		_ = listener.Close()
 	}()
 
-	logObject.Event = log.LogEventServerRunning
+	l = l.Tag(log.TagServerRunning)
 
 	if err != nil {
-		logObject.Error = err
-		log.S.Fatalw(
-			"Failed to create listener",
-			logObject,
-		)
+		log.S.Fatal("Failed to create listener", l.Error(err))
 	}
 
 	// perform startup logic
@@ -210,10 +200,9 @@ func Launch() {
 		go func() {
 			if err := srv.Serve(listener); err != nil &&
 				err != http.ErrServerClosed {
-				logObject.Error = err
-				log.S.Fatalw(
+				log.S.Fatal(
 					"An error occurred, cannot listen for requests anymore",
-					logObject,
+					l.Error(err),
 				)
 			}
 		}()
@@ -221,25 +210,25 @@ func Launch() {
 		// listen for the interrupt signal
 		<-ctx.Done()
 
-		logObject.Event = log.LogEventShutdown
+		l = l.Tag(log.TagShutdown)
 
 		// restore default behavior on the interrupt signal and notify user of shutdown
 		cancel()
-		log.S.Infow(
+		log.S.Info(
 			"Shutting down gracefully, press Ctrl+C to force",
-			logObject,
+			l,
 		)
 		ctx, cancel = context.WithTimeout(
 			context.Background(),
-			time.Duration(config.AppConfig.Server.ShutdownTimeout)*time.Second,
+			time.Duration(config.C.Server.ShutdownTimeout)*time.Second,
 		)
 		defer cancel()
 	}
 	// perform shutdown logic
 	if err := srv.Shutdown(ctx); err != nil {
-		log.S.Errorw(
+		log.S.Error(
 			"Server forced to shutdown",
-			logObject,
+			l,
 		)
 	}
 }

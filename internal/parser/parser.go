@@ -34,18 +34,15 @@ func (p *Parser) FullParse(
 ) (FullParseData, error) {
 	var data htmlparser.HtmlData
 	var err error
-	logObject := log.L{
-		Event: log.LogEventFullParse,
-		Extra: []any{"parser", cparser},
-	}
-	log.S.Debugw("Performing full website parsing", logObject)
+	l := log.L().Tag(log.TagFullParse).Add("parser", cparser)
+	log.S.Debug("Performing full website parsing", l)
 
 	switch cparser {
 	case ContentParserHtml:
 		data, err = p.htmlParser.Parse(content, url)
 		// NOTE(evgenymng): possibly more parsers here
 	default:
-		log.S.Errorw("Unexpected parser type", logObject)
+		log.S.Error("Unexpected parser type", l)
 	}
 	if err != nil {
 		return FullParseData{}, err
@@ -70,10 +67,8 @@ func (p *Parser) ParseTables(
 ) (TableParseData, error) {
 	var data []tableparser.ParsedTable
 	var err error
-	logObject := log.L{
-		Event: log.LogEventTableParse,
-	}
-	log.S.Debugw("Performing website table parsing", logObject)
+	l := log.L().Tag(log.TagTableParse)
+	log.S.Debug("Performing website table parsing", l)
 
 	data, err = p.tableParser.Parse(content, classNames, unwrapLinks)
 	if err != nil {
@@ -89,9 +84,7 @@ func (p *Parser) ParseUrls(
 	cparser ContentParserType,
 ) ([]htmlparser.CrawledUrl, error) {
 	var data []htmlparser.CrawledUrl
-	logObject := log.L{
-		Event: log.LogEventUrlParse,
-	}
+	l := log.L().Tag(log.TagUrlParse)
 	switch cparser {
 	case ContentParserHtml:
 		doc, err := html.Parse(body)
@@ -101,7 +94,7 @@ func (p *Parser) ParseUrls(
 		data, _ = p.htmlParser.ExtractUrls(doc, url)
 		// NOTE(sokunkov): possibly more parsers here
 	default:
-		log.S.Errorw("Unexpected parser type", logObject)
+		log.S.Error("Unexpected parser type", l)
 
 	}
 	return data, nil

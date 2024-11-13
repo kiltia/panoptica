@@ -72,7 +72,7 @@ func NewTooManyRedirectsError(
 ) *CrawlerError {
 	reason := fmt.Sprintf(
 		"Max redirects limit of %d was reached",
-		config.AppConfig.Fetcher.Headless.MaxRedirects,
+		config.C.Fetcher.Headless.MaxRedirects,
 	)
 	return New(
 		ErrorTypeNetworkTransport,
