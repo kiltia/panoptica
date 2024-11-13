@@ -1,8 +1,9 @@
 package logreg
 
 import (
-	"fmt"
 	"math"
+
+	"crawler/internal/log"
 
 	"github.com/cdipaolo/goml/base"
 	"github.com/cdipaolo/goml/linear"
@@ -90,7 +91,7 @@ func (ss *LogisticRegression) Predict(
 	return predicts, nil
 }
 
-// NOTE(sokunkov):  This function using for debugging
+// NOTE(sokunkov): This function using for debugging
 func (ss *LogisticRegression) Validate(
 	xTest [][]float64,
 	yTest []float64,
@@ -103,10 +104,12 @@ func (ss *LogisticRegression) Validate(
 	for i := range yTest {
 		yTrue[i] = int(yTest[i])
 	}
-	fmt.Printf("Accuracy: %.6f\n", Accuracy(yTrue, yPred))
-	fmt.Printf("Precision: %.6f\n", Precision(yTrue, yPred, 1))
-	fmt.Printf("Recall: %.6f\n", Recall(yTrue, yPred, 1))
-	fmt.Printf("F1-score: %.6f\n", F1(yTrue, yPred, 1))
+
+	l := log.L().Tag(log.TagModelEvaluation)
+	log.S.Info("Accuracy", l.Add("value", Accuracy(yTrue, yPred)))
+	log.S.Info("Precision", l.Add("value", Precision(yTrue, yPred, 1)))
+	log.S.Info("Recall", l.Add("value", Recall(yTrue, yPred, 1)))
+	log.S.Info("F1-score", l.Add("value", F1(yTrue, yPred, 1)))
 	return nil
 }
 

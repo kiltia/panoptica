@@ -19,39 +19,23 @@ func AccessLogMiddleware() gin.HandlerFunc {
 		// access log
 		startTime := time.Now()
 		query := c.Request.URL.Query()
-		logObject := log.L{
-			Event:   log.LogEventRequest,
-			Url:     query.Get("url"),
-			TraceId: c.GetString("trace_id"),
-		}
-		logObject.Extra = []any{
-			"request_path", c.Request.URL.Path,
-			"request_params", query,
-			"request_host", c.Request.URL.Hostname(),
-		}
-		log.S.Infow(
-			"Got HTTP request",
-			logObject,
-		)
+		l := log.L().Tag(log.TagRequest).TraceId(c.GetString("trace_id")).
+			Add("url", query.Get("url")).
+			Add("request_path", c.Request.URL.Path).
+			Add("request_params", query).
+			Add("request_host", c.Request.URL.Hostname())
+		log.S.Info("Got HTTP request", l)
 		c.Next()
 
 		status := c.Writer.Status()
-		logObject.Event = log.LogEventResponse
-		logObject.Extra = append(logObject.Extra, "status_code", status)
-		if status >= 400 {
-			logObject.Extra = append(logObject.Extra, "exc_info", true)
-		}
+		l = l.Tag(log.TagResponse).Add("status_code", status)
 		if metaInfo, ok := c.Get("meta"); ok {
-			logObject.Extra = append(logObject.Extra, "meta", metaInfo)
+			l = l.Add("meta", metaInfo)
 		}
 		if errorInfo, ok := c.Get("error"); ok {
-			logObject.Error = errorInfo.(error)
+			l = l.Error(errorInfo.(error))
 		}
-		logObject.Extra = append(
-			logObject.Extra,
-			"process_time",
-			time.Since(startTime).Seconds(),
-		)
-		log.S.Infow("Processed HTTP request", logObject)
+		l = l.Add("process_time", time.Since(startTime).Seconds())
+		log.S.Info("Processed HTTP request", l)
 	}
 }

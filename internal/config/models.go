@@ -5,7 +5,7 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-type serverConfig struct {
+type ServerConfig struct {
 	Mode                string `yaml:"mode"`
 	Host                string `yaml:"host"`
 	Port                uint16 `yaml:"port"`
@@ -14,14 +14,14 @@ type serverConfig struct {
 	RequestQueueSize    uint   `yaml:"request_queue_size"`
 }
 
-type fetcherConfig struct {
-	Simple         simpleConfig   `yaml:"simple"`
+type FetcherConfig struct {
+	Simple         SimpleConfig   `yaml:"simple"`
 	EnableHeadless bool           `yaml:"enable_headless"`
 	EnableCache    bool           `yaml:"enable_cache"`
-	Headless       headlessConfig `yaml:"headless"`
+	Headless       HeadlessConfig `yaml:"headless"`
 }
 
-type headersConfig struct {
+type HeadersConfig struct {
 	UserAgent               string `yaml:"user_agent"`
 	Accept                  string `yaml:"accept"`
 	AcceptEncoding          string `yaml:"accept_encoding"`
@@ -34,7 +34,7 @@ type headersConfig struct {
 	CacheControlMaxAge      int    `yaml:"cache_control_max_age"`
 }
 
-type simpleConfig struct {
+type SimpleConfig struct {
 	KeepAliveTimeout        int           `yaml:"keep_alive_timeout"`
 	MaxConnections          int           `yaml:"max_connections"`
 	IgnoreRobotsParseErrors bool          `yaml:"ignore_robots_parse_errors"`
@@ -44,10 +44,10 @@ type simpleConfig struct {
 	HandshakeTimeout        int           `yaml:"handshake_timeout"`
 	MaxRetries              int           `yaml:"max_retries"`
 	MaxRedirects            int           `yaml:"max_redirects"`
-	HeadersConfig           headersConfig `yaml:"headers"`
+	HeadersConfig           HeadersConfig `yaml:"headers"`
 }
 
-type headlessConfig struct {
+type HeadlessConfig struct {
 	Timeout                 int           `yaml:"timeout"`
 	ShowBrowser             bool          `yaml:"show_browser"`
 	ShowImages              bool          `yaml:"show_images"`
@@ -56,10 +56,10 @@ type headlessConfig struct {
 	ExecutablePath          string        `yaml:"executable"`
 	JsWaitTimeout           int           `yaml:"js_wait_timeout"`
 	MaxRedirects            int           `yaml:"max_redirects"`
-	HeadersConfig           headersConfig `yaml:"headers"`
+	HeadersConfig           HeadersConfig `yaml:"headers"`
 }
 
-type mongoConfig struct {
+type MongoConfig struct {
 	Host           string `yaml:"host"`
 	Port           int    `yaml:"port"`
 	DatabaseName   string `yaml:"database_name"`
@@ -68,25 +68,29 @@ type mongoConfig struct {
 	RequestTimeout int    `yaml:"timeout"`
 }
 
-type encoderConfig struct {
-	MessageKey   string               `yaml:"message_key"`
-	LevelKey     string               `yaml:"level_key"`
-	LevelEncoder zapcore.LevelEncoder `yaml:"level_encoder"`
-	TimeKey      string               `yaml:"time_key"`
-	TimeEncoder  zapcore.TimeEncoder  `yaml:"time_encoder"`
+type EncoderConfig struct {
+	MessageKey    string               `yaml:"message_key"`
+	LevelKey      string               `yaml:"level_key"`
+	LevelEncoder  zapcore.LevelEncoder `yaml:"level_encoder"`
+	TimeKey       string               `yaml:"time_key"`
+	TimeEncoder   zapcore.TimeEncoder  `yaml:"time_encoder"`
+	NameKey       string               `yaml:"name_key"`
+	CallerKey     string               `yaml:"caller_key"`
+	FunctionKey   string               `yaml:"function_key"`
+	StacktraceKey string               `yaml:"stacktrace_key"`
 }
 
-type logConfig struct {
+type LogConfig struct {
 	Level            zap.AtomicLevel `yaml:"level"`
 	RestyLevel       zap.AtomicLevel `yaml:"resty_level"`
 	Encoding         string          `yaml:"encoding"`
 	OutputPaths      []string        `yaml:"output_paths"`
 	ErrorOutputPaths []string        `yaml:"error_output_paths"`
 	DevMode          bool            `yaml:"dev_mode"`
-	EncoderConfig    encoderConfig   `yaml:"encoder_config"`
+	EncoderConfig    EncoderConfig   `yaml:"encoder_config"`
 }
 
-type connectionConfig struct {
+type ConnectionConfig struct {
 	Username string `yaml:"username"`
 	Database string `yaml:"database"`
 	Password string `yaml:"password"`
@@ -94,16 +98,16 @@ type connectionConfig struct {
 	Port     string `yaml:"port"`
 }
 
-type metadataConfig struct {
+type MetadataConfig struct {
 	Output              string           `yaml:"output"`
 	BatchSize           int              `yaml:"batch_size"`
 	UnloadTimeout       int              `yaml:"unload_timeout"`
 	UrlMetadataTable    string           `yaml:"url_metadata_table"`
 	DomainMetadataTable string           `yaml:"domain_metadata_table"`
-	Connection          connectionConfig `yaml:"connection"`
+	Connection          ConnectionConfig `yaml:"connection"`
 }
 
-type discovererConfig struct {
+type DiscovererConfig struct {
 	PathFeatureExtractorPath string  `yaml:"path_feature_extractor_path"`
 	TextFeatureExtractorPath string  `yaml:"text_feature_extractor_path"`
 	LogisticRegressionPath   string  `yaml:"logistic_regression_path"`
@@ -111,15 +115,15 @@ type discovererConfig struct {
 	UsefulLinkThreshold      int     `yaml:"useful_link_threshold"`
 }
 
-type appConfig struct {
+type Config struct {
 	Version     string           `yaml:"version"`
 	ApiKeys     []string         `yaml:"api_keys"`
 	EnableDocs  bool             `yaml:"enable_docs"`
 	EnablePprof bool             `yaml:"enable_pprof"`
-	Metadata    metadataConfig   `yaml:"metadata"`
-	Log         logConfig        `yaml:"log"`
-	Server      serverConfig     `yaml:"server"`
-	Fetcher     fetcherConfig    `yaml:"fetcher"`
-	Discoverer  discovererConfig `yaml:"discoverer"`
-	Mongo       mongoConfig      `yaml:"mongo"`
+	Metadata    MetadataConfig   `yaml:"metadata"`
+	Log         LogConfig        `yaml:"log"`
+	Server      ServerConfig     `yaml:"server"`
+	Fetcher     FetcherConfig    `yaml:"fetcher"`
+	Discoverer  DiscovererConfig `yaml:"discoverer"`
+	Mongo       MongoConfig      `yaml:"mongo"`
 }

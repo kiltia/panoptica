@@ -30,10 +30,7 @@ import (
 //	@security	ApiKeyAuth
 func GetTable(c *gin.Context) {
 	traceId := c.GetString("trace_id")
-	logObject := log.L{
-		Event:   log.LogEventProcessingRequest,
-		TraceId: traceId,
-	}
+	l := log.L().Tag(log.TagProcessingRequest).TraceId(traceId)
 	resp := dto.TableResponse{}
 
 	query, err := getTableQuery(c)
@@ -42,7 +39,7 @@ func GetTable(c *gin.Context) {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
-	log.S.Debugw("Query parameters validation successful", logObject)
+	log.S.Debug("Query parameters validation successful", l)
 
 	resp.Request = query
 	resp.OriginalUrl = query.Url
@@ -63,7 +60,7 @@ func GetTable(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	log.S.Debugw("Website data fetching successful", logObject)
+	log.S.Debug("Website data fetching successful", l)
 
 	resp.FinalUrl = data.FinalUrl
 	resp.Headers = map[string]string{}
@@ -95,7 +92,7 @@ func GetTable(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	log.S.Debugw("Website data parsing successful", logObject)
+	log.S.Debug("Website data parsing successful", l)
 
 	resp.Encoding = data.Encoding
 	resp.Parsed = parsed.ParsedTables

@@ -33,12 +33,12 @@ func (md FullParseDomainMetadata) InsertQuery() string {
 	if md.Certificate == nil {
 		return fmt.Sprintf(
 			domainInsertQueryNoCertificate,
-			config.AppConfig.Metadata.DomainMetadataTable,
+			config.C.Metadata.DomainMetadataTable,
 		)
 	}
 	return fmt.Sprintf(
 		domainInsertQuery,
-		config.AppConfig.Metadata.DomainMetadataTable,
+		config.C.Metadata.DomainMetadataTable,
 	)
 }
 

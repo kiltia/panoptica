@@ -55,25 +55,25 @@ func NewHeadlessFetcher(
 		chromedp.NoSandbox,
 		chromedp.Flag(
 			"headless",
-			!config.AppConfig.Fetcher.Headless.ShowBrowser,
+			!config.C.Fetcher.Headless.ShowBrowser,
 		),
 		chromedp.Flag("disable-setuid-sandbox", true),
 		chromedp.Flag("blink-settings", fmt.Sprintf(
 			"imagesEnabled=%t",
-			config.AppConfig.Fetcher.Headless.ShowImages,
+			config.C.Fetcher.Headless.ShowImages,
 		)),
 		chromedp.Flag(
 			"incognito",
-			config.AppConfig.Fetcher.Headless.Incognito,
+			config.C.Fetcher.Headless.Incognito,
 		),
 		chromedp.Flag(
 			"ignore-certificate-errors",
-			config.AppConfig.Fetcher.Headless.IgnoreCertificateErrors,
+			config.C.Fetcher.Headless.IgnoreCertificateErrors,
 		),
 		// NOTE(evgenymng): https://github.com/chromedp/chromedp/issues/557
 		chromedp.Flag("disable-blink-features", "AutomationControlled"),
 		chromedp.ExecPath(
-			config.AppConfig.Fetcher.Headless.ExecutablePath,
+			config.C.Fetcher.Headless.ExecutablePath,
 		),
 	)
 
@@ -83,7 +83,7 @@ func NewHeadlessFetcher(
 	f.brCtx, f.brCancel = chromedp.NewContext(
 		f.allocCtx,
 		chromedp.WithLogf(
-			log.S.With(
+			log.S.GetInternal().With(
 				"context",
 				map[string]string{"from": "chromedp"},
 			).Debugf,
@@ -92,20 +92,20 @@ func NewHeadlessFetcher(
 
 	// unpack and store the headers
 	f.headers = network.Headers{
-		"User-Agent":      config.AppConfig.Fetcher.Headless.HeadersConfig.UserAgent,
-		"Accept":          config.AppConfig.Fetcher.Headless.HeadersConfig.Accept,
-		"Accept-Encoding": config.AppConfig.Fetcher.Headless.HeadersConfig.AcceptEncoding,
-		"Accept-Language": config.AppConfig.Fetcher.Headless.HeadersConfig.AcceptLanguage,
+		"User-Agent":      config.C.Fetcher.Headless.HeadersConfig.UserAgent,
+		"Accept":          config.C.Fetcher.Headless.HeadersConfig.Accept,
+		"Accept-Encoding": config.C.Fetcher.Headless.HeadersConfig.AcceptEncoding,
+		"Accept-Language": config.C.Fetcher.Headless.HeadersConfig.AcceptLanguage,
 		"Upgrade-Insecure-Requests": fmt.Sprint(
-			config.AppConfig.Fetcher.Headless.HeadersConfig.UpgradeInsecureRequests,
+			config.C.Fetcher.Headless.HeadersConfig.UpgradeInsecureRequests,
 		),
-		"Sec-Fetch-Dest": config.AppConfig.Fetcher.Headless.HeadersConfig.SecFetchDest,
-		"Sec-Fetch-Mode": config.AppConfig.Fetcher.Headless.HeadersConfig.SecFetchMode,
-		"Sec-Fetch-Site": config.AppConfig.Fetcher.Headless.HeadersConfig.SecFetchSite,
-		"Sec-Fetch-User": config.AppConfig.Fetcher.Headless.HeadersConfig.SecFetchUser,
+		"Sec-Fetch-Dest": config.C.Fetcher.Headless.HeadersConfig.SecFetchDest,
+		"Sec-Fetch-Mode": config.C.Fetcher.Headless.HeadersConfig.SecFetchMode,
+		"Sec-Fetch-Site": config.C.Fetcher.Headless.HeadersConfig.SecFetchSite,
+		"Sec-Fetch-User": config.C.Fetcher.Headless.HeadersConfig.SecFetchUser,
 		"Cache-Control": fmt.Sprintf(
 			"max-age=%d",
-			config.AppConfig.Fetcher.Headless.HeadersConfig.CacheControlMaxAge,
+			config.C.Fetcher.Headless.HeadersConfig.CacheControlMaxAge,
 		),
 	}
 
@@ -122,35 +122,27 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 	data FetchData,
 	err error,
 ) {
-	logObject := log.L{
-		Event:   log.LogEventHeadlessFetch,
-		Url:     url,
-		TraceId: opts.TraceId,
-	}
+	l := log.L().Tag(log.TagHeadlessFetch).TraceId(opts.TraceId).Add("url", url)
+
 	if f == nil {
-		log.S.Errorw(
+		log.S.Error(
 			"Attempt to perform headless browser fetch, "+
 				"when it wasn't enabled in the first place.",
-			logObject,
+			l,
 		)
 		return data, errors.NewHeadlessNotEnabledError(
 			map[string]any{},
 		)
 	}
 
-	log.S.Debugw(
-		"Performing fetching using headless browser",
-		logObject,
-	)
+	log.S.Debug("Performing fetching using headless browser", l)
 
 	if !opts.ForceRefresh && f.cclient != nil {
 		cached, err := f.cclient.GetWebpage(url)
 		if err != nil {
-			lo := logObject
-			lo.Error = err
-			log.S.Warnw("Failed to fetch data from the cache", lo)
+			log.S.Warn("Failed to fetch data from the cache", l.Error(err))
 		} else if cached != nil {
-			log.S.Debugw("Using cached response", logObject)
+			log.S.Debug("Using cached response", l)
 			data = FromCache(cached.Data)
 			data.Cache = cached
 			return data, nil
@@ -159,7 +151,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 
 	data, err = f.headlessNavigate(url, opts.TraceId)
 	data.HeadlessUsed = true
-	data.UserAgent = config.AppConfig.Fetcher.Headless.HeadersConfig.UserAgent
+	data.UserAgent = config.C.Fetcher.Headless.HeadersConfig.UserAgent
 	if err != nil {
 		return data, err
 	}
@@ -167,9 +159,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 	if f.cclient != nil {
 		err = f.cclient.UpsertWebpage(data.ToCache())
 		if err != nil {
-			lo := logObject
-			lo.Error = err
-			log.S.Warnw("Failed to store data in the cache", lo)
+			log.S.Warn("Failed to store data in the cache", l.Error(err))
 			err = nil
 		}
 	}
@@ -189,11 +179,10 @@ func (f *HeadlessFetcher) Close() {
 func (f *HeadlessFetcher) headlessNavigate(
 	originalUrl, traceId string,
 ) (FetchData, error) {
-	logObject := log.L{
-		Event:   log.LogEventHeadlessFetch,
-		Url:     originalUrl,
-		TraceId: traceId,
-	}
+	l := log.L().
+		Tag(log.TagHeadlessFetch).
+		TraceId(traceId).
+		Add("url", originalUrl)
 
 	navCtx, cancel := chromedp.NewContext(f.brCtx)
 	defer cancel()
@@ -203,7 +192,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 
 	ctx, cancel := context.WithTimeout(
 		navCtx,
-		time.Duration(config.AppConfig.Fetcher.Headless.Timeout)*
+		time.Duration(config.C.Fetcher.Headless.Timeout)*
 			time.Second,
 	)
 	defer cancel()
@@ -223,13 +212,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 			switch ev := ev.(type) {
 			case *network.EventResponseReceived:
 				if ev.Type == network.ResourceTypeDocument {
-					lo := logObject
-					lo.Extra = append(
-						lo.Extra,
-						"type", ev.Type,
-						"status", ev.Response.Status,
-					)
-					log.S.Debugw("Registered responseReceived event", lo)
+					log.S.Debug("Registered responseReceived event", l.Add("type", ev.Type).Add("status", ev.Response.Status))
 
 					networkHeaders := ev.Response.Headers
 					respHeaders := http.Header{}
@@ -250,13 +233,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 				}
 			case *network.EventRequestWillBeSent:
 				if ev.Type == network.ResourceTypeDocument {
-					lo := logObject
-					lo.Extra = append(
-						lo.Extra,
-						"type", ev.Type,
-						"request_headers", data.RequestHeaders,
-					)
-					log.S.Debugw("Registered requestWillBeSent event", lo)
+					log.S.Debug("Registered requestWillBeSent event", l.Add("type", ev.Type).Add("request_headers", data.RequestHeaders))
 
 					// preare for the `responseReceived` event
 					reqHeaders := http.Header{}
@@ -288,9 +265,8 @@ func (f *HeadlessFetcher) headlessNavigate(
 				// more times, but I'd say it's a feature.
 				if ev.Frame.URL != originalUrl &&
 					ev.Frame.URL != "about:blank" {
-					lo := logObject
-					lo.Url = ev.Frame.URL
-					log.S.Debugw("Registered frameNavigated event", lo)
+					l := l.Add("url", ev.Frame.URL)
+					log.S.Debug("Registered frameNavigated event", l)
 
 					redirectedUrl, _ := url.Parse(ev.Frame.URL)
 					data.Redirects = append(
@@ -300,7 +276,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 					data.FinalUrl = redirectedUrl.String()
 					if len(
 						data.Redirects,
-					) > config.AppConfig.Fetcher.Headless.MaxRedirects+1 {
+					) > config.C.Fetcher.Headless.MaxRedirects+1 {
 						errCh <- errors.NewTooManyRedirectsError(map[string]any{})
 						cancel()
 						return
@@ -309,10 +285,9 @@ func (f *HeadlessFetcher) headlessNavigate(
 						err := errors.NewBlackListRedirectError(
 							map[string]any{},
 						)
-						lo.Error = err
-						log.S.Debugw(
+						log.S.Debug(
 							"Got redirect to domain from the blacklist",
-							lo,
+							l.Error(err),
 						)
 						errCh <- err
 						cancel()
@@ -332,7 +307,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 				jsCtx, cancel := context.WithTimeout(
 					ctx,
 					time.Duration(
-						config.AppConfig.Fetcher.Headless.JsWaitTimeout,
+						config.C.Fetcher.Headless.JsWaitTimeout,
 					)*time.Second,
 				)
 				defer cancel()
@@ -357,10 +332,9 @@ func (f *HeadlessFetcher) headlessNavigate(
 						sslCert[0],
 					)
 					if err != nil {
-						logObject.Error = err
-						log.S.Errorw(
+						log.S.Error(
 							"Failed to decode certificate from base64",
-							logObject,
+							l.Error(err),
 						)
 						return nil
 					}
@@ -407,6 +381,7 @@ func (f *HeadlessFetcher) handleError(
 	traceId string,
 	debugInfo map[string]any,
 ) *errors.CrawlerError {
+	l := log.L().Tag(log.TagHeadlessHandleError).TraceId(traceId)
 	if cerr, ok := err.(*errors.CrawlerError); ok {
 		return cerr
 	}
@@ -435,14 +410,9 @@ func (f *HeadlessFetcher) handleError(
 		if diUrl, ok := debugInfo["url"]; ok {
 			url = diUrl.(string)
 		}
-		log.S.Debugw(
+		log.S.Debug(
 			"Unknown error in headless error handling routine",
-			log.L{
-				Event:   log.LogEventHeadlessHandleError,
-				Url:     url,
-				Error:   err,
-				TraceId: traceId,
-			},
+			l.Error(err).Add("url", url),
 		)
 		return errors.NewUnexpectedError(err.Error(), debugInfo, err)
 	}

@@ -10,10 +10,10 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-var AppConfig appConfig
+var C Config
 
 // Loads config from a file.
-func Load(configFile string) appConfig {
+func Load(configFile string) Config {
 	content, err := os.ReadFile(configFile)
 	if err != nil {
 		fmt.Printf(
@@ -23,7 +23,7 @@ func Load(configFile string) appConfig {
 		)
 		panic("failed to load the config")
 	}
-	var cfg appConfig
+	var cfg Config
 	err = yaml.Unmarshal(content, &cfg)
 	if err != nil {
 		fmt.Printf(
@@ -36,7 +36,7 @@ func Load(configFile string) appConfig {
 	return cfg
 }
 
-func LoadEnvs(cfg appConfig) appConfig {
+func LoadEnvs(cfg Config) Config {
 	apiKeys, ok := os.LookupEnv("API_KEYS")
 	if ok {
 		apiKeysList := strings.Split(apiKeys, "\n")

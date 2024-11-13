@@ -34,14 +34,14 @@ func New(pctx context.Context) (*MongoClient, error) {
 	client, err := mongo.Connect(
 		mc.ctx,
 		options.Client().SetAuth(options.Credential{
-			Username: config.AppConfig.Mongo.Username,
-			Password: config.AppConfig.Mongo.Password,
+			Username: config.C.Mongo.Username,
+			Password: config.C.Mongo.Password,
 		}).SetHosts(
 			[]string{
 				fmt.Sprintf(
 					"%s:%d",
-					config.AppConfig.Mongo.Host,
-					config.AppConfig.Mongo.Port,
+					config.C.Mongo.Host,
+					config.C.Mongo.Port,
 				),
 			},
 		),
@@ -60,16 +60,16 @@ func New(pctx context.Context) (*MongoClient, error) {
 
 	mc.client = client
 	mc.requestTimeout = time.Duration(
-		config.AppConfig.Mongo.RequestTimeout,
+		config.C.Mongo.RequestTimeout,
 	) * time.Second
-	mc.databaseName = config.AppConfig.Mongo.DatabaseName
+	mc.databaseName = config.C.Mongo.DatabaseName
 	return &mc, nil
 }
 
 // Update or insert webpage data in the database.
 func (mc *MongoClient) UpsertWebpage(data WebpageData) error {
-	logObject := log.L{Event: log.LogEventCacheUpsert}
-	log.S.Debugw("Compressing webpage content", logObject)
+	l := log.L().Tag(log.TagCacheUpsert)
+	log.S.Debug("Compressing webpage content", l)
 	start := time.Now()
 
 	var compressed bytes.Buffer
@@ -86,11 +86,13 @@ func (mc *MongoClient) UpsertWebpage(data WebpageData) error {
 	}
 
 	data.Content = compressed.Bytes()
-	logObject.Extra = append(
-		logObject.Extra,
-		"elapsed", fmt.Sprintf("%.3f ms", float64(time.Since(start))/1e6),
+	log.S.Debug(
+		"Finished compressing website content",
+		l.Add(
+			"elapsed",
+			fmt.Sprintf("%.3f ms", float64(time.Since(start))/1e6),
+		),
 	)
-	log.S.Debugw("Finished compressing website content", logObject)
 
 	return upsert(mc, CollectionFastRotate, data.Url, data)
 }
@@ -108,8 +110,8 @@ func (mc *MongoClient) GetWebpage(
 		return nil, nil // no record found
 	}
 
-	logObject := log.L{Event: log.LogEventCacheUpsert}
-	log.S.Debugw("Decompressing webpage content", logObject)
+	l := log.L().Tag(log.TagCacheUpsert)
+	log.S.Debug("Decompressing webpage content", l)
 	start := time.Now()
 
 	compressed := bytes.NewBuffer(document.Data.Content)
@@ -124,11 +126,13 @@ func (mc *MongoClient) GetWebpage(
 	}
 
 	document.Data.Content = uncompressed.Bytes()
-	logObject.Extra = append(
-		logObject.Extra,
-		"elapsed", fmt.Sprintf("%.3f ms", float64(time.Since(start))/1e6),
+	log.S.Debug(
+		"Finished decompressing website content",
+		l.Add(
+			"elapsed",
+			fmt.Sprintf("%.3f ms", float64(time.Since(start))/1e6),
+		),
 	)
-	log.S.Debugw("Finished decompressing website content", logObject)
 
 	return document, nil
 }

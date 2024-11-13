@@ -32,10 +32,7 @@ import (
 //	@security	ApiKeyAuth
 func GetParse(c *gin.Context) {
 	traceId := c.GetString("trace_id")
-	logObject := log.L{
-		Event:   log.LogEventProcessingRequest,
-		TraceId: traceId,
-	}
+	l := log.L().Tag(log.TagProcessingRequest).TraceId(traceId)
 	var resp dto.FullParseResponse
 
 	query, err := getParseQuery(c)
@@ -44,7 +41,7 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
-	log.S.Debugw("Query parameters validation successful", logObject)
+	log.S.Debug("Query parameters validation successful", l)
 
 	resp.Request = query
 	resp.OriginalUrl = query.Url
@@ -66,7 +63,7 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	log.S.Debugw("Website data fetching successful", logObject)
+	log.S.Debug("Website data fetching successful", l)
 
 	resp.TriedUrlOptions = triedOptions
 	resp.FinalUrl = data.FinalUrl
@@ -97,7 +94,7 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	log.S.Debugw("Website data parsing successful", logObject)
+	log.S.Debug("Website data parsing successful", l)
 
 	resp.Encoding = data.Encoding
 	resp.Certificate = parsed.CertificateInfo

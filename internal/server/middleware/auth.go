@@ -18,7 +18,7 @@ func AuthMiddleware(allowUri []string) gin.HandlerFunc {
 			res, _ := regexp.Match(au, reqPath)
 			return res
 		}))
-		if len(config.AppConfig.ApiKeys) == 0 || allow {
+		if len(config.C.ApiKeys) == 0 || allow {
 			c.Next()
 			return
 		}
@@ -26,7 +26,7 @@ func AuthMiddleware(allowUri []string) gin.HandlerFunc {
 		// TODO(sokunkov): It's better to get the API key from the request header
 		key := c.Query("api_key")
 		c.Set("api_key", key)
-		if !util.Contains(config.AppConfig.ApiKeys, key) {
+		if !util.Contains(config.C.ApiKeys, key) {
 			_ = c.Error(fmt.Errorf("unauthorized"))
 			c.Abort()
 			return

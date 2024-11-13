@@ -28,18 +28,14 @@ func ResponseHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Next()
 
-		logObject := log.L{
-			Event:   log.LogEventProcessingResponse,
-			TraceId: c.GetString("trace_id"),
-		}
+		l := log.L().
+			Tag(log.TagProcessingResponse).
+			TraceId(c.GetString("trace_id"))
 		if len(c.Errors) > 0 {
 			for _, err := range c.Errors {
-				logObject.Error = err
+				l = l.Error(err)
 				if err.Type == gin.ErrorTypeBind {
-					log.S.Errorw(
-						"Request parameter binding error",
-						logObject,
-					)
+					log.S.Error("Request parameter binding error", l)
 					c.JSON(http.StatusUnprocessableEntity, gin.H{
 						"error": fmt.Sprintf(
 							"Request parameter binding error: %v",
@@ -50,7 +46,7 @@ func ResponseHandler() gin.HandlerFunc {
 				}
 
 				if cerr, ok := err.Err.(*errors.CrawlerError); ok {
-					log.S.Warnw("Crawler error", logObject)
+					log.S.Warn("Crawler error", l)
 
 					switch resp := c.Value("resp").(type) {
 					case dto.FullParseResponse:
@@ -77,28 +73,25 @@ func ResponseHandler() gin.HandlerFunc {
 
 				switch err.Error() {
 				case "unauthorized":
-					log.S.Errorw(
-						"API key is invalid or not supplied",
-						logObject,
-					)
+					log.S.Error("API key is invalid or not supplied", l)
 					respond(c, http.StatusUnauthorized, gin.H{
 						"error": "API key is invalid or not supplied",
 					})
 
 				case "server_limit_reached":
-					log.S.Errorw(
+					log.S.Error(
 						"The server's limit of concurrent connections has been reached",
-						logObject,
+						l,
 					)
 					respond(c, http.StatusTooManyRequests, gin.H{
 						"api_key":               c.Value("api_key"),
-						"max_parallel_requests": config.AppConfig.Server.MaxParallelRequests,
-						"request_queue_size":    config.AppConfig.Server.RequestQueueSize,
+						"max_parallel_requests": config.C.Server.MaxParallelRequests,
+						"request_queue_size":    config.C.Server.RequestQueueSize,
 						"error":                 "The server's limit of concurrent requests has been reached",
 					})
 
 				default:
-					log.S.Errorw("Unexpected error", logObject)
+					log.S.Error("Unexpected error", l)
 					respond(c, http.StatusInternalServerError, gin.H{
 						"error": fmt.Sprintf(
 							"Unexpected error: %v",
@@ -143,27 +136,25 @@ func respond(c *gin.Context, status int, obj any) {
 }
 
 func urlMetadata(c *gin.Context, resp dto.FullParseResponse) {
-	if config.AppConfig.Metadata.Output == "logs" {
-		logObject := log.L{
-			Event:   log.LogEventUrlMetadata,
-			TraceId: c.GetString("trace_id"),
-			Extra:   []any{"data", resp.ToUrlMetadata()},
-		}
-		log.S.Infow("URL metadata", logObject)
-	} else if config.AppConfig.Metadata.Output == "clickhouse" {
+	if config.C.Metadata.Output == "logs" {
+		l := log.L().
+			Tag(log.TagUrlMetadata).
+			TraceId(c.GetString("trace_id")).
+			Add("data", resp.ToUrlMetadata())
+		log.S.Info("URL metadata", l)
+	} else if config.C.Metadata.Output == "clickhouse" {
 		state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
 	}
 }
 
 func domainMetadata(c *gin.Context, resp dto.FullParseResponse) {
-	if config.AppConfig.Metadata.Output == "logs" {
-		logObject := log.L{
-			Event:   log.LogEventDomainMetadata,
-			TraceId: c.GetString("trace_id"),
-			Extra:   []any{"data", resp.ToDomainMetadata()},
-		}
-		log.S.Infow("Domain metadata", logObject)
-	} else if config.AppConfig.Metadata.Output == "clickhouse" {
+	if config.C.Metadata.Output == "logs" {
+		l := log.L().
+			Tag(log.TagDomainMetadata).
+			TraceId(c.GetString("trace_id")).
+			Add("data", resp.ToDomainMetadata())
+		log.S.Info("Domain metadata", l)
+	} else if config.C.Metadata.Output == "clickhouse" {
 		state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
 	}
 }
