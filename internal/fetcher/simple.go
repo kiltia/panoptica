@@ -1,17 +1,17 @@
 package fetcher
 
 import (
-	"compress/gzip"
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
 	stderrors "errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
-	"strings"
 	"time"
 
 	"crawler/internal/config"
@@ -221,7 +221,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 				}
 
 				log.S.Debug("Performing HTTP request", l)
-				resp, err := f.httpClient.SetDoNotParseResponse(true).
+				resp, err := f.httpClient.
 					R().
 					SetContext(ctx).
 					Get(currUrlStr)
@@ -331,21 +331,8 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 func (f *SimpleFetcher) parseResponseBody(
 	resp *resty.Response,
 ) (string, string, error) {
-	rawBody := resp.RawResponse.Body
-	defer rawBody.Close()
-
-	contentType := resp.Header().Get("Content-Encoding")
-	if strings.EqualFold(contentType, "gzip") &&
-		resp.RawResponse.ContentLength != 0 {
-		gzReader, err := gzip.NewReader(rawBody)
-		if err != nil {
-			return "", "", err
-		}
-		rawBody = gzReader
-		gzReader.Close()
-		gzReader = nil
-	}
-	content, encoding, err := util.ToUtf8(resp.Header(), rawBody)
+	reader := io.NopCloser(bytes.NewReader(resp.Body()))
+	content, encoding, err := util.ToUtf8(resp.Header(), reader)
 	return content, encoding, err
 }
 
