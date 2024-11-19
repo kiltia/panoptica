@@ -1,4 +1,4 @@
-package dto
+package table
 
 import (
 	"crawler/internal/errors"
@@ -6,39 +6,6 @@ import (
 	"crawler/internal/fetcher/cache"
 	"crawler/internal/parser/contparser/tableparser"
 )
-
-type TableRequest struct {
-	Url string `form:"url" binding:"required" json:"url"`
-
-	// Try to get the page version with this tag; if none found, get fresh
-	// page version from ms (and cache it with this tag). Should be used
-	// with [service] and [mode] parameters.
-	Tag string `form:"tag" json:"tag"`
-
-	// Refresh cached version; works with tag (rewrites cached version with
-	// the one got from the ms).
-	ForceRefresh bool `form:"force_refresh" json:"force_refresh"`
-
-	// Don't try to download page if it's not already in the cache.
-	ReadOnly bool `form:"read_only" json:"read_only"`
-
-	// Headless browser mode (false, true, smart, random).
-	HeadlessStrategy fetcher.HeadlessStrategy `form:"headless_browser" json:"headless_browser"`
-
-	// The probability of headless kicking in, in the random mode.
-	HeadlessRandomPercent int `form:"headless_random_percent" binding:"omitempty,min=0,max=100" json:"headless_random_percent"`
-
-	// Force skip robots.txt check.
-	SkipRobotsCheck bool `form:"skip_robots_check" json:"skip_robots_check"`
-
-	// HTML class names to match found &lt;table&gt; elements against.
-	// Matches all class names if none supplied.
-	ClassNames []string `form:"class" json:"class"`
-
-	// Unwrap links from &lt;a&gt; and similar elements, or just extract
-	// their text.
-	UnwrapLinks bool `form:"unwrap_links" json:"unwrap_links"`
-}
 
 type TableResponse struct {
 	OriginalUrl      string                              `json:"original_url"`
@@ -57,4 +24,45 @@ type TableResponse struct {
 	Parsed           []tableparser.ParsedTable           `json:"parsed"`
 	Error            *errors.CrawlerError                `json:"error"`
 	TriedUrlOptions  []string                            `json:"tried_url_options"`
+}
+
+func (resp *TableResponse) AddRequestData(
+	request *TableRequest,
+) {
+	resp.Request = *request
+	resp.OriginalUrl = request.Url
+}
+
+func (resp *TableResponse) AddParsedData(
+	data []tableparser.ParsedTable,
+) {
+	resp.Parsed = data
+}
+
+func (resp *TableResponse) AddFetchedData(
+	opts []string,
+	data *fetcher.FetchData,
+) {
+	resp.TriedUrlOptions = opts
+	resp.FinalUrl = data.FinalUrl
+	resp.RedirectChain = data.Redirects
+	resp.Status = data.StatusCode
+	resp.HeadlessUsed = data.HeadlessUsed
+	resp.RequestUserAgent = data.UserAgent
+	resp.ResponseSize = data.ResponseSize
+	resp.ResponseTime = data.ResponseTime
+	resp.Encoding = data.Encoding
+	if data.Cache != nil {
+		resp.Cache = *data.Cache
+		resp.Cache.IsFromCache = true
+	}
+
+	resp.Headers = map[string]string{}
+	for name := range data.Headers {
+		resp.Headers[name] = data.Headers.Get(name)
+	}
+	resp.RequestHeaders = map[string]string{}
+	for name := range data.RequestHeaders {
+		resp.RequestHeaders[name] = data.RequestHeaders.Get(name)
+	}
 }

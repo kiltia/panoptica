@@ -59,8 +59,9 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 func (f *Fetcher) Fetch(
 	url string,
 	opts FetchOptions,
+	l log.LogObject,
 ) (data FetchData, err error) {
-	l := log.L().Tag(log.TagFetching).TraceId(opts.TraceId)
+	l = l.Tag(log.TagFetching)
 
 	switch opts.Strat {
 	case HeadlessStrategyTrue:
@@ -103,6 +104,7 @@ func (f *Fetcher) Fetch(
 		}
 
 	default:
+		log.S.Warn("Unknown headless strategy, fallback to simple strategy", l)
 		data, err = f.simple.Do(url, opts)
 	}
 	return data, err

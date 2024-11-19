@@ -6,11 +6,13 @@ import (
 
 	"crawler/internal/errors"
 	"crawler/internal/fetcher"
+	"crawler/internal/log"
 	"crawler/internal/state"
 )
 
 func fetchData(
 	opts fetcher.FetchOptions,
+	l log.LogObject,
 ) (
 	data fetcher.FetchData,
 	triedOptions []string,
@@ -22,7 +24,7 @@ func fetchData(
 	}
 	for i, tryUrl := range tryUrls {
 		triedOptions = append(triedOptions, variants[i])
-		data, err = state.AppState.Fetcher.Fetch(tryUrl, opts)
+		data, err = state.AppState.Fetcher.Fetch(tryUrl, opts, l)
 		if err == nil {
 			break
 		} else if cerr, ok := err.(*errors.CrawlerError); ok && !cerr.Retryable {

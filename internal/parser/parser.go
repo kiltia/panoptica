@@ -31,7 +31,7 @@ func (p *Parser) FullParse(
 	certRaw []byte,
 	url string,
 	cparser ContentParserType,
-) (FullParseData, error) {
+) (ParseData, error) {
 	var data htmlparser.HtmlData
 	var err error
 	l := log.L().Tag(log.TagFullParse).Add("parser", cparser)
@@ -45,14 +45,14 @@ func (p *Parser) FullParse(
 		log.S.Error("Unexpected parser type", l)
 	}
 	if err != nil {
-		return FullParseData{}, err
+		return ParseData{}, err
 	}
 
-	resp := FullParseData{HtmlData: data}
+	resp := ParseData{HtmlData: data}
 	if len(certRaw) != 0 {
 		cert, err := x509.ParseCertificate(certRaw)
 		if err != nil {
-			return FullParseData{}, err
+			return ParseData{}, err
 		}
 		certInfo := p.certParser.ParseCertificate(cert)
 		resp.CertificateInfo = &certInfo

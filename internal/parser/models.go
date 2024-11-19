@@ -6,7 +6,7 @@ import (
 	"crawler/internal/parser/contparser/tableparser"
 )
 
-type FullParseData struct {
+type ParseData struct {
 	HtmlData        htmlparser.HtmlData
 	CertificateInfo *certparser.CertificateInfo
 }

@@ -8,7 +8,8 @@ import (
 	"crawler/internal/config"
 	"crawler/internal/errors"
 	"crawler/internal/log"
-	"crawler/internal/server/dto"
+	"crawler/internal/server/dto/parse"
+	"crawler/internal/server/dto/table"
 	"crawler/internal/state"
 
 	"github.com/gin-gonic/gin"
@@ -49,11 +50,11 @@ func ResponseHandler() gin.HandlerFunc {
 					log.S.Warn("Crawler error", l)
 
 					switch resp := c.Value("resp").(type) {
-					case dto.FullParseResponse:
+					case parse.ParseResponse:
 						resp.Error = cerr
 						respondWithError(c, resp, cerr)
 						return
-					case dto.TableResponse:
+					case table.TableResponse:
 						resp.Error = cerr
 						respondWithError(c, resp, cerr)
 						return
@@ -120,12 +121,12 @@ func respondWithError(c *gin.Context, resp any, cerr *errors.CrawlerError) {
 
 func respond(c *gin.Context, status int, obj any) {
 	if c.Request.URL.Path == "/parse" {
-		if resp, ok := obj.(dto.FullParseResponse); ok {
+		if resp, ok := obj.(parse.ParseResponse); ok {
 			if !resp.Cache.IsFromCache {
-				urlMetadata(c, resp)
+				saveUrlMetadata(c, resp)
 				if orig, err := url.Parse(resp.OriginalUrl); err == nil {
 					if len(orig.Path) == 0 || orig.Path == "/" {
-						domainMetadata(c, resp)
+						saveDomainMetadata(c, resp)
 					}
 				}
 			}
@@ -135,7 +136,7 @@ func respond(c *gin.Context, status int, obj any) {
 	c.JSON(status, obj)
 }
 
-func urlMetadata(c *gin.Context, resp dto.FullParseResponse) {
+func saveUrlMetadata(c *gin.Context, resp parse.ParseResponse) {
 	if config.C.Metadata.Output == "logs" {
 		l := log.L().
 			Tag(log.TagUrlMetadata).
@@ -147,7 +148,7 @@ func urlMetadata(c *gin.Context, resp dto.FullParseResponse) {
 	}
 }
 
-func domainMetadata(c *gin.Context, resp dto.FullParseResponse) {
+func saveDomainMetadata(c *gin.Context, resp parse.ParseResponse) {
 	if config.C.Metadata.Output == "logs" {
 		l := log.L().
 			Tag(log.TagDomainMetadata).

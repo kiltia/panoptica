@@ -1,4 +1,4 @@
-package dto
+package parse
 
 import (
 	"encoding/json"
@@ -15,59 +15,10 @@ import (
 	"crawler/internal/util"
 )
 
-// The query parameters, which are sent to the Crawler when
-// performing full parse request.
-type FullParseRequest struct {
-	Url string `form:"url" binding:"required" json:"url"`
-
-	// Add debug information to json response.
-	Debug bool `form:"debug" json:"debug"`
-
-	// Refresh cached version; works with tag (rewrites cached version with
-	// the one got from the ms).
-	ForceRefresh bool `form:"force_refresh" json:"force_refresh"`
-
-	// Don't return full response, only listed fields.
-	Fields []string `form:"field" json:"field"` // TODO(evgenymng): implement
-
-	// Don't try to download page if it's not already in the cache.
-	ReadOnly bool `form:"read_only" json:"read_only"`
-
-	// Parser type.
-	Parser parser.ContentParserType `form:"parser" json:"parser" enums:"html"`
-
-	// NOTE(evgenymng): This is for the backwards compatibility with
-	// the Contact Extractor.
-	Tag string `form:"-" json:"tag"`
-
-	// Headless browser mode (false, true, smart, random).
-	HeadlessStrategy fetcher.HeadlessStrategy `form:"headless_browser" json:"headless_browser" enums:"false,true,smart,random"`
-
-	// Useful urls threshold for smart headless mode.
-	// ModelThreshold float64 `form:"model_threshold" binding:"omitempty,min=0,max=1" json:"model_threshold"`
-
-	// The probability of headless kicking in, in the random mode.
-	HeadlessRandomPercent int `form:"headless_random_percent" binding:"omitempty,min=0,max=100" json:"headless_random_percent" minimum:"0" maximum:"100"`
-
-	// Retry timeouts (with headless, then with fake user-agent).
-	SmartRetries bool `form:"smart_retries" json:"smart_retries"` // TODO(evgenymng): implement
-
-	// Force skip robots.txt check.
-	SkipRobotsCheck bool `form:"skip_robots_check" json:"skip_robots_check"`
-
-	// Masquerade as a regular browser client, not as "orbbot".
-	// Only for headless mode, debug purposes only.
-	FakeUserAgent bool `form:"fake_user_agent" json:"fake_user_agent"` // NOTE(evgenymng): implement
-
-	// Sleep this number of seconds after completing query,
-	// debug purposes only.
-	DebugSleep *int `form:"debug_sleep" binding:"omitempty,min=0,max=100" json:"debug_sleep" minimum:"0" maximum:"100"` // TODO(evgenymng): implement?
-}
-
 // The Crawler response which is returned after the full parse request.
-type FullParseResponse struct {
+type ParseResponse struct {
 	OriginalUrl      string                              `json:"original_url"`
-	Request          FullParseRequest                    `json:"request"`
+	Request          ParseRequest                        `json:"request"`
 	Cache            cache.CacheEntry[cache.WebpageData] `json:"cache"`
 	Parser           parser.ContentParserType            `json:"parser"`
 	FinalUrl         string                              `json:"final_url"`
@@ -87,7 +38,53 @@ type FullParseResponse struct {
 	RobotsTxt        *string                             `json:"-"`
 }
 
-func (resp FullParseResponse) MarshalJSON() ([]byte, error) {
+func (resp *ParseResponse) AddRequestData(
+	request *ParseRequest,
+) {
+	resp.Request = *request
+	resp.OriginalUrl = request.Url
+	resp.Parser = request.Parser
+}
+
+func (resp *ParseResponse) AddParsedData(
+	data *parser.ParseData,
+) {
+	resp.Certificate = data.CertificateInfo
+	resp.Parsed = data.HtmlData
+}
+
+func (resp *ParseResponse) AddFetchedData(
+	opts []string,
+	data *fetcher.FetchData,
+) error {
+	resp.TriedUrlOptions = opts
+	resp.FinalUrl = data.FinalUrl
+	resp.RedirectChain = data.Redirects
+	resp.Status = data.StatusCode
+	resp.HeadlessUsed = data.HeadlessUsed
+	resp.RequestUserAgent = data.UserAgent
+	resp.ResponseSize = data.ResponseSize
+	resp.ResponseTime = data.ResponseTime
+	resp.RobotsTxt = data.RobotsTxt
+	resp.Encoding = data.Encoding
+	if data.Cache != nil {
+		resp.Cache = *data.Cache
+		resp.Cache.IsFromCache = true
+	}
+
+	resp.Headers = map[string]string{}
+	for name := range data.Headers {
+		resp.Headers[name] = data.Headers.Get(name)
+	}
+	resp.RequestHeaders = map[string]string{}
+	for name := range data.RequestHeaders {
+		resp.RequestHeaders[name] = data.RequestHeaders.Get(name)
+	}
+
+	return nil
+}
+
+func (resp ParseResponse) MarshalJSON() ([]byte, error) {
 	output := make(map[string]interface{})
 	fields := resp.Request.Fields
 
@@ -122,7 +119,7 @@ func (resp FullParseResponse) MarshalJSON() ([]byte, error) {
 	return json.Marshal(output)
 }
 
-func (resp FullParseResponse) ToUrlMetadata() (md metadata.FullParseUrlMetadata) {
+func (resp ParseResponse) ToUrlMetadata() (md metadata.FullParseUrlMetadata) {
 	md.OriginalUrl = resp.OriginalUrl
 	md.FinalUrl = resp.FinalUrl
 	md.Status = resp.Status
@@ -152,7 +149,7 @@ func (resp FullParseResponse) ToUrlMetadata() (md metadata.FullParseUrlMetadata)
 	return md
 }
 
-func (resp FullParseResponse) ToDomainMetadata() (md metadata.FullParseDomainMetadata) {
+func (resp ParseResponse) ToDomainMetadata() (md metadata.FullParseDomainMetadata) {
 	if link, err := url.Parse(resp.OriginalUrl); err == nil {
 		if !link.IsAbs() {
 			link, err = url.Parse("http://" + resp.OriginalUrl)
