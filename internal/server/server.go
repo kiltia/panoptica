@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"fmt"
-	"net"
 	"net/http"
 	"os/signal"
 	"syscall"
@@ -172,62 +171,57 @@ func Launch() {
 	// create new server
 	srv := &http.Server{
 		Handler: r,
+		Addr: fmt.Sprintf(
+			"%s:%d",
+			config.C.Server.Host,
+			config.C.Server.Port,
+		),
 	}
+
 	// setting onShutdown logic
 	srv.RegisterOnShutdown(onShutdown)
 
-	// create listener
-	listener, err := net.Listen("tcp", fmt.Sprintf(
-		"%s:%d",
-		config.C.Server.Host,
-		config.C.Server.Port,
-	))
-	defer func() {
-		_ = listener.Close()
-	}()
-
+	err := onStartup(ctx)
 	l = l.Tag(log.TagServerRunning)
 
 	if err != nil {
-		log.S.Fatal("Failed to create listener", l.Error(err))
+		log.S.Fatal(
+			"Failed to initialize application",
+			l.Error(err),
+		)
+		return
 	}
 
-	// perform startup logic
-	err = onStartup(ctx)
+	// server runs in a goroutine
+	go func() {
+		if err := srv.ListenAndServe(); err != nil &&
+			err != http.ErrServerClosed {
+			log.S.Fatal(
+				"An error occurred, cannot listen for requests anymore",
+				l.Error(err),
+			)
+		}
+	}()
 
-	if err == nil {
-		// server runs in a goroutine
-		go func() {
-			if err := srv.Serve(listener); err != nil &&
-				err != http.ErrServerClosed {
-				log.S.Fatal(
-					"An error occurred, cannot listen for requests anymore",
-					l.Error(err),
-				)
-			}
-		}()
+	// listen for the interrupt signal
+	<-ctx.Done()
+	l = l.Tag(log.TagShutdown)
 
-		// listen for the interrupt signal
-		<-ctx.Done()
+	log.S.Info(
+		"Shutting down gracefully, press Ctrl+C to force",
+		l,
+	)
 
-		l = l.Tag(log.TagShutdown)
+	shutdownCtx, shutdownCancel := context.WithTimeout(
+		context.Background(),
+		time.Duration(config.C.Server.ShutdownTimeout)*time.Second,
+	)
 
-		// restore default behavior on the interrupt signal and notify user of shutdown
-		cancel()
-		log.S.Info(
-			"Shutting down gracefully, press Ctrl+C to force",
-			l,
-		)
-		ctx, cancel = context.WithTimeout(
-			context.Background(),
-			time.Duration(config.C.Server.ShutdownTimeout)*time.Second,
-		)
-		defer cancel()
-	}
-	// perform shutdown logic
-	if err := srv.Shutdown(ctx); err != nil {
-		log.S.Error(
-			"Server forced to shutdown",
+	defer shutdownCancel()
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.S.Fatal(
+			"Error while shutting down the server",
 			l,
 		)
 	}
