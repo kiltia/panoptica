@@ -7,7 +7,7 @@ import (
 	"crawler/internal/fetcher"
 	"crawler/internal/log"
 	"crawler/internal/parser"
-	"crawler/internal/server/dto"
+	"crawler/internal/server/dto/table"
 	"crawler/internal/state"
 
 	"github.com/gin-gonic/gin"
@@ -21,9 +21,9 @@ import (
 //
 //	@produce	json
 //
-//	@param		request	query		dto.TableRequest false	"Query params"
+//	@param		request	query		table.TableRequest false	"Query params"
 //
-//	@success	200		{object}	dto.TableResponse
+//	@success	200		{object}	table.TableResponse
 //
 //	@router		/table [get]
 //
@@ -31,61 +31,36 @@ import (
 func GetTable(c *gin.Context) {
 	traceId := c.GetString("trace_id")
 	l := log.L().Tag(log.TagProcessingRequest).TraceId(traceId)
-	resp := dto.TableResponse{}
+	request := table.TableRequest{}
+	resp := table.TableResponse{}
 
-	query, err := getTableQuery(c)
+	defer c.Set("resp", &resp)
+
+	err := request.FromContext(c)
 	if err != nil {
-		c.Set("resp", resp)
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
 	log.S.Debug("Query parameters validation successful", l)
 
-	resp.Request = query
-	resp.OriginalUrl = query.Url
+	resp.AddRequestData(&request)
 
-	opts := fetcher.FetchOptions{
-		Url:                   query.Url,
-		Strat:                 query.HeadlessStrategy,
-		HeadlessRandomPercent: query.HeadlessRandomPercent,
-		ForceRefresh:          query.ForceRefresh,
-		TraceId:               traceId,
-	}
-	data, triedOptions, err := fetchData(opts)
+	opts := request.FormOptions(traceId)
 
-	resp.TriedUrlOptions = triedOptions
+	data, triedOptions, err := fetchData(opts, l)
 
+	resp.AddFetchedData(triedOptions, &data)
 	if err != nil {
-		c.Set("resp", resp)
 		_ = c.Error(err)
 		return
 	}
-	log.S.Debug("Website data fetching successful", l)
 
-	resp.FinalUrl = data.FinalUrl
-	resp.Headers = map[string]string{}
-	for name := range data.Headers {
-		resp.Headers[name] = data.Headers.Get(name)
-	}
-	resp.RequestHeaders = map[string]string{}
-	for name := range data.RequestHeaders {
-		resp.RequestHeaders[name] = data.RequestHeaders.Get(name)
-	}
-	resp.RedirectChain = data.Redirects
-	resp.Status = data.StatusCode
-	resp.HeadlessUsed = data.HeadlessUsed
-	resp.RequestUserAgent = data.UserAgent
-	resp.ResponseSize = data.ResponseSize
-	resp.ResponseTime = data.ResponseTime
-	if data.Cache != nil {
-		resp.Cache = *data.Cache
-		resp.Cache.IsFromCache = true
-	}
+	log.S.Debug("Website data fetching successful", l)
 
 	parsed, err := parseTableData(
 		data,
-		query.ClassNames,
-		query.UnwrapLinks,
+		request.ClassNames,
+		request.UnwrapLinks,
 	)
 	if err != nil {
 		c.Set("resp", resp)
@@ -94,14 +69,12 @@ func GetTable(c *gin.Context) {
 	}
 	log.S.Debug("Website data parsing successful", l)
 
-	resp.Encoding = data.Encoding
-	resp.Parsed = parsed.ParsedTables
-	c.Set("resp", resp)
+	resp.AddParsedData(parsed.ParsedTables)
 }
 
-func getTableQuery(c *gin.Context) (query dto.TableRequest, err error) {
+func getTableQuery(c *gin.Context) (query table.TableRequest, err error) {
 	if err = c.ShouldBindQuery(&query); err != nil {
-		return dto.TableRequest{}, err
+		return table.TableRequest{}, err
 	}
 	if query.HeadlessStrategy == fetcher.HeadlessStrategyRandom {
 		if query.HeadlessRandomPercent == 0 {
