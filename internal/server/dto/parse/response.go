@@ -56,7 +56,7 @@ func (resp *ParseResponse) AddParsedData(
 func (resp *ParseResponse) AddFetchedData(
 	opts []string,
 	data *fetcher.FetchData,
-) error {
+) {
 	resp.TriedUrlOptions = opts
 	resp.FinalUrl = data.FinalUrl
 	resp.RedirectChain = data.Redirects
@@ -80,8 +80,6 @@ func (resp *ParseResponse) AddFetchedData(
 	for name := range data.RequestHeaders {
 		resp.RequestHeaders[name] = data.RequestHeaders.Get(name)
 	}
-
-	return nil
 }
 
 func (resp ParseResponse) MarshalJSON() ([]byte, error) {
