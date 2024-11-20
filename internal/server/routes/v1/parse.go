@@ -76,21 +76,6 @@ var cloudflareRegex = regexp.MustCompile(
 	`.*Verifying you are human.*This may take a few seconds.*`,
 )
 
-func getQuery(c *gin.Context) (query parse.ParseRequest, err error) {
-	if err = c.ShouldBindQuery(&query); err != nil {
-		return parse.ParseRequest{}, err
-	}
-	if query.Parser == "" {
-		query.Parser = parser.ContentParserHtml
-	}
-	if query.HeadlessStrategy == fetcher.HeadlessStrategyRandom {
-		if query.HeadlessRandomPercent == 0 {
-			query.HeadlessRandomPercent = 50
-		}
-	}
-	return query, err
-}
-
 func parseData(
 	data fetcher.FetchData,
 	parser parser.ContentParserType,
