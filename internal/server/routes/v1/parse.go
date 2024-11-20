@@ -23,9 +23,9 @@ import (
 //
 //	@produce	json
 //
-//	@param		request	query		dto.FullParseRequest false	"Query params"
+//	@param		request	query		parse.ParseRequest false	"Query params"
 //
-//	@success	200		{object}	dto.FullParseResponse
+//	@success	200		{object}	parse.ParseResponse
 //
 //	@router		/parse [get]
 //
