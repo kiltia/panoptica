@@ -72,18 +72,6 @@ func GetTable(c *gin.Context) {
 	resp.AddParsedData(parsed.ParsedTables)
 }
 
-func getTableQuery(c *gin.Context) (query table.TableRequest, err error) {
-	if err = c.ShouldBindQuery(&query); err != nil {
-		return table.TableRequest{}, err
-	}
-	if query.HeadlessStrategy == fetcher.HeadlessStrategyRandom {
-		if query.HeadlessRandomPercent == 0 {
-			query.HeadlessRandomPercent = 50
-		}
-	}
-	return query, err
-}
-
 func parseTableData(
 	data fetcher.FetchData,
 	classNames []string,
