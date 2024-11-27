@@ -18,25 +18,25 @@ func (l *Logger) GetInternal() *zap.SugaredLogger {
 }
 
 // Creates a new [Logger] using the global configuration and level.
-func New(level zap.AtomicLevel) *Logger {
+func New(config *config.LogConfig) *Logger {
 	encConf := zapcore.EncoderConfig{
-		MessageKey:    config.C.Log.EncoderConfig.MessageKey,
-		LevelKey:      config.C.Log.EncoderConfig.LevelKey,
-		TimeKey:       config.C.Log.EncoderConfig.TimeKey,
-		NameKey:       config.C.Log.EncoderConfig.NameKey,
-		CallerKey:     config.C.Log.EncoderConfig.CallerKey,
-		FunctionKey:   config.C.Log.EncoderConfig.FunctionKey,
-		StacktraceKey: config.C.Log.EncoderConfig.StacktraceKey,
-		EncodeLevel:   config.C.Log.EncoderConfig.LevelEncoder,
-		EncodeTime:    config.C.Log.EncoderConfig.TimeEncoder,
+		MessageKey:    config.EncoderConfig.MessageKey,
+		LevelKey:      config.EncoderConfig.LevelKey,
+		TimeKey:       config.EncoderConfig.TimeKey,
+		NameKey:       config.EncoderConfig.NameKey,
+		CallerKey:     config.EncoderConfig.CallerKey,
+		FunctionKey:   config.EncoderConfig.FunctionKey,
+		StacktraceKey: config.EncoderConfig.StacktraceKey,
+		EncodeLevel:   config.EncoderConfig.LevelEncoder,
+		EncodeTime:    config.EncoderConfig.TimeEncoder,
 	}
 
 	conf := zap.Config{
-		Level:            level,
-		Encoding:         config.C.Log.Encoding,
-		OutputPaths:      config.C.Log.OutputPaths,
-		ErrorOutputPaths: config.C.Log.ErrorOutputPaths,
-		Development:      config.C.Log.DevMode,
+		Level:            config.Level,
+		Encoding:         config.Encoding,
+		OutputPaths:      config.OutputPaths,
+		ErrorOutputPaths: config.ErrorOutputPaths,
+		Development:      config.DevMode,
 		EncoderConfig:    encConf,
 	}
 
@@ -46,6 +46,6 @@ func New(level zap.AtomicLevel) *Logger {
 }
 
 // Configures the global logger.
-func Init() {
-	S = New(config.C.Log.Level)
+func Init(config *config.LogConfig) {
+	S = New(config)
 }
