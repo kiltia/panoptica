@@ -2,6 +2,7 @@ package v1routes
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 
 	"crawler/internal/errors"
@@ -9,6 +10,24 @@ import (
 	"crawler/internal/log"
 	"crawler/internal/state"
 )
+
+var urlRegex = regexp.MustCompile(
+	`^(?:https?://)?(?:[^/.\s]+\.)*[^/.\s]+\.[^/.\s]+(?:/[^/\s]+)*/?$`,
+)
+
+func ValidateUrl(originalUrl string, l log.LogObject) error {
+	if !urlRegex.MatchString(originalUrl) {
+		msg := "URL does not pass validation"
+		log.S.Warn(msg, l.Add("url", originalUrl))
+		return errors.NewBadRequestError(
+			errors.ErrorCodeInvalidUrl,
+			msg,
+			nil,
+		)
+	}
+
+	return nil
+}
 
 func fetchData(
 	opts fetcher.FetchOptions,
@@ -18,7 +37,13 @@ func fetchData(
 	triedOptions []string,
 	err error,
 ) {
-	tryUrls, variants, err := getUrlsToTry(opts.Url)
+
+	err = ValidateUrl(opts.Url, l)
+	if err != nil {
+		return data, triedOptions, err
+	}
+
+	tryUrls, variants, err := GetUrlsToTry(opts.Url)
 	if err != nil {
 		return data, triedOptions, err
 	}
