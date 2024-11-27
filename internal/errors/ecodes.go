@@ -39,6 +39,9 @@ const (
 	// type: Feature
 	ErrorCodeHeadlessNotEnabled
 	ErrorCodeFeatureNotImplemented
+
+    // type: BadRequest
+    ErrorCodeInvalidUrl
 )
 
 var errorCodeToString = map[ErrorCode]string{
