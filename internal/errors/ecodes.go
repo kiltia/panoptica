@@ -40,8 +40,8 @@ const (
 	ErrorCodeHeadlessNotEnabled
 	ErrorCodeFeatureNotImplemented
 
-    // type: BadRequest
-    ErrorCodeInvalidUrl
+	// type: BadRequest
+	ErrorCodeInvalidUrl
 )
 
 var errorCodeToString = map[ErrorCode]string{
