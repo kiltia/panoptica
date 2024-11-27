@@ -1,6 +1,7 @@
 package v1routes
 
 import (
+	"fmt"
 	"net/url"
 	"regexp"
 	"strings"
@@ -66,47 +67,46 @@ type urlVariant struct {
 
 // Tries different variants of an [origUrl]:
 // different schemas, w/ and w/o "www" prefix.
-func getUrlsToTry(origUrl string) (
+func GetUrlsToTry(origUrl string) (
 	urlsToTry []string,
 	variants []string,
 	err error,
 ) {
-	pairs := []urlVariant{
-		{"http", ""},
-		{"http", "www."},
-		{"https", ""},
-		{"https", "www."},
-	}
+
+	var pairs []urlVariant
+
 	parsedUrl, err := url.Parse(origUrl)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	if !parsedUrl.IsAbs() {
-		parsedUrl, err = url.Parse("http://" + origUrl)
-		if err != nil {
-			return nil, nil, err
+	host := parsedUrl.Host
+
+	if parsedUrl.Scheme == "" {
+		pairs = []urlVariant{
+			urlVariant{"http", ""},
+			urlVariant{"http", "www."},
+			urlVariant{"https", ""},
+			urlVariant{"https", "www."},
+		}
+	} else {
+		if strings.HasPrefix(parsedUrl.Host, "www.") {
+			pairs = []urlVariant{
+				urlVariant{parsedUrl.Scheme, "www."},
+			}
+			host = strings.TrimPrefix(host, "www.")
+		} else {
+			pairs = []urlVariant{
+				urlVariant{parsedUrl.Scheme, ""},
+			}
 		}
 	}
 
-	urlsToTry = append(urlsToTry, parsedUrl.String())
-	host := parsedUrl.Host
-	if strings.HasPrefix(parsedUrl.Host, "www.") {
-		host = strings.TrimPrefix(host, "www.")
-		pairs = removePair(pairs, parsedUrl.Scheme, "www.")
-	} else {
-		pairs = removePair(pairs, parsedUrl.Scheme, "")
-	}
 	for _, pair := range pairs {
-		currentUrl := *parsedUrl
-		currentUrl.Scheme = pair.Scheme
-		currentUrl.Host = pair.Prefix + host
-		urlsToTry = append(urlsToTry, currentUrl.String())
-	}
-
-	variants = append(variants, "original")
-	for _, pair := range pairs {
+		url := fmt.Sprintf("%s://%s%s", pair.Scheme, host, parsedUrl.Path)
+		urlsToTry = append(urlsToTry, url)
 		variants = append(variants, pair.Scheme+"_"+pair.Prefix)
 	}
+
 	return urlsToTry, variants, nil
 }
