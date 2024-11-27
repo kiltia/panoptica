@@ -109,7 +109,7 @@ func NewSimpleFetcher(
 		return nil, err
 	}
 
-	restyLogger := log.New(config.C.Log.RestyLevel).
+	restyLogger := log.New(&config.C.Log).
 		GetInternal().
 		With("context", map[string]string{"from": "resty"})
 

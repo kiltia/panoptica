@@ -28,5 +28,5 @@ func init() {
 	cfg := config.Load(configFile)
 	config.C = config.LoadEnvs(cfg)
 
-	log.Init()
+	log.Init(&config.C.Log)
 }
