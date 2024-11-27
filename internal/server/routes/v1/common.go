@@ -38,7 +38,6 @@ func fetchData(
 	triedOptions []string,
 	err error,
 ) {
-
 	err = ValidateUrl(opts.Url, l)
 	if err != nil {
 		return data, triedOptions, err
@@ -72,7 +71,6 @@ func GetUrlsToTry(origUrl string) (
 	variants []string,
 	err error,
 ) {
-
 	var pairs []urlVariant
 
 	parsedUrl, err := url.Parse(origUrl)
@@ -84,20 +82,20 @@ func GetUrlsToTry(origUrl string) (
 
 	if parsedUrl.Scheme == "" {
 		pairs = []urlVariant{
-			urlVariant{"http", ""},
-			urlVariant{"http", "www."},
-			urlVariant{"https", ""},
-			urlVariant{"https", "www."},
+			{"http", ""},
+			{"http", "www."},
+			{"https", ""},
+			{"https", "www."},
 		}
 	} else {
 		if strings.HasPrefix(parsedUrl.Host, "www.") {
 			pairs = []urlVariant{
-				urlVariant{parsedUrl.Scheme, "www."},
+				{parsedUrl.Scheme, "www."},
 			}
 			host = strings.TrimPrefix(host, "www.")
 		} else {
 			pairs = []urlVariant{
-				urlVariant{parsedUrl.Scheme, ""},
+				{parsedUrl.Scheme, ""},
 			}
 		}
 	}
