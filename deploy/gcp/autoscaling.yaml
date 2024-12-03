@@ -2,7 +2,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: crawler
-  namespace: crawler
+  namespace: prod
   labels:
     app.kubernetes.io/name: crawler
     app.kubernetes.io/component: crawler

@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  namespace: crawler
+  namespace: prod
   name: mongodb-config
   labels:
     app.kubernetes.io/name: crawler

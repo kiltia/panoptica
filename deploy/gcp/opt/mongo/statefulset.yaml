@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  namespace: crawler
+  namespace: prod
   name: mongodb
   labels:
     app.kubernetes.io/name: crawler

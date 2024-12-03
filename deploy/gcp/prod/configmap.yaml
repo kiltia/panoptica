@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: crawler-config
-  namespace: crawler
+  namespace: prod
   labels:
     app.kubernetes.io/name: crawler
     app.kubernetes.io/component: crawler
