@@ -63,7 +63,7 @@ data:
           sec_fetch_user: ?1
           cache_control_max_age: 60
       simple:
-        timeout: 40
+        timeout: 30
         ignore_robots_parse_errors: true
         ignore_robots_delay: true
         http_timeout: 30

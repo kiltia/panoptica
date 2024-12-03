@@ -12,6 +12,6 @@ spec:
   storageClassName: standard-rwo
   resources:
     requests:
-      storage: 1Gi # change in production
+      storage: 7Ti # change in production
   accessModes:
   - ReadWriteOnce
