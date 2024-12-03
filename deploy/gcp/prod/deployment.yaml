@@ -24,7 +24,7 @@ spec:
     spec:
       containers:
       - name: crawler
-        image: "us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:latest"
+        image: "us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:86eadda"
         env:
         - name: CONFIG_FILE
           value: /config/config.prod.yml
