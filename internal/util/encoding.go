@@ -16,7 +16,7 @@ var encNamesMap = map[string]string{
 	"GB-18030": "gb18030",
 }
 
-func ToUtf8(header http.Header, data io.ReadCloser) (string, string, error) {
+func ToUtf8(header http.Header, data []byte) (string, string, error) {
 	encodingName, err := detectEncoding(header, data)
 	if err != nil {
 		return "", "", err
@@ -34,9 +34,10 @@ func ToUtf8(header http.Header, data io.ReadCloser) (string, string, error) {
 		}
 	}
 	reader := transform.NewReader(
-		data,
+		io.NopCloser(bytes.NewReader(data)),
 		enc.NewDecoder(),
 	)
+
 	var decodedBytesBuffer bytes.Buffer
 	defer decodedBytesBuffer.Reset()
 	_, err = io.Copy(&decodedBytesBuffer, reader)
@@ -49,7 +50,7 @@ func ToUtf8(header http.Header, data io.ReadCloser) (string, string, error) {
 
 func detectEncoding(
 	header http.Header,
-	data io.ReadCloser,
+	data []byte,
 ) (encodingName string, err error) {
 	contentType := header.Get("Content-Type")
 
@@ -86,15 +87,12 @@ func parseCharset(contentType string) string {
 	return ""
 }
 
-func autodetectEncoding(data io.ReadCloser) (encodingName string, err error) {
+func autodetectEncoding(data []byte) (encodingName string, err error) {
 	detector := chardet.NewTextDetector()
-	var buff bytes.Buffer
-	defer buff.Reset()
-	_, err = io.Copy(&buff, data)
 	if err != nil {
 		return "", err
 	}
-	encodingDetectResult, err := detector.DetectBest(buff.Bytes())
+	encodingDetectResult, err := detector.DetectBest(data)
 	if err != nil {
 		return "", err
 	}
