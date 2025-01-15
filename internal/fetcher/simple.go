@@ -1,13 +1,11 @@
 package fetcher
 
 import (
-	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
 	stderrors "errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
@@ -331,8 +329,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 func (f *SimpleFetcher) parseResponseBody(
 	resp *resty.Response,
 ) (string, string, error) {
-	reader := io.NopCloser(bytes.NewReader(resp.Body()))
-	content, encoding, err := util.ToUtf8(resp.Header(), reader)
+	content, encoding, err := util.ToUtf8(resp.Header(), resp.Body())
 	return content, encoding, err
 }
 
