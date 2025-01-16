@@ -35,14 +35,20 @@ func GetParse(c *gin.Context) {
 	l := log.L().Tag(log.TagProcessingRequest).TraceId(traceId)
 	var resp parse.ParseResponse
 	var request parse.ParseRequest
-	defer c.Set("resp", &resp)
-
 	err := request.FromContext(c)
+
 	if err != nil {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
 	log.S.Debug("Query parameters validation successful", l)
+
+	defer func() {
+		c.Set("resp", resp)
+		if err != nil {
+			_ = c.Error(err)
+		}
+	}()
 
 	resp.AddRequestData(&request)
 
@@ -53,13 +59,11 @@ func GetParse(c *gin.Context) {
 	resp.AddFetchedData(triedOptions, &data)
 
 	if err != nil && data.StatusCode == 0 {
-		_ = c.Error(err)
 		return
 	}
 
 	parsed, err := parseData(data, request.Parser)
 	if err != nil {
-		_ = c.Error(err)
 		return
 	}
 	log.S.Debug("Website data parsing successful", l)
@@ -67,8 +71,7 @@ func GetParse(c *gin.Context) {
 	resp.AddParsedData(&parsed)
 
 	if cloudflareRegex.MatchString(resp.Parsed.FullText) {
-		err := errors.NewCloudflareBanError(map[string]any{})
-		_ = c.Error(err)
+		err = errors.NewCloudflareBanError(map[string]any{})
 	}
 }
 
