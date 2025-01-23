@@ -1,11 +1,17 @@
 # Sanity checks
 
+host := 'localhost'
+port := '8010'
+url := 'https://apple.com'
+force_refresh := 'false'
+headless_browser := 'false'
+
 parse-test:
-    @http :8010/parse \
+    http {{host}}:{{port}}/parse \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
-        url=='https://gmpg.org/xfn/' \
-        headless_browser==false \
-        force_refresh==true
+        url=='{{url}}' \
+        headless_browser=={{headless_browser}} \
+        force_refresh=={{force_refresh}}
 
 table-test:
     @http :8010/table \
