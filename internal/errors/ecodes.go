@@ -62,7 +62,7 @@ var errorCodeToString = map[ErrorCode]string{
 	ErrorCodeCertificateError:      "certificate_error",
 	ErrorCodeHeadlessNotEnabled:    "headless_not_enabled",
 	ErrorCodeFeatureNotImplemented: "feature_not_implemented",
-    ErrorCodeInvalidUrl:            "invalid_url",
+	ErrorCodeInvalidUrl:            "invalid_url",
 }
 
 var stringToErrorCode = map[string]ErrorCode{

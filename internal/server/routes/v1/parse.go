@@ -36,7 +36,6 @@ func GetParse(c *gin.Context) {
 	var resp parse.ParseResponse
 	var request parse.ParseRequest
 	err := request.FromContext(c)
-
 	if err != nil {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
