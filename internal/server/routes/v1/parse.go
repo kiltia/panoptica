@@ -77,7 +77,7 @@ func GetParse(c *gin.Context) {
 }
 
 var cloudflareRegex = regexp.MustCompile(
-	`.*Verifying you are human.*This may take a few seconds.*|`,
+	`.*Verifying you are human.*This may take a few seconds.*`,
 )
 
 func parseData(
