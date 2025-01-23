@@ -70,13 +70,15 @@ func GetParse(c *gin.Context) {
 
 	resp.AddParsedData(&parsed)
 
-	if cloudflareRegex.MatchString(resp.Parsed.FullText) {
+	if cloudflareRegex.MatchString(resp.Parsed.FullText) ||
+		(strings.Contains(resp.Parsed.Header, "Sorry you have been blocked") && strings.Contains(resp.Parsed.Header, "Cloudflare")) {
+		log.S.Debug("Cloudflare ban detected", l)
 		err = errors.NewCloudflareBanError(map[string]any{})
 	}
 }
 
 var cloudflareRegex = regexp.MustCompile(
-	`.*Verifying you are human.*This may take a few seconds.*`,
+	`.*Verifying you are human.*This may take a few seconds.*|`,
 )
 
 func parseData(
