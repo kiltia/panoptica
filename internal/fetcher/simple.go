@@ -180,7 +180,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 
 			var cached *cache.CacheEntry[cache.WebpageData]
 			if !opts.ForceRefresh && f.cclient != nil {
-				cached, err = f.cclient.GetWebpage(currUrlStr)
+				cached, err = f.cclient.GetWebpage(currUrlStr, cache.CollectionFastRotateSimple)
 				if err != nil {
 					log.S.Warn(
 						"Failed to fetch data from the cache",
@@ -255,7 +255,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 				data.Encoding = encoding
 
 				if f.cclient != nil {
-					err = f.cclient.UpsertWebpage(data.ToCache())
+					err = f.cclient.UpsertWebpage(currUrlStr, data.ToCache(), cache.CollectionFastRotateSimple)
 					if err != nil {
 						log.S.Warn(
 							"Failed to store data in the cache",
