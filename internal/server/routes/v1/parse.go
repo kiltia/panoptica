@@ -87,7 +87,7 @@ func parseData(
 	parsed, err = state.AppState.Parser.FullParse(
 		io.NopCloser(strings.NewReader(data.Content)),
 		data.Certificate,
-		data.FinalUrl,
+		data.Url,
 		parser,
 	)
 	return parsed, err

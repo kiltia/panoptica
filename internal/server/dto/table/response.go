@@ -44,7 +44,7 @@ func (resp *TableResponse) AddFetchedData(
 	data *fetcher.FetchData,
 ) {
 	resp.TriedUrlOptions = opts
-	resp.FinalUrl = data.FinalUrl
+	resp.FinalUrl = data.Url
 	resp.RedirectChain = data.Redirects
 	resp.Status = data.StatusCode
 	resp.HeadlessUsed = data.HeadlessUsed

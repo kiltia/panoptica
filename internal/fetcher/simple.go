@@ -225,7 +225,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 					Get(currUrlStr)
 				data.Headers = resp.Header()
 				data.StatusCode = int16(resp.StatusCode())
-				data.FinalUrl = resp.Request.URL
+				data.Url = resp.Request.URL
 				data.ResponseSize = resp.Size()
 				data.ResponseTime = resp.Time().Seconds()
 				if err != nil {

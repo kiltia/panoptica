@@ -67,7 +67,7 @@ func New(pctx context.Context) (*MongoClient, error) {
 }
 
 // Update or insert webpage data in the database.
-func (mc *MongoClient) UpsertWebpage(url string, data WebpageData, collection Collection) error {
+func (mc *MongoClient) UpsertWebpage(keyUrl string, data WebpageData, collection Collection) error {
 	l := log.L().Tag(log.TagCacheUpsert)
 	log.S.Debug("Compressing webpage content", l)
 	start := time.Now()
@@ -94,7 +94,7 @@ func (mc *MongoClient) UpsertWebpage(url string, data WebpageData, collection Co
 		),
 	)
 
-	err := upsert(mc, collection, url, data)
+	err := upsert(mc, collection, keyUrl, data)
 
 	if err != nil {
 		log.S.Error(
@@ -186,10 +186,10 @@ func (mc *MongoClient) GetRobots(url string) (*CacheEntry[RobotsData], error) {
 func upsert[T any](
 	mc *MongoClient,
 	collName Collection,
-	url string,
+	rawKey string,
 	data T,
 ) error {
-	key, err := mc.getCacheKey(url)
+	key, err := mc.getCacheKey(rawKey)
 	if err != nil {
 		return err
 	}
@@ -221,9 +221,9 @@ func upsert[T any](
 func get[T any](
 	mc *MongoClient,
 	collName Collection,
-	url string,
+	rawKey string,
 ) (*CacheEntry[T], error) {
-	key, err := mc.getCacheKey(url)
+	key, err := mc.getCacheKey(rawKey)
 	if err != nil {
 		return nil, err
 	}

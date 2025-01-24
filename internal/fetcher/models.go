@@ -14,7 +14,7 @@ type FetchData struct {
 	StatusCode     int16
 	Certificate    []byte
 	Redirects      []string
-	FinalUrl       string
+	Url            string
 	ResponseSize   int64
 	ResponseTime   float64
 	Headers        http.Header
@@ -26,7 +26,7 @@ type FetchData struct {
 }
 
 func FromCache(data cache.WebpageData) (fd FetchData) {
-	fd.FinalUrl = data.Url
+	fd.Url = data.Url
 	fd.Content = string(data.Content)
 	fd.StatusCode = data.StatusCode
 	fd.Redirects = data.Redirects
@@ -43,7 +43,7 @@ func FromCache(data cache.WebpageData) (fd FetchData) {
 
 func (fd FetchData) ToCache() cache.WebpageData {
 	return cache.WebpageData{
-		Url:            fd.FinalUrl,
+		Url:            fd.Url,
 		Content:        []byte(fd.Content),
 		StatusCode:     fd.StatusCode,
 		Certificate:    fd.Certificate,
