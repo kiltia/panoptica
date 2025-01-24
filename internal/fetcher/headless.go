@@ -138,7 +138,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 	log.S.Debug("Performing fetching using headless browser", l)
 
 	if !opts.ForceRefresh && f.cclient != nil {
-		cached, err := f.cclient.GetWebpage(url)
+		cached, err := f.cclient.GetWebpage(url, cache.CollectionFastRotateHeadless)
 		if err != nil {
 			log.S.Warn("Failed to fetch data from the cache", l.Error(err))
 		} else if cached != nil {
@@ -147,6 +147,8 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 			data.Cache = cached
 			return data, nil
 		}
+	} else {
+		log.S.Debug("Cache is not available", l)
 	}
 
 	data, err = f.headlessNavigate(url, opts.TraceId)
@@ -157,7 +159,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 	}
 
 	if f.cclient != nil {
-		err = f.cclient.UpsertWebpage(data.ToCache())
+		err = f.cclient.UpsertWebpage(url, data.ToCache(), cache.CollectionFastRotateHeadless)
 		if err != nil {
 			log.S.Warn("Failed to store data in the cache", l.Error(err))
 			err = nil

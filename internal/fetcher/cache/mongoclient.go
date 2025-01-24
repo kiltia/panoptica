@@ -67,7 +67,7 @@ func New(pctx context.Context) (*MongoClient, error) {
 }
 
 // Update or insert webpage data in the database.
-func (mc *MongoClient) UpsertWebpage(data WebpageData) error {
+func (mc *MongoClient) UpsertWebpage(url string, data WebpageData, collection Collection) error {
 	l := log.L().Tag(log.TagCacheUpsert)
 	log.S.Debug("Compressing webpage content", l)
 	start := time.Now()
@@ -94,23 +94,58 @@ func (mc *MongoClient) UpsertWebpage(data WebpageData) error {
 		),
 	)
 
-	return upsert(mc, CollectionFastRotate, data.Url, data)
+	err := upsert(mc, collection, url, data)
+
+	if err != nil {
+		log.S.Error(
+			"Failed to upsert data",
+			l.Add(
+				"url",
+				data.Url,
+			),
+		)
+	} else {
+		log.S.Debug(
+			"Upserted data",
+			l.Add(
+				"url",
+				data.Url,
+			),
+		)
+	}
+
+	return err
 }
 
 // Fetch webpage data from the database. [nil] as the
 // first return value, if there is no record.
 func (mc *MongoClient) GetWebpage(
 	url string,
+	collection Collection,
 ) (*CacheEntry[WebpageData], error) {
-	document, err := get[WebpageData](mc, CollectionFastRotate, url)
+	l := log.L().Tag(log.TagCacheUpsert)
+	document, err := get[WebpageData](mc, collection, url)
 	if err != nil {
+		log.S.Debug(
+			"Failed to get webpage data",
+			l.Add(
+				"url",
+				url,
+			),
+		)
 		return nil, err // error
 	}
 	if document == nil {
+		log.S.Debug(
+			"No webpage data found",
+			l.Add(
+				"url",
+				url,
+			),
+		)
 		return nil, nil // no record found
 	}
 
-	l := log.L().Tag(log.TagCacheUpsert)
 	log.S.Debug("Decompressing webpage content", l)
 	start := time.Now()
 
