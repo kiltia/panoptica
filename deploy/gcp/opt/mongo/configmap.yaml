@@ -13,9 +13,14 @@ data:
     db = db.getSiblingDB("crawler_cache");
 
     db.createCollection("fast_rotate");
+    db.createCollection("fast_rotate_headless");
     db.createCollection("robots");
 
     db.fast_rotate.createIndex(
+        {"last_modified": 1},
+        {"expireAfterSeconds": 2419200}
+    );
+    db.fast_rotate_headless.createIndex(
         {"last_modified": 1},
         {"expireAfterSeconds": 2419200}
     );
