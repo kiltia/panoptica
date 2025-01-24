@@ -8,5 +8,5 @@ metadata:
     drn: "3390"
     dnb_environment: production
 provisioner: k8s.io/minikube-hostpath
-volumeBindingMode: WaitForFirstConsumer
+volumeBindingMode: Immediate
 allowVolumeExpansion: true
