@@ -87,13 +87,13 @@ func (f *Fetcher) Fetch(
 		} else {
 			urls, err := f.parser.ParseUrls(
 				io.NopCloser(strings.NewReader(data.Content)),
-				data.FinalUrl,
+				data.Url,
 				opts.UrlParser,
 			)
 			if err != nil {
 				return data, errors.NewContentDecodeError(map[string]any{})
 			}
-			headlessNeed, err = f.discoverer.IsHeadlessNeeded(urls, data.FinalUrl)
+			headlessNeed, err = f.discoverer.IsHeadlessNeeded(urls, data.Url)
 			if err != nil {
 				return data, err
 			}
