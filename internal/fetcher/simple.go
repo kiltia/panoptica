@@ -33,12 +33,6 @@ type SimpleFetcher struct {
 	// called "ethical crawling".
 	lockManager *dlmanager.DomainLockManager
 
-	// Fetcher's context.
-	ctx context.Context
-
-	// Fetcher's context [CancelFunc].
-	cancel context.CancelFunc
-
 	// Fetcher's cache client.
 	cclient *cache.MongoClient
 }
@@ -48,7 +42,6 @@ func NewSimpleFetcher(
 	cclient *cache.MongoClient,
 ) (*SimpleFetcher, error) {
 	f := SimpleFetcher{}
-	f.ctx = ctx
 	f.cclient = cclient
 	f.lockManager = dlmanager.New(ctx)
 
@@ -130,6 +123,7 @@ func NewSimpleFetcher(
 
 // Fetches content using regular HTTP client.
 func (f *SimpleFetcher) Do(
+	ctx context.Context,
 	url string,
 	opts FetchOptions,
 ) (FetchData, error) {
@@ -137,14 +131,14 @@ func (f *SimpleFetcher) Do(
 		"Performing simple fetching",
 		log.L().Tag(log.TagCacheFetch).TraceId(opts.TraceId).Add("url", url),
 	)
-	data, err := f.simpleGet(url, opts)
+	data, err := f.simpleGet(ctx, url, opts)
 	data.UserAgent = config.C.Fetcher.Simple.HeadersConfig.UserAgent
 	return data, err
 }
 
 // Navigate to the specified URL, follow redirects,
 // and get page's content, response status code, or error, if any.
-func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
+func (f *SimpleFetcher) simpleGet(ctx context.Context, origUrl string, opts FetchOptions) (
 	data FetchData,
 	err error,
 ) {
@@ -164,7 +158,7 @@ func (f *SimpleFetcher) simpleGet(origUrl string, opts FetchOptions) (
 	errCh := make(chan error, 1)
 
 	ctx, cancel := context.WithTimeout(
-		f.ctx,
+		ctx,
 		time.Duration(config.C.Fetcher.Simple.Timeout)*time.Second,
 	)
 	defer cancel()
@@ -495,8 +489,4 @@ func (f *SimpleFetcher) handleError(
 			Add("url", url),
 	)
 	return errors.NewUnexpectedError(err.Error(), debugInfo, err)
-}
-
-func (f *SimpleFetcher) Close() {
-	f.cancel()
 }

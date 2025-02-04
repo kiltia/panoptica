@@ -53,7 +53,7 @@ func GetParse(c *gin.Context) {
 
 	opts := request.FormOptions(traceId)
 
-	data, triedOptions, err := fetchData(opts, l)
+	data, triedOptions, err := fetchData(c.Request.Context(), opts, l)
 
 	resp.AddFetchedData(triedOptions, &data)
 

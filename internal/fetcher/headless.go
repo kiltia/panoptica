@@ -118,7 +118,7 @@ func NewHeadlessFetcher(
 	return &f, nil
 }
 
-func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
+func (f *HeadlessFetcher) Do(ctx context.Context, url string, opts FetchOptions) (
 	data FetchData,
 	err error,
 ) {
@@ -151,7 +151,7 @@ func (f *HeadlessFetcher) Do(url string, opts FetchOptions) (
 		log.S.Debug("Cache is not available", l)
 	}
 
-	data, err = f.headlessNavigate(url, opts.TraceId)
+	data, err = f.headlessNavigate(ctx, url, opts.TraceId)
 	data.HeadlessUsed = true
 	data.UserAgent = config.C.Fetcher.Headless.HeadersConfig.UserAgent
 	if err != nil {
@@ -179,6 +179,7 @@ func (f *HeadlessFetcher) Close() {
 // execute JavaScript, follow redirects, and returns fetched data,
 // or error, if any.
 func (f *HeadlessFetcher) headlessNavigate(
+	ctx context.Context,
 	originalUrl, traceId string,
 ) (FetchData, error) {
 	l := log.L().
@@ -186,18 +187,20 @@ func (f *HeadlessFetcher) headlessNavigate(
 		TraceId(traceId).
 		Add("url", originalUrl)
 
-	navCtx, cancel := chromedp.NewContext(f.brCtx)
-	defer cancel()
-
-	okCh := make(chan FetchData, 1)
-	errCh := make(chan error, 1)
-
-	ctx, cancel := context.WithTimeout(
-		navCtx,
+	headlessCtx, cancel := context.WithTimeout(
+		ctx,
 		time.Duration(config.C.Fetcher.Headless.Timeout)*
 			time.Second,
 	)
-	defer cancel()
+	tabCtx, navCancel := chromedp.NewContext(f.brCtx)
+
+	context.AfterFunc(headlessCtx, func() {
+		log.S.Debug("Headless context is done, closing tab context", log.L().Tag(log.TagHeadlessFetch))
+		navCancel()
+	})
+
+	okCh := make(chan FetchData, 1)
+	errCh := make(chan error, 1)
 
 	var data FetchData
 	data.Redirects = append(data.Redirects, originalUrl)
@@ -206,11 +209,8 @@ func (f *HeadlessFetcher) headlessNavigate(
 		defer close(okCh)
 		defer close(errCh)
 
-		eventCtx, cancel := context.WithCancel(ctx)
-		defer cancel()
-
 		// NOTE(evgenymng): this is blocking by design
-		chromedp.ListenTarget(eventCtx, func(ev any) {
+		chromedp.ListenTarget(tabCtx, func(ev any) {
 			switch ev := ev.(type) {
 			case *network.EventResponseReceived:
 				if ev.Type == network.ResourceTypeDocument {
@@ -256,10 +256,8 @@ func (f *HeadlessFetcher) headlessNavigate(
 		})
 
 		// listen for redirect events and track them
-		redirectCtx, cancel := context.WithCancel(ctx)
-		defer cancel()
 
-		chromedp.ListenTarget(redirectCtx, func(ev any) {
+		chromedp.ListenTarget(tabCtx, func(ev any) {
 			// NOTE(evgenymng): this is blocking by design
 			if ev, ok := ev.(*page.EventFrameNavigated); ok {
 				// NOTE(evgenymng): I guess, if a page has some embedded iframes and
@@ -348,7 +346,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 			chromedp.OuterHTML("html", &data.Content),
 		}
 
-		if err := chromedp.Run(ctx, tasks); err != nil {
+		if err := chromedp.Run(tabCtx, tasks); err != nil {
 			errCh <- f.handleError(err, traceId, map[string]any{})
 			return
 		}

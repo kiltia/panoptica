@@ -57,6 +57,7 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 }
 
 func (f *Fetcher) Fetch(
+	ctx context.Context,
 	url string,
 	opts FetchOptions,
 	l log.LogObject,
@@ -65,23 +66,23 @@ func (f *Fetcher) Fetch(
 
 	switch opts.Strat {
 	case HeadlessStrategyTrue:
-		data, err = f.headless.Do(url, opts)
+		data, err = f.headless.Do(ctx, url, opts)
 
 	case HeadlessStrategyFalse:
-		data, err = f.simple.Do(url, opts)
+		data, err = f.simple.Do(ctx, url, opts)
 
 	case HeadlessStrategyRandom:
 		if rand.IntN(100) >= opts.HeadlessRandomPercent {
 			log.S.Debug("Randomly drawn the headless client", l)
-			data, err = f.headless.Do(url, opts)
+			data, err = f.headless.Do(ctx, url, opts)
 		} else {
 			log.S.Debug("Randomly drawn the simple client", l)
-			data, err = f.simple.Do(url, opts)
+			data, err = f.simple.Do(ctx, url, opts)
 		}
 
 	case HeadlessStrategySmart:
 		headlessNeed := false
-		data, err = f.simple.Do(url, opts)
+		data, err = f.simple.Do(ctx, url, opts)
 		if cerr, ok := err.(*errors.CrawlerError); ok {
 			headlessNeed = cerr.NeedHeadless
 		} else {
@@ -100,12 +101,12 @@ func (f *Fetcher) Fetch(
 		}
 		if headlessNeed {
 			log.S.Debug("Need to use the headless client", l)
-			data, err = f.headless.Do(url, opts)
+			data, err = f.headless.Do(ctx, url, opts)
 		}
 
 	default:
 		log.S.Warn("Unknown headless strategy, fallback to simple strategy", l)
-		data, err = f.simple.Do(url, opts)
+		data, err = f.simple.Do(ctx, url, opts)
 	}
 	return data, err
 }
@@ -115,5 +116,4 @@ func (f *Fetcher) Close() {
 	if config.C.Fetcher.EnableHeadless {
 		f.headless.Close()
 	}
-	f.simple.Close()
 }

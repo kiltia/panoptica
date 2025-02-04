@@ -1,6 +1,7 @@
 package v1routes
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -31,6 +32,7 @@ func ValidateUrl(originalUrl string, l log.LogObject) error {
 }
 
 func fetchData(
+    ctx context.Context,
 	opts fetcher.FetchOptions,
 	l log.LogObject,
 ) (
@@ -49,7 +51,7 @@ func fetchData(
 	}
 	for i, tryUrl := range tryUrls {
 		triedOptions = append(triedOptions, variants[i])
-		data, err = state.AppState.Fetcher.Fetch(tryUrl, opts, l)
+		data, err = state.AppState.Fetcher.Fetch(ctx, tryUrl, opts, l)
 		if err == nil {
 			break
 		} else if cerr, ok := err.(*errors.CrawlerError); ok && !cerr.Retryable {
