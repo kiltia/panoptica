@@ -121,6 +121,8 @@ func Launch() {
 	)
 	defer cancel()
 
+	context.AfterFunc(ctx, onShutdown)
+
 	// new gin server engine
 	r := gin.New()
 	r.Use(
@@ -177,9 +179,6 @@ func Launch() {
 			config.C.Server.Port,
 		),
 	}
-
-	// setting onShutdown logic
-	srv.RegisterOnShutdown(onShutdown)
 
 	err := onStartup(ctx)
 	l = l.Tag(log.TagServerRunning)
