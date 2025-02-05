@@ -192,11 +192,15 @@ func (f *HeadlessFetcher) headlessNavigate(
 		time.Duration(config.C.Fetcher.Headless.Timeout)*
 			time.Second,
 	)
-	tabCtx, navCancel := chromedp.NewContext(f.brCtx)
+	defer cancel()
+	tabCtx, tabCancel := chromedp.NewContext(f.brCtx)
 
 	context.AfterFunc(headlessCtx, func() {
-		log.S.Debug("Headless context is done, closing tab context", log.L().Tag(log.TagHeadlessFetch))
-		navCancel()
+		log.S.Debug(
+			"Headless context is done, closing tab context",
+			log.L().Tag(log.TagHeadlessFetch).Error(headlessCtx.Err()),
+		)
+		tabCancel()
 	})
 
 	okCh := make(chan FetchData, 1)
