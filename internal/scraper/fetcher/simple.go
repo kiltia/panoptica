@@ -135,7 +135,11 @@ func (f *SimpleFetcher) Do(
 
 // Navigate to the specified URL, follow redirects,
 // and get page's content, response status code, or error, if any.
-func (f *SimpleFetcher) simpleGet(ctx context.Context, origUrl string, opts FetchOptions) (
+func (f *SimpleFetcher) simpleGet(
+	ctx context.Context,
+	origUrl string,
+	opts FetchOptions,
+) (
 	data FetchData,
 	err error,
 ) {
@@ -169,7 +173,10 @@ func (f *SimpleFetcher) simpleGet(ctx context.Context, origUrl string, opts Fetc
 
 			var cached *cache.CacheEntry[cache.WebpageData]
 			if !opts.ForceRefresh && f.cclient != nil {
-				cached, err = f.cclient.GetWebpage(currUrlStr, cache.CollectionFastRotateSimple)
+				cached, err = f.cclient.GetWebpage(
+					currUrlStr,
+					cache.CollectionFastRotateSimple,
+				)
 				if err != nil {
 					log.S.Warn(
 						"Failed to fetch data from the cache",
@@ -240,7 +247,11 @@ func (f *SimpleFetcher) simpleGet(ctx context.Context, origUrl string, opts Fetc
 				data.Encoding = encoding
 
 				if f.cclient != nil {
-					err = f.cclient.UpsertWebpage(currUrlStr, data.ToCache(), cache.CollectionFastRotateSimple)
+					err = f.cclient.UpsertWebpage(
+						currUrlStr,
+						data.ToCache(),
+						cache.CollectionFastRotateSimple,
+					)
 					if err != nil {
 						log.S.Warn(
 							"Failed to store data in the cache",

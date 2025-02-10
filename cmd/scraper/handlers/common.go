@@ -32,7 +32,7 @@ func ValidateUrl(originalUrl string) error {
 }
 
 func fetchData(
-    ctx context.Context,
+	ctx context.Context,
 	opts fetcher.FetchOptions,
 ) (
 	data fetcher.FetchData,
