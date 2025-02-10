@@ -103,7 +103,7 @@ func GetUrlsToTry(origUrl string) (
 
 	for _, pair := range pairs {
 		url := fmt.Sprintf(
-			"%s://%s%s%s",
+			"%s://%s%s%s/",
 			pair.Scheme,
 			pair.Prefix,
 			host,
