@@ -97,3 +97,15 @@ func NewBlackListRedirectError(
 		inner...,
 	)
 }
+
+func NewBlockedByClientError(
+	debugInfo map[string]any,
+	inner ...error,
+) *CrawlerError {
+	return NewNetworkError(
+		ErrorCodeBlockedByClient,
+		"Blocked by headless client",
+		debugInfo,
+		inner...,
+	)
+}

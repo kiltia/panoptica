@@ -520,6 +520,11 @@ func (f *HeadlessFetcher) handleError(
 			debugInfo,
 			err,
 		)
+	} else if strings.Contains(strErr, "net:ERR_BLOCKED_BY_CLIENT") {
+		return errors.NewBlockedByClientError(
+			debugInfo,
+			err,
+		)
 	} else {
 		log.S.Debug(
 			"Unknown error in headless error handling routine",
