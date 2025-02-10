@@ -5,9 +5,8 @@ import (
 	"encoding/base64"
 	stderrors "errors"
 	"fmt"
-	"net/http"
-	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"crawler/internal/scraper/config"
@@ -15,8 +14,8 @@ import (
 	"crawler/internal/scraper/fetcher/cache"
 	"crawler/pkg/log"
 
+	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
-	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 )
 
@@ -69,6 +68,15 @@ func NewHeadlessFetcher(
 			"ignore-certificate-errors",
 			config.C.Fetcher.Headless.IgnoreCertificateErrors,
 		),
+		chromedp.Flag(
+			"allow-running-insecure-content",
+			true,
+		), // Allow HTTP + mixed content
+		chromedp.Flag(
+			"disable-extensions",
+			true,
+		), // Disable Chrome extensions
+
 		// NOTE(evgenymng): https://github.com/chromedp/chromedp/issues/557
 		chromedp.Flag("disable-blink-features", "AutomationControlled"),
 		chromedp.ExecPath(
@@ -234,9 +242,6 @@ func (f *HeadlessFetcher) headlessNavigate(
 		tabCancel()
 	})
 
-	okCh := make(chan FetchData, 1)
-	errCh := make(chan error, 1)
-
 	var data FetchData
 	data.Redirects = append(data.Redirects, originalUrl)
 
@@ -326,173 +331,11 @@ func (f *HeadlessFetcher) headlessNavigate(
 		log.S.Debug("Error occured while running headless")
 		data.StatusCode = 0
 		return data, f.handleError(err, traceId, map[string]any{})
+
 	}
 
-	done := make(chan struct{})
+	return data, nil
 
-	go func() {
-		defer close(okCh)
-		defer close(errCh)
-
-		// NOTE(evgenymng): this is blocking by design
-		chromedp.ListenTarget(tabCtx, func(ev any) {
-			switch ev := ev.(type) {
-			case *network.EventResponseReceived:
-				if ev.Type == network.ResourceTypeDocument {
-					log.S.Debug("Registered responseReceived event", l.Add("type", ev.Type).Add("status", ev.Response.Status))
-
-					networkHeaders := ev.Response.Headers
-					respHeaders := http.Header{}
-					for k, v := range networkHeaders {
-						respHeaders.Add(k, v.(string))
-					}
-					data.StatusCode = int16(ev.Response.Status)
-					data.ResponseSize = int64(ev.Response.EncodedDataLength)
-					data.Headers = respHeaders
-					data.Url = data.Redirects[len(data.Redirects)-1]
-					// NOTE(evgenymng): There is no conventional way of
-					// calculating response time in Chrome Debug Protocol.
-					// I've tried to make calculations as close as possible to
-					// what Resty actually does, and the results are very convincing.
-					if ev.Response.Timing != nil {
-						data.ResponseTime = (ev.Response.Timing.ConnectEnd - ev.Response.Timing.PushEnd) / 1000.0
-					}
-				}
-			case *network.EventRequestWillBeSent:
-				if ev.Type == network.ResourceTypeDocument {
-					log.S.Debug("Registered requestWillBeSent event", l.Add("type", ev.Type).Add("request_headers", data.RequestHeaders))
-
-					// preare for the `responseReceived` event
-					reqHeaders := http.Header{}
-					for k, v := range ev.Request.Headers {
-						reqHeaders.Add(k, v.(string))
-					}
-					// reset everything (in case we wouldn't get any response)
-					data.RequestHeaders = reqHeaders
-					data.Content = ""
-					data.Headers = nil
-					data.StatusCode = 0
-					data.ResponseSize = 0
-					data.ResponseTime = 0
-					data.Certificate = nil
-					data.Cache = nil
-				}
-			}
-		})
-
-		// listen for redirect events and track them
-
-		chromedp.ListenTarget(tabCtx, func(ev any) {
-			// NOTE(evgenymng): this is blocking by design
-			if ev, ok := ev.(*page.EventFrameNavigated); ok {
-				// NOTE(evgenymng): I guess, if a page has some embedded iframes and
-				// they redirect >= 0 times, we might increase the counter a few
-				// more times, but I'd say it's a feature.
-				if ev.Frame.URL != originalUrl &&
-					ev.Frame.URL != "about:blank" {
-					l := l.Add("url", ev.Frame.URL)
-					log.S.Debug("Registered frameNavigated event", l)
-
-					redirectedUrl, _ := url.Parse(ev.Frame.URL)
-					data.Redirects = append(
-						data.Redirects,
-						redirectedUrl.String(),
-					)
-					data.Url = redirectedUrl.String()
-					if len(
-						data.Redirects,
-					) > config.C.Fetcher.Headless.MaxRedirects+1 {
-						errCh <- errors.NewTooManyRedirectsError(map[string]any{})
-						cancel()
-						return
-					}
-					if util.Contains(blacklist, redirectedUrl.Host) {
-						err := errors.NewBlackListRedirectError(
-							map[string]any{},
-						)
-						log.S.Debug(
-							"Got redirect to domain from the blacklist",
-							l.Error(err),
-						)
-						errCh <- err
-						cancel()
-						return
-					}
-				}
-			}
-		})
-
-		// tasks to navigate and wait for JavaScript execution
-		tasks := chromedp.Tasks{
-			network.Enable(),
-			network.SetExtraHTTPHeaders(f.headers),
-			chromedp.Navigate(originalUrl),
-			chromedp.ActionFunc(func(ctx context.Context) error {
-				// wait for JavaScript to hydrate the page after load
-				jsCtx, cancel := context.WithTimeout(
-					ctx,
-					time.Duration(
-						config.C.Fetcher.Headless.JsWaitTimeout,
-					)*time.Second,
-				)
-				defer cancel()
-				return chromedp.WaitReady("body", chromedp.ByQuery).Do(jsCtx)
-			}),
-			chromedp.ActionFunc(func(ctx context.Context) error {
-				var currUrl string
-
-				if err := chromedp.Location(&currUrl).Do(ctx); err != nil {
-					return err
-				}
-
-				sslCert, err := network.GetCertificate(currUrl).Do(ctx)
-				if err != nil {
-					return err
-				}
-
-				if len(sslCert) > 0 {
-					// decode the first certificate returned
-					// (assuming the first one is the site's certificate)
-					certBytes, err := base64.StdEncoding.DecodeString(
-						sslCert[0],
-					)
-					if err != nil {
-						log.S.Error(
-							"Failed to decode certificate from base64",
-							l.Error(err),
-						)
-						return nil
-					}
-
-					data.Certificate = certBytes
-				}
-				return nil
-			}),
-			chromedp.OuterHTML("html", &data.Content),
-		}
-
-		if err := chromedp.Run(tabCtx, tasks); err != nil {
-			errCh <- f.handleError(err, traceId, map[string]any{})
-			return
-		}
-
-		okCh <- data
-	}()
-
-	select {
-	case res := <-okCh:
-		return res, nil
-	case err := <-errCh:
-		return data, err
-	case <-ctx.Done():
-		err := ctx.Err()
-		// TODO(sokunkov): Fix after rebase
-		return FetchData{}, errors.NewHeadlessTimeoutError(
-			"Headless browser operation timed out",
-			map[string]any{},
-			err,
-		)
-	}
 }
 
 // This function tries to convert a generic [error] to

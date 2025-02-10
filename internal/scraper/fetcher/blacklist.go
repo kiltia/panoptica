@@ -1,6 +1,31 @@
 package fetcher
 
-var blacklist []string = []string{
+var requestBlacklist = []string{
+	"doubleclick.net",
+	"analytics",
+	"play.google.com",
+	"/ads",
+	"googlesyndication.com",
+	"googleadservices.com",
+	"privacy-cs.mail.ru",
+	"youtube.com",
+	"rutube.ru",
+	"bat.bing.com",
+	"clarity.ms",
+	"connect.facebook.net",
+	"ytimg.com",
+	"mc.yandex.ru",
+	".css",
+	".png",
+	".jpg",
+	".jpeg",
+	".gif",
+	".svg",
+	".webp",
+	"blob",
+}
+
+var redirectBlacklist []string = []string{
 	"eaststroudsburgboro.org",
 	"anubisnetworks.com",
 	"arbor-sinkhole.net",
