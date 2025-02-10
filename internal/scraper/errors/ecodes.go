@@ -28,6 +28,7 @@ const (
 	ErrorCodeTooManyRedirects
 	ErrorCodeStatusForbidden
 	ErrorCodeStatusTooManyRequests
+	ErrorCodeBlockedByClient
 
 	// type: Timeout
 	ErrorCodeSimpleTimeout
@@ -63,6 +64,7 @@ var errorCodeToString = map[ErrorCode]string{
 	ErrorCodeHeadlessNotEnabled:    "headless_not_enabled",
 	ErrorCodeFeatureNotImplemented: "feature_not_implemented",
 	ErrorCodeInvalidUrl:            "invalid_url",
+	ErrorCodeBlockedByClient:       "blocked_by_client",
 }
 
 var stringToErrorCode = map[string]ErrorCode{
@@ -83,6 +85,7 @@ var stringToErrorCode = map[string]ErrorCode{
 	"ssl_mismatch":             ErrorCodeCertificateError,
 	"headless_not_enabled":     ErrorCodeHeadlessNotEnabled,
 	"feature_not_implemented":  ErrorCodeFeatureNotImplemented,
+	"blocked_by_client":        ErrorCodeBlockedByClient,
 }
 
 // Implement the [fmt.Stringer] interface.
