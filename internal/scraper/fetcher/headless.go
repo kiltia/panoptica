@@ -356,7 +356,7 @@ func (f *HeadlessFetcher) handleError(
 		stderrors.Is(err, context.DeadlineExceeded) {
 		log.S.Debug("Headless request is timed out")
 		return errors.NewHeadlessTimeoutError(
-			"JavaScript execution timed out",
+			"Headless request is timed out",
 			debugInfo,
 			err,
 		)
