@@ -48,9 +48,9 @@ fetcher:
   enable_cache: false
   headless:
     ignore_certificate_errors: true
-    timeout: 40
+    timeout: 45
     js_wait_timeout: 10
-    show_browser: false
+    show_browser: true
     show_images: false
     incognito: false
     max_redirects: 10 # NOTE: chrome's limit for redirects is 20
@@ -66,7 +66,7 @@ fetcher:
       sec_fetch_user: ?1
       cache_control_max_age: 60
   simple:
-    timeout: 60
+    timeout: 30
     ignore_robots_delay: false
     ignore_robots_parse_errors: true
     http_timeout: 30

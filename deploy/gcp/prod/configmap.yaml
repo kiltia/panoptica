@@ -19,13 +19,13 @@ data:
         host: 10.2.0.106
         port: 9000
     enable_docs: true
-    enable_pprof: false
+    enable_pprof: true
     server:
       mode: release
       host: 0.0.0.0
       port: 80
-      max_parallel_requests: 3000
-      request_queue_size: 1000
+      max_parallel_requests: 900
+      request_queue_size: 0
       shutdown_timeout: 10
     log:
       level: fatal
@@ -45,7 +45,7 @@ data:
       enable_cache: true
       headless:
         ignore_certificate_errors: true
-        timeout: 240
+        timeout: 45
         js_wait_timeout: 30
         show_browser: false
         show_images: false
