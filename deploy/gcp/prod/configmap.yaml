@@ -24,7 +24,7 @@ data:
       mode: release
       host: 0.0.0.0
       port: 80
-      max_parallel_requests: 900
+      max_parallel_requests: 850
       request_queue_size: 0
       shutdown_timeout: 10
     log:
