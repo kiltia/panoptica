@@ -163,6 +163,7 @@ func (f *HeadlessFetcher) Do(
 	}
 
 	data, err = f.headlessNavigate(ctx, url, opts.TraceId)
+	data.HeadlessUsed = true
 	data.UserAgent = config.C.Fetcher.Headless.HeadersConfig.UserAgent
 	if err != nil {
 		return data, err
