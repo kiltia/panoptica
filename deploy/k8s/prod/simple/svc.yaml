@@ -12,7 +12,7 @@ metadata:
 spec:
   selector:
     app.kubernetes.io/name: crawler
-    crawler_type: headless
+    crawler_type: simple
   ports:
   - name: http-api
     port: 80
