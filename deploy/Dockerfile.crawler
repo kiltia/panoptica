@@ -12,7 +12,7 @@ COPY internal internal
 COPY docs docs
 RUN mkdir ./bin && go build -v -o ./bin ./cmd/... ./docs/...
 
-FROM chromedp/headless-shell:128.0.6613.120 AS final
+FROM chromedp/headless-shell:135.0.7012.4 AS final
 
 ARG RELEASE
 ENV RELEASE=${RELEASE}
