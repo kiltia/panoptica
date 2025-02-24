@@ -13,6 +13,7 @@ type HtmlData struct {
 	Header             string             `json:"header"`
 	Footer             string             `json:"footer"`
 	PageHtml           string             `json:"page_html"`
+	PageMarkdown       string             `json:"page_markdown"`
 	Description        *string            `json:"description"`
 	Keywords           *string            `json:"keywords"`
 	FullText           string             `json:"full_text"`
