@@ -8,6 +8,8 @@ import (
 	htmlutil "crawler/internal/parser/utils/html"
 	"crawler/internal/util"
 
+	htmltomarkdown "github.com/JohannesKaufmann/html-to-markdown/v2"
+	"github.com/JohannesKaufmann/html-to-markdown/v2/converter"
 	"golang.org/x/net/html"
 )
 
@@ -34,6 +36,15 @@ func (hp *HtmlParser) Parse(
 
 	parsedUrls, warnings := hp.ExtractUrls(doc, baseUrl)
 	rawHtml, err := htmlutil.NodeToHtml(doc)
+	if err != nil {
+		return HtmlData{}, err
+	}
+	pageMarkdown, err := htmltomarkdown.ConvertString(
+		rawHtml,
+		converter.WithDomain(
+			baseUrl,
+		),
+	)
 	if err != nil {
 		return HtmlData{}, err
 	}
@@ -89,9 +100,10 @@ func (hp *HtmlParser) Parse(
 				"\n",
 			),
 		},
-		Warnings: warnings,
-		Emails:   hp.extractEmails(doc),
-		PageHtml: rawHtml,
+		Warnings:     warnings,
+		Emails:       hp.extractEmails(doc),
+		PageHtml:     rawHtml,
+		PageMarkdown: pageMarkdown,
 	}, nil
 }
 
