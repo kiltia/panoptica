@@ -125,7 +125,32 @@ func Launch() {
 
 	// new gin server engine
 	r := gin.New()
-	r.Use(
+	if config.C.EnablePprof {
+		pprof.Register(r)
+	}
+
+	devMws := []gin.HandlerFunc{
+		middleware.TraceIdMiddleware([]string{internal.TRACE_ID_HEADER}),
+		middleware.AccessLogMiddleware(),
+	}
+
+	devGroup := r.Group("", devMws...)
+	{
+		devGroup.GET("/ping", func(c *gin.Context) {
+			v1routes.GetPing(c)
+			c.JSON(http.StatusOK, c.Value("resp"))
+		})
+		devGroup.GET("/version", func(c *gin.Context) {
+			v1routes.GetVersion(c)
+			c.JSON(http.StatusOK, c.Value("resp"))
+		})
+		devGroup.GET("/swagger/*any", ginswagger.WrapHandler(swaggerfiles.Handler))
+		devGroup.GET("/docs", func(c *gin.Context) {
+			c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
+		})
+	}
+	mw := []gin.HandlerFunc{
+
 		gzip.Gzip(gzip.DefaultCompression),
 		middleware.ResponseHandler(),
 		middleware.TraceIdMiddleware([]string{internal.TRACE_ID_HEADER}),
@@ -138,27 +163,18 @@ func Launch() {
 			"^/debug/pprof/.*$",
 		}),
 		middleware.ServerLimitMiddleware(),
-	)
+	}
 
 	// register handlers
-	v1 := r.Group("")
+	v1 := r.Group("", mw...)
 	{
-		v1.GET("/ping", v1routes.GetPing)
-		v1.GET("/version", v1routes.GetVersion)
 		v1.GET("/delay", v1routes.GetDelay)
 		v1.GET("/parse", v1routes.GetParse)
 		v1.GET("/table", v1routes.GetTable)
 	}
 
-	if config.C.EnablePprof {
-		pprof.Register(r)
-	}
 	if config.C.EnableDocs {
 		v1docs.SwaggerInfo.Version = config.C.Version
-		r.GET("/swagger/*any", ginswagger.WrapHandler(swaggerfiles.Handler))
-		r.GET("/docs", func(c *gin.Context) {
-			c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
-		})
 		log.S.Debug("Added /docs endpoint", l)
 	}
 
