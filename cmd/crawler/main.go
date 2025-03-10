@@ -2,6 +2,7 @@ package main
 
 import (
 	"crawler/internal/server"
+	_ "go.uber.org/automaxprocs"
 )
 
 //	@title	Web Crawler
