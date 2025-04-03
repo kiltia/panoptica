@@ -10,8 +10,10 @@ metadata:
     dnb_environment: production
 spec:
   storageClassName: standard-rwo
+  volumeName: pvc-4c8ae0fe-c03a-4b5b-9ac5-7dae90c0c911
+  storageClassName: standard-rwo
   resources:
     requests:
-      storage: 7Ti # change in production
+      storage: 15Ti
   accessModes:
   - ReadWriteOnce

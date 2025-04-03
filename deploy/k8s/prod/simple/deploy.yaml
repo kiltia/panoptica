@@ -23,7 +23,7 @@ spec:
     spec:
       containers:
       - name: crawler
-        image: "us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:86eadda"
+        image: "us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:9754ecc"
         env:
         - name: CONFIG_FILE
           value: /config/config.prod.yml
@@ -37,10 +37,10 @@ spec:
         resources:
           requests:
             cpu: 4000m
-            memory: 1Gi
+            memory: 1.5Gi
           limits:
             cpu: 5000m
-            memory: 1.5Gi
+            memory: 2Gi
         volumeMounts:
         - name: crawler-config
           mountPath: /config
