@@ -1,8 +1,8 @@
 # Sanity checks
 
-host := 'localhost'
-port := '8010'
-url := 'https://apple.com'
+host := '10.2.0.53'
+port := '80'
+url := 'https://sgu.ru'
 force_refresh := 'false'
 headless_browser := 'false'
 
