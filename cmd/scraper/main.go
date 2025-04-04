@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net/http"
+	"os"
 	"sync"
 
 	"crawler/cmd/scraper/handlers"
@@ -31,7 +32,7 @@ import (
 
 func main() {
 
-	config.Load()
+	config.Load(os.Getenv("CONFIG_FILE"))
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		r := gin.New()

@@ -1,8 +1,8 @@
 # Sanity checks
 
-host := '10.2.0.53'
-port := '80'
-url := 'https://sgu.ru'
+host := 'localhost'
+port := '8012'
+url := 'dsc.alivetech.org'
 force_refresh := 'false'
 headless_browser := 'false'
 

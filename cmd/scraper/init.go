@@ -1,0 +1,32 @@
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"crawler/internal/scraper/config"
+	"crawler/pkg/log"
+
+	"github.com/joho/godotenv"
+)
+
+func init() {
+	if err := godotenv.Load(); err != nil {
+		fmt.Printf(
+			"INFO: godotenv failed to load .env file: %v\n"+
+				"continuing...\n",
+			err,
+		)
+	}
+
+	configFile, ok := os.LookupEnv("CONFIG_FILE")
+	if !ok {
+		panic(
+			"CONFIG_FILE env variable is not set, please provide the config file",
+		)
+	}
+	cfg := config.Load(configFile)
+	config.C = config.LoadEnvs(cfg)
+
+	log.Init(&config.C.Log)
+}
