@@ -6,6 +6,7 @@ import (
 	"crawler/internal/executor/config"
 
 	"crawler/pkg/parse"
+
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"github.com/google/uuid"
 	"go.uber.org/zap"

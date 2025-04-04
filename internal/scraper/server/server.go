@@ -10,7 +10,7 @@ import (
 
 	handlers "crawler/cmd/scraper/handlers"
 	v1docs "crawler/docs/v1"
-	"crawler/internal/scraper"
+	internal "crawler/internal/scraper"
 	"crawler/internal/scraper/clickhouse"
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/fetcher"
@@ -79,7 +79,6 @@ func onStartup(ctx context.Context) error {
 }
 
 func onShutdown() {
-
 	if state.AppState.Fetcher != nil {
 		log.S.Debug("Shutting down Fetcher")
 		state.AppState.Fetcher.Close()
@@ -104,7 +103,6 @@ func onShutdown() {
 }
 
 func Launch() {
-
 	// debug or release
 	gin.SetMode(config.C.Server.Mode)
 
@@ -196,7 +194,6 @@ func Launch() {
 	}
 
 	err := onStartup(ctx)
-
 	if err != nil {
 		log.S.Fatal(
 			"Failed to initialize application",

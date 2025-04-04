@@ -3,9 +3,10 @@ package internal
 import (
 	"context"
 
+	"crawler/pkg/parse"
+
 	"github.com/google/uuid"
 	"go.uber.org/zap"
-	"crawler/pkg/parse"
 )
 
 type RequestStateProvider interface {
@@ -84,9 +85,15 @@ type PubSubProvider interface {
 }
 
 type EventProvider interface {
-	FireCrawlerResponse(logger *zap.SugaredLogger, e *CrawlerResponseEvent) error
+	FireCrawlerResponse(
+		logger *zap.SugaredLogger,
+		e *CrawlerResponseEvent,
+	) error
 	FireCrawlerRequest(logger *zap.SugaredLogger, e *CrawlerRequestEvent) error
-	FireIncomingRequest(logger *zap.SugaredLogger, e *IncomingRequestEvent) error
+	FireIncomingRequest(
+		logger *zap.SugaredLogger,
+		e *IncomingRequestEvent,
+	) error
 }
 
 type TaskExecutor interface {

@@ -7,8 +7,9 @@ import (
 
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
-	"golang.org/x/net/html"
 	"crawler/internal/scraper/util"
+
+	"golang.org/x/net/html"
 )
 
 type TableParser struct {

@@ -6,23 +6,20 @@ import (
 	"time"
 
 	"crawler/pkg/config"
+
 	"github.com/sethvargo/go-envconfig"
 )
 
-type loggingConfig struct {
-	Level string `env:"level, default=fatal"`
-}
-
 type KafkaConfig struct {
-	EventsTopic           string `env:"events_topic, default=orb.executor.events"`
-	Broker                string `env:"broker, default=localhost:9094"`
-	GroupID               string `env:"group_id, default=crawler.ce.group"`
-	InputTopicPartitions  int    `env:"input_topic_partitions, default=1"`
-	InputTopicReplication int    `env:"input_topic_replication, default=1"`
+	EventsTopic           string `env:"EVENTS_TOPIC, default=orb.executor.events"`
+	Broker                string `env:"BROKER, default=localhost:9094"`
+	GroupID               string `env:"GROUP_ID, default=crawler.ce.group"`
+	InputTopicPartitions  int    `env:"INPUT_TOPIC_PARTITIONS, default=1"`
+	InputTopicReplication int    `env:"INPUT_TOPIC_REPLICATION, default=1"`
 }
 
 type BufferConfig struct {
-	MaxRequests int `env:"max_requests, default=1000"`
+	MaxRequests int `env:"MAX_REQUESTS, default=1000"`
 }
 
 type EventProviderType string
@@ -52,55 +49,55 @@ const (
 
 // TODO(nrydanov): tune these values based on real calculations
 type RuntimeConfig struct {
-	KafkaConsumerWorkers   int                `env:"kafka_consumer_workers, default=1"`
-	IncomingRequestWorkers int                `env:"incoming_request_workers, default=100"`
-	MaxParallelRequests    int                `env:"max_parallel_requests, default=1000"`
-	CrawlerResponseWorkers int                `env:"crawler_response_workers, default=100"`
-	ChannelBufferSize      int                `env:"channel_buffer_size, default=1000"`
-	EventProvider          EventProviderType  `env:"event_provider, default=bare"`
-	TaskExecutor           TaskExecutorType   `env:"task_executor, default=resty"`
-	PubSubProvider         PubSubProviderType `env:"pubsub_provider, default=redis"`
-	StateProvider          StateProviderType  `env:"state_provider, default=redis"`
-	HandlerTimeout         time.Duration      `env:"handler_timeout, default=240s"`
+	KafkaConsumerWorkers   int                `env:"KAFKA_CONSUMER_WORKERS, default=1"`
+	IncomingRequestWorkers int                `env:"INCOMING_REQUEST_WORKERS, default=1"`
+	MaxParallelRequests    int                `env:"MAX_PARALLEL_REQUESTS, default=1"`
+	CrawlerResponseWorkers int                `env:"CRAWLER_RESPONSE_WORKERS, default=1"`
+	ChannelBufferSize      int                `env:"CHANNEL_BUFFER_SIZE, default=1000"`
+	EventProvider          EventProviderType  `env:"EVENT_PROVIDER, default=bare"`
+	TaskExecutor           TaskExecutorType   `env:"TASK_EXECUTOR, default=resty"`
+	PubSubProvider         PubSubProviderType `env:"PUBSUB_PROVIDER, default=redis"`
+	StateProvider          StateProviderType  `env:"STATE_PROVIDER, default=redis"`
+	HandlerTimeout         time.Duration      `env:"HANDLER_TIMEOUT, default=240s"`
 }
 
 type RedisConfig struct {
-	Host              string        `env:"host, default=localhost:8080"`
-	HeartbeatInterval time.Duration `env:"heartbeat_interval, default=1s"`
-	HeartbeatTimeout  time.Duration `env:"heartbeat_timeout, default=5s"`
-	Expiration        time.Duration `env:"expiration, default=10m"`
+	Host              string        `env:"HOST, default=localhost:8080"`
+	HeartbeatInterval time.Duration `env:"HEARTBEAT_INTERVAL, default=1s"`
+	HeartbeatTimeout  time.Duration `env:"HEARTBEAT_TIMEOUT, default=5s"`
+	Expiration        time.Duration `env:"EXPIRATION, default=10m"`
 }
 
 type HttpConfig struct {
-	SimpleAddress   string        `env:"simple_addr, default=http://localhost:8012/parse"`
-	HeadlessAddress string        `env:"headless_addr, default=http://localhost:8012/parse"`
-	SimpleTimeout   time.Duration `env:"simple_timeout, default=30s"`
-	HeadlessTimeout time.Duration `env:"headless_timeout, default=45s"`
-	RequestTimeout  time.Duration `env:"request_timeout, default=60s"`
+	SimpleAddress   string        `env:"SIMPLE_ADDR, default=http://localhost:8012/parse"`
+	HeadlessAddress string        `env:"HEADLESS_ADDR, default=http://localhost:8012/parse"`
+	SimpleTimeout   time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
+	HeadlessTimeout time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
+	RequestTimeout  time.Duration `env:"REQUEST_TIMEOUT, default=60s"`
 }
 
 type DiscovererConfig struct {
-	PathFeatureExtractorPath string  `env:"path_feature_extractor_path, default=models/path"`
-	TextFeatureExtractorPath string  `env:"text_feature_extractor_path, default=models/text"`
-	LogisticRegressionPath   string  `env:"logistic_regression_path, default=models/logistic_regression.json"`
-	LogregThreshold          float64 `env:"logreg_threshold, default=0.05"`
-	UsefulLinkThreshold      int     `env:"useful_link_threshold, default=1"`
+	PathFeatureExtractorPath string  `env:"PATH_FEATURE_EXTRACTOR_PATH, default=models/path"`
+	TextFeatureExtractorPath string  `env:"TEXT_FEATURE_EXTRACTOR_PATH, default=models/text"`
+	LogisticRegressionPath   string  `env:"LOGISTIC_REGRESSION_PATH, default=models/logistic_regression.json"`
+	LogregThreshold          float64 `env:"LOGREG_THRESHOLD, default=0.05"`
+	UsefulLinkThreshold      int     `env:"USEFUL_LINK_THRESHOLD, default=1"`
 }
 
 type Config struct {
-	Kafka      KafkaConfig         `env:", prefix=kafka_"`
-	Log        config.LogConfig    `env:", prefix=log_"`
-	Http       HttpConfig          `env:", prefix=http_"`
-	Server     config.ServerConfig `env:", prefix=server_"`
-	Discoverer DiscovererConfig    `env:", prefix=discoverer_"`
-	Runtime    RuntimeConfig       `env:", prefix=runtime_"`
-	Redis      RedisConfig         `env:", prefix=redis_"`
+	Kafka      KafkaConfig         `env:", prefix=KAFKA_"`
+	Log        config.LogConfig    `env:", prefix=LOG_"`
+	Http       HttpConfig          `env:", prefix=HTTP_"`
+	Server     config.ServerConfig `env:", prefix=SERVER_"`
+	Discoverer DiscovererConfig    `env:", prefix=DISCOVERER_"`
+	Runtime    RuntimeConfig       `env:", prefix=RUNTIME_"`
+	Redis      RedisConfig         `env:", prefix=REDIS_"`
 }
 
 var C Config
 
-func LoadConfig(ctx context.Context) {
-	if err := envconfig.Process(ctx, &C); err != nil {
+func Load() {
+	if err := envconfig.Process(context.Background(), &C); err != nil {
 		log.Fatal(err)
 	}
 	log.Printf("Config: %+v\n", C)

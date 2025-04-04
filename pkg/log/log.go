@@ -12,10 +12,9 @@ var S *zap.SugaredLogger
 func Init(
 	C *config.LogConfig,
 ) {
-	var level zap.AtomicLevel
 
 	conf := zap.NewDevelopmentConfig()
-	conf.Level = level
+	conf.Level = C.Level
 
 	S = zap.Must(conf.Build()).Sugar()
 }

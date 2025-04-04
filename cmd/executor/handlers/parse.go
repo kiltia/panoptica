@@ -3,12 +3,13 @@ package handlers
 import (
 	"net/http"
 
-	"crawler/internal/executor"
+	internal "crawler/internal/executor"
 	"crawler/pkg/log"
+
+	"crawler/pkg/parse"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"crawler/pkg/parse"
 )
 
 // Parse controller.

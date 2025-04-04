@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 
 	"crawler/pkg/log"
-	"crawler/pkg/util"
 	"crawler/pkg/parse"
+	"crawler/pkg/util"
 
 	"github.com/google/uuid"
 )

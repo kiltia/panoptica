@@ -2,19 +2,19 @@ package main
 
 import (
 	"context"
-	"os/signal"
 	"sync"
-	"syscall"
-	"time"
 
-	"crawler/cmd/executor/server"
+	"crawler/cmd/executor/handlers"
 	"crawler/internal/discoverer"
-	"crawler/internal/executor"
+	internal "crawler/internal/executor"
 	"crawler/internal/executor/config"
 	"crawler/internal/executor/state"
+	"crawler/internal/server"
+	"crawler/pkg/execution"
 	"crawler/pkg/log"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
+	"github.com/gin-gonic/gin"
 	redis "github.com/redis/go-redis/v9"
 	_ "go.uber.org/automaxprocs"
 	"resty.dev/v3"
@@ -145,8 +145,8 @@ func initEventProvider(
 func startWorkers(
 	ctx context.Context,
 	appState *internal.AppState,
-) *sync.WaitGroup {
-	var wg sync.WaitGroup
+	wg *sync.WaitGroup,
+) {
 	cfg := appState.Config
 
 	if cfg.Runtime.EventProvider == config.EventProviderKafka {
@@ -219,114 +219,95 @@ func startWorkers(
 			)
 		}
 
+		wg.Add(cfg.Runtime.CrawlerResponseWorkers)
 		for range cfg.Runtime.CrawlerResponseWorkers {
 			go crawlerResponseProcessor()
 		}
 	}
-
-	wg.Add(1)
-	go server.Launch(appState)
-
-	return &wg
 }
 
 func main() {
-	ctx, cancel := signal.NotifyContext(
-		context.Background(),
-		syscall.SIGINT,
-		syscall.SIGTERM,
-	)
-	defer cancel()
-	config.LoadConfig(ctx)
+	config.Load()
 	cfg := config.C
-	log.Init(&cfg.Log)
-	defer log.S.Sync()
-	var wg *sync.WaitGroup
 
-	log.S.Info(
-		"Initializing Dragonfly connection",
-	)
-
-	redisClient := redis.NewClient(
-		&redis.Options{
-			Addr: cfg.Redis.Host,
-		},
-	)
-
-	log.S.Info("Dragonfly client initialized")
-
-	log.S.Debug("Initializing discoverer")
-	discoverer, err := discoverer.NewFromFile(
-		cfg.Discoverer.PathFeatureExtractorPath,
-		cfg.Discoverer.TextFeatureExtractorPath,
-		cfg.Discoverer.LogisticRegressionPath,
-		cfg.Discoverer.LogregThreshold,
-		cfg.Discoverer.UsefulLinkThreshold,
-	)
-	if err != nil {
-		log.S.Fatal(
-			"Error while initializing discoverer",
-		)
-	}
-
-	channelState := internal.ChannelState{
-		IncomingRequests: make(
-			chan *internal.IncomingRequestEvent,
-			cfg.Runtime.ChannelBufferSize,
-		),
-		CrawlerRequests: make(
-			chan *internal.CrawlerRequestEvent,
-			cfg.Runtime.ChannelBufferSize,
-		),
-		CrawlerResponses: make(
-			chan *internal.CrawlerResponseEvent,
-			cfg.Runtime.ChannelBufferSize,
-		),
-	}
-
-	appState := internal.AppState{
-		WaitGroup: wg,
-		Config:    &cfg,
-		StateProvider: state.RedisState{
-			Client: redisClient,
-		},
-		Channels: channelState,
-		TaskExecutor: internal.RestyExecutor{
-			// TODO(nrydanov): Adjust client settings here (see https://github.com/kiltia/crawler/issues/143)
-			Client:     resty.New(),
-			Discoverer: discoverer,
-			Config:     config.C.Http,
-		},
-		PubSubProvider: internal.RedisPubSub{Client: redisClient},
-		EventProvider:  initEventProvider(ctx, cfg, channelState),
-	}
-
-	wg = startWorkers(ctx, &appState)
-
-	log.S.Info("Application started")
-
-	<-ctx.Done() // wait for the termination signal
-	log.S.Info(
-		"Shutting down gracefully, Ctrl+C to force.",
-	)
-
-	done := make(
-		chan bool,
-	)
-
-	go func() {
-		wg.Wait()
-		done <- true
-	}()
-
-	select {
-	case <-done:
+	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		log.S.Info(
-			"All work is done, shutting down",
+			"Initializing Dragonfly connection",
 		)
-	case <-time.After(10 * time.Second):
-		log.S.Info(
-			"Shutdown timeout exceeded, forcefully shutting down",
+
+		redisClient := redis.NewClient(
+			&redis.Options{
+				Addr: cfg.Redis.Host,
+			},
 		)
-	}
+
+		log.S.Info("Dragonfly client initialized")
+
+		log.S.Debug("Initializing discoverer")
+		discoverer, err := discoverer.NewFromFile(
+			cfg.Discoverer.PathFeatureExtractorPath,
+			cfg.Discoverer.TextFeatureExtractorPath,
+			cfg.Discoverer.LogisticRegressionPath,
+			cfg.Discoverer.LogregThreshold,
+			cfg.Discoverer.UsefulLinkThreshold,
+		)
+		if err != nil {
+			log.S.Fatal(
+				"Error while initializing discoverer",
+			)
+		}
+
+		channelState := internal.ChannelState{
+			IncomingRequests: make(
+				chan *internal.IncomingRequestEvent,
+				cfg.Runtime.ChannelBufferSize,
+			),
+			CrawlerRequests: make(
+				chan *internal.CrawlerRequestEvent,
+				cfg.Runtime.ChannelBufferSize,
+			),
+			CrawlerResponses: make(
+				chan *internal.CrawlerResponseEvent,
+				cfg.Runtime.ChannelBufferSize,
+			),
+		}
+
+		appState := internal.AppState{
+			WaitGroup: wg,
+			Config:    &cfg,
+			StateProvider: state.RedisState{
+				Client: redisClient,
+			},
+			Channels: channelState,
+			TaskExecutor: internal.RestyExecutor{
+				// TODO(nrydanov): Adjust client settings here (see https://github.com/kiltia/crawler/issues/143)
+				Client:     resty.New(),
+				Discoverer: discoverer,
+				Config:     config.C.Http,
+			},
+			PubSubProvider: internal.RedisPubSub{Client: redisClient},
+			EventProvider:  initEventProvider(ctx, cfg, channelState),
+		}
+
+		startWorkers(ctx, &appState, wg)
+
+		e := gin.New()
+
+		g := e.Group("")
+		{
+			g.GET("/parse", func(c *gin.Context) {
+				handlers.GetParse(c, &appState)
+			})
+			g.GET("/ping", func(c *gin.Context) {
+				handlers.GetPing(c)
+			})
+		}
+
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			server.Start(e, ctx)
+		}()
+		log.S.Info("Application started")
+	})
 }

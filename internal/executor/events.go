@@ -40,11 +40,10 @@ func CrawlerResponseProcessor(
 		select {
 		case <-ctx.Done():
 			log.S.Debug(
-				"Content is done, Crawler response processor will be closed",
+				"Crawler response processor will be closed",
 			)
 			return
-		default:
-			ev, ok := <-inputCh
+		case ev, ok := <-inputCh:
 			log.S.Debug("Crawler response processor is ready for new event")
 			if !ok {
 				log.S.Debug(
@@ -64,8 +63,6 @@ func CrawlerResponseProcessor(
 					"Error while handling crawler response",
 				)
 			}
-			// TODO(nrydanov): Add active domains crawling logic
-			// default:
 		}
 	}
 }
@@ -81,10 +78,9 @@ func CrawlerRequestProcessor(
 	for {
 		select {
 		case <-ctx.Done():
-			log.S.Debug("Content is done, request processor will be closed")
+			log.S.Debug("Crawler request processor will be closed")
 			return
-		default:
-			ev, ok := <-inputCh
+		case ev, ok := <-inputCh:
 			log.S.Debug("Crawler request processor recieved new event")
 			if !ok {
 				log.S.Debug(
@@ -119,11 +115,9 @@ func IncomingRequestProcessor(
 	for {
 		select {
 		case <-ctx.Done():
-			log.S.Debug("Content is done, request processor will be closed")
+			log.S.Debug("Crawler request processor will be closed")
 			return
-		default:
-			log.S.Debug("Incoming request processor is ready for new event")
-			ev, ok := <-inputCh
+		case ev, ok := <-inputCh:
 			if !ok {
 				log.S.Debug(
 					"Incoming request channel is closed, processor is closed",

@@ -121,7 +121,6 @@ func (f *HeadlessFetcher) Do(ctx context.Context, url string, opts FetchOptions)
 	data FetchData,
 	err error,
 ) {
-
 	if f == nil {
 		log.S.Error(
 			"Attempt to perform headless browser fetch, " +
@@ -172,8 +171,6 @@ func (f *HeadlessFetcher) Close() {
 	f.allocCancel()
 }
 
-<<<<<<< HEAD:internal/fetcher/headless.go
-=======
 func extractCertificate(ctx context.Context) ([]byte, error) {
 	var currUrl string
 
@@ -204,7 +201,6 @@ func extractCertificate(ctx context.Context) ([]byte, error) {
 	return nil, err
 }
 
->>>>>>> ac109aa (refactor: The greatest refactor I've ever done in my life):internal/scraper/fetcher/headless.go
 // Navigate to the specified URL and get page's content,
 // execute JavaScript, follow redirects, and returns fetched data,
 // or error, if any.
@@ -212,7 +208,6 @@ func (f *HeadlessFetcher) headlessNavigate(
 	ctx context.Context,
 	originalUrl, traceId string,
 ) (FetchData, error) {
-
 	headlessCtx, cancel := context.WithTimeout(
 		ctx,
 		time.Duration(config.C.Fetcher.Headless.Timeout)*
@@ -234,8 +229,6 @@ func (f *HeadlessFetcher) headlessNavigate(
 	var data FetchData
 	data.Redirects = append(data.Redirects, originalUrl)
 
-<<<<<<< HEAD:internal/fetcher/headless.go
-=======
 	wg := sync.WaitGroup{}
 
 	chromedp.ListenTarget(tabCtx, func(ev any) {
@@ -326,7 +319,6 @@ func (f *HeadlessFetcher) headlessNavigate(
 
 	done := make(chan struct{})
 
->>>>>>> ac109aa (refactor: The greatest refactor I've ever done in my life):internal/scraper/fetcher/headless.go
 	go func() {
 		defer close(okCh)
 		defer close(errCh)
@@ -507,12 +499,9 @@ func (f *HeadlessFetcher) handleError(
 		return cerr
 	}
 
-<<<<<<< HEAD:internal/fetcher/headless.go
-	if stderrors.Is(err, context.DeadlineExceeded) {
-=======
-	if stderrors.Is(err, context.Canceled) || stderrors.Is(err, context.DeadlineExceeded) {
+	if stderrors.Is(err, context.Canceled) ||
+		stderrors.Is(err, context.DeadlineExceeded) {
 		log.S.Debug("Headless request is timed out")
->>>>>>> ac109aa (refactor: The greatest refactor I've ever done in my life):internal/scraper/fetcher/headless.go
 		return errors.NewHeadlessTimeoutError(
 			"JavaScript execution timed out",
 			debugInfo,

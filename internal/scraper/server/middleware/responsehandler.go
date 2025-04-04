@@ -7,10 +7,10 @@ import (
 
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/errors"
-	"crawler/pkg/log"
 	"crawler/internal/scraper/server/dto/parse"
 	"crawler/internal/scraper/server/dto/table"
 	"crawler/internal/scraper/state"
+	"crawler/pkg/log"
 
 	"github.com/gin-gonic/gin"
 )
