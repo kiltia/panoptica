@@ -41,7 +41,6 @@ func OutgoingRequestHandler(
 	if err != nil {
 		log.S.Debug("Failed to continue request")
 	}
-
 }
 
 func ResponseRecievedHandler(

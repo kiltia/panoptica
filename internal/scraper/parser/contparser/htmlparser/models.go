@@ -1,10 +1,11 @@
 package htmlparser
 
 import (
-	"crawler/internal/scraper/util"
-	"crawler/pkg/parse"
 	"net/url"
 	"strings"
+
+	"crawler/internal/scraper/util"
+	"crawler/pkg/parse"
 )
 
 // The data that was parsed from the page.
