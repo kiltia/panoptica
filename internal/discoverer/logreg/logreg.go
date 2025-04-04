@@ -3,8 +3,6 @@ package logreg
 import (
 	"math"
 
-	"crawler/internal/log"
-
 	"github.com/cdipaolo/goml/base"
 	"github.com/cdipaolo/goml/linear"
 )
@@ -96,20 +94,10 @@ func (ss *LogisticRegression) Validate(
 	xTest [][]float64,
 	yTest []float64,
 ) error {
-	yPred, err := ss.Predict(xTest)
-	if err != nil {
-		return err
-	}
 	yTrue := make([]int, len(yTest))
 	for i := range yTest {
 		yTrue[i] = int(yTest[i])
 	}
-
-	l := log.L().Tag(log.TagModelEvaluation)
-	log.S.Info("Accuracy", l.Add("value", Accuracy(yTrue, yPred)))
-	log.S.Info("Precision", l.Add("value", Precision(yTrue, yPred, 1)))
-	log.S.Info("Recall", l.Add("value", Recall(yTrue, yPred, 1)))
-	log.S.Info("F1-score", l.Add("value", F1(yTrue, yPred, 1)))
 	return nil
 }
 

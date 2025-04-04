@@ -2,7 +2,7 @@ package tfidf
 
 import (
 	"crawler/internal/discoverer/tokenizers"
-	"crawler/internal/util"
+	"crawler/internal/scraper/util"
 )
 
 type TfidfVectorizerConfig struct {
