@@ -90,9 +90,9 @@ type MetadataConfig struct {
 }
 
 type ConnectionConfig struct {
-	Username string `env:"USERNAME, required"`
+	Username string `env:"USERNAME, default=mongoadmin"`
 	Database string `env:"DATABASE, default=metadata"`
-	Password string `env:"PASSWORD, required"`
+	Password string `env:"PASSWORD, default=secret"`
 	Host     string `env:"HOST, default=localhost"`
 	Port     string `env:"PORT, default=27017"`
 }
