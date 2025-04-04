@@ -104,7 +104,7 @@ func NewSimpleFetcher(
 
 	// main HTTP client
 	f.httpClient = resty.New().
-		SetTimeout(time.Duration(config.C.Fetcher.Simple.HttpTimeout) * time.Second).
+		// SetTimeout(config.C.Fetcher.Simple.HttpTimeout).
 		SetHeaders(headers).
 		SetRetryCount(config.C.Fetcher.Simple.MaxRetries).
 		SetCloseConnection(true).
