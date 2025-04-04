@@ -2,13 +2,13 @@ package fetcher
 
 import (
 	"context"
-	"crypto/tls"
-	"crypto/x509"
+	// "crypto/tls"
+	// "crypto/x509"
 	stderrors "errors"
-	"fmt"
+	// "fmt"
 	"net"
-	"net/http"
-	"net/http/cookiejar"
+	// "net/http"
+	// "net/http/cookiejar"
 	"net/url"
 	"time"
 
@@ -21,7 +21,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
-	"golang.org/x/net/publicsuffix"
+	// "golang.org/x/net/publicsuffix"
 )
 
 type SimpleFetcher struct {
@@ -46,76 +46,38 @@ func NewSimpleFetcher(
 	f.lockManager = dlmanager.New(ctx)
 
 	// default headers
-	headers := map[string]string{
-		"User-Agent":      config.C.Fetcher.Simple.HeadersConfig.UserAgent,
-		"Accept":          config.C.Fetcher.Simple.HeadersConfig.Accept,
-		"Accept-Encoding": config.C.Fetcher.Simple.HeadersConfig.AcceptEncoding,
-		"Accept-Language": config.C.Fetcher.Simple.HeadersConfig.AcceptLanguage,
-		"Upgrade-Insecure-Requests": fmt.Sprint(
-			config.C.Fetcher.Simple.HeadersConfig.UpgradeInsecureRequests,
-		),
-		"Sec-Fetch-Dest": config.C.Fetcher.Simple.HeadersConfig.SecFetchDest,
-		"Sec-Fetch-Mode": config.C.Fetcher.Simple.HeadersConfig.SecFetchMode,
-		"Sec-Fetch-Site": config.C.Fetcher.Simple.HeadersConfig.SecFetchSite,
-		"Sec-Fetch-User": config.C.Fetcher.Simple.HeadersConfig.SecFetchUser,
-		"Cache-Control": fmt.Sprintf(
-			"max-age=%d",
-			config.C.Fetcher.Simple.HeadersConfig.CacheControlMaxAge,
-		),
-	}
 
 	// transport settings: connection pooling and keep-alive
-	transport := &http.Transport{
-		MaxIdleConns: config.C.Fetcher.Simple.MaxConnections,
-		IdleConnTimeout: time.Duration(
-			config.C.Fetcher.Simple.KeepAliveTimeout,
-		) * time.Second,
-		DisableKeepAlives: true,
-		TLSClientConfig: &tls.Config{
-			ClientSessionCache: nil,
-			InsecureSkipVerify: true,
-			VerifyPeerCertificate: func(rawCerts [][]byte, verifiedChains [][]*x509.Certificate) error {
-				return nil
-			},
-		},
-		TLSHandshakeTimeout: time.Duration(
-			config.C.Fetcher.Simple.HandshakeTimeout,
-		) * time.Second,
-		DialContext: (&net.Dialer{
-			KeepAlive: time.Duration(config.C.Fetcher.Simple.KeepAliveTimeout) * time.Second,
-			Timeout:   time.Duration(config.C.Fetcher.Simple.HttpTimeout) * time.Second,
-		}).DialContext,
-	}
 
 	// create a cookie jar
-	options := cookiejar.Options{
-		PublicSuffixList: publicsuffix.List,
-	}
-	jar, err := cookiejar.New(&options)
-	if err != nil {
-		log.S.Error(
-			"Cookie jar initialization failed",
-		)
-		return nil, err
-	}
+	// options := cookiejar.Options{
+	// 	PublicSuffixList: publicsuffix.List,
+	// }
+	// jar, err := cookiejar.New(&options)
+	// if err != nil {
+	// 	log.S.Error(
+	// 		"Cookie jar initialization failed",
+	// 	)
+	// 	return nil, err
+	// }
 
-	restyLogger := log.S.
-		With("context", map[string]string{"from": "resty"})
+	// restyLogger := log.S.
+	// 	With("context", map[string]string{"from": "resty"})
 
 	// main HTTP client
-	f.httpClient = resty.New().
+	f.httpClient = resty.New()
 		// SetTimeout(config.C.Fetcher.Simple.HttpTimeout).
-		SetHeaders(headers).
-		SetRetryCount(config.C.Fetcher.Simple.MaxRetries).
-		SetCloseConnection(true).
-		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse
-		})).
-		SetCookieJar(jar).
-		SetLogger(restyLogger).
-		SetDebug(false)
+		// SetHeaders(headers).
+		// SetRetryCount(config.C.Fetcher.Simple.MaxRetries).
+		// SetCloseConnection(true).
+		// SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
+		// 	return http.ErrUseLastResponse
+		// })).
+		// SetCookieJar(jar).
+		// SetLogger(restyLogger).
+		// SetDebug(false)
 
-	f.httpClient.SetTransport(transport)
+	// f.httpClient.SetTransport(transport)
 	return &f, nil
 }
 
