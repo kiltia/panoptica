@@ -1,0 +1,26 @@
+package util
+
+var IgnoredExtensions = []string{
+	"avi",
+	"csv",
+	"doc",
+	"docx",
+	"dotx",
+	"exe",
+	"gif",
+	"jpeg",
+	"jpg",
+	"mp3",
+	"odt",
+	"pdf",
+	"png",
+	"rar",
+	"rtf",
+	"sha512",
+	"wav",
+	"wmv",
+	"xls",
+	"xlsx",
+	"xml",
+	"zip",
+}

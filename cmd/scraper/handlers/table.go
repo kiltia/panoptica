@@ -1,0 +1,85 @@
+package handlers
+
+import (
+	"io"
+	"strings"
+
+	"crawler/internal/scraper/fetcher"
+	"crawler/internal/scraper/parser"
+	"crawler/internal/scraper/server/dto/table"
+	"crawler/internal/scraper/state"
+	"crawler/pkg/log"
+
+	"github.com/gin-gonic/gin"
+)
+
+// Parse controller.
+//
+//	@summary	Find all tables by class names and parse them
+//	@tags		crawling
+//	@accept		plain
+//
+//	@produce	json
+//
+//	@param		request	query		table.TableRequest false	"Query params"
+//
+//	@success	200		{object}	table.TableResponse
+//
+//	@router		/table [get]
+//
+//	@security	ApiKeyAuth
+func GetTable(c *gin.Context) {
+	traceId := c.GetString("trace_id")
+	request := table.TableRequest{}
+	resp := table.TableResponse{}
+
+	defer c.Set("resp", &resp)
+
+	err := request.FromContext(c)
+	if err != nil {
+		_ = c.Error(err).SetType(gin.ErrorTypeBind)
+		return
+	}
+	log.S.Debug("Query parameters validation successful")
+
+	resp.AddRequestData(&request)
+
+	opts := request.FormOptions(traceId)
+
+	data, triedOptions, err := fetchData(c.Request.Context(), opts)
+
+	resp.AddFetchedData(triedOptions, &data)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	log.S.Debug("Website data fetching successful")
+
+	parsed, err := parseTableData(
+		data,
+		request.ClassNames,
+		request.UnwrapLinks,
+	)
+	if err != nil {
+		c.Set("resp", resp)
+		_ = c.Error(err)
+		return
+	}
+	log.S.Debug("Website data parsing successful")
+
+	resp.AddParsedData(parsed.ParsedTables)
+}
+
+func parseTableData(
+	data fetcher.FetchData,
+	classNames []string,
+	unwrapLinks bool,
+) (parsed parser.TableParseData, err error) {
+	parsed, err = state.AppState.Parser.ParseTables(
+		io.NopCloser(strings.NewReader(data.Content)),
+		classNames,
+		unwrapLinks,
+	)
+	return parsed, err
+}

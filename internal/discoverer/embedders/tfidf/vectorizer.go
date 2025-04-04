@@ -8,7 +8,7 @@ import (
 
 	"crawler/internal/discoverer/embedders/names"
 	"crawler/internal/discoverer/tokenizers"
-	"crawler/internal/util"
+	"crawler/internal/scraper/util"
 )
 
 type TfidfVectorizer struct {
