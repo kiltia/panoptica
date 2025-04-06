@@ -39,7 +39,7 @@ func New(pctx context.Context) (*MongoClient, error) {
 		}).SetHosts(
 			[]string{
 				fmt.Sprintf(
-					"%s:%d",
+					"%s:%s",
 					config.C.Mongo.Host,
 					config.C.Mongo.Port,
 				),
@@ -59,10 +59,8 @@ func New(pctx context.Context) (*MongoClient, error) {
 	}
 
 	mc.client = client
-	mc.requestTimeout = time.Duration(
-		config.C.Mongo.RequestTimeout,
-	) * time.Second
-	mc.databaseName = config.C.Mongo.DatabaseName
+	mc.requestTimeout = 10 * time.Second
+	mc.databaseName = config.C.Mongo.Database
 	return &mc, nil
 }
 

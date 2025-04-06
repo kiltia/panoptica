@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+
 	"crawler/internal/scraper/clickhouse"
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/fetcher"
@@ -14,7 +15,7 @@ import (
 func OnStartup(ctx context.Context) error {
 	log.S.Debug("Initializing application state")
 
-	if config.C.Fetcher.EnableCache {
+	if config.C.EnableCache {
 		log.S.Debug("Initializing MongoDB client")
 		var err error
 		state.AppState.MongoClient, err = cache.New(ctx)
@@ -27,7 +28,7 @@ func OnStartup(ctx context.Context) error {
 		log.S.Debug("MongoDB client initialized")
 	}
 
-	if config.C.Metadata.Output == "clickhouse" {
+	if config.C.Metadata.Output == config.MetadataOutputClickhouse {
 		log.S.Debug("Initializing ClickHouse client")
 		var err error
 		state.AppState.ClickHouseClient, err = clickhouse.New(

@@ -2,13 +2,11 @@ package fetcher
 
 import (
 	"context"
-	// "crypto/tls"
-	// "crypto/x509"
+	"crypto/tls"
 	stderrors "errors"
-	// "fmt"
 	"net"
-	// "net/http"
-	// "net/http/cookiejar"
+	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"time"
 
@@ -21,7 +19,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
-	// "golang.org/x/net/publicsuffix"
+	"golang.org/x/net/publicsuffix"
 )
 
 type SimpleFetcher struct {
@@ -45,39 +43,43 @@ func NewSimpleFetcher(
 	f.cclient = cclient
 	f.lockManager = dlmanager.New(ctx)
 
-	// default headers
-
-	// transport settings: connection pooling and keep-alive
+	transport := &http.Transport{
+		DisableKeepAlives: true,
+		TLSClientConfig: &tls.Config{
+			ClientSessionCache: nil,
+			InsecureSkipVerify: true,
+		},
+		TLSHandshakeTimeout: 10 * time.Second,
+		DialContext: (&net.Dialer{ // TCP connection options
+			Timeout: config.C.Simple.Timeout,
+		}).DialContext,
+	}
 
 	// create a cookie jar
-	// options := cookiejar.Options{
-	// 	PublicSuffixList: publicsuffix.List,
-	// }
-	// jar, err := cookiejar.New(&options)
-	// if err != nil {
-	// 	log.S.Error(
-	// 		"Cookie jar initialization failed",
-	// 	)
-	// 	return nil, err
-	// }
-
-	// restyLogger := log.S.
-	// 	With("context", map[string]string{"from": "resty"})
+	options := cookiejar.Options{
+		PublicSuffixList: publicsuffix.List,
+	}
+	jar, err := cookiejar.New(&options)
+	if err != nil {
+		log.S.Error(
+			"Cookie jar initialization failed",
+		)
+		return nil, err
+	}
 
 	// main HTTP client
-	f.httpClient = resty.New()
-		// SetTimeout(config.C.Fetcher.Simple.HttpTimeout).
-		// SetHeaders(headers).
-		// SetRetryCount(config.C.Fetcher.Simple.MaxRetries).
-		// SetCloseConnection(true).
-		// SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
-		// 	return http.ErrUseLastResponse
-		// })).
-		// SetCookieJar(jar).
-		// SetLogger(restyLogger).
-		// SetDebug(false)
+	f.httpClient = resty.New().
+		SetTimeout(config.C.Simple.Timeout).
+		SetHeaders(SimpleClientHeaders()).
+		SetRetryCount(2).
+		SetCloseConnection(true).
+		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		})).
+		SetCookieJar(jar).
+		SetDebug(false)
 
-	// f.httpClient.SetTransport(transport)
+	f.httpClient.SetTransport(transport)
 	return &f, nil
 }
 
@@ -91,7 +93,7 @@ func (f *SimpleFetcher) Do(
 		"Performing simple fetching",
 	)
 	data, err := f.simpleGet(ctx, url, opts)
-	data.UserAgent = config.C.Fetcher.Simple.HeadersConfig.UserAgent
+	data.UserAgent = "Mozilla/5.0 (compatible; Orbbot/1.1;)"
 	return data, err
 }
 
@@ -121,14 +123,17 @@ func (f *SimpleFetcher) simpleGet(
 
 	ctx, cancel := context.WithTimeout(
 		ctx,
-		time.Duration(config.C.Fetcher.Simple.Timeout)*time.Second,
+		// NOTE(evgenymng): Make sure we get the clear error message:
+		// "dial tcp: timeout", or something similar to that. Not
+		// just "context canceled".
+		config.C.Simple.Timeout+1*time.Second,
 	)
 	defer cancel()
 
 	go func() {
 		defer close(okCh)
 		defer close(errCh)
-		for i := 0; i < config.C.Fetcher.Simple.MaxRedirects; i++ {
+		for i := 0; i < config.C.Simple.MaxRedirects; i++ {
 			currUrl = prevUrl.ResolveReference(currUrl)
 			currUrlStr := currUrl.String()
 			debugInfo["url"] = currUrlStr
@@ -287,6 +292,9 @@ func (f *SimpleFetcher) parseResponseBody(
 	return content, encoding, err
 }
 
+// NOTE(evgenymng): this entire logic should be moved to
+// the executor.
+//
 // This function tries to find out, if the crawler is banned
 // from accessing the [url].
 //
@@ -342,7 +350,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), robotsBytes)
 		if err != nil {
 			return &content,
-				config.C.Fetcher.Simple.IgnoreRobotsParseErrors,
+				true,
 				errors.NewRobotsTxtParseError(debugInfo, err)
 		}
 
@@ -364,7 +372,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 
 	// group that matches crawler's user agent
 	grp := robots.FindGroup(
-		config.C.Fetcher.Simple.HeadersConfig.UserAgent,
+		"Mozilla/5.0 (compatible; Orbbot/1.1;)",
 	)
 	if grp == nil {
 		return &content, true, nil
@@ -373,13 +381,13 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		return &content, false, errors.NewDisallowedError(debugInfo)
 	}
 
-	if !config.C.Fetcher.Simple.IgnoreRobotsDelay &&
-		grp.CrawlDelay != 0 {
-		return &content, true, errors.NewNotImplementedError(
-			"Crawl-Delay",
-			debugInfo,
-		)
-	}
+	// if !config.C.Simple.IgnoreRobotsDelay &&
+	// 	grp.CrawlDelay != 0 {
+	// 	return &content, true, errors.NewNotImplementedError(
+	// 		"Crawl-Delay",
+	// 		debugInfo,
+	// 	)
+	// }
 
 	return &content, true, nil
 }

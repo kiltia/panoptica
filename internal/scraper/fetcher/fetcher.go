@@ -28,7 +28,7 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 		log.S.Fatal("Error in simple client initialization")
 	}
 
-	if config.C.Fetcher.EnableHeadless {
+	if config.C.EnableHeadless {
 		f.headless, err = NewHeadlessFetcher(ctx, cclient)
 		if err != nil {
 			log.S.Fatal("Error in browser initialization")
@@ -59,7 +59,7 @@ func (f *Fetcher) Fetch(
 
 // Frees all resources, closes remaining connections.
 func (f *Fetcher) Close() {
-	if config.C.Fetcher.EnableHeadless {
+	if config.C.EnableHeadless {
 		f.headless.Close()
 	}
 }

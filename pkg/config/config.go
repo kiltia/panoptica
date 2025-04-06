@@ -1,6 +1,10 @@
 package config
 
 import (
+	"context"
+	"log"
+
+	"github.com/sethvargo/go-envconfig"
 	"go.uber.org/zap"
 )
 
@@ -9,18 +13,23 @@ type LogConfig struct {
 }
 
 type ServerConfig struct {
-	Host                string `env:"HOST, default=0.0.0.0" yaml:"host"`
-	Port                int    `env:"PORT, default=8080" yaml:"port"`
-	Mode                string `env:"MODE, default=debug" yaml:"mode"`
-	ShutdownTimeout     int    `env:"SHUTDOWN_TIMEOUT, default=10" yaml:"shutdown_timeout"`
-	EnablePprof         bool   `env:"ENABLE_PPROF, default=true" yaml:"enable_pprof"`
-	MaxParallelRequests int    `env:"MAX_PARALLEL_REQUESTS, default=100" yaml:"max_parallel_requests"`
-	RequestQueueSize    int    `env:"REQUEST_QUEUE_SIZE, default=10" yaml:"request_queue_size"`
+	Host                string `env:"HOST, default=0.0.0.0"`
+	Port                int    `env:"PORT, default=8080"`
+	Mode                string `env:"MODE, default=debug"`
+	ShutdownTimeout     int    `env:"SHUTDOWN_TIMEOUT, default=10"`
+	EnablePprof         bool   `env:"ENABLE_PPROF, default=true"`
+	MaxParallelRequests int    `env:"MAX_PARALLEL_REQUESTS, default=100"`
+	RequestQueueSize    int    `env:"REQUEST_QUEUE_SIZE, default=10"`
 }
 
 type Config struct {
-	Log    LogConfig    `env_prefix:"LOG_" yaml:"log"`
-	Server ServerConfig `env_prefix:"SERVER_" yaml:"server"`
+	Log    LogConfig    `env:", prefix=LOG_"`
+	Server ServerConfig `env:", prefix=SERVER_"`
 }
 
-var C Config
+func Load(i any) {
+	if err := envconfig.Process(context.Background(), i); err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("Config: %+v\n", i)
+}
