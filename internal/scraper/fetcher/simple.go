@@ -93,7 +93,7 @@ func (f *SimpleFetcher) Do(
 		"Performing simple fetching",
 	)
 	data, err := f.simpleGet(ctx, url, opts)
-	data.UserAgent = "Mozilla/5.0 (compatible; Orbbot/1.1;)"
+	data.UserAgent = SimpleUserAgent
 	return data, err
 }
 
