@@ -4,6 +4,8 @@ import (
 	"time"
 )
 
+type FetcherConfig struct{}
+
 type SimpleConfig struct {
 	Timeout      time.Duration `env:"TIMEOUT, default=30s"`
 	MaxRedirects int           `env:"MAX_REDIRECTS, default=10"`
