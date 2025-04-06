@@ -371,9 +371,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	}
 
 	// group that matches crawler's user agent
-	grp := robots.FindGroup(
-		"Mozilla/5.0 (compatible; Orbbot/1.1;)",
-	)
+	grp := robots.FindGroup(SimpleUserAgent)
 	if grp == nil {
 		return &content, true, nil
 	}
