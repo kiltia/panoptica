@@ -1,71 +1,58 @@
 package config
 
 import (
-	"fmt"
-	"os"
-	"strings"
-
-	"crawler/internal/scraper/util"
-
+	"time"
 )
 
+type FetcherConfig struct{}
+
+type SimpleConfig struct {
+	Timeout      time.Duration `env:"TIMEOUT, default=30s"`
+	MaxRedirects int           `env:"MAX_REDIRECTS, default=10"`
+}
+
+type HeadlessConfig struct {
+	Timeout        time.Duration `env:"TIMEOUT, default=240s"`
+	ShowBrowser    bool          `env:"SHOW_BROWSER"`
+	RenderImages   bool          `env:"RENDER_IMAGES"`
+	ExecutablePath string        `env:"EXECUTABLE"`
+	MaxRedirects   int           `env:"MAX_REDIRECTS, default=10"`
+}
+
+type DbConnectionConfig struct {
+	Username string `env:"USERNAME"`
+	Password string `env:"PASSWORD"`
+	Database string `env:"DATABASE"`
+	Host     string `env:"HOST, default=localhost"`
+	Port     string `env:"PORT"`
+}
+
+type MetadataOutput string
+
+const (
+	MetadataOutputClickhouse MetadataOutput = "clickhouse"
+	MetadataOutputLogs       MetadataOutput = "logs"
+)
+
+type MetadataConfig struct {
+	Output        MetadataOutput     `env:"OUTPUT, default=logs"`
+	BatchSize     int                `env:"BATCH_SIZE, default=5000"`
+	UnloadTimeout time.Duration      `env:"UNLOAD_TIMEOUT, default=5m"`
+	UrlTable      string             `env:"URL_TABLE, default=url_metadata"`
+	DomainTable   string             `env:"DOMAIN_TABLE, default=domain_metadata"`
+	Connection    DbConnectionConfig `env:", prefix=CONNECTION_"`
+}
+
+type Config struct {
+	Version        string             `env:"VERSION, default=unset"`
+	EnableDocs     bool               `env:"ENABLE_DOCS"`
+	EnablePprof    bool               `env:"ENABLE_PPROF"`
+	EnableHeadless bool               `env:"ENABLE_HEADLESS"`
+	EnableCache    bool               `env:"ENABLE_CACHE"`
+	Metadata       MetadataConfig     `env:", prefix=METADATA_"`
+	Simple         SimpleConfig       `env:", prefix=SIMPLE_"`
+	Headless       HeadlessConfig     `env:", prefix=HEADLESS_"`
+	Mongo          DbConnectionConfig `env:", prefix=MONGO_"`
+}
+
 var C Config
-
-func Load() {
-	if err := envconfig.Process(context.Background(), &C); err != nil {
-		log.Fatalf("Failed to load config: %v", err)
-	}
-}
-
-func LoadEnvs(cfg Config) Config {
-	apiKeys, ok := os.LookupEnv("API_KEYS")
-	if ok {
-		apiKeysList := strings.Split(apiKeys, "\n")
-		cfg.ApiKeys = append(
-			cfg.ApiKeys,
-			util.Filter(
-				apiKeysList,
-				func(key string) bool {
-					return len(key) > 0
-				},
-			)...,
-		)
-	} else {
-		fmt.Println(
-			"INFO: API_KEYS env variable is not set, not " +
-				"appending anything to the set of keys defined in the " +
-				"config file.",
-		)
-	}
-
-	if mongodbUser, ok := os.LookupEnv("MONGODB_USER"); ok {
-		cfg.Mongo.Username = mongodbUser
-	} else {
-		fmt.Println("INFO: MONGODB_USER env variable is not set, using value from the config file")
-	}
-
-	if mongodbPassword, ok := os.LookupEnv("MONGODB_PASSWORD"); ok {
-		cfg.Mongo.Password = mongodbPassword
-	} else {
-		fmt.Println("INFO: MONGODB_PASSWORD env variable is not set, using value from the config file")
-	}
-
-	if user, ok := os.LookupEnv("METADATA_CONNECTION_USERNAME"); ok {
-		cfg.Metadata.Connection.Username = user
-	} else {
-		fmt.Println("INFO: METADATA_CONNECTION_USERNAME env variable is not set, using value from the config file")
-	}
-
-	if pass, ok := os.LookupEnv("METADATA_CONNECTION_PASSWORD"); ok {
-		cfg.Metadata.Connection.Password = pass
-	} else {
-		fmt.Println("INFO: METADATA_CONNECTION_PASSWORD env variable is not set, using value from the config file")
-	}
-
-	if release, ok := os.LookupEnv("RELEASE"); ok {
-		cfg.Version = release
-	} else {
-		fmt.Println("INFO: RELEASE env variable is not set, using value from the config file")
-	}
-	return cfg
-}

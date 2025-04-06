@@ -1,13 +1,7 @@
 package config
 
 import (
-	"context"
-	"log"
 	"time"
-
-	"crawler/pkg/config"
-
-	"github.com/sethvargo/go-envconfig"
 )
 
 type KafkaConfig struct {
@@ -100,21 +94,12 @@ type DiscovererConfig struct {
 }
 
 type Config struct {
-	Kafka      KafkaConfig         `env:", prefix=KAFKA_"`
-	Log        config.LogConfig    `env:", prefix=LOG_"`
-	Http       HttpConfig          `env:", prefix=HTTP_"`
-	Server     config.ServerConfig `env:", prefix=SERVER_"`
-	Discoverer DiscovererConfig    `env:", prefix=DISCOVERER_"`
-	Runtime    RuntimeConfig       `env:", prefix=RUNTIME_"`
-	Redis      RedisConfig         `env:", prefix=REDIS_"`
-	Storage    StorageConfig       `env:", prefix=STORAGE_"`
+	Kafka      KafkaConfig      `env:", prefix=KAFKA_"`
+	Http       HttpConfig       `env:", prefix=HTTP_"`
+	Discoverer DiscovererConfig `env:", prefix=DISCOVERER_"`
+	Runtime    RuntimeConfig    `env:", prefix=RUNTIME_"`
+	Redis      RedisConfig      `env:", prefix=REDIS_"`
+	Storage    StorageConfig    `env:", prefix=STORAGE_"`
 }
 
 var C Config
-
-func Load() {
-	if err := envconfig.Process(context.Background(), &C); err != nil {
-		log.Fatal(err)
-	}
-	log.Printf("Config: %+v\n", C)
-}

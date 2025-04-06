@@ -76,9 +76,7 @@ func (client *ClickHouseClient) Push(
 func (client *ClickHouseClient) QueueMonitor(ctx context.Context) {
 	log.S.Debug("Watching over the metadata queue")
 
-	nextUnload := time.Now().Add(
-		time.Duration(config.C.Metadata.UnloadTimeout) * time.Second,
-	)
+	nextUnload := time.Now().Add(config.C.Metadata.UnloadTimeout)
 	var buffer []metadata.Metadata
 Loop:
 	for {
@@ -96,9 +94,7 @@ Loop:
 			if len(buffer) >= config.C.Metadata.BatchSize {
 				client.unloadBatch(ctx, buffer)
 				buffer = nil
-				nextUnload = time.Now().Add(
-					time.Duration(config.C.Metadata.UnloadTimeout) * time.Second,
-				)
+				nextUnload = time.Now().Add(config.C.Metadata.UnloadTimeout)
 			}
 
 		case <-time.After(time.Until(nextUnload)):
@@ -108,9 +104,7 @@ Loop:
 				)
 				client.unloadBatch(ctx, buffer)
 				buffer = nil
-				nextUnload = time.Now().Add(
-					time.Duration(config.C.Metadata.UnloadTimeout) * time.Second,
-				)
+				nextUnload = time.Now().Add(config.C.Metadata.UnloadTimeout)
 			}
 		}
 	}

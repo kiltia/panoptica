@@ -12,11 +12,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func Start(e *gin.Engine, ctx context.Context) {
+func Start(ctx context.Context, e *gin.Engine, cfg config.ServerConfig) {
 	// debug or release
-	gin.SetMode(config.C.Server.Mode)
+	gin.SetMode(cfg.Mode)
 
-	if config.C.Server.EnablePprof {
+	if cfg.EnablePprof {
 		pprof.Register(e)
 	}
 
@@ -32,10 +32,16 @@ func Start(e *gin.Engine, ctx context.Context) {
 		Handler: e,
 		Addr: fmt.Sprintf(
 			"%s:%d",
-			config.C.Server.Host,
-			config.C.Server.Port,
+			cfg.Host,
+			cfg.Port,
 		),
 	}
+
+	log.S.Info(fmt.Sprintf(
+		"Server is running on %s:%d",
+		cfg.Host,
+		cfg.Port,
+	))
 
 	go func() {
 		<-ctx.Done()

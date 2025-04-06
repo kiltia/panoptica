@@ -53,20 +53,16 @@ func NewHeadlessFetcher(
 		chromedp.NoSandbox,
 		chromedp.Flag(
 			"headless",
-			!config.C.Fetcher.Headless.ShowBrowser,
+			!config.C.Headless.ShowBrowser,
 		),
 		chromedp.Flag("disable-setuid-sandbox", true),
 		chromedp.Flag("blink-settings", fmt.Sprintf(
 			"imagesEnabled=%t",
-			config.C.Fetcher.Headless.ShowImages,
+			config.C.Headless.RenderImages,
 		)),
 		chromedp.Flag(
-			"incognito",
-			config.C.Fetcher.Headless.Incognito,
-		),
-		chromedp.Flag(
 			"ignore-certificate-errors",
-			config.C.Fetcher.Headless.IgnoreCertificateErrors,
+			true,
 		),
 		chromedp.Flag(
 			"allow-running-insecure-content",
@@ -80,7 +76,7 @@ func NewHeadlessFetcher(
 		// NOTE(evgenymng): https://github.com/chromedp/chromedp/issues/557
 		chromedp.Flag("disable-blink-features", "AutomationControlled"),
 		chromedp.ExecPath(
-			config.C.Fetcher.Headless.ExecutablePath,
+			config.C.Headless.ExecutablePath,
 		),
 	)
 
@@ -89,32 +85,10 @@ func NewHeadlessFetcher(
 	// create a browser context with the allocator
 	f.brCtx, f.brCancel = chromedp.NewContext(
 		f.allocCtx,
-		chromedp.WithLogf(
-			log.S.With(
-				"context",
-				map[string]string{"from": "chromedp"},
-			).Debugf,
-		),
+		chromedp.WithLogf(log.S.Debugf),
 	)
 
-	// unpack and store the headers
-	f.headers = network.Headers{
-		"User-Agent":      config.C.Fetcher.Headless.HeadersConfig.UserAgent,
-		"Accept":          config.C.Fetcher.Headless.HeadersConfig.Accept,
-		"Accept-Encoding": config.C.Fetcher.Headless.HeadersConfig.AcceptEncoding,
-		"Accept-Language": config.C.Fetcher.Headless.HeadersConfig.AcceptLanguage,
-		"Upgrade-Insecure-Requests": fmt.Sprint(
-			config.C.Fetcher.Headless.HeadersConfig.UpgradeInsecureRequests,
-		),
-		"Sec-Fetch-Dest": config.C.Fetcher.Headless.HeadersConfig.SecFetchDest,
-		"Sec-Fetch-Mode": config.C.Fetcher.Headless.HeadersConfig.SecFetchMode,
-		"Sec-Fetch-Site": config.C.Fetcher.Headless.HeadersConfig.SecFetchSite,
-		"Sec-Fetch-User": config.C.Fetcher.Headless.HeadersConfig.SecFetchUser,
-		"Cache-Control": fmt.Sprintf(
-			"max-age=%d",
-			config.C.Fetcher.Headless.HeadersConfig.CacheControlMaxAge,
-		),
-	}
+	f.headers = HeadlessClientHeaders()
 
 	// call [Run] for the first time to initialize the browser
 	err := chromedp.Run(f.brCtx)
@@ -164,7 +138,7 @@ func (f *HeadlessFetcher) Do(
 
 	data, err = f.headlessNavigate(ctx, url, opts.TraceId)
 	data.HeadlessUsed = true
-	data.UserAgent = config.C.Fetcher.Headless.HeadersConfig.UserAgent
+	data.UserAgent = HeadlessUserAgent
 	if err != nil {
 		return data, err
 	}
@@ -229,8 +203,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 ) (FetchData, error) {
 	headlessCtx, cancel := context.WithTimeout(
 		ctx,
-		time.Duration(config.C.Fetcher.Headless.Timeout)*
-			time.Second,
+		config.C.Headless.Timeout,
 	)
 	defer cancel()
 	tabCtx, tabCancel := chromedp.NewContext(f.brCtx)
@@ -320,7 +293,7 @@ func (f *HeadlessFetcher) headlessNavigate(
                     resolve(true);
                 }, %d);
             });
-        })();`, config.C.Fetcher.Headless.JsWaitTimeout*1000)
+        })();`, 30*1000)
 
 			return chromedp.Evaluate(jsWaitForHydration, nil).Do(ctx)
 		}),

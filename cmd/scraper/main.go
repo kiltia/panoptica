@@ -3,17 +3,16 @@ package main
 import (
 	"context"
 	"net/http"
-	"os"
 	"sync"
 
 	"crawler/cmd/scraper/handlers"
-	internal "crawler/internal/scraper"
 	"crawler/internal/scraper/config"
 	ss "crawler/internal/scraper/server"
-	"crawler/internal/scraper/server/middleware"
 	"crawler/internal/server"
+	pubconfig "crawler/pkg/config"
 	"crawler/pkg/execution"
 	"crawler/pkg/log"
+	"crawler/pkg/middleware"
 
 	swaggerfiles "github.com/swaggo/files"
 	ginswagger "github.com/swaggo/gin-swagger"
@@ -31,16 +30,20 @@ import (
 //	@name						api_key
 
 func main() {
+	var sharedCfg pubconfig.Config
+	pubconfig.Load(&sharedCfg) // initialize the shared config
+	pubconfig.Load(&config.C)  // initialize the service config
 
-	config.Load(os.Getenv("CONFIG_FILE"))
+	log.Init(sharedCfg.Log)
+
+	traceIdHeader := "X-Amzn-Trace-Id"
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		r := gin.New()
 
 		devMws := []gin.HandlerFunc{
-			middleware.TraceIdMiddleware([]string{internal.TRACE_ID_HEADER}),
+			middleware.TraceIdMiddleware([]string{traceIdHeader}),
 		}
-
 		devGroup := r.Group("", devMws...)
 		{
 			devGroup.GET("/ping", func(c *gin.Context) {
@@ -51,24 +54,20 @@ func main() {
 				handlers.GetVersion(c)
 				c.JSON(http.StatusOK, c.Value("resp"))
 			})
-			devGroup.GET("/swagger/*any", ginswagger.WrapHandler(swaggerfiles.Handler))
+			devGroup.GET(
+				"/swagger/*any",
+				ginswagger.WrapHandler(swaggerfiles.Handler),
+			)
 			devGroup.GET("/docs", func(c *gin.Context) {
 				c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
 			})
 		}
-		mw := []gin.HandlerFunc{
 
+		mw := []gin.HandlerFunc{
 			gzip.Gzip(gzip.DefaultCompression),
-			middleware.ResponseHandler(),
-			middleware.TraceIdMiddleware([]string{internal.TRACE_ID_HEADER}),
-			middleware.AuthMiddleware([]string{
-				"^/ping$",
-				"^/version$",
-				"^/swagger/.*$",
-				"^/docs$",
-				"^/debug/pprof/.*$",
-			}),
-			middleware.ServerLimitMiddleware(),
+			middleware.ResponseHandler(sharedCfg.Server),
+			middleware.TraceIdMiddleware([]string{traceIdHeader}),
+			middleware.ServerLimitMiddleware(sharedCfg.Server),
 		}
 
 		// register handlers
@@ -82,7 +81,7 @@ func main() {
 		go func() {
 			defer wg.Done()
 			ss.OnStartup(ctx)
-			server.Start(r, ctx)
+			server.Start(ctx, r, sharedCfg.Server)
 			ss.OnShutdown()
 		}()
 		log.S.Info("Application started")

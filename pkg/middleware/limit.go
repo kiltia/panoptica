@@ -3,7 +3,7 @@ package middleware
 import (
 	"fmt"
 
-	"crawler/internal/scraper/config"
+	"crawler/pkg/config"
 
 	"github.com/gin-gonic/gin"
 )
@@ -12,16 +12,16 @@ import (
 // on the parameters set in the config. It performs as much requests
 // as it can in parallel. Other get enqueued. If more requests
 // are coming, they are simply cancelled with Too Many Requests.
-func ServerLimitMiddleware() gin.HandlerFunc {
+func ServerLimitMiddleware(cfg config.ServerConfig) gin.HandlerFunc {
 	// static state
 	parallel := make(
 		chan struct{},
-		config.C.Server.MaxParallelRequests,
+		cfg.MaxParallelRequests,
 	)
 	all := make(
 		chan struct{},
-		config.C.Server.MaxParallelRequests+
-			config.C.Server.RequestQueueSize,
+		cfg.MaxParallelRequests+
+			cfg.RequestQueueSize,
 	)
 
 	return func(c *gin.Context) {

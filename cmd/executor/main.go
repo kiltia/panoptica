@@ -11,6 +11,7 @@ import (
 	"crawler/internal/executor/state"
 	"crawler/internal/executor/storage"
 	"crawler/internal/server"
+	pubconfig "crawler/pkg/config"
 	"crawler/pkg/execution"
 	"crawler/pkg/log"
 
@@ -264,8 +265,12 @@ func startWorkers(
 }
 
 func main() {
-	config.Load()
+	var sharedCfg pubconfig.Config
+	pubconfig.Load(&sharedCfg) // initialize the shared config
+	pubconfig.Load(&config.C)  // initialize the service config
 	cfg := config.C
+
+	log.Init(sharedCfg.Log)
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		log.S.Info(
@@ -351,7 +356,7 @@ func main() {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			server.Start(e, ctx)
+			server.Start(ctx, e, sharedCfg.Server)
 		}()
 		log.S.Info("Application started")
 	})

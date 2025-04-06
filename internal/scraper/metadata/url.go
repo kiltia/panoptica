@@ -48,7 +48,7 @@ const urlInsertQuery = `
 func (md FullParseUrlMetadata) InsertQuery() string {
 	return fmt.Sprintf(
 		urlInsertQuery,
-		config.C.Metadata.UrlMetadataTable,
+		config.C.Metadata.UrlTable,
 	)
 }
 

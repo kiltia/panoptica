@@ -3,13 +3,11 @@ package middleware
 import (
 	"fmt"
 	"net/http"
-	"net/url"
 
-	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/errors"
 	"crawler/internal/scraper/server/dto/parse"
 	"crawler/internal/scraper/server/dto/table"
-	"crawler/internal/scraper/state"
+	"crawler/pkg/config"
 	"crawler/pkg/log"
 
 	"github.com/gin-gonic/gin"
@@ -25,7 +23,7 @@ import (
 //
 // Use [gin.Context.Error] to register a new error during
 // the request processing.
-func ResponseHandler() gin.HandlerFunc {
+func ResponseHandler(cfg config.ServerConfig) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Next()
 
@@ -81,8 +79,8 @@ func ResponseHandler() gin.HandlerFunc {
 					)
 					respond(c, http.StatusTooManyRequests, gin.H{
 						"api_key":               c.Value("api_key"),
-						"max_parallel_requests": config.C.Server.MaxParallelRequests,
-						"request_queue_size":    config.C.Server.RequestQueueSize,
+						"max_parallel_requests": cfg.MaxParallelRequests,
+						"request_queue_size":    cfg.RequestQueueSize,
 						"error":                 "The server's limit of concurrent requests has been reached",
 					})
 
@@ -115,34 +113,36 @@ func respondWithError(c *gin.Context, resp any, cerr *errors.CrawlerError) {
 }
 
 func respond(c *gin.Context, status int, obj any) {
-	if c.Request.URL.Path == "/parse" {
-		if resp, ok := obj.(parse.ParseResponse); ok {
-			if !resp.Cache.IsFromCache {
-				saveUrlMetadata(c, resp)
-				if orig, err := url.Parse(resp.OriginalUrl); err == nil {
-					if len(orig.Path) == 0 || orig.Path == "/" {
-						saveDomainMetadata(c, resp)
-					}
-				}
-			}
-		}
-	}
+	// if c.Request.URL.Path == "/parse" {
+	// 	if resp, ok := obj.(parse.ParseResponse); ok {
+	// 		if !resp.Cache.IsFromCache {
+	// 			saveUrlMetadata(c, resp)
+	// 			if orig, err := url.Parse(resp.OriginalUrl); err == nil {
+	// 				if len(orig.Path) == 0 || orig.Path == "/" {
+	// 					saveDomainMetadata(c, resp)
+	// 				}
+	// 			}
+	// 		}
+	// 	}
+	// }
 
 	c.JSON(status, obj)
 }
 
-func saveUrlMetadata(c *gin.Context, resp parse.ParseResponse) {
-	if config.C.Metadata.Output == "logs" {
-		log.S.Info("URL metadata")
-	} else if config.C.Metadata.Output == "clickhouse" {
-		state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
-	}
-}
-
-func saveDomainMetadata(c *gin.Context, resp parse.ParseResponse) {
-	if config.C.Metadata.Output == "logs" {
-		log.S.Info("Domain metadata")
-	} else if config.C.Metadata.Output == "clickhouse" {
-		state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
-	}
-}
+// TODO(evgenymng): move to another middleware
+//
+// func saveUrlMetadata(c *gin.Context, resp parse.ParseResponse) {
+// 	if config.C.Metadata.Output == "logs" {
+// 		log.S.Info("URL metadata")
+// 	} else if config.C.Metadata.Output == "clickhouse" {
+// 		state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
+// 	}
+// }
+//
+// func saveDomainMetadata(c *gin.Context, resp parse.ParseResponse) {
+// 	if config.C.Metadata.Output == "logs" {
+// 		log.S.Info("Domain metadata")
+// 	} else if config.C.Metadata.Output == "clickhouse" {
+// 		state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
+// 	}
+// }
