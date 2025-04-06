@@ -13,7 +13,6 @@ import (
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/errors"
 	"crawler/internal/scraper/fetcher/cache"
-	"crawler/internal/scraper/fetcher/dlmanager"
 	"crawler/internal/scraper/util"
 	"crawler/pkg/log"
 
@@ -27,10 +26,6 @@ type SimpleFetcher struct {
 	// to remote websites.
 	httpClient *resty.Client
 
-	// Domain lock manager helps to conduct what's
-	// called "ethical crawling".
-	lockManager *dlmanager.DomainLockManager
-
 	// Fetcher's cache client.
 	cclient *cache.MongoClient
 }
@@ -41,7 +36,6 @@ func NewSimpleFetcher(
 ) (*SimpleFetcher, error) {
 	f := SimpleFetcher{}
 	f.cclient = cclient
-	f.lockManager = dlmanager.New(ctx)
 
 	transport := &http.Transport{
 		DisableKeepAlives: true,
@@ -161,7 +155,7 @@ func (f *SimpleFetcher) simpleGet(
 				if !opts.SkipRobotsCheck {
 					log.S.Debug("Performing robots.txt check")
 					robotsTxt, allowed, err := f.handleRobotsTxt(
-						ctx, *currUrl, opts.TraceId, debugInfo,
+						ctx, *currUrl, debugInfo,
 					)
 					data.RobotsTxt = robotsTxt
 
@@ -306,7 +300,6 @@ func (f *SimpleFetcher) parseResponseBody(
 func (f *SimpleFetcher) handleRobotsTxt(
 	ctx context.Context,
 	currUrl url.URL,
-	traceId string,
 	debugInfo map[string]any,
 ) (*string, bool, error) {
 	robotsUrl := currUrl
@@ -378,14 +371,6 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	if !grp.Test(currUrl.Path) {
 		return &content, false, errors.NewDisallowedError(debugInfo)
 	}
-
-	// if !config.C.Simple.IgnoreRobotsDelay &&
-	// 	grp.CrawlDelay != 0 {
-	// 	return &content, true, errors.NewNotImplementedError(
-	// 		"Crawl-Delay",
-	// 		debugInfo,
-	// 	)
-	// }
 
 	return &content, true, nil
 }
