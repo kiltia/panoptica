@@ -123,7 +123,7 @@ func (f *SimpleFetcher) simpleGet(
 
 	ctx, cancel := context.WithTimeout(
 		ctx,
-		// NOTE(evgenymng): Make sure we get the clear error message:
+		// NOTE(evgenymng): Make sure we get a clear error message:
 		// "dial tcp: timeout", or something similar to that. Not
 		// just "context canceled".
 		config.C.Simple.Timeout+1*time.Second,
