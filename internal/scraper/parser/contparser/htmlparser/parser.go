@@ -7,8 +7,8 @@ import (
 
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
-	"crawler/internal/scraper/util"
 	"crawler/pkg/parse"
+	"crawler/pkg/util"
 
 	htmltomarkdown "github.com/JohannesKaufmann/html-to-markdown/v2"
 	"github.com/JohannesKaufmann/html-to-markdown/v2/converter"

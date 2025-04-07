@@ -7,7 +7,7 @@ import (
 
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
-	"crawler/internal/scraper/util"
+	"crawler/pkg/util"
 
 	"golang.org/x/net/html"
 )

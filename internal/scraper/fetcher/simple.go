@@ -13,8 +13,8 @@ import (
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/errors"
 	"crawler/internal/scraper/fetcher/cache"
-	"crawler/internal/scraper/util"
 	"crawler/pkg/log"
+	"crawler/pkg/util"
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"

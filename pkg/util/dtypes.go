@@ -6,5 +6,3 @@ func BoolToFloat(b bool) float64 {
 	}
 	return 0.0
 }
-
-
