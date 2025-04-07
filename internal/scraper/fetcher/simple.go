@@ -127,7 +127,7 @@ func (f *SimpleFetcher) simpleGet(
 	go func() {
 		defer close(okCh)
 		defer close(errCh)
-		for i := 0; i < config.C.Simple.MaxRedirects; i++ {
+		for range config.C.Simple.MaxRedirects {
 			currUrl = prevUrl.ResolveReference(currUrl)
 			currUrlStr := currUrl.String()
 			debugInfo["url"] = currUrlStr
@@ -269,7 +269,7 @@ func (f *SimpleFetcher) simpleGet(
 	case <-okCh:
 		return data, nil
 	case err := <-errCh:
-		return data, f.handleError(err, opts.TraceId, debugInfo)
+		return data, f.handleError(err, debugInfo)
 	case <-ctx.Done():
 		return data, errors.NewSimpleTimeoutError(
 			"Simple fetcher operation timed out",
@@ -383,7 +383,6 @@ func (f *SimpleFetcher) handleRobotsTxt(
 // and wraps it into unexpected error.
 func (f *SimpleFetcher) handleError(
 	err error,
-	traceId string,
 	debugInfo map[string]any,
 ) *errors.CrawlerError {
 	if cerr, ok := err.(*errors.CrawlerError); ok {

@@ -36,7 +36,7 @@ func main() {
 
 	log.Init(sharedCfg.Log)
 
-	traceIdHeader := "X-Amzn-Trace-Id"
+	traceIdHeader := "X-Trace-Id"
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		r := gin.New()

@@ -127,7 +127,7 @@ func (client *ClickHouseClient) unloadBatch(
 
 	batchLength := len(batch)
 	var errors []error
-	for i := 0; i < batchLength; i++ {
+	for i := range batchLength {
 		query := batch[i].InsertQuery()
 		params := batch[i].QueryParams()
 
