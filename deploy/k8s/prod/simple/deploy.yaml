@@ -23,11 +23,10 @@ spec:
     spec:
       containers:
       - name: crawler
-        image: "us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:9754ecc"
-        env:
-        - name: CONFIG_FILE
-          value: /config/config.prod.yml
+        image: "us-east4-docker.pkg.dev/prod-orb-web-crawlera5c005329b/orb-web-data-platform-upstream/crawler:86eadda"
         envFrom:
+        - configMapRef:
+            name: crawler-config
         - secretRef:
             name: crawler-env
         ports:
@@ -60,10 +59,6 @@ spec:
             port: 80
           periodSeconds: 10
           initialDelaySeconds: 20
-      volumes:
-      - name: crawler-config
-        configMap:
-          name: crawler-config
       nodeSelector:
         cloud.google.com/gke-spot: "true"
         node_pool: orb-crawler-node-pool

@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: crawler
-  namespace: crawler
+  namespace: dev
   labels:
     app.kubernetes.io/name: crawler
     app.kubernetes.io/component: crawler
@@ -23,9 +23,9 @@ spec:
       - name: crawler
         image: "crawler:latest"
         imagePullPolicy: Never
-        env:
-        - name: CONFIG_FILE
-          value: /config/config.dev.yml
+        envFrom:
+        - configMapRef:
+            name: crawler-config
         ports:
         - name: http-api
           containerPort: 80
@@ -37,9 +37,6 @@ spec:
           limits:
             cpu: 1000m
             memory: 1Gi
-        volumeMounts:
-        - name: crawler-config
-          mountPath: /config
         readinessProbe:
           failureThreshold: 3
           httpGet:
@@ -54,7 +51,3 @@ spec:
             port: 80
           periodSeconds: 10
           initialDelaySeconds: 20
-      volumes:
-      - name: crawler-config
-        configMap:
-          name: crawler-config

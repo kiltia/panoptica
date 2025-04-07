@@ -4,8 +4,6 @@ import (
 	"time"
 )
 
-type FetcherConfig struct{}
-
 type SimpleConfig struct {
 	Timeout      time.Duration `env:"TIMEOUT, default=30s"`
 	MaxRedirects int           `env:"MAX_REDIRECTS, default=10"`
@@ -44,7 +42,7 @@ type MetadataConfig struct {
 }
 
 type Config struct {
-	Version        string             `env:"VERSION, default=unset"`
+	Release        string             `env:"RELEASE, default=unknown:no-commit"`
 	EnableDocs     bool               `env:"ENABLE_DOCS"`
 	EnablePprof    bool               `env:"ENABLE_PPROF"`
 	EnableHeadless bool               `env:"ENABLE_HEADLESS"`
