@@ -4,8 +4,8 @@ import (
 	"net/url"
 	"strings"
 
-	"crawler/internal/scraper/util"
 	"crawler/pkg/parse"
+	"crawler/pkg/util"
 )
 
 // The data that was parsed from the page.

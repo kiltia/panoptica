@@ -3,7 +3,7 @@ package certparser
 import (
 	"crypto/x509/pkix"
 
-	"crawler/internal/scraper/util"
+	"crawler/pkg/util"
 )
 
 func (cparser *CertificateParser) parseSubjectNames(

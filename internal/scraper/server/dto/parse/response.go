@@ -12,7 +12,7 @@ import (
 	"crawler/internal/scraper/parser"
 	"crawler/internal/scraper/parser/certparser"
 	"crawler/internal/scraper/parser/contparser/htmlparser"
-	"crawler/internal/scraper/util"
+	"crawler/pkg/util"
 )
 
 // The Crawler response which is returned after the full parse request.

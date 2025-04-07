@@ -3,8 +3,8 @@ package discoverer
 import (
 	"crawler/internal/discoverer/embedders"
 	"crawler/internal/discoverer/logreg"
-	"crawler/internal/scraper/util"
 	"crawler/pkg/parse"
+	"crawler/pkg/util"
 )
 
 type Discoverer struct {
