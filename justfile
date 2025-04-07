@@ -28,17 +28,17 @@ delay-test:
 # Linters & Formatters
 
 format:
-    @goimports -l -w cmd internal
-    @gofumpt -l -w cmd internal
-    @golines -w -m 80 cmd internal
+    @goimports -l -w cmd internal pkg
+    @gofumpt -l -w cmd internal pkg
+    @golines -w -m 80 cmd internal pkg
 
 check-format:
-    @goimports -d cmd internal
-    @gofumpt -d cmd internal
-    @golines --dry-run -m 80 cmd internal
+    @goimports -d cmd internal pkg
+    @gofumpt -d cmd internal pkg
+    @golines --dry-run -m 80 cmd internal pkg
 
 lint:
-    @golangci-lint run ./cmd/... ./internal/...
+    @golangci-lint run ./cmd/... ./internal/... ./pkg/...
 
 gen-docs:
     @swag init \
@@ -58,7 +58,7 @@ pre-commit: format format-docs gen-docs
 # Tests
 
 test:
-    @go test ./cmd/... ./internal/... -v
+    @go test ./cmd/... ./internal/... ./pkg/... -v
 
 # Hooks
 
