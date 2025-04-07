@@ -110,16 +110,6 @@ delete:
 redeploy:
     kubectl rollout restart -n crawler deployment/crawler
 
-dev-build: update-tag
-    docker compose --env-file .env -f deploy/compose.dev.yml build
-
-dev-apply:
-    kubectl apply -f deploy/gcp/namespace.yaml
-    kubectl apply -f deploy/gcp/dev
-
-dev-delete:
-    kubectl delete -f deploy/gcp/dev
-
 mongo-apply:
     kubectl apply -f deploy/gcp/opt/mongo
 

@@ -18,5 +18,5 @@ import (
 //
 //	@router		/version [get]
 func GetVersion(c *gin.Context) {
-	c.Set("resp", config.C.Version)
+	c.Set("resp", config.C.Release)
 }
