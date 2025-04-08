@@ -2,7 +2,7 @@ FROM golang:1.24 AS builder
 
 WORKDIR /app
 
-ENV CGO_ENABLED=0
+ENV CGO_ENABLED=1
 
 COPY go.mod go.sum ./
 RUN go mod download -x && go mod verify
@@ -10,15 +10,14 @@ RUN go mod download -x && go mod verify
 COPY cmd cmd
 COPY internal internal
 COPY docs docs
-RUN mkdir ./bin && go build -v -o ./bin ./cmd/... ./docs/...
+COPY pkg pkg
+RUN mkdir ./bin && go build -v -o ./bin ./...
 
-FROM chromedp/headless-shell:135.0.7012.4 AS final
+FROM chromedp/headless-shell:137.0.7106.2 AS final
 
 ARG RELEASE
 ENV RELEASE=${RELEASE}
 WORKDIR /app
 
-COPY --from=builder /app/bin/crawler .
+COPY --from=builder /app/bin/ .
 COPY models /app/models
-
-ENTRYPOINT ["/app/crawler"]
