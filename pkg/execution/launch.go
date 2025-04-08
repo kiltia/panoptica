@@ -22,7 +22,9 @@ func Launch(f func(context.Context, *sync.WaitGroup)) {
 
 	logger, err := zap.NewDevelopment()
 	log.S = logger.Sugar()
-	defer log.S.Sync()
+	defer func() {
+		_ = log.S.Sync()
+	}()
 	if err != nil {
 		logger.Fatal("Failed to initialize logger")
 	}
