@@ -69,7 +69,7 @@ func findNetwork(
 func pingService(resource *dockertest.Resource, path string, port string) bool {
 	backoff := 1 * time.Second
 	ok := false
-	for range 3 {
+	for range 10 {
 		r, err := http.Get(
 			fmt.Sprintf("http://127.0.0.1:%s%s", resource.GetPort(port), path),
 		)
