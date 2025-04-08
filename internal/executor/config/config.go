@@ -50,8 +50,8 @@ const (
 // TODO(nrydanov): tune these values based on real calculations
 type RuntimeConfig struct {
 	KafkaConsumerWorkers   int                 `env:"KAFKA_CONSUMER_WORKERS, default=1"`
-	IncomingRequestWorkers int                 `env:"INCOMING_REQUEST_WORKERS, default=1"`
-	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=1"`
+	IncomingRequestWorkers int                 `env:"INCOMING_REQUEST_WORKERS, default=100"`
+	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=100"`
 	CrawlerResponseWorkers int                 `env:"CRAWLER_RESPONSE_WORKERS, default=1"`
 	ChannelBufferSize      int                 `env:"CHANNEL_BUFFER_SIZE, default=1000"`
 	EventProvider          EventProviderType   `env:"EVENT_PROVIDER, default=bare"`
@@ -70,8 +70,8 @@ type RedisConfig struct {
 }
 
 type HttpConfig struct {
-	SimpleAddress   string        `env:"SIMPLE_ADDR, default=http://orb-scraper:8012/parse"`
-	HeadlessAddress string        `env:"HEADLESS_ADDR, default=http://orb-scraper:8012/parse"`
+	SimpleAddress   string        `env:"SIMPLE_ADDR, default=http://orb-scraper:8080/parse"`
+	HeadlessAddress string        `env:"HEADLESS_ADDR, default=http://orb-scraper:8080/parse"`
 	SimpleTimeout   time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
 	HeadlessTimeout time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
 	RequestTimeout  time.Duration `env:"REQUEST_TIMEOUT, default=60s"`
