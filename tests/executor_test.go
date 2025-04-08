@@ -29,7 +29,7 @@ func TestValidationError(t *testing.T) {
 	}
 
 	client := http.Client{Timeout: TestTimeout}
-	resp, err := client.Get("http://127.0.0.1:8012/parse")
+	resp, err := client.Get("http://127.0.0.1:8080/parse")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestDeadMongo(t *testing.T) {
 	)
 }
 
-func TestOk(t *testing.T) {
+func TestSimple(t *testing.T) {
 	r, err := setupEnv(
 		t,
 		[]resourceName{Redis, Mongo, Scraper, Executor},
