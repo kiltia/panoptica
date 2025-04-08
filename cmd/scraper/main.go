@@ -82,7 +82,9 @@ func main() {
 		go func() {
 			defer wg.Done()
 			err := ss.OnStartup(ctx)
-			log.S.Fatal("Failed to startup application", zap.Error(err))
+			if err != nil {
+				log.S.Fatal("Failed to startup application", zap.Error(err))
+			}
 			server.Start(ctx, r, sharedCfg.Server)
 			ss.OnShutdown()
 		}()
