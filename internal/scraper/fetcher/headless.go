@@ -310,7 +310,6 @@ func (f *HeadlessFetcher) headlessNavigate(
 	}
 
 	return data, nil
-
 }
 
 // This function tries to convert a generic [error] to
