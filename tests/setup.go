@@ -15,7 +15,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-type initializerFunc func(t *testing.T, pool *dockertest.Pool, networkId string, r *Resources, assertFails bool) error
+type initializerFunc func(t *testing.T, pool *dockertest.Pool, networkId string, r *Resources) error
 
 type resourceName string
 
@@ -87,7 +87,6 @@ func pingService(resource *dockertest.Resource, path string, port string) bool {
 func setupEnv(
 	t *testing.T,
 	resources []resourceName,
-	assertFails bool,
 ) (Resources, error) {
 	var err error
 	var r Resources
@@ -109,7 +108,7 @@ func setupEnv(
 	network, err := createNetwork(networkName, err, pool)
 
 	for _, resource := range resources {
-		err = nameToInit[resource](t, pool, network.ID, &r, assertFails)
+		err = nameToInit[resource](t, pool, network.ID, &r)
 		if err != nil {
 			return r, err
 		}
@@ -126,7 +125,6 @@ func initRedis(
 	pool *dockertest.Pool,
 	networkId string,
 	r *Resources,
-	assertFails bool,
 ) error {
 	t.Log("Trying to initialize Redis")
 	redisResource, err := pool.RunWithOptions(
@@ -164,9 +162,7 @@ func initRedis(
 
 		return db.Ping(context.Background()).Err()
 	}); err != nil {
-		if assertFails {
-			return err
-		}
+		return err
 	} else {
 		t.Log("Redis is ready")
 	}
@@ -179,7 +175,6 @@ func initMongo(
 	pool *dockertest.Pool,
 	networkId string,
 	r *Resources,
-	assertFails bool,
 ) error {
 	t.Log("Trying to initialize Mongo")
 
@@ -225,9 +220,7 @@ func initMongo(
 
 		return db.Ping(context.Background(), nil)
 	}); err != nil {
-		if assertFails {
-			return err
-		}
+		return err
 	} else {
 		t.Log("Mongo is ready")
 	}
@@ -240,7 +233,6 @@ func initScraper(
 	pool *dockertest.Pool,
 	networkId string,
 	r *Resources,
-	assertFails bool,
 ) error {
 	t.Log("Trying to initialize Scraper")
 	buildOpts := &dockertest.BuildOptions{
@@ -285,9 +277,7 @@ func initScraper(
 	ok := pingService(scraper, "/ping", "8080/tcp")
 
 	if !ok {
-		if assertFails {
-			return errors.New("Scraper is not responding")
-		}
+		return errors.New("scraper is not responding")
 	} else {
 		t.Log("Scraper is ready")
 	}
@@ -300,7 +290,6 @@ func initExecutor(
 	pool *dockertest.Pool,
 	networkId string,
 	r *Resources,
-	assertFails bool,
 ) error {
 	t.Log("Trying to initialize Executor")
 	buildOpts := &dockertest.BuildOptions{
@@ -346,9 +335,7 @@ func initExecutor(
 	ok := pingService(executor, "/ping", "8080/tcp")
 
 	if !ok {
-		if assertFails {
-			return errors.New("Executor is not responding")
-		}
+		return errors.New("executor is not responding")
 	} else {
 		t.Log("Executor is ready")
 	}
