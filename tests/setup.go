@@ -69,7 +69,7 @@ func findNetwork(
 func pingService(resource *dockertest.Resource, path string, port string) bool {
 	backoff := 1 * time.Second
 	ok := false
-	for range 10 {
+	for range 3 {
 		r, err := http.Get(
 			fmt.Sprintf("http://127.0.0.1:%s%s", resource.GetPort(port), path),
 		)
@@ -156,6 +156,7 @@ func initRedis(
 		r.Redis = redisResource
 	}
 	if err = pool.Retry(func() error {
+		t.Log("Checking Redis connection")
 		db := redis.NewClient(&redis.Options{
 			Addr: fmt.Sprintf("127.0.0.1:%s", redisResource.GetPort("6379/tcp")),
 		})
