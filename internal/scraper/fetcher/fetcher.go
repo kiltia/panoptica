@@ -6,6 +6,8 @@ import (
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/fetcher/cache"
 	"crawler/internal/scraper/parser"
+	"crawler/pkg/dto"
+	"crawler/pkg/enum"
 	"crawler/pkg/log"
 )
 
@@ -42,12 +44,12 @@ func (f *Fetcher) Fetch(
 	ctx context.Context,
 	url string,
 	opts FetchOptions,
-) (data FetchData, err error) {
+) (data dto.FetcherResult, err error) {
 	switch opts.Strat {
-	case HeadlessStrategyTrue:
+	case enum.HeadlessStrategyTrue:
 		data, err = f.headless.Do(ctx, url, opts)
 
-	case HeadlessStrategyFalse:
+	case enum.HeadlessStrategyFalse:
 		data, err = f.simple.Do(ctx, url, opts)
 
 	default:

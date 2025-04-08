@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"net/http"
 
-	"crawler/internal/scraper/errors"
-	"crawler/internal/scraper/server/dto/parse"
-	"crawler/internal/scraper/server/dto/table"
+	// NOTE(evgenymng): have to rely on the internal package before this
+	// middleware is rewritten.
+	serr "crawler/internal/scraper/errors"
 	"crawler/pkg/config"
+	"crawler/pkg/dto"
+	"crawler/pkg/errors"
 	"crawler/pkg/log"
 
 	"github.com/gin-gonic/gin"
@@ -44,17 +46,17 @@ func ResponseHandler(cfg config.ServerConfig) gin.HandlerFunc {
 					log.S.Warn("Crawler error")
 
 					switch resp := c.Value("resp").(type) {
-					case parse.ParseResponse:
+					case dto.ParseResponse:
 						resp.Error = cerr
 						respondWithError(c, resp, cerr)
 						return
-					case table.TableResponse:
+					case dto.TableResponse:
 						resp.Error = cerr
 						respondWithError(c, resp, cerr)
 						return
 					}
 
-					if cerr.Type == errors.ErrorTypeUnexpected {
+					if cerr.Type == serr.ErrorTypeUnexpected {
 						respond(c, http.StatusInternalServerError, gin.H{
 							"error": cerr,
 						})
@@ -105,7 +107,7 @@ func ResponseHandler(cfg config.ServerConfig) gin.HandlerFunc {
 }
 
 func respondWithError(c *gin.Context, resp any, cerr *errors.CrawlerError) {
-	if cerr.Type == errors.ErrorTypeUnexpected {
+	if cerr.Type == serr.ErrorTypeUnexpected {
 		respond(c, http.StatusInternalServerError, resp)
 	} else {
 		respond(c, http.StatusOK, resp)

@@ -8,9 +8,9 @@ import (
 
 	"crawler/internal/scraper/errors"
 	"crawler/internal/scraper/fetcher"
-	"crawler/internal/scraper/parser"
-	"crawler/internal/scraper/server/dto/parse"
 	"crawler/internal/scraper/state"
+	"crawler/pkg/dto"
+	"crawler/pkg/enum"
 	"crawler/pkg/log"
 
 	"github.com/gin-gonic/gin"
@@ -24,18 +24,18 @@ import (
 //
 //	@produce	json
 //
-//	@param		request	query		parse.ParseRequest false	"Query params"
+//	@param		request	query		dto.ParseRequest false	"Query params"
 //
-//	@success	200		{object}	parse.ParseResponse
+//	@success	200		{object}	dto.ParseResponse
 //
 //	@router		/parse [get]
 //
 //	@security	ApiKeyAuth
 func GetParse(c *gin.Context) {
 	traceId := c.GetString("trace_id")
-	var resp parse.ParseResponse
-	var request parse.ParseRequest
-	err := request.FromContext(c)
+	var resp dto.ParseResponse
+	var req dto.ParseRequest
+	err := req.FromContext(c)
 	if err != nil {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
@@ -44,17 +44,25 @@ func GetParse(c *gin.Context) {
 
 	defer func() {
 		c.Set("resp", resp)
-		if request.DebugSleep != 0 {
-			time.Sleep(time.Duration(request.DebugSleep) * time.Second)
+		if req.DebugSleep != 0 {
+			time.Sleep(time.Duration(req.DebugSleep) * time.Second)
 		}
 		if err != nil {
 			_ = c.Error(err)
 		}
 	}()
 
-	resp.AddRequestData(&request)
+	resp.AddRequestData(&req)
 
-	opts := request.FormOptions(traceId)
+	opts := fetcher.FetchOptions{
+		Url:                   req.Url,
+		Strat:                 req.HeadlessStrategy,
+		HeadlessRandomPercent: req.HeadlessRandomPercent,
+		ForceRefresh:          req.ForceRefresh,
+		UrlParser:             req.Parser,
+		SkipRobotsCheck:       req.SkipRobotsCheck,
+		TraceId:               traceId,
+	}
 
 	data, triedOptions, err := fetchData(c.Request.Context(), opts)
 
@@ -64,7 +72,7 @@ func GetParse(c *gin.Context) {
 		return
 	}
 
-	parsed, err := parseData(data, request.Parser)
+	parsed, err := parseData(data, req.Parser)
 	if err != nil {
 		return
 	}
@@ -84,9 +92,9 @@ var cloudflareRegex = regexp.MustCompile(
 )
 
 func parseData(
-	data fetcher.FetchData,
-	parser parser.ContentParserType,
-) (parsed parser.ParseData, err error) {
+	data dto.FetcherResult,
+	parser enum.ContentParserType,
+) (parsed dto.ParserResult, err error) {
 	parsed, err = state.AppState.Parser.FullParse(
 		io.NopCloser(strings.NewReader(data.Content)),
 		data.Certificate,

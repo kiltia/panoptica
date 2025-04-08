@@ -3,6 +3,7 @@ package certparser
 import (
 	"crypto/x509/pkix"
 
+	"crawler/pkg/dto"
 	"crawler/pkg/util"
 )
 
@@ -33,11 +34,11 @@ func (cparser *CertificateParser) parseSubjectNames(
 
 func (cparser *CertificateParser) parseSubject(
 	subj pkix.Name,
-) *Subject {
+) *dto.CertificateSubject {
 	knownFields, others, duplicate := cparser.parseSubjectNames(
 		subj.Names,
 	)
-	return &Subject{
+	return &dto.CertificateSubject{
 		CommonName: util.GetOrNil(knownFields,
 			"commonName",
 		),

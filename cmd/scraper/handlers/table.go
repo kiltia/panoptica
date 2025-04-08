@@ -5,9 +5,8 @@ import (
 	"strings"
 
 	"crawler/internal/scraper/fetcher"
-	"crawler/internal/scraper/parser"
-	"crawler/internal/scraper/server/dto/table"
 	"crawler/internal/scraper/state"
+	"crawler/pkg/dto"
 	"crawler/pkg/log"
 
 	"github.com/gin-gonic/gin"
@@ -21,30 +20,37 @@ import (
 //
 //	@produce	json
 //
-//	@param		request	query		table.TableRequest false	"Query params"
+//	@param		request	query		dto.TableRequest false	"Query params"
 //
-//	@success	200		{object}	table.TableResponse
+//	@success	200		{object}	dto.TableResponse
 //
 //	@router		/table [get]
 //
 //	@security	ApiKeyAuth
 func GetTable(c *gin.Context) {
 	traceId := c.GetString("trace_id")
-	request := table.TableRequest{}
-	resp := table.TableResponse{}
+	req := dto.TableRequest{}
+	resp := dto.TableResponse{}
 
 	defer c.Set("resp", &resp)
 
-	err := request.FromContext(c)
+	err := req.FromContext(c)
 	if err != nil {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
 	log.S.Debug("Query parameters validation successful")
 
-	resp.AddRequestData(&request)
+	resp.AddRequestData(&req)
 
-	opts := request.FormOptions(traceId)
+	opts := fetcher.FetchOptions{
+		Url:                   req.Url,
+		Strat:                 req.HeadlessStrategy,
+		HeadlessRandomPercent: req.HeadlessRandomPercent,
+		ForceRefresh:          req.ForceRefresh,
+		SkipRobotsCheck:       req.SkipRobotsCheck,
+		TraceId:               traceId,
+	}
 
 	data, triedOptions, err := fetchData(c.Request.Context(), opts)
 
@@ -58,8 +64,8 @@ func GetTable(c *gin.Context) {
 
 	parsed, err := parseTableData(
 		data,
-		request.ClassNames,
-		request.UnwrapLinks,
+		req.ClassNames,
+		req.UnwrapLinks,
 	)
 	if err != nil {
 		c.Set("resp", resp)
@@ -72,10 +78,10 @@ func GetTable(c *gin.Context) {
 }
 
 func parseTableData(
-	data fetcher.FetchData,
+	data dto.FetcherResult,
 	classNames []string,
 	unwrapLinks bool,
-) (parsed parser.TableParseData, err error) {
+) (parsed dto.TableParseData, err error) {
 	parsed, err = state.AppState.Parser.ParseTables(
 		io.NopCloser(strings.NewReader(data.Content)),
 		classNames,

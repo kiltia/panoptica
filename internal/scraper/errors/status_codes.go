@@ -1,18 +1,22 @@
 package errors
 
-import "fmt"
+import (
+	"fmt"
+
+	"crawler/pkg/errors"
+)
 
 // Constructor for "unsuccessful status code" errors.
 func NewSiteErrorStatusError(
 	statusCode int16,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	reason := fmt.Sprintf(
 		"Got %d status code",
 		statusCode,
 	)
-	return New(
+	return errors.New(
 		ErrorTypeContent,
 		ErrorCodeErrorStatus,
 		reason,

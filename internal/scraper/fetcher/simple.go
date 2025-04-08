@@ -11,8 +11,10 @@ import (
 	"time"
 
 	"crawler/internal/scraper/config"
-	"crawler/internal/scraper/errors"
+	serr "crawler/internal/scraper/errors"
 	"crawler/internal/scraper/fetcher/cache"
+	"crawler/pkg/dto"
+	"crawler/pkg/errors"
 	"crawler/pkg/log"
 	"crawler/pkg/util"
 
@@ -82,7 +84,7 @@ func (f *SimpleFetcher) Do(
 	ctx context.Context,
 	url string,
 	opts FetchOptions,
-) (FetchData, error) {
+) (dto.FetcherResult, error) {
 	log.S.Debug(
 		"Performing simple fetching",
 	)
@@ -98,7 +100,7 @@ func (f *SimpleFetcher) simpleGet(
 	origUrl string,
 	opts FetchOptions,
 ) (
-	data FetchData,
+	data dto.FetcherResult,
 	err error,
 ) {
 	debugInfo := map[string]any{
@@ -132,7 +134,7 @@ func (f *SimpleFetcher) simpleGet(
 			currUrlStr := currUrl.String()
 			debugInfo["url"] = currUrlStr
 
-			var cached *cache.CacheEntry[cache.WebpageData]
+			var cached *dto.CacheEntry[dto.CachedWebpage]
 			if !opts.ForceRefresh && f.cclient != nil {
 				cached, err = f.cclient.GetWebpage(
 					currUrlStr,
@@ -145,7 +147,7 @@ func (f *SimpleFetcher) simpleGet(
 					err = nil
 				} else if cached != nil {
 					log.S.Debug("Using cached response")
-					data = FromCache(cached.Data)
+					data = dto.FetcherResultFromCached(cached.Data)
 					data.Cache = cached
 				}
 			}
@@ -210,7 +212,7 @@ func (f *SimpleFetcher) simpleGet(
 				if f.cclient != nil {
 					err = f.cclient.UpsertWebpage(
 						currUrlStr,
-						data.ToCache(),
+						data.ToCached(),
 						cache.CollectionFastRotateSimple,
 					)
 					if err != nil {
@@ -224,7 +226,7 @@ func (f *SimpleFetcher) simpleGet(
 			data.Redirects = append(data.Redirects, currUrlStr)
 			switch {
 			case data.StatusCode >= 400:
-				errCh <- errors.NewSiteErrorStatusError(data.StatusCode, debugInfo)
+				errCh <- serr.NewSiteErrorStatusError(data.StatusCode, debugInfo)
 				return
 			case data.StatusCode >= 300 && data.StatusCode < 400:
 				prevUrl = currUrl
@@ -238,7 +240,7 @@ func (f *SimpleFetcher) simpleGet(
 				}
 
 				if util.Contains(redirectBlacklist, currUrl.Host) {
-					err = errors.NewBlackListRedirectError(debugInfo)
+					err = serr.NewBlackListRedirectError(debugInfo)
 					log.S.Debug("Got redirect on domain from blacklist")
 					errCh <- err
 					return
@@ -262,7 +264,7 @@ func (f *SimpleFetcher) simpleGet(
 			}
 		}
 
-		errCh <- errors.NewTooManyRedirectsError(debugInfo)
+		errCh <- serr.NewTooManyRedirectsError(debugInfo)
 	}()
 
 	select {
@@ -271,7 +273,7 @@ func (f *SimpleFetcher) simpleGet(
 	case err := <-errCh:
 		return data, f.handleError(err, debugInfo)
 	case <-ctx.Done():
-		return data, errors.NewSimpleTimeoutError(
+		return data, serr.NewSimpleTimeoutError(
 			"Simple fetcher operation timed out",
 			debugInfo,
 			ctx.Err(),
@@ -306,7 +308,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	robotsUrl.Path = "/robots.txt"
 	robotsUrlStr := robotsUrl.String()
 
-	var cached *cache.CacheEntry[cache.RobotsData]
+	var cached *dto.CacheEntry[dto.CachedRobots]
 	var err error
 	if f.cclient != nil {
 		cached, err = f.cclient.GetRobots(robotsUrlStr)
@@ -322,7 +324,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		content = cached.Data.Content
 		robots, err = robotstxt.FromString(content)
 		if err != nil {
-			return &content, false, errors.NewUnexpectedError(
+			return &content, false, serr.NewUnexpectedError(
 				"Failed to parse cached robots.txt",
 				debugInfo,
 				err,
@@ -331,7 +333,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	} else { // fetch from the web
 		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
 		if err != nil {
-			return nil, true, errors.NewUnexpectedError(
+			return nil, true, serr.NewUnexpectedError(
 				"Error fetching robots.txt from the website. Allowing access",
 				debugInfo,
 				err,
@@ -344,17 +346,17 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		if err != nil {
 			return &content,
 				true,
-				errors.NewRobotsTxtParseError(debugInfo, err)
+				serr.NewRobotsTxtParseError(debugInfo, err)
 		}
 
 		if f.cclient != nil {
 			content := string(resp.Body())
-			data := cache.RobotsData{
+			data := dto.CachedRobots{
 				Url:     robotsUrlStr,
 				Content: content,
 			}
 			if err = f.cclient.UpsertRobots(data); err != nil {
-				return &content, false, errors.NewUnexpectedError(
+				return &content, false, serr.NewUnexpectedError(
 					"Error writing robots.txt to the cache",
 					debugInfo,
 					err,
@@ -369,7 +371,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		return &content, true, nil
 	}
 	if !grp.Test(currUrl.Path) {
-		return &content, false, errors.NewDisallowedError(debugInfo)
+		return &content, false, serr.NewDisallowedError(debugInfo)
 	}
 
 	return &content, true, nil
@@ -396,29 +398,29 @@ func (f *SimpleFetcher) handleError(
 	var timeoutError *url.Error
 
 	if stderrors.As(err, &dnsErr) {
-		return errors.NewDnsError(debugInfo, err)
+		return serr.NewDnsError(debugInfo, err)
 	} else if stderrors.As(err, &opErr) {
 		opFields := debugInfo
 		opFields["op"] = opErr.Op
 		opFields["net"] = opErr.Net
 		opFields["source"] = opErr.Source
 		opFields["address"] = opErr.Addr
-		return errors.NewNetworkOperationError("Could not establish connection", opFields, err)
+		return serr.NewNetworkOperationError("Could not establish connection", opFields, err)
 	} else if stderrors.As(err, &addrErr) {
 		addrFields := debugInfo
 		addrFields["address"] = addrErr.Addr
-		return errors.NewAddressError(addrErr.Error(), addrFields, err)
+		return serr.NewAddressError(addrErr.Error(), addrFields, err)
 	} else if stderrors.As(err, &timeoutError) {
-		return errors.NewSimpleTimeoutError("TLS handshake timeout reached", debugInfo, err)
+		return serr.NewSimpleTimeoutError("TLS handshake timeout reached", debugInfo, err)
 	} else if stderrors.As(err, &unknownNetErr) {
 		netFields := debugInfo
 		netFields["network"] = unknownNetErr
-		return errors.NewNetworkError(errors.ErrorCodeUnexpected, err.Error(), netFields, err)
+		return serr.NewNetworkError(serr.ErrorCodeUnexpected, err.Error(), netFields, err)
 	}
 
 	strErr := err.Error()
 	if strErr == "invalid byte in chunk length" {
-		return errors.NewInvalidByteError(
+		return serr.NewInvalidByteError(
 			"Invalid byte in chunk length",
 			debugInfo,
 			err,
@@ -428,5 +430,5 @@ func (f *SimpleFetcher) handleError(
 	log.S.Debug(
 		"Unknown error in simple error handling routine",
 	)
-	return errors.NewUnexpectedError(err.Error(), debugInfo, err)
+	return serr.NewUnexpectedError(err.Error(), debugInfo, err)
 }

@@ -7,6 +7,7 @@ import (
 
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
+	"crawler/pkg/dto"
 	"crawler/pkg/util"
 
 	"golang.org/x/net/html"
@@ -45,8 +46,8 @@ func (tp *TableParser) Parse(
 	content io.ReadCloser,
 	classNames []string,
 	unwrapLinks bool,
-) (data []ParsedTable, err error) {
-	data = []ParsedTable{}
+) (data []dto.ParsedTable, err error) {
+	data = []dto.ParsedTable{}
 
 	// try to parse page's content
 	doc, err := html.Parse(content)
@@ -80,7 +81,7 @@ func (tp *TableParser) Parse(
 // For a given [table] node extracts its data in the
 // specific format.
 func (tp *TableParser) parseTable(table *html.Node, unwrapLinks bool) (
-	parsed ParsedTable,
+	parsed dto.ParsedTable,
 	err error,
 ) {
 	// iterate over the children of the table

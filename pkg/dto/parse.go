@@ -53,6 +53,10 @@ type ParseRequest struct {
 	// Refresh cached version; works with tag (rewrites cached version with
 	// the one got from the ms).
 	ForceRefresh bool `form:"force_refresh" json:"force_refresh,omitzero"`
+
+	// Sleep for a given amount of seconds before returning the response.
+	// Useful for debugging.
+	DebugSleep int `form:"debug_sleep" binding:"omitempty,min=0,max=120" json:"debug_sleep,omitzero" minimum:"0" maximum:"120"`
 }
 
 func (r *ParseRequest) FromContext(

@@ -1,13 +1,15 @@
 package errors
 
+import "crawler/pkg/errors"
+
 // Base constructor for all content-related errors.
 func NewContentError(
-	code ErrorCode,
+	code errors.ErrorCode,
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
-	return New(
+) *errors.CrawlerError {
+	return errors.New(
 		ErrorTypeContent,
 		code,
 		reason,
@@ -22,7 +24,7 @@ func NewContentError(
 func NewContentDecodeError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewContentError(
 		ErrorCodeDecodeError,
 		"Could not decode site contents",
@@ -36,7 +38,7 @@ func NewInvalidByteError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewContentError(
 		ErrorCodeInvalidByte,
 		reason,
@@ -49,7 +51,7 @@ func NewInvalidByteError(
 func NewRobotsTxtParseError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewContentError(
 		ErrorCodeRobotsTxtParseError,
 		"failed to parse robots.txt (maybe the file is malformed, "+
@@ -64,7 +66,7 @@ func NewRobotsTxtParseError(
 func NewDisallowedError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewContentError(
 		ErrorCodeDisallowed,
 		"URI is disallowed in robots.txt",
@@ -77,7 +79,7 @@ func NewDisallowedError(
 func NewCloudflareBanError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewContentError(
 		ErrorCodeCloudflareBan,
 		"Client has been banned by Cloudflare",

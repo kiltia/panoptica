@@ -166,12 +166,6 @@ func initMongo(t *testing.T, pool *dockertest.Pool, networkId string, r *Resourc
 						HostPort: "27017",
 					},
 				},
-				"27018/tcp": {
-					{
-						HostIP:   "127.0.0.1",
-						HostPort: "27018",
-					},
-				},
 			},
 		}, func(hc *docker.HostConfig) {
 			hc.AutoRemove = true

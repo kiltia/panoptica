@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"crawler/internal/scraper/config"
-	"crawler/internal/scraper/errors"
+	"crawler/pkg/errors"
 )
 
 // Per-URL metadata that gets printed to logs whenever request finishes.

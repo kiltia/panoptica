@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 
+	"crawler/pkg/dto"
 	"crawler/pkg/log"
 
 	"github.com/chromedp/cdproto/cdp"
@@ -47,7 +48,7 @@ func ResponseRecievedHandler(
 	tabCtx context.Context,
 	wg *sync.WaitGroup,
 	ev network.EventResponseReceived,
-	data *FetchData,
+	data *dto.FetcherResult,
 ) {
 	defer wg.Done()
 	log.S.Debug(
@@ -73,7 +74,7 @@ func RequestWillBeSentHandler(
 	tabCtx context.Context,
 	wg *sync.WaitGroup,
 	ev network.EventRequestWillBeSent,
-	data *FetchData,
+	data *dto.FetcherResult,
 ) {
 	defer wg.Done()
 	log.S.Debug(
