@@ -4,14 +4,14 @@ import (
 	"fmt"
 
 	"crawler/internal/scraper/config"
-	"crawler/internal/scraper/parser/certparser"
+	"crawler/pkg/dto"
 )
 
 // Per-domain metadata that gets printed to logs whenever request finishes.
 type FullParseDomainMetadata struct {
-	Domain      string                      `json:"domain"`
-	RobotsTxt   string                      `json:"robots_txt"`
-	Certificate *certparser.CertificateInfo `json:"certificate"`
+	Domain      string               `json:"domain"`
+	RobotsTxt   string               `json:"robots_txt"`
+	Certificate *dto.CertificateInfo `json:"certificate"`
 }
 
 const domainInsertQuery = `

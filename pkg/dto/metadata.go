@@ -1,9 +1,10 @@
 package dto
 
 import (
+	"fmt"
+
 	"crawler/internal/scraper/config"
 	"crawler/pkg/errors"
-	"fmt"
 )
 
 type Metadata interface {

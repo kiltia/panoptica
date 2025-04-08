@@ -39,13 +39,11 @@ func (m MongoStorage) GetResponse(
 			"request_id": requestId,
 		}).
 		Raw()
-
 	if err != nil {
 		return nil, err
 	}
 
 	return bson.MarshalExtJSON(raw, true, true)
-
 }
 
 func (m *MongoStorage) Close(ctx context.Context) error {

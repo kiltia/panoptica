@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"crawler/internal/scraper/server/dto"
+	"crawler/pkg/dto"
 
 	"github.com/gin-gonic/gin"
 )

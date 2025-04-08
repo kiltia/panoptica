@@ -3,6 +3,8 @@ package certparser
 import (
 	"crypto/x509"
 	"encoding/asn1"
+
+	"crawler/pkg/dto"
 )
 
 type CertificateParser struct {
@@ -46,12 +48,12 @@ func New() *CertificateParser {
 
 func (cparser *CertificateParser) ParseCertificate(
 	cert *x509.Certificate,
-) CertificateInfo {
+) dto.CertificateInfo {
 	altNameDns, altNameOthers := cparser.parseSan(
 		cert.Extensions,
 	)
 
-	return CertificateInfo{
+	return dto.CertificateInfo{
 		// NOTE(sokunkov): The serial number is returned in decimal instead of hexadecimal in python version
 		SerialNumber: cert.SerialNumber.String(),
 		// NOTE(sokunkov): The date format does not match the python version. Is this critical?

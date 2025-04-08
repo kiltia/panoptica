@@ -126,7 +126,6 @@ func (client *ClickHouseClient) unloadBatch(
 	log.S.Debug("Unloading metadata batch to the database")
 
 	batchLength := len(batch)
-	var errors []error
 	for i := range batchLength {
 		query := batch[i].InsertQuery()
 		params := batch[i].QueryParams()
@@ -139,10 +138,10 @@ func (client *ClickHouseClient) unloadBatch(
 		// NOTE(evgenymng): err != nil doesn't guarantee, that there
 		// aren't any errors during the insertion operation.
 		if err != nil {
-			log.S.Warn(
+			log.S.Warnw(
 				"Got an error while writing metadata record to the database",
+				err,
 			)
-			errors = append(errors, err)
 		}
 	}
 

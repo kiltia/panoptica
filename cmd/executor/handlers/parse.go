@@ -4,9 +4,8 @@ import (
 	"net/http"
 
 	internal "crawler/internal/executor"
+	"crawler/pkg/dto"
 	"crawler/pkg/log"
-
-	"crawler/pkg/parse"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -26,7 +25,7 @@ import (
 //
 //	@router		/parse [get]
 func GetParse(c *gin.Context, appState *internal.AppState) {
-	var request parse.ParseRequest
+	var request dto.ParseRequest
 	err := request.FromContext(c)
 	if err != nil {
 		c.JSON(http.StatusUnprocessableEntity, map[string]any{
@@ -45,7 +44,7 @@ func GetParse(c *gin.Context, appState *internal.AppState) {
 		)
 	}
 
-	ch := make(chan *parse.CrawlerResponse)
+	ch := make(chan *dto.CrawlerResponse)
 
 	appState.Channels.IncomingRequests <- &internal.IncomingRequestEvent{
 		Request:       request,

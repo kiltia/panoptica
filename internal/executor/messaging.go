@@ -4,8 +4,7 @@ import (
 	"encoding/json"
 
 	"crawler/internal/executor/config"
-
-	"crawler/pkg/parse"
+	"crawler/pkg/dto"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"github.com/google/uuid"
@@ -26,12 +25,12 @@ type CrawlerResponseEvent struct {
 }
 
 type IncomingRequestEvent struct {
-	RequestId     uuid.UUID                   `json:"request_id"`
-	Domain        string                      `json:"-"`
-	Request       parse.ParseRequest          `json:"request"`
-	ExecutionMode ExecutionMode               `json:"execution_mode"`
-	HttpRespCh    chan *parse.CrawlerResponse `json:"-"`
-	BypassLock    bool                        `json:"bypass_lock"`
+	RequestId     uuid.UUID                 `json:"request_id"`
+	Domain        string                    `json:"-"`
+	Request       dto.ParseRequest          `json:"request"`
+	ExecutionMode ExecutionMode             `json:"execution_mode"`
+	HttpRespCh    chan *dto.CrawlerResponse `json:"-"`
+	BypassLock    bool                      `json:"bypass_lock"`
 }
 
 type CrawlerRequestEvent struct {

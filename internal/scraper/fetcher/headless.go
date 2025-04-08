@@ -10,8 +10,10 @@ import (
 	"time"
 
 	"crawler/internal/scraper/config"
-	"crawler/internal/scraper/errors"
+	serr "crawler/internal/scraper/errors"
 	"crawler/internal/scraper/fetcher/cache"
+	"crawler/pkg/dto"
+	"crawler/pkg/errors"
 	"crawler/pkg/log"
 
 	"github.com/chromedp/cdproto/fetch"
@@ -104,7 +106,7 @@ func (f *HeadlessFetcher) Do(
 	url string,
 	opts FetchOptions,
 ) (
-	data FetchData,
+	data dto.FetcherResult,
 	err error,
 ) {
 	if f == nil {
@@ -112,7 +114,7 @@ func (f *HeadlessFetcher) Do(
 			"Attempt to perform headless browser fetch, " +
 				"when it wasn't enabled in the first place.",
 		)
-		return data, errors.NewHeadlessNotEnabledError(
+		return data, serr.NewHeadlessNotEnabledError(
 			map[string]any{},
 		)
 	}
@@ -128,7 +130,7 @@ func (f *HeadlessFetcher) Do(
 			log.S.Warn("Failed to fetch data from the cache")
 		} else if cached != nil {
 			log.S.Debug("Using cached response")
-			data = FromCache(cached.Data)
+			data = dto.FetcherResultFromCached(cached.Data)
 			data.Cache = cached
 			return data, nil
 		}
@@ -146,7 +148,7 @@ func (f *HeadlessFetcher) Do(
 	if f.cclient != nil {
 		err = f.cclient.UpsertWebpage(
 			url,
-			data.ToCache(),
+			data.ToCached(),
 			cache.CollectionFastRotateHeadless,
 		)
 		if err != nil {
@@ -200,7 +202,7 @@ func extractCertificate(ctx context.Context) ([]byte, error) {
 func (f *HeadlessFetcher) headlessNavigate(
 	ctx context.Context,
 	originalUrl, traceId string,
-) (FetchData, error) {
+) (dto.FetcherResult, error) {
 	headlessCtx, cancel := context.WithTimeout(
 		ctx,
 		config.C.Headless.Timeout,
@@ -215,7 +217,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 		tabCancel()
 	})
 
-	var data FetchData
+	var data dto.FetcherResult
 	data.Redirects = append(data.Redirects, originalUrl)
 
 	wg := sync.WaitGroup{}
@@ -329,7 +331,7 @@ func (f *HeadlessFetcher) handleError(
 	if stderrors.Is(err, context.Canceled) ||
 		stderrors.Is(err, context.DeadlineExceeded) {
 		log.S.Debug("Headless request is timed out")
-		return errors.NewHeadlessTimeoutError(
+		return serr.NewHeadlessTimeoutError(
 			"Headless request is timed out",
 			debugInfo,
 			err,
@@ -340,15 +342,15 @@ func (f *HeadlessFetcher) handleError(
 	// https://source.chromium.org/chromium/chromium/src/+/main:net/base/net_error_list.h
 	strErr := err.Error()
 	if strings.Contains(strErr, "net::ERR_NAME_NOT_RESOLVED") {
-		return errors.NewDnsError(debugInfo, err)
+		return serr.NewDnsError(debugInfo, err)
 	} else if strings.Contains(strErr, "net::ERR_CERT") {
-		return errors.NewCertificateError(
+		return serr.NewCertificateError(
 			"Something is wrong with the SSL certificate",
 			debugInfo,
 			err,
 		)
 	} else if strings.Contains(strErr, "net:ERR_BLOCKED_BY_CLIENT") {
-		return errors.NewBlockedByClientError(
+		return serr.NewBlockedByClientError(
 			debugInfo,
 			err,
 		)
@@ -356,6 +358,6 @@ func (f *HeadlessFetcher) handleError(
 		log.S.Debug(
 			"Unknown error in headless error handling routine",
 		)
-		return errors.NewUnexpectedError(err.Error(), debugInfo, err)
+		return serr.NewUnexpectedError(err.Error(), debugInfo, err)
 	}
 }

@@ -4,16 +4,17 @@ import (
 	"fmt"
 
 	"crawler/internal/scraper/config"
+	"crawler/pkg/errors"
 )
 
 // Base constructor for all network-related errors.
 func NewNetworkError(
-	code ErrorCode,
+	code errors.ErrorCode,
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
-	return New(
+) *errors.CrawlerError {
+	return errors.New(
 		ErrorTypeNetworkTransport,
 		code,
 		reason,
@@ -29,7 +30,7 @@ func NewAddressError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewNetworkError(
 		ErrorCodeAddressError,
 		reason,
@@ -43,7 +44,7 @@ func NewNetworkOperationError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewNetworkError(
 		ErrorCodeNetOpFailed,
 		reason,
@@ -56,7 +57,7 @@ func NewNetworkOperationError(
 func NewDnsError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewNetworkError(
 		ErrorCodeDnsNotFound,
 		"DNS name not found",
@@ -69,12 +70,12 @@ func NewDnsError(
 func NewTooManyRedirectsError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	reason := fmt.Sprintf(
 		"Max redirects limit of %d was reached",
 		config.C.Headless.MaxRedirects,
 	)
-	return New(
+	return errors.New(
 		ErrorTypeNetworkTransport,
 		ErrorCodeTooManyRedirects,
 		reason,
@@ -89,7 +90,7 @@ func NewTooManyRedirectsError(
 func NewBlackListRedirectError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewNetworkError(
 		ErrorCodeTooManyRedirects,
 		"Cite redirect on domain from blacklist",
@@ -101,7 +102,7 @@ func NewBlackListRedirectError(
 func NewBlockedByClientError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewNetworkError(
 		ErrorCodeBlockedByClient,
 		"Blocked by headless client",

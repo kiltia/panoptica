@@ -2,16 +2,16 @@ package dto
 
 // SSL certificate information.
 type CertificateInfo struct {
-	SerialNumber string     `json:"serial_number"`
-	NotBefore    string     `json:"not_before"`
-	NotAfter     string     `json:"not_after"`
-	Subject      Subject    `json:"subject"`
-	AltNameDns   []string   `json:"alt_name_dns"`
-	AltNameOther [][]string `json:"alt_name_other"`
+	SerialNumber string             `json:"serial_number"`
+	NotBefore    string             `json:"not_before"`
+	NotAfter     string             `json:"not_after"`
+	Subject      CertificateSubject `json:"subject"`
+	AltNameDns   []string           `json:"alt_name_dns"`
+	AltNameOther [][]string         `json:"alt_name_other"`
 }
 
 // SSL certificate subject.
-type Subject struct {
+type CertificateSubject struct {
 	// NOTE(sokunkov): About field duplicated: It seems to me that this is an inherently
 	// bad decision: just making an array of values, without taking into account the name of the parameters
 	CommonName                      *string    `json:"common_name"`

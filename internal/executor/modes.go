@@ -7,7 +7,7 @@ import (
 
 	"crawler/internal/executor/config"
 	s "crawler/internal/executor/state"
-	"crawler/pkg/parse"
+	"crawler/pkg/dto"
 
 	"go.uber.org/zap"
 )
@@ -32,7 +32,7 @@ func singleHandler(
 	defer cancel()
 	defer close(ev.HttpRespCh)
 
-	respCh := make(chan *parse.CrawlerResponse)
+	respCh := make(chan *dto.CrawlerResponse)
 
 	pubSubProvider.Subscribe(logger, ctx, key, func(msg []byte) {
 		defer close(respCh)
@@ -80,7 +80,7 @@ func webVerificationHandler(
 	defer cancel()
 	defer close(ev.HttpRespCh)
 
-	respCh := make(chan *parse.CrawlerResponse)
+	respCh := make(chan *dto.CrawlerResponse)
 
 	pubSubProvider.Subscribe(logger, ctx, key, func(msg []byte) {
 		// TODO(nrydanov): Handle error

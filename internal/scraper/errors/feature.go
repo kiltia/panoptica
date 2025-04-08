@@ -1,15 +1,19 @@
 package errors
 
-import "fmt"
+import (
+	"fmt"
+
+	"crawler/pkg/errors"
+)
 
 // Base constructor for all feature-related errors.
 func NewFeatureError(
-	ecode ErrorCode,
+	ecode errors.ErrorCode,
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
-	return New(
+) *errors.CrawlerError {
+	return errors.New(
 		ErrorTypeFeature,
 		ecode,
 		reason,
@@ -24,7 +28,7 @@ func NewFeatureError(
 func NewHeadlessNotEnabledError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	return NewFeatureError(
 		ErrorCodeHeadlessNotEnabled,
 		"Headless browser not enabled in the config",
@@ -38,7 +42,7 @@ func NewNotImplementedError(
 	featureName string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *errors.CrawlerError {
 	reason := fmt.Sprintf(
 		"%s not implemented",
 		featureName,

@@ -8,8 +8,9 @@ import (
 	"crawler/internal/discoverer"
 	"crawler/internal/executor/config"
 	s "crawler/internal/executor/state"
+	"crawler/pkg/dto"
+	"crawler/pkg/enum"
 	"crawler/pkg/log"
-	crawler "crawler/pkg/parse"
 
 	"resty.dev/v3"
 )
@@ -113,11 +114,11 @@ func (e RestyExecutor) PerformRequest(
 	state RequestStateProvider,
 	ctx context.Context,
 	r *CrawlerRequestEvent,
-	body crawler.ParseRequest,
-) (crawler.CrawlerResponse, error) {
+	body dto.ParseRequest,
+) (dto.CrawlerResponse, error) {
 	requestCtx, cancel := context.WithTimeout(ctx, config.C.Http.RequestTimeout)
 	domain := r.Domain
-	var resp crawler.CrawlerResponse
+	var resp dto.CrawlerResponse
 	defer func() {
 		err := state.ReleaseLock(
 			requestCtx,
@@ -147,13 +148,13 @@ func (e RestyExecutor) PerformRequest(
 	var headlessNeeded bool
 
 	switch strategy {
-	case crawler.HeadlessStrategyFalse:
+	case enum.HeadlessStrategyFalse:
 		headlessNeeded = false
 
-	case crawler.HeadlessStrategyTrue:
+	case enum.HeadlessStrategyTrue:
 		headlessNeeded = true
 
-	case crawler.HeadlessStrategySmart:
+	case enum.HeadlessStrategySmart:
 		headlessNeeded, err = e.testHeadless(ctx, domain, params)
 		if err != nil {
 			return resp, err

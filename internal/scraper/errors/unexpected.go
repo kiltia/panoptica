@@ -1,5 +1,7 @@
 package errors
 
+import "crawler/pkg/errors"
+
 // Base constructor for all unexpected errors.
 //
 // Should only be used when you cannot determine the error type.
@@ -8,8 +10,8 @@ func NewUnexpectedError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
-	return New(
+) *errors.CrawlerError {
+	return errors.New(
 		ErrorTypeUnexpected,
 		ErrorCodeUnexpected,
 		reason,

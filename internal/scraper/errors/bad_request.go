@@ -1,13 +1,15 @@
 package errors
 
+import "crawler/pkg/errors"
+
 // Base constructor for all bad request errors.
 func NewBadRequestError(
-	code ErrorCode,
+	code errors.ErrorCode,
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
-	return New(
+) *errors.CrawlerError {
+	return errors.New(
 		ErrorTypeBadRequest,
 		code,
 		reason,

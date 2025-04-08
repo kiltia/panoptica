@@ -7,39 +7,20 @@ import (
 	"strings"
 )
 
-var ignoredExtensions = []string{
-	"avi",
-	"csv",
-	"doc",
-	"docx",
-	"dotx",
-	"exe",
-	"gif",
-	"jpeg",
-	"jpg",
-	"mp3",
-	"odt",
-	"pdf",
-	"png",
-	"rar",
-	"rtf",
-	"sha512",
-	"wav",
-	"wmv",
-	"xls",
-	"xlsx",
-	"xml",
-	"zip",
-}
-
-func joinUrls(baseUrlStr string, urlStr string) (string, *UrlParseError) {
+func joinUrls(baseUrlStr string, urlStr string) (string, error) {
 	baseURL, err := url.Parse(baseUrlStr)
 	if err != nil {
-		return "", &UrlParseError{baseUrlStr, UrlTypeBase, err.Error()}
+		return "", fmt.Errorf(
+			"URL parse error, url: %q, url type: Base, reason: %s",
+			baseUrlStr, err.Error(),
+		)
 	}
 	parsedURL, err := url.Parse(urlStr)
 	if err != nil {
-		return "", &UrlParseError{urlStr, UrlTypeParsed, err.Error()}
+		return "", fmt.Errorf(
+			"URL parse error, url: %q, url type: Parsed, reason: %s",
+			urlStr, err.Error(),
+		)
 	}
 	resolvedURL := baseURL.ResolveReference(parsedURL).String()
 	return resolvedURL, nil

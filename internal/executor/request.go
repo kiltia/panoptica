@@ -3,24 +3,24 @@ package internal
 import (
 	"encoding/json"
 
+	"crawler/pkg/dto"
 	"crawler/pkg/log"
-	"crawler/pkg/parse"
 )
 
 func parseResponse(
 	raw []byte,
-) (parse.CrawlerResponse, error) {
+) (dto.CrawlerResponse, error) {
 	var rawResult map[string]any
 	if err := json.Unmarshal(raw, &rawResult); err != nil {
 		log.S.Error("JSON unmarshal error")
-		return parse.CrawlerResponse{}, err
+		return dto.CrawlerResponse{}, err
 	}
-	var partialResult parse.PartialParseBody
+	var partialResult dto.PartialParseBody
 	if err := json.Unmarshal(raw, &partialResult); err != nil {
 		log.S.Error("JSON unmarshal error", err, string(raw))
 	}
 
-	return parse.CrawlerResponse{
+	return dto.CrawlerResponse{
 		RawBody:     rawResult,
 		PartialBody: partialResult,
 	}, nil

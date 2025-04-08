@@ -7,9 +7,11 @@ import (
 	"regexp"
 	"strings"
 
-	"crawler/internal/scraper/errors"
+	serr "crawler/internal/scraper/errors"
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
+	"crawler/pkg/dto"
+	"crawler/pkg/errors"
 	"crawler/pkg/log"
 )
 
@@ -21,8 +23,8 @@ func ValidateUrl(originalUrl string) error {
 	if !urlRegex.MatchString(originalUrl) {
 		msg := "URL does not pass validation"
 		log.S.Warn(msg)
-		return errors.NewBadRequestError(
-			errors.ErrorCodeInvalidUrl,
+		return serr.NewBadRequestError(
+			serr.ErrorCodeInvalidUrl,
 			msg,
 			nil,
 		)
@@ -35,7 +37,7 @@ func fetchData(
 	ctx context.Context,
 	opts fetcher.FetchOptions,
 ) (
-	data fetcher.FetchData,
+	data dto.FetcherResult,
 	triedOptions []string,
 	err error,
 ) {

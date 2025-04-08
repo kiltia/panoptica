@@ -3,7 +3,7 @@ package internal
 import (
 	"context"
 
-	"crawler/pkg/parse"
+	"crawler/pkg/dto"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -102,6 +102,6 @@ type TaskExecutor interface {
 		state RequestStateProvider,
 		ctx context.Context,
 		r *CrawlerRequestEvent,
-		body parse.ParseRequest,
-	) (parse.CrawlerResponse, error)
+		body dto.ParseRequest,
+	) (dto.CrawlerResponse, error)
 }

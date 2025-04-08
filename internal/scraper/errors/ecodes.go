@@ -1,115 +1,42 @@
 package errors
 
 import (
-	"encoding/json"
-	"fmt"
+	"crawler/pkg/errors"
 )
-
-// Error code representation.
-type ErrorCode int16
 
 const (
 	// type: Any
-	ErrorCodeNone ErrorCode = iota
-	ErrorCodeUnexpected
+	ErrorCodeNone       errors.ErrorCode = ""
+	ErrorCodeUnexpected errors.ErrorCode = "unexpected"
 
 	// type: Content
-	ErrorCodeDecodeError
-	ErrorCodeInvalidByte
-	ErrorCodeRobotsTxtParseError
-	ErrorCodeDisallowed
-	ErrorCodeErrorStatus
-	ErrorCodeCloudflareBan
+	ErrorCodeDecodeError         errors.ErrorCode = "decode_error"
+	ErrorCodeInvalidByte         errors.ErrorCode = "invalid_byte"
+	ErrorCodeRobotsTxtParseError errors.ErrorCode = "robots_txt_parse_error"
+	ErrorCodeDisallowed          errors.ErrorCode = "disallowed"
+	ErrorCodeErrorStatus         errors.ErrorCode = "bad_status_code"
+	ErrorCodeCloudflareBan       errors.ErrorCode = "cloudflare_ban"
 
 	// type: Network
-	ErrorCodeDnsNotFound
-	ErrorCodeNetOpFailed
-	ErrorCodeAddressError
-	ErrorCodeTooManyRedirects
-	ErrorCodeStatusForbidden
-	ErrorCodeStatusTooManyRequests
-	ErrorCodeBlockedByClient
+	ErrorCodeDnsNotFound           errors.ErrorCode = "dns_not_found"
+	ErrorCodeNetOpFailed           errors.ErrorCode = "network_operation_failed"
+	ErrorCodeAddressError          errors.ErrorCode = "address_error"
+	ErrorCodeTooManyRedirects      errors.ErrorCode = "too_many_redirects"
+	ErrorCodeStatusForbidden       errors.ErrorCode = "status_forbidden"
+	ErrorCodeStatusTooManyRequests errors.ErrorCode = "status_too_many_requests"
+	ErrorCodeBlockedByClient       errors.ErrorCode = "blocked_by_client"
 
 	// type: Timeout
-	ErrorCodeSimpleTimeout
-	ErrorCodeHeadlessTimeout
+	ErrorCodeSimpleTimeout   errors.ErrorCode = "simple_timeout"
+	ErrorCodeHeadlessTimeout errors.ErrorCode = "headless_timeout"
 
 	// type: SSL
-	ErrorCodeCertificateError
+	ErrorCodeCertificateError errors.ErrorCode = "certificate_error"
 
 	// type: Feature
-	ErrorCodeHeadlessNotEnabled
-	ErrorCodeFeatureNotImplemented
+	ErrorCodeHeadlessNotEnabled    errors.ErrorCode = "headless_not_enabled"
+	ErrorCodeFeatureNotImplemented errors.ErrorCode = "feature_not_implemented"
 
 	// type: BadRequest
-	ErrorCodeInvalidUrl
+	ErrorCodeInvalidUrl = "invalid_url"
 )
-
-var errorCodeToString = map[ErrorCode]string{
-	ErrorCodeNone:                  "",
-	ErrorCodeUnexpected:            "unexpected",
-	ErrorCodeDecodeError:           "decode_error",
-	ErrorCodeInvalidByte:           "invalid_byte",
-	ErrorCodeRobotsTxtParseError:   "robots_txt_parse_error",
-	ErrorCodeDisallowed:            "disallowed",
-	ErrorCodeDnsNotFound:           "dns_not_found",
-	ErrorCodeNetOpFailed:           "network_operation_failed",
-	ErrorCodeAddressError:          "address_error",
-	ErrorCodeTooManyRedirects:      "too_many_redirects",
-	ErrorCodeErrorStatus:           "bad_status_code",
-	ErrorCodeCloudflareBan:         "cloudflare_ban",
-	ErrorCodeSimpleTimeout:         "simple_timeout",
-	ErrorCodeHeadlessTimeout:       "headless_timeout",
-	ErrorCodeCertificateError:      "certificate_error",
-	ErrorCodeHeadlessNotEnabled:    "headless_not_enabled",
-	ErrorCodeFeatureNotImplemented: "feature_not_implemented",
-	ErrorCodeInvalidUrl:            "invalid_url",
-	ErrorCodeBlockedByClient:       "blocked_by_client",
-}
-
-var stringToErrorCode = map[string]ErrorCode{
-	"":                         ErrorCodeNone,
-	"unexpected":               ErrorCodeUnexpected,
-	"decode_error":             ErrorCodeDecodeError,
-	"invalid_byte":             ErrorCodeInvalidByte,
-	"robots_txt_parse_error":   ErrorCodeRobotsTxtParseError,
-	"disallowed":               ErrorCodeDisallowed,
-	"dns_not_found":            ErrorCodeDnsNotFound,
-	"network_operation_failed": ErrorCodeNetOpFailed,
-	"address_error":            ErrorCodeAddressError,
-	"too_many_redirects":       ErrorCodeTooManyRedirects,
-	"site_error_status":        ErrorCodeErrorStatus,
-	"cloudflare_ban":           ErrorCodeCloudflareBan,
-	"simple_timeout":           ErrorCodeSimpleTimeout,
-	"headless_timeout":         ErrorCodeHeadlessTimeout,
-	"ssl_mismatch":             ErrorCodeCertificateError,
-	"headless_not_enabled":     ErrorCodeHeadlessNotEnabled,
-	"feature_not_implemented":  ErrorCodeFeatureNotImplemented,
-	"blocked_by_client":        ErrorCodeBlockedByClient,
-}
-
-// Implement the [fmt.Stringer] interface.
-func (e ErrorCode) String() string {
-	if s, ok := errorCodeToString[e]; ok {
-		return s
-	}
-	return fmt.Sprintf("unknown_error_code_%d", e)
-}
-
-// Implement the [json.Marshaler] interface.
-func (e ErrorCode) MarshalJSON() ([]byte, error) {
-	return json.Marshal(e.String())
-}
-
-// Implement the [json.Unmarshaler] interface.
-func (e *ErrorCode) UnmarshalJSON(data []byte) error {
-	var s string
-	if err := json.Unmarshal(data, &s); err != nil {
-		return err
-	}
-	if v, ok := stringToErrorCode[s]; ok {
-		*e = v
-		return nil
-	}
-	return fmt.Errorf("unknown error code: %s", s)
-}

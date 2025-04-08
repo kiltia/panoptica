@@ -285,7 +285,11 @@ func main() {
 
 		result := redisClient.Ping(ctx)
 		if result.Err() != nil || result.Val() != "PONG" {
-			log.S.Fatal("Can't establish connection to Redis", result.Err(), result.Val())
+			log.S.Fatal(
+				"Can't establish connection to Redis",
+				result.Err(),
+				result.Val(),
+			)
 		}
 
 		log.S.Info("Dragonfly client initialized")

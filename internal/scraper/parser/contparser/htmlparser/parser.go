@@ -7,7 +7,7 @@ import (
 
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
-	"crawler/pkg/parse"
+	"crawler/pkg/dto"
 	"crawler/pkg/util"
 
 	htmltomarkdown "github.com/JohannesKaufmann/html-to-markdown/v2"
@@ -30,16 +30,16 @@ func New() *HtmlParser {
 func (hp *HtmlParser) Parse(
 	content io.ReadCloser,
 	baseUrl string,
-) (HtmlData, error) {
+) (dto.HtmlData, error) {
 	doc, err := html.Parse(content)
 	if err != nil {
-		return HtmlData{}, err
+		return dto.HtmlData{}, err
 	}
 
 	parsedUrls, warnings := hp.ExtractUrls(doc, baseUrl)
 	rawHtml, err := htmlutil.NodeToHtml(doc)
 	if err != nil {
-		return HtmlData{}, err
+		return dto.HtmlData{}, err
 	}
 	pageMarkdown, err := htmltomarkdown.ConvertString(
 		rawHtml,
@@ -48,14 +48,14 @@ func (hp *HtmlParser) Parse(
 		),
 	)
 	if err != nil {
-		return HtmlData{}, err
+		return dto.HtmlData{}, err
 	}
 
-	strUrls := util.Map(parsedUrls, func(cu parse.CrawledUrl) string {
+	strUrls := util.Map(parsedUrls, func(cu dto.CrawledUrl) string {
 		return cu.FinalUrl
 	})
 
-	return HtmlData{
+	return dto.HtmlData{
 		Title: joinTexts(htmlutil.ExtractTextTitles(doc), "\n"),
 		Description: joinTexts(
 			htmlutil.ExtractMetaInfo(doc, "name", "description"),
@@ -69,7 +69,7 @@ func (hp *HtmlParser) Parse(
 			htmlutil.ExtractMetaInfo(doc, "name", "keywords"),
 			" ",
 		),
-		SocialLinks: SocialLinks{
+		SocialLinks: dto.SocialLinks{
 			Instagram: instagramUrlFilter(strUrls),
 			LinkedIn:  linkedUrlFilter(strUrls),
 			Facebook:  facebookUrlFilter(strUrls),
@@ -78,7 +78,7 @@ func (hp *HtmlParser) Parse(
 			Pinterest: pinterestUrlFilter(strUrls),
 			TikTok:    tiktokUrlFilter(strUrls),
 		},
-		FacebookProperties: FacebookProperties{
+		FacebookProperties: dto.FacebookProperties{
 			Title: joinTexts(
 				htmlutil.ExtractMetaInfo(doc, "property", "og:title"),
 				"\n",
@@ -88,7 +88,7 @@ func (hp *HtmlParser) Parse(
 				"\n",
 			),
 		},
-		TwitterProperties: TwitterProperties{
+		TwitterProperties: dto.TwitterProperties{
 			Title: joinTexts(
 				htmlutil.ExtractMetaInfo(
 					doc,
@@ -102,7 +102,10 @@ func (hp *HtmlParser) Parse(
 				"\n",
 			),
 		},
-		Warnings:     warnings,
+		Warnings: util.Map(
+			warnings,
+			func(w error) string { return w.Error() },
+		),
 		Emails:       hp.extractEmails(doc),
 		PageHtml:     rawHtml,
 		PageMarkdown: pageMarkdown,
@@ -112,9 +115,9 @@ func (hp *HtmlParser) Parse(
 func (hp *HtmlParser) ExtractUrls(
 	node *html.Node,
 	baseUrl string,
-) ([]parse.CrawledUrl, []UrlParseError) {
-	urls := []parse.CrawledUrl{}
-	errors := []UrlParseError{}
+) ([]dto.CrawledUrl, []error) {
+	urls := []dto.CrawledUrl{}
+	errors := []error{}
 
 	var traverse func(*html.Node)
 	traverse = func(n *html.Node) {
@@ -131,7 +134,7 @@ func (hp *HtmlParser) ExtractUrls(
 						strings.TrimSpace(originalUrl),
 					)
 					if err != nil {
-						errors = append(errors, *err)
+						errors = append(errors, err)
 						return
 					}
 					var anchorText *string
@@ -144,14 +147,14 @@ func (hp *HtmlParser) ExtractUrls(
 						defaultAnchorText := ""
 						anchorText = &defaultAnchorText
 					}
-					url := parse.CrawledUrl{
+					url := dto.CrawledUrl{
 						Original:   originalUrl,
 						FinalUrl:   finalUrl,
 						Type:       pattern,
 						TagName:    n.Data,
 						AnchorText: anchorText,
 						PathText:   getPathText(finalUrl),
-						Attributes: parse.AttributeInfo{
+						Attributes: dto.AttributeInfo{
 							Rel:      util.GetOrNil(attrsMap, "rel"),
 							HrefLang: util.GetOrNil(attrsMap, "hreflang"),
 							Title:    util.GetOrNil(attrsMap, "title"),

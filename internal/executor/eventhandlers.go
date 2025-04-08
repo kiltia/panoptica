@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"crawler/pkg/dto"
 	"crawler/pkg/log"
-	"crawler/pkg/parse"
 	"crawler/pkg/util"
 
 	"github.com/google/uuid"
@@ -79,7 +79,7 @@ func handleCrawlerRequest(
 		"Handling crawler request",
 	)
 
-	var body parse.ParseRequest
+	var body dto.ParseRequest
 
 	rawBody, err := state.GetRequestBody(ctx, event.RequestId)
 	if err != nil {

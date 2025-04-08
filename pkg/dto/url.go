@@ -1,9 +1,10 @@
 package dto
 
 import (
-	"crawler/pkg/util"
 	"net/url"
 	"strings"
+
+	"crawler/pkg/util"
 )
 
 type CrawledUrl struct {
