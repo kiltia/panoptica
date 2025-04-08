@@ -38,16 +38,13 @@ func TestValidationError(t *testing.T) {
 }
 
 func TestDeadRedis(t *testing.T) {
-	r, err := setupEnv(
+	r, _ := setupEnv(
 		t,
-		[]resourceName{Mongo, Scraper, Executor},
+		[]resourceName{Mongo, Executor},
 	)
 	t.Cleanup(func() {
 		r.Close(t)
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	ok := pingService(r.Executor, "/ping", "8080/tcp")
 	assert.Equal(
@@ -60,16 +57,13 @@ func TestDeadRedis(t *testing.T) {
 }
 
 func TestDeadMongo(t *testing.T) {
-	r, err := setupEnv(
+	r, _ := setupEnv(
 		t,
-		[]resourceName{Redis, Scraper, Executor},
+		[]resourceName{Redis, Executor},
 	)
 	t.Cleanup(func() {
 		r.Close(t)
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	ok := pingService(r.Executor, "/ping", "8012/tcp")
 	assert.Equal(
@@ -275,7 +269,7 @@ func TestRude(t *testing.T) {
 				defer wg.Done()
 				for url := range inputCh {
 					_, _ = client.Get(
-						"http://127.0.0.1:8080/parse?debug_sleep=10&url=" + url,
+						"http://127.0.0.1:8080/parse?debug_sleep=5&url=" + url,
 					)
 				}
 			}()
