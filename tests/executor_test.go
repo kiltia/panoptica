@@ -89,7 +89,7 @@ func TestSimple(t *testing.T) {
 	client := http.Client{Timeout: time.Second * 30}
 
 	resp, err := client.Get(
-		"http://127.0.0.1:8012/parse?url=https://www.google.com",
+		"http://127.0.0.1:8080/parse?url=https://www.google.com",
 	)
 
 	if err != nil {
@@ -111,7 +111,7 @@ func TestHeadless(t *testing.T) {
 	client := http.Client{Timeout: time.Second * 30}
 
 	resp, err := client.Get(
-		"http://127.0.0.1:8012/parse?url=https://www.google.com&headless=true",
+		"http://127.0.0.1:8080/parse?url=https://www.google.com&headless_browser=true",
 	)
 
 	if err != nil {
@@ -119,4 +119,5 @@ func TestHeadless(t *testing.T) {
 	}
 
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
+
 }
