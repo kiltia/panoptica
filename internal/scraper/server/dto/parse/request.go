@@ -53,7 +53,7 @@ type ParseRequest struct {
 
 	// Sleep this number of seconds after completing query,
 	// debug purposes only.
-	DebugSleep *int `form:"debug_sleep" binding:"omitempty,min=0,max=100" json:"debug_sleep" minimum:"0" maximum:"100"` // TODO(evgenymng): implement?
+	DebugSleep int `form:"debug_sleep" binding:"omitempty,min=0,max=120" json:"debug_sleep" minimum:"0" maximum:"120"`
 }
 
 func (r ParseRequest) FormOptions(
