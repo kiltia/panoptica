@@ -19,7 +19,6 @@ func TestValidationError(t *testing.T) {
 	r, err := setupEnv(
 		t,
 		[]resourceName{Redis, Mongo, Scraper, Executor},
-		true,
 	)
 	t.Cleanup(func() {
 		r.Close(t)
@@ -42,7 +41,6 @@ func TestDeadRedis(t *testing.T) {
 	r, err := setupEnv(
 		t,
 		[]resourceName{Mongo, Scraper, Executor},
-		false,
 	)
 	t.Cleanup(func() {
 		r.Close(t)
@@ -65,7 +63,6 @@ func TestDeadMongo(t *testing.T) {
 	r, err := setupEnv(
 		t,
 		[]resourceName{Redis, Scraper, Executor},
-		false,
 	)
 	t.Cleanup(func() {
 		r.Close(t)
@@ -87,7 +84,6 @@ func TestSimple(t *testing.T) {
 	r, err := setupEnv(
 		t,
 		[]resourceName{Redis, Mongo, Scraper, Executor},
-		true,
 	)
 	t.Cleanup(func() {
 		r.Close(t)
@@ -111,7 +107,6 @@ func TestHeadless(t *testing.T) {
 	r, err := setupEnv(
 		t,
 		[]resourceName{Redis, Mongo, Scraper, Executor},
-		true,
 	)
 	t.Cleanup(func() {
 		r.Close(t)
@@ -135,7 +130,6 @@ func TestPolite(t *testing.T) {
 	r, err := setupEnv(
 		t,
 		[]resourceName{Redis, Mongo, Scraper, Executor},
-		true,
 	)
 	t.Cleanup(func() {
 		r.Close(t)
@@ -247,7 +241,6 @@ func TestRude(t *testing.T) {
 	r, err := setupEnv(
 		t,
 		[]resourceName{Redis, Mongo, Scraper, Executor},
-		true,
 	)
 	t.Cleanup(func() {
 		r.Close(t)
