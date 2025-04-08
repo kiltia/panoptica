@@ -28,9 +28,9 @@ delay-test:
 # Linters & Formatters
 
 format:
-    @goimports -l -w cmd internal pkg
-    @gofumpt -l -w cmd internal pkg
-    @golines -w -m 80 cmd internal pkg
+    @goimports -l -w cmd internal pkg tests
+    @gofumpt -l -w cmd internal pkg tests
+    @golines -w -m 80 cmd internal pkg tests
 
 check-format:
     @goimports -d cmd internal pkg

@@ -33,7 +33,11 @@ var nameToInit map[resourceName]initializerFunc = map[resourceName]initializerFu
 	Executor: initExecutor,
 }
 
-func createNetwork(networkName string, err error, pool *dockertest.Pool) (*docker.Network, error) {
+func createNetwork(
+	networkName string,
+	err error,
+	pool *dockertest.Pool,
+) (*docker.Network, error) {
 	// Check if network exists
 	network, _ := findNetwork(networkName, pool)
 	if network == nil {
@@ -46,7 +50,10 @@ func createNetwork(networkName string, err error, pool *dockertest.Pool) (*docke
 	return network, err
 }
 
-func findNetwork(networkName string, pool *dockertest.Pool) (*docker.Network, error) {
+func findNetwork(
+	networkName string,
+	pool *dockertest.Pool,
+) (*docker.Network, error) {
 	networks, err := pool.Client.ListNetworks()
 	if err != nil {
 		return nil, err
@@ -63,7 +70,9 @@ func pingService(resource *dockertest.Resource, path string, port string) bool {
 	backoff := 1 * time.Second
 	ok := false
 	for range 3 {
-		r, err := http.Get(fmt.Sprintf("http://127.0.0.1:%s%s", resource.GetPort(port), path))
+		r, err := http.Get(
+			fmt.Sprintf("http://127.0.0.1:%s%s", resource.GetPort(port), path),
+		)
 		if err == nil && r.StatusCode == http.StatusOK {
 			ok = true
 			break
@@ -75,7 +84,11 @@ func pingService(resource *dockertest.Resource, path string, port string) bool {
 	return ok
 }
 
-func setupEnv(t *testing.T, resources []resourceName, assertFails bool) (Resources, error) {
+func setupEnv(
+	t *testing.T,
+	resources []resourceName,
+	assertFails bool,
+) (Resources, error) {
 	var err error
 	var r Resources
 	t.Log("Setting up environment")
@@ -105,7 +118,13 @@ func setupEnv(t *testing.T, resources []resourceName, assertFails bool) (Resourc
 	return r, err
 }
 
-func initRedis(t *testing.T, pool *dockertest.Pool, networkId string, r *Resources, assertFails bool) {
+func initRedis(
+	t *testing.T,
+	pool *dockertest.Pool,
+	networkId string,
+	r *Resources,
+	assertFails bool,
+) {
 	t.Log("Trying to initialize Redis")
 	redisResource, err := pool.RunWithOptions(
 		&dockertest.RunOptions{
@@ -150,7 +169,13 @@ func initRedis(t *testing.T, pool *dockertest.Pool, networkId string, r *Resourc
 	}
 }
 
-func initMongo(t *testing.T, pool *dockertest.Pool, networkId string, r *Resources, assertFails bool) {
+func initMongo(
+	t *testing.T,
+	pool *dockertest.Pool,
+	networkId string,
+	r *Resources,
+	assertFails bool,
+) {
 	t.Log("Trying to initialize Mongo")
 
 	mongoResource, err := pool.RunWithOptions(
@@ -203,7 +228,13 @@ func initMongo(t *testing.T, pool *dockertest.Pool, networkId string, r *Resourc
 	}
 }
 
-func initScraper(t *testing.T, pool *dockertest.Pool, networkId string, r *Resources, assertFails bool) {
+func initScraper(
+	t *testing.T,
+	pool *dockertest.Pool,
+	networkId string,
+	r *Resources,
+	assertFails bool,
+) {
 	t.Log("Trying to initialize Scraper")
 	buildOpts := &dockertest.BuildOptions{
 		Dockerfile: "deploy/Dockerfile.crawler",
@@ -253,10 +284,15 @@ func initScraper(t *testing.T, pool *dockertest.Pool, networkId string, r *Resou
 	} else {
 		t.Log("Scraper is ready")
 	}
-
 }
 
-func initExecutor(t *testing.T, pool *dockertest.Pool, networkId string, r *Resources, assertFails bool) {
+func initExecutor(
+	t *testing.T,
+	pool *dockertest.Pool,
+	networkId string,
+	r *Resources,
+	assertFails bool,
+) {
 	t.Log("Trying to initialize Executor")
 	buildOpts := &dockertest.BuildOptions{
 		Dockerfile: "deploy/Dockerfile.crawler",

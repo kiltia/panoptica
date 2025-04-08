@@ -3,12 +3,11 @@ package tests
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 	"sync"
 	"testing"
 	"time"
-
-	"net/http"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
@@ -37,7 +36,6 @@ func TestValidationError(t *testing.T) {
 	if resp.StatusCode != http.StatusUnprocessableEntity {
 		t.Fatal("expected 422")
 	}
-
 }
 
 func TestDeadRedis(t *testing.T) {
@@ -102,7 +100,6 @@ func TestOk(t *testing.T) {
 	resp, err := client.Get(
 		"http://127.0.0.1:8080/parse?url=https://www.google.com",
 	)
-
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +124,6 @@ func TestHeadless(t *testing.T) {
 	resp, err := client.Get(
 		"http://127.0.0.1:8080/parse?url=https://www.google.com&headless_browser=true",
 	)
-
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +169,9 @@ func TestPolite(t *testing.T) {
 				client := http.Client{Timeout: TestTimeout}
 				defer wg.Done()
 				for url := range inputCh {
-					client.Get("http://127.0.0.1:8080/parse?debug_sleep=10&polite=true&url=" + url)
+					client.Get(
+						"http://127.0.0.1:8080/parse?debug_sleep=10&polite=true&url=" + url,
+					)
 				}
 			}()
 		}
@@ -283,7 +281,9 @@ func TestRude(t *testing.T) {
 			go func() {
 				defer wg.Done()
 				for url := range inputCh {
-					client.Get("http://127.0.0.1:8080/parse?debug_sleep=10&url=" + url)
+					client.Get(
+						"http://127.0.0.1:8080/parse?debug_sleep=10&url=" + url,
+					)
 				}
 			}()
 		}
