@@ -20,6 +20,7 @@ import (
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	_ "go.uber.org/automaxprocs"
+	"go.uber.org/zap"
 )
 
 //	@title	Web Crawler
@@ -80,7 +81,8 @@ func main() {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			ss.OnStartup(ctx)
+			err := ss.OnStartup(ctx)
+			log.S.Fatal("Failed to startup application", zap.Error(err))
 			server.Start(ctx, r, sharedCfg.Server)
 			ss.OnShutdown()
 		}()

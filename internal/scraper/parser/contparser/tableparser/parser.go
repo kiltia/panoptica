@@ -255,16 +255,16 @@ func (tp *TableParser) extractCellData(
 		}
 
 		var text string
-		if n.Type == html.TextNode {
+		switch n.Type {
+		case html.TextNode:
 			text = n.Data
-		} else if n.Type == html.ElementNode {
+		case html.ElementNode:
 			switch d := n.Data; {
 			case util.Contains(tp.ignoreTableTags, d):
 				return ""
 			case util.Contains(tp.lineBrTags, d):
 				return " "
 			}
-
 			if unwrapLinks {
 				tp.unwrapUrls(n)
 			}
