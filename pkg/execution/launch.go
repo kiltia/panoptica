@@ -2,11 +2,12 @@ package execution
 
 import (
 	"context"
-	"crawler/pkg/log"
 	"os/signal"
 	"sync"
 	"syscall"
 	"time"
+
+	"crawler/pkg/log"
 
 	"go.uber.org/zap"
 )
