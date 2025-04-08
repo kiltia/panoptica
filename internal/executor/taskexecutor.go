@@ -37,9 +37,10 @@ func (e RestyExecutor) sendRequest(
 		SetTimeout(timeout).
 		Get(requestUrl)
 	if err != nil {
-		log.S.Debug(
+		log.S.Error(
 			"Error while sending request to Crawler via Resty executor",
 		)
+		return nil, err
 	}
 
 	log.S.Debug(
