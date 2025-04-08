@@ -15,6 +15,7 @@ type ExecutionHandler func(
 	state RequestStateProvider,
 	eventProvider EventProvider,
 	pubSubProvider PubSubProvider,
+	storage StorageProvider,
 	domain string,
 )
 
@@ -72,6 +73,7 @@ func CrawlerRequestProcessor(
 	stateProvider RequestStateProvider,
 	eventProvider EventProvider,
 	pubsubProvider PubSubProvider,
+	storageProvider StorageProvider,
 	taskExecutor TaskExecutor,
 	inputCh <-chan *CrawlerRequestEvent,
 ) {
@@ -92,6 +94,7 @@ func CrawlerRequestProcessor(
 				ctx,
 				eventProvider,
 				stateProvider,
+				storageProvider,
 				pubsubProvider,
 				taskExecutor,
 				ev,
@@ -110,6 +113,7 @@ func IncomingRequestProcessor(
 	stateProvider RequestStateProvider,
 	eventProvider EventProvider,
 	pubSubProvider PubSubProvider,
+	storageProvider StorageProvider,
 	inputCh <-chan *IncomingRequestEvent,
 ) {
 	for {
@@ -133,12 +137,13 @@ func IncomingRequestProcessor(
 				stateProvider,
 				eventProvider,
 				pubSubProvider,
+				storageProvider,
 				ev,
 				handlerFunc,
 			)
 			if err != nil {
 				log.S.Error(
-					"Error while handling incoming request",
+					"Error while handling incoming request", err,
 				)
 			}
 		}

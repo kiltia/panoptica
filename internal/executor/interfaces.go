@@ -9,6 +9,22 @@ import (
 	"go.uber.org/zap"
 )
 
+type StorageProvider interface {
+	// This function saves state of Crawler response. It's used later
+	// when CrawlerResponseEvent is processing.
+	SaveResponse(
+		ctx context.Context,
+		requestId uuid.UUID,
+		response []byte,
+	) error
+	GetResponse(
+		ctx context.Context,
+		requestId uuid.UUID,
+	) ([]byte, error)
+
+	Close(ctx context.Context) error
+}
+
 type RequestStateProvider interface {
 	GetNextRequest(
 		ctx context.Context,
@@ -20,18 +36,6 @@ type RequestStateProvider interface {
 		requestId uuid.UUID,
 		body []byte,
 		domain string,
-	) error
-	// This functions tracks active requests per domain.
-	AddActiveRequest(
-		ctx context.Context,
-		url string,
-	) error
-	// This function is used to track active requests per domain
-	// It should always be called after AddActiveRequest when request
-	// is finished.
-	DeleteActiveRequest(
-		ctx context.Context,
-		url string,
 	) error
 	// This function is called when we can't acquire domain lock and want
 	// to execute these request later.
@@ -75,12 +79,9 @@ type PubSubProvider interface {
 		channel string,
 		handler func(message []byte),
 	)
-	// This function saves state of Crawler response. It's used later
-	// when CrawlerResponseEvent is processing.
-	SaveResponse(
+	Notify(
 		ctx context.Context,
 		requestId uuid.UUID,
-		response []byte,
 	) error
 }
 

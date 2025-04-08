@@ -9,6 +9,7 @@ import (
 	internal "crawler/internal/executor"
 	"crawler/internal/executor/config"
 	"crawler/internal/executor/state"
+	"crawler/internal/executor/storage"
 	"crawler/internal/server"
 	"crawler/pkg/execution"
 	"crawler/pkg/log"
@@ -16,6 +17,8 @@ import (
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"github.com/gin-gonic/gin"
 	redis "github.com/redis/go-redis/v9"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	_ "go.uber.org/automaxprocs"
 	"resty.dev/v3"
 )
@@ -142,6 +145,38 @@ func initEventProvider(
 	return nil
 }
 
+func initStorageProvider(
+	ctx context.Context,
+	cfg config.Config,
+) internal.StorageProvider {
+	switch cfg.Runtime.StorageProvider {
+	case config.StorageProviderMongo:
+		log.S.Info(
+			"Initializing Mongo storage provider",
+		)
+		client, err := mongo.Connect(
+			options.Client().ApplyURI(cfg.Storage.Mongo.ConnectionString),
+		)
+		if err != nil {
+			log.S.Fatal(
+				"Error while initializing Mongo storage provider",
+			)
+		}
+
+		err = client.Ping(ctx, nil)
+		if err != nil {
+			log.S.Fatal("Can't establish connection to Mongo", err)
+		}
+
+		return &storage.MongoStorage{Client: client}
+	default:
+		log.S.Fatal(
+			"Unknown storage provider type",
+		)
+	}
+	return nil
+}
+
 func startWorkers(
 	ctx context.Context,
 	appState *internal.AppState,
@@ -177,6 +212,7 @@ func startWorkers(
 				appState.StateProvider,
 				appState.EventProvider,
 				appState.PubSubProvider,
+				appState.StorageProvider,
 				appState.Channels.IncomingRequests,
 			)
 		}
@@ -196,6 +232,7 @@ func startWorkers(
 				appState.StateProvider,
 				appState.EventProvider,
 				appState.PubSubProvider,
+				appState.StorageProvider,
 				appState.TaskExecutor,
 				appState.Channels.CrawlerRequests,
 			)
@@ -241,6 +278,11 @@ func main() {
 			},
 		)
 
+		result := redisClient.Ping(ctx)
+		if result.Err() != nil || result.Val() != "PONG" {
+			log.S.Fatal("Can't establish connection to Redis", result.Err(), result.Val())
+		}
+
 		log.S.Info("Dragonfly client initialized")
 
 		log.S.Debug("Initializing discoverer")
@@ -253,7 +295,7 @@ func main() {
 		)
 		if err != nil {
 			log.S.Fatal(
-				"Error while initializing discoverer",
+				"Error while initializing discoverer", err,
 			)
 		}
 
@@ -272,6 +314,8 @@ func main() {
 			),
 		}
 
+		storageProvider := initStorageProvider(ctx, cfg)
+
 		appState := internal.AppState{
 			WaitGroup: wg,
 			Config:    &cfg,
@@ -285,8 +329,9 @@ func main() {
 				Discoverer: discoverer,
 				Config:     config.C.Http,
 			},
-			PubSubProvider: internal.RedisPubSub{Client: redisClient},
-			EventProvider:  initEventProvider(ctx, cfg, channelState),
+			PubSubProvider:  internal.RedisPubSub{Client: redisClient},
+			EventProvider:   initEventProvider(ctx, cfg, channelState),
+			StorageProvider: storageProvider,
 		}
 
 		startWorkers(ctx, &appState, wg)

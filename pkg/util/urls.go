@@ -1,9 +1,10 @@
 package util
 
 import (
-	"crawler/pkg/log"
 	"net/url"
 	"strings"
+
+	"crawler/pkg/log"
 )
 
 var IgnoredExtensions = []string{

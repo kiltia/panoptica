@@ -62,6 +62,7 @@ func handleCrawlerRequest(
 	ctx context.Context,
 	eventProvider EventProvider,
 	state RequestStateProvider,
+	storage StorageProvider,
 	pubsub PubSubProvider,
 	taskExecutor TaskExecutor,
 	event *CrawlerRequestEvent,
@@ -92,12 +93,6 @@ func handleCrawlerRequest(
 		return err
 	}
 
-	err = state.AddActiveRequest(ctx, body.Url)
-	if err != nil {
-		logger.Error("Error while adding active request")
-		return err
-	}
-
 	resp, err := taskExecutor.PerformRequest(
 		state,
 		ctx,
@@ -109,18 +104,13 @@ func handleCrawlerRequest(
 		return err
 	}
 
-	err = state.DeleteActiveRequest(ctx, body.Url)
-	if err != nil {
-		logger.Error("Error while deleting active request")
-		return err
-	}
 	rawResponse, err := json.Marshal(resp.RawBody)
 	if err != nil {
 		logger.Error("Error while marshalling response")
 	}
-	err = pubsub.SaveResponse(ctx, event.RequestId, rawResponse)
+	err = storage.SaveResponse(ctx, event.RequestId, rawResponse)
 	if err != nil {
-		logger.Error("Error while saving response")
+		logger.Error("Error while saving response", err)
 		return err
 	} else {
 		logger.Debug("Response is saved")
@@ -135,6 +125,12 @@ func handleCrawlerRequest(
 		return err
 	}
 
+	err = pubsub.Notify(ctx, event.RequestId)
+	if err != nil {
+		logger.Error("Error while notifying pubsub")
+		return err
+	}
+
 	return nil
 }
 
@@ -143,6 +139,7 @@ func handleIncomingRequest(
 	state RequestStateProvider,
 	eventProvider EventProvider,
 	pubsub PubSubProvider,
+	storage StorageProvider,
 	event *IncomingRequestEvent,
 	handlerFunc ExecutionHandler,
 ) error {
@@ -176,6 +173,7 @@ func handleIncomingRequest(
 		domain,
 	)
 	if err != nil {
+		logger.Debugw("Failed to save request body", "err", err)
 		return err
 	}
 
@@ -204,7 +202,16 @@ func handleIncomingRequest(
 		}
 	}
 
-	handlerFunc(logger, ctx, event, state, eventProvider, pubsub, domain)
+	handlerFunc(
+		logger,
+		ctx,
+		event,
+		state,
+		eventProvider,
+		pubsub,
+		storage,
+		domain,
+	)
 
 	return nil
 }

@@ -16,11 +16,12 @@ type ChannelState struct {
 }
 
 type AppState struct {
-	StateProvider  RequestStateProvider
-	PubSubProvider PubSubProvider
-	TaskExecutor   TaskExecutor
-	WaitGroup      *sync.WaitGroup
-	EventProvider  EventProvider
-	Channels       ChannelState
-	Config         *config.Config
+	StateProvider   RequestStateProvider
+	PubSubProvider  PubSubProvider
+	StorageProvider StorageProvider
+	TaskExecutor    TaskExecutor
+	WaitGroup       *sync.WaitGroup
+	EventProvider   EventProvider
+	Channels        ChannelState
+	Config          *config.Config
 }

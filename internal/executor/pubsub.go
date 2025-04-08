@@ -45,10 +45,9 @@ func (r RedisPubSub) Subscribe(
 	}()
 }
 
-func (r RedisPubSub) SaveResponse(
+func (r RedisPubSub) Notify(
 	ctx context.Context,
 	requestId uuid.UUID,
-	response []byte,
 ) error {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
@@ -56,5 +55,5 @@ func (r RedisPubSub) SaveResponse(
 		requestId,
 		state.RedisResponsePostfix,
 	)
-	return r.Client.Publish(ctx, key, response).Err()
+	return r.Client.Publish(ctx, key, "").Err()
 }

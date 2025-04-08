@@ -47,33 +47,48 @@ const (
 	StateProviderRedis StateProviderType = "redis"
 )
 
+type StorageProviderType string
+
+const (
+	StorageProviderMongo StorageProviderType = "mongo"
+)
+
 // TODO(nrydanov): tune these values based on real calculations
 type RuntimeConfig struct {
-	KafkaConsumerWorkers   int                `env:"KAFKA_CONSUMER_WORKERS, default=1"`
-	IncomingRequestWorkers int                `env:"INCOMING_REQUEST_WORKERS, default=1"`
-	MaxParallelRequests    int                `env:"MAX_PARALLEL_REQUESTS, default=1"`
-	CrawlerResponseWorkers int                `env:"CRAWLER_RESPONSE_WORKERS, default=1"`
-	ChannelBufferSize      int                `env:"CHANNEL_BUFFER_SIZE, default=1000"`
-	EventProvider          EventProviderType  `env:"EVENT_PROVIDER, default=bare"`
-	TaskExecutor           TaskExecutorType   `env:"TASK_EXECUTOR, default=resty"`
-	PubSubProvider         PubSubProviderType `env:"PUBSUB_PROVIDER, default=redis"`
-	StateProvider          StateProviderType  `env:"STATE_PROVIDER, default=redis"`
-	HandlerTimeout         time.Duration      `env:"HANDLER_TIMEOUT, default=240s"`
+	KafkaConsumerWorkers   int                 `env:"KAFKA_CONSUMER_WORKERS, default=1"`
+	IncomingRequestWorkers int                 `env:"INCOMING_REQUEST_WORKERS, default=1"`
+	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=1"`
+	CrawlerResponseWorkers int                 `env:"CRAWLER_RESPONSE_WORKERS, default=1"`
+	ChannelBufferSize      int                 `env:"CHANNEL_BUFFER_SIZE, default=1000"`
+	EventProvider          EventProviderType   `env:"EVENT_PROVIDER, default=bare"`
+	TaskExecutor           TaskExecutorType    `env:"TASK_EXECUTOR, default=resty"`
+	PubSubProvider         PubSubProviderType  `env:"PUBSUB_PROVIDER, default=redis"`
+	StateProvider          StateProviderType   `env:"STATE_PROVIDER, default=redis"`
+	StorageProvider        StorageProviderType `env:"STORAGE_PROVIDER, default=mongo"`
+	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=240s"`
 }
 
 type RedisConfig struct {
-	Host              string        `env:"HOST, default=localhost:8080"`
+	Host              string        `env:"HOST, default=orb-redis:6379"`
 	HeartbeatInterval time.Duration `env:"HEARTBEAT_INTERVAL, default=1s"`
 	HeartbeatTimeout  time.Duration `env:"HEARTBEAT_TIMEOUT, default=5s"`
 	Expiration        time.Duration `env:"EXPIRATION, default=10m"`
 }
 
 type HttpConfig struct {
-	SimpleAddress   string        `env:"SIMPLE_ADDR, default=http://localhost:8012/parse"`
-	HeadlessAddress string        `env:"HEADLESS_ADDR, default=http://localhost:8012/parse"`
+	SimpleAddress   string        `env:"SIMPLE_ADDR, default=http://orb-scraper:8012/parse"`
+	HeadlessAddress string        `env:"HEADLESS_ADDR, default=http://orb-scraper:8012/parse"`
 	SimpleTimeout   time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
 	HeadlessTimeout time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
 	RequestTimeout  time.Duration `env:"REQUEST_TIMEOUT, default=60s"`
+}
+
+type MongoConfig struct {
+	ConnectionString string `env:"CONNECTION_STRING, default=mongodb://orb-mongo:27017"`
+}
+
+type StorageConfig struct {
+	Mongo MongoConfig `env:", prefix=MONGO_"`
 }
 
 type DiscovererConfig struct {
@@ -92,6 +107,7 @@ type Config struct {
 	Discoverer DiscovererConfig    `env:", prefix=DISCOVERER_"`
 	Runtime    RuntimeConfig       `env:", prefix=RUNTIME_"`
 	Redis      RedisConfig         `env:", prefix=REDIS_"`
+	Storage    StorageConfig       `env:", prefix=STORAGE_"`
 }
 
 var C Config

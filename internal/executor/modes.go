@@ -19,6 +19,7 @@ func singleHandler(
 	state RequestStateProvider,
 	_ EventProvider,
 	pubSubProvider PubSubProvider,
+	storage StorageProvider,
 	domain string,
 ) {
 	key := fmt.Sprintf(
@@ -34,11 +35,23 @@ func singleHandler(
 	respCh := make(chan *parse.CrawlerResponse)
 
 	pubSubProvider.Subscribe(logger, ctx, key, func(msg []byte) {
+		defer close(respCh)
 		// TODO(nrydanov): Handle error
-		resp, _ := parseResponse(msg)
+		body, err := storage.GetResponse(ctx, ev.RequestId)
+		if err != nil {
+			logger.Error("Error while getting response")
+			return
+		}
+
+		logger.Debug("Handler got response from storage provider")
+
+		resp, err := parseResponse(body)
+		if err != nil {
+			logger.Error("Error while parsing response", zap.Error(err))
+			return
+		}
 
 		respCh <- &resp
-		close(respCh)
 	})
 
 	resp := <-respCh
@@ -46,6 +59,7 @@ func singleHandler(
 	ev.HttpRespCh <- resp
 }
 
+// NOTE(nrydanov): This is approximate implementation and should not be used in production
 func webVerificationHandler(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
@@ -53,6 +67,7 @@ func webVerificationHandler(
 	state RequestStateProvider,
 	eventProvider EventProvider,
 	pubSubProvider PubSubProvider,
+	storage StorageProvider,
 	domain string,
 ) {
 	key := fmt.Sprintf(
@@ -70,7 +85,18 @@ func webVerificationHandler(
 	pubSubProvider.Subscribe(logger, ctx, key, func(msg []byte) {
 		// TODO(nrydanov): Handle error
 		defer close(respCh)
-		resp, _ := parseResponse(msg)
+
+		body, err := storage.GetResponse(ctx, ev.RequestId)
+		if err != nil {
+			logger.Error("Error while getting response")
+			return
+		}
+
+		resp, err := parseResponse(body)
+		if err != nil {
+			logger.Error("Error while parsing response")
+			return
+		}
 
 		urls := resp.PartialBody.GetCrawledUrls()
 

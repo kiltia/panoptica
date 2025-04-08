@@ -16,5 +16,5 @@ import (
 //
 //	@router		/ping [get]
 func GetPing(c *gin.Context) {
-	c.Set("resp", "pong")
+	c.JSON(200, "pong")
 }

@@ -17,7 +17,7 @@ func parseResponse(
 	}
 	var partialResult parse.PartialParseBody
 	if err := json.Unmarshal(raw, &partialResult); err != nil {
-		log.S.Error("JSON unmarshal error")
+		log.S.Error("JSON unmarshal error", err, string(raw))
 	}
 
 	return parse.CrawlerResponse{
