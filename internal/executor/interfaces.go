@@ -70,6 +70,15 @@ type RequestStateProvider interface {
 		ctx context.Context,
 		requestId uuid.UUID,
 	) ([]byte, error)
+
+	AddActiveRequest(
+		ctx context.Context,
+		url string,
+	) error
+	DeleteActiveRequest(
+		ctx context.Context,
+		url string,
+	) error
 }
 
 type PubSubProvider interface {

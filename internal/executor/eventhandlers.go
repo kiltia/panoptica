@@ -9,6 +9,7 @@ import (
 	"crawler/pkg/util"
 
 	"github.com/google/uuid"
+	"go.uber.org/zap"
 )
 
 func handleCrawlerResponse(
@@ -93,6 +94,15 @@ func handleCrawlerRequest(
 		return err
 	}
 
+	err = state.AddActiveRequest(
+		ctx,
+		body.Url,
+	)
+	if err != nil {
+		logger.Error("Error while adding active request")
+		return err
+	}
+
 	resp, err := taskExecutor.PerformRequest(
 		state,
 		ctx,
@@ -100,7 +110,13 @@ func handleCrawlerRequest(
 		body,
 	)
 	if err != nil {
-		logger.Error("Task executor failed to perform request")
+		logger.Error("Task executor failed to perform request", zap.Error(err))
+		return err
+	}
+
+	err = state.DeleteActiveRequest(ctx, body.Url)
+	if err != nil {
+		logger.Error("Error while deleting active request")
 		return err
 	}
 
