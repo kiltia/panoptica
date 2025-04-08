@@ -2,6 +2,7 @@ package tests
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"testing"
@@ -10,12 +11,11 @@ import (
 	"github.com/ory/dockertest"
 	"github.com/ory/dockertest/docker"
 	"github.com/redis/go-redis/v9"
-	"github.com/stretchr/testify/assert"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-type initializerFunc func(t *testing.T, pool *dockertest.Pool, networkId string, r *Resources, assertFails bool)
+type initializerFunc func(t *testing.T, pool *dockertest.Pool, networkId string, r *Resources, assertFails bool) error
 
 type resourceName string
 
@@ -109,7 +109,10 @@ func setupEnv(
 	network, err := createNetwork(networkName, err, pool)
 
 	for _, resource := range resources {
-		nameToInit[resource](t, pool, network.ID, &r, assertFails)
+		err = nameToInit[resource](t, pool, network.ID, &r, assertFails)
+		if err != nil {
+			return r, err
+		}
 	}
 
 	t.Log("Waiting for environment to be ready", EnvWaitTime)
@@ -124,7 +127,7 @@ func initRedis(
 	networkId string,
 	r *Resources,
 	assertFails bool,
-) {
+) error {
 	t.Log("Trying to initialize Redis")
 	redisResource, err := pool.RunWithOptions(
 		&dockertest.RunOptions{
@@ -149,7 +152,7 @@ func initRedis(
 		},
 	)
 	if err != nil {
-		t.Fatal(err)
+		return err
 	} else {
 		t.Log("Redis is successfully started")
 		r.Redis = redisResource
@@ -162,11 +165,13 @@ func initRedis(
 		return db.Ping(context.Background()).Err()
 	}); err != nil {
 		if assertFails {
-			t.Fatal("Can't establish connection to Redis", err)
+			return err
 		}
 	} else {
 		t.Log("Redis is ready")
 	}
+
+	return nil
 }
 
 func initMongo(
@@ -175,7 +180,7 @@ func initMongo(
 	networkId string,
 	r *Resources,
 	assertFails bool,
-) {
+) error {
 	t.Log("Trying to initialize Mongo")
 
 	mongoResource, err := pool.RunWithOptions(
@@ -201,7 +206,7 @@ func initMongo(
 	)
 
 	if err != nil {
-		t.Fatal(err)
+		return err
 	} else {
 		t.Log("Mongo is successfully started")
 		r.Mongo = mongoResource
@@ -221,11 +226,13 @@ func initMongo(
 		return db.Ping(context.Background(), nil)
 	}); err != nil {
 		if assertFails {
-			t.Fatal("Can't establish connection to Mongo", err)
+			return err
 		}
 	} else {
 		t.Log("Mongo is ready")
 	}
+
+	return nil
 }
 
 func initScraper(
@@ -234,7 +241,7 @@ func initScraper(
 	networkId string,
 	r *Resources,
 	assertFails bool,
-) {
+) error {
 	t.Log("Trying to initialize Scraper")
 	buildOpts := &dockertest.BuildOptions{
 		Dockerfile: "deploy/Dockerfile.crawler",
@@ -269,7 +276,7 @@ func initScraper(
 	)
 
 	if err != nil {
-		t.Fatal(err)
+		return err
 	} else {
 		t.Log("Scraper is successfully started")
 		r.Scraper = scraper
@@ -279,11 +286,13 @@ func initScraper(
 
 	if !ok {
 		if assertFails {
-			t.Fatal("Scraper is not responding")
+			return errors.New("Scraper is not responding")
 		}
 	} else {
 		t.Log("Scraper is ready")
 	}
+
+	return nil
 }
 
 func initExecutor(
@@ -292,7 +301,7 @@ func initExecutor(
 	networkId string,
 	r *Resources,
 	assertFails bool,
-) {
+) error {
 	t.Log("Trying to initialize Executor")
 	buildOpts := &dockertest.BuildOptions{
 		Dockerfile: "deploy/Dockerfile.crawler",
@@ -328,7 +337,7 @@ func initExecutor(
 	)
 
 	if err != nil {
-		t.Fatal(err)
+		return err
 	} else {
 		t.Log("Executor is successfully started")
 		r.Executor = executor
@@ -338,11 +347,13 @@ func initExecutor(
 
 	if !ok {
 		if assertFails {
-			assert.True(t, ok, "Executor is not responding")
+			return errors.New("Executor is not responding")
 		}
 	} else {
 		t.Log("Executor is ready")
 	}
+
+	return nil
 }
 
 const EnvWaitTime = time.Second * 2
