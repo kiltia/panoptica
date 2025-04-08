@@ -29,7 +29,7 @@ type ParseRequest struct {
 	Tag string `form:"-" json:"tag,omitempty"`
 
 	// Headless browser mode (false, true, smart, random).
-	HeadlessStrategy enum.HeadlessStrategy `form:"headless_browser" binding:"oneof=false true smart random" json:"headless_browser,omitzero" enums:"false,true,smart,random"`
+	HeadlessStrategy enum.HeadlessStrategy `form:"headless_browser" binding:"omitempty,oneof=false true smart random" json:"headless_browser,omitzero" enums:"false,true,smart,random"`
 
 	// The probability of headless kicking in, in the random mode.
 	HeadlessRandomPercent int `form:"headless_random_percent" binding:"min=0,max=100" json:"headless_random_percent,omitzero" minimum:"0" maximum:"100"`
