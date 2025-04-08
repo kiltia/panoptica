@@ -4,6 +4,7 @@ import (
 	"io"
 	"regexp"
 	"strings"
+	"time"
 
 	"crawler/internal/scraper/errors"
 	"crawler/internal/scraper/fetcher"
@@ -43,6 +44,9 @@ func GetParse(c *gin.Context) {
 
 	defer func() {
 		c.Set("resp", resp)
+		if request.DebugSleep != 0 {
+			time.Sleep(time.Duration(request.DebugSleep) * time.Second)
+		}
 		if err != nil {
 			_ = c.Error(err)
 		}
