@@ -169,7 +169,7 @@ func TestPolite(t *testing.T) {
 				client := http.Client{Timeout: TestTimeout}
 				defer wg.Done()
 				for url := range inputCh {
-					client.Get(
+					_, _ = client.Get(
 						"http://127.0.0.1:8080/parse?debug_sleep=10&polite=true&url=" + url,
 					)
 				}
@@ -281,7 +281,7 @@ func TestRude(t *testing.T) {
 			go func() {
 				defer wg.Done()
 				for url := range inputCh {
-					client.Get(
+					_, _ = client.Get(
 						"http://127.0.0.1:8080/parse?debug_sleep=10&url=" + url,
 					)
 				}
