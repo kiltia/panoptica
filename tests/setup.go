@@ -182,8 +182,9 @@ func initMongo(
 	mongoResource, err := pool.RunWithOptions(
 		&dockertest.RunOptions{
 			Hostname:   "orb-mongo",
+			Name:       "orb-mongo",
 			Repository: "mongo",
-			Tag:        "8.0.6",
+			Tag:        "7.0.14",
 			NetworkID:  networkId,
 			PortBindings: map[docker.Port][]docker.PortBinding{
 				"27017/tcp": {
@@ -246,19 +247,24 @@ func initScraper(
 			Name:      "orb-scraper",
 			Tag:       "latest",
 			NetworkID: networkId,
-			Env:       nil,
+			Env: []string{
+				"LOG_LEVEL=debug",
+				"MONGO_HOST=orb-mongo",
+				"ENABLE_CACHE=false",
+				"MONGO_PORT=27017",
+			},
 			Entrypoint: []string{
 				"/app/scraper",
 			},
 			PortBindings: map[docker.Port][]docker.PortBinding{
-				"8080/tcp": {
+				"80/tcp": {
 					{
 						HostIP:   "127.0.0.1",
 						HostPort: "8012",
 					},
 				},
 			},
-			ExposedPorts: []string{"8080/tcp"},
+			ExposedPorts: []string{"80/tcp"},
 		},
 		func(hc *docker.HostConfig) {
 			hc.AutoRemove = true
@@ -275,7 +281,7 @@ func initScraper(
 		r.Scraper = scraper
 	}
 
-	ok := pingService(scraper, "/ping", "8080/tcp")
+	ok := pingService(scraper, "/ping", "80/tcp")
 
 	if !ok {
 		return errors.New("scraper is not responding")
@@ -304,19 +310,25 @@ func initExecutor(
 			Name:      "orb-executor",
 			Tag:       "latest",
 			NetworkID: networkId,
-			Env:       []string{},
+			Env: []string{
+				"LOG_LEVEL=debug",
+				"STORAGE_MONGO_CONNECTION_STRING=mongodb://orb-mongo:27017",
+				"REDIS_HOST=orb-redis:6379",
+				"HTTP_SIMPLE_ADDR=http://orb-scraper:80/parse",
+				"HTTP_HEADLESS_ADDR=http://orb-scraper:80/parse",
+			},
 			Entrypoint: []string{
 				"/app/executor",
 			},
 			PortBindings: map[docker.Port][]docker.PortBinding{
-				"8080/tcp": {
+				"80/tcp": {
 					{
 						HostIP:   "127.0.0.1",
 						HostPort: "8080",
 					},
 				},
 			},
-			ExposedPorts: []string{"8080/tcp"},
+			ExposedPorts: []string{"80/tcp"},
 		},
 		func(hc *docker.HostConfig) {
 			hc.AutoRemove = true
@@ -333,7 +345,7 @@ func initExecutor(
 		r.Executor = executor
 	}
 
-	ok := pingService(executor, "/ping", "8080/tcp")
+	ok := pingService(executor, "/ping", "80/tcp")
 
 	if !ok {
 		return errors.New("executor is not responding")

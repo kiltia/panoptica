@@ -186,9 +186,5 @@ func (e RestyExecutor) PerformRequest(
 	if err != nil {
 		return resp, err
 	}
-	resp, err = parseResponse(rawResponse.Bytes())
-	if err != nil {
-		return resp, err
-	}
-	return resp, nil
+	return parseResponse(rawResponse.Bytes())
 }
