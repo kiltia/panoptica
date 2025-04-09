@@ -118,7 +118,7 @@ k8s-apply ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s/crawler":
     just preprocess-k8s "apply" "{{K8S_DIR}}/cm/$t.yaml" $spec $common
     just preprocess-k8s "apply" "{{K8S_DIR}}/secret.yaml" $spec $common
     just preprocess-k8s "apply" "{{K8S_DIR}}/deploy.yaml" $spec $common
-    just preprocess-k8s "apply" "{{K8S_DIR}}/svc.yaml" $spec $common
+    just preprocess-k8s "apply" "{{K8S_DIR}}/svc/{{ENV}}.yaml" $spec $common
 
 k8s-delete ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s/crawler":
     #!/usr/bin/env bash
@@ -136,7 +136,7 @@ k8s-delete ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s/crawler":
     just preprocess-k8s "delete" "{{K8S_DIR}}/cm/$t.yaml" $spec $common
     just preprocess-k8s "delete" "{{K8S_DIR}}/secret.yaml" $spec $common
     just preprocess-k8s "delete" "{{K8S_DIR}}/deploy.yaml" $spec $common
-    just preprocess-k8s "delete" "{{K8S_DIR}}/svc.yaml" $spec $common
+    just preprocess-k8s "delete" "{{K8S_DIR}}/svc/{{ENV}}.yaml" $spec $common
 
 k8s-mongo-apply ENV="dev" K8S_DIR="deploy/k8s":
     #!/usr/bin/env bash
@@ -154,7 +154,7 @@ k8s-mongo-apply ENV="dev" K8S_DIR="deploy/k8s":
     just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/secret.yaml" $spec $common
     just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/pvc.yaml" $spec $common
     just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/statefulset.yaml" $spec $common
-    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/svc.yaml" $spec $common
+    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/svc/{{ENV}}.yaml" $spec $common
 
 k8s-mongo-delete ENV="dev" K8S_DIR="deploy/k8s":
     #!/usr/bin/env bash
@@ -172,4 +172,4 @@ k8s-mongo-delete ENV="dev" K8S_DIR="deploy/k8s":
     just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/secret.yaml" $spec $common
     just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/pvc.yaml" $spec $common
     just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/statefulset.yaml" $spec $common
-    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/svc.yaml" $spec $common
+    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/svc/{{ENV}}.yaml" $spec $common
