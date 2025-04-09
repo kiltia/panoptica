@@ -94,41 +94,82 @@ setup-hooks:
     chmod u+x .git/hooks/post-commit
     chmod u+x .git/hooks/pre-commit
 
+
 # Deployment
 
-build: update-tag
-    docker compose --env-file .env -f deploy/compose.prod.yml build
-    docker compose --env-file .env -f deploy/compose.prod.yml push
+preprocess-k8s CMD FILE_PATH *PATHS:
+    env $(cat {{PATHS}} | xargs) envsubst < {{FILE_PATH}} | kubectl {{CMD}} -f -
 
-apply:
-    kubectl apply -f deploy/gcp/namespace.yaml
-    kubectl apply -f deploy/gcp/prod
 
-delete:
-    kubectl delete -f deploy/gcp/prod
+k8s-apply ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s/crawler":
+    #!/usr/bin/env bash
+    set -euxo pipefail
 
-redeploy:
-    kubectl rollout restart -n crawler deployment/crawler
+    spec={{K8S_DIR}}/conf/{{ENV}}//{{TYPE}}.env
+    common={{K8S_DIR}}/conf/{{ENV}}/common.env
 
-mongo-apply:
-    kubectl apply -f deploy/gcp/opt/mongo
+    if [[ "{{TYPE}}" == "executor" ]]; then
+        t=executor
+    else
+        t=scraper
+    fi
 
-mongo-delete:
-    kubectl delete -f deploy/gcp/opt/mongo
+    just preprocess-k8s "apply" "{{K8S_DIR}}/namespace.yaml" $spec $common
+    just preprocess-k8s "apply" "{{K8S_DIR}}/cm/$t.yaml" $spec $common
+    just preprocess-k8s "apply" "{{K8S_DIR}}/secret.yaml" $spec $common
+    just preprocess-k8s "apply" "{{K8S_DIR}}/deploy.yaml" $spec $common
+    just preprocess-k8s "apply" "{{K8S_DIR}}/svc.yaml" $spec $common
 
-dev-build: update-tag
-    docker compose --env-file .env -f deploy/compose.dev.yml build
+k8s-delete ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s/crawler":
+    #!/usr/bin/env bash
+    set -euxo pipefail
 
-dev-apply:
-    kubectl apply -f deploy/gcp/dev
+    spec={{K8S_DIR}}/conf/{{ENV}}/{{TYPE}}.env
+    common={{K8S_DIR}}/conf/{{ENV}}/common.env
 
-dev-delete:
-    kubectl delete -f deploy/gcp/dev
+    if [[ "{{TYPE}}" == "executor" ]]; then
+        t=executor
+    else
+        t=scraper
+    fi
 
-dev-mongo-apply:
-    kubectl apply -f deploy/gcp/opt/mongo/dev
-    kubectl apply -f deploy/gcp/opt/mongo
+    just preprocess-k8s "delete" "{{K8S_DIR}}/cm/$t.yaml" $spec $common
+    just preprocess-k8s "delete" "{{K8S_DIR}}/secret.yaml" $spec $common
+    just preprocess-k8s "delete" "{{K8S_DIR}}/deploy.yaml" $spec $common
+    just preprocess-k8s "delete" "{{K8S_DIR}}/svc.yaml" $spec $common
 
-dev-mongo-delete:
-    kubectl delete -f deploy/gcp/opt/mongo/dev
-    kubectl delete -f deploy/gcp/opt/mongo
+k8s-mongo-apply ENV="dev" K8S_DIR="deploy/k8s":
+    #!/usr/bin/env bash
+    set -euxo pipefail
+
+    common="deploy/k8s/mongo/conf/common.env"
+    spec="deploy/k8s/mongo/conf/{{ENV}}.env"
+
+    if [[ "{{ENV}}" == "dev" ]]; then
+        just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/dev/sc.yaml" $spec $common
+        just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/dev/pv.yaml" $spec $common
+    fi
+
+    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/cm.yaml" $spec $common
+    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/secret.yaml" $spec $common
+    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/pvc.yaml" $spec $common
+    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/statefulset.yaml" $spec $common
+    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/svc.yaml" $spec $common
+
+k8s-mongo-delete ENV="dev" K8S_DIR="deploy/k8s":
+    #!/usr/bin/env bash
+    set -euxo pipefail
+
+    common="deploy/k8s/mongo/conf/common.env"
+    spec="deploy/k8s/mongo/conf/{{ENV}}.env"
+
+    if [[ "{{ENV}}" == "dev" ]]; then
+        just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/dev/sc.yaml" $spec $common
+        just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/dev/pv.yaml" $spec $common
+    fi
+
+    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/cm.yaml" $spec $common
+    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/secret.yaml" $spec $common
+    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/pvc.yaml" $spec $common
+    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/statefulset.yaml" $spec $common
+    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/svc.yaml" $spec $common
