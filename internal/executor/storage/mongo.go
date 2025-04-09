@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 type MongoStorage struct {
@@ -33,17 +34,23 @@ func (m MongoStorage) GetResponse(
 	ctx context.Context,
 	requestId uuid.UUID,
 ) ([]byte, error) {
-	raw, err := m.Client.Database("crawler").
-		Collection("responses").
-		FindOne(ctx, bson.M{
-			"request_id": requestId,
-		}).
-		Raw()
-	if err != nil {
-		return nil, err
+	var r struct {
+		Response []byte `bson:"response"`
 	}
+	err := m.Client.Database("crawler").
+		Collection("responses").
+		FindOne(
+			ctx,
+			bson.M{
+				"request_id": requestId,
+			},
+			options.FindOne().SetProjection(bson.M{
+				"response": 1,
+			}),
+		).
+		Decode(&r)
 
-	return bson.MarshalExtJSON(raw, true, true)
+	return r.Response, err
 }
 
 func (m *MongoStorage) Close(ctx context.Context) error {
