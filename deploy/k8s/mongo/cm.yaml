@@ -1,16 +1,15 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  namespace: prod
+  namespace: ${MONGO_NAMESPACE}
   name: mongodb-config
   labels:
-    app.kubernetes.io/name: crawler
-    app.kubernetes.io/component: mongodb
+    app.kubernetes.io/name: mongodb
     drn: "3390"
     dnb_environment: production
 data:
   mongo-init.js: |
-    db = db.getSiblingDB("crawler_cache");
+    db = db.getSiblingDB("${MONGO_DB_NAME}");
 
     db.createCollection("fast_rotate");
     db.createCollection("fast_rotate_headless");
@@ -34,17 +33,19 @@ data:
       wiredTiger:
         engineConfig:
           cacheSizeGB: 4
+    net:
+      port: ${MONGO_PORT}
+      bindIp: 0.0.0.0
 
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  namespace: prod
+  namespace: ${MONGO_NAMESPACE}
   name: mongodb-env
   labels:
     app.kubernetes.io/name: crawler
-    app.kubernetes.io/component: mongodb
     drn: "3390"
     dnb_environment: production
 data:
-  MONGO_INITDB_DATABASE: crawler_cache
+  MONGO_INITDB_DATABASE: ${MONGO_DB_NAME}

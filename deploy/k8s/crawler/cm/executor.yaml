@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: executor-config
+  namespace: ${NAMESPACE}
+data:
+  LOG_LEVEL: "${LOG_LEVEL}"
+  HTTP_SIMPLE_ADDR: ${HTTP_SIMPLE_ADDR}
+  HTTP_HEADLESS_ADDR: ${HTTP_HEADLESS_ADDR}
+  STORAGE_MONGO_CONNECTION_STRING: mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@${MONGO_HOST}:${MONGO_PORT}
+  REDIS_HOST: dragonfly.dragonfly:6379
+  KAFKA_BROKER: kafka.kafka:9094

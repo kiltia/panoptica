@@ -6,7 +6,7 @@ import (
 
 type KafkaConfig struct {
 	EventsTopic           string `env:"EVENTS_TOPIC, default=orb.executor.events"`
-	Broker                string `env:"BROKER, default=localhost:9094"`
+	Broker                string `env:"BROKER, default=127.0.0.1:9094"`
 	GroupID               string `env:"GROUP_ID, default=crawler.ce.group"`
 	InputTopicPartitions  int    `env:"INPUT_TOPIC_PARTITIONS, default=1"`
 	InputTopicReplication int    `env:"INPUT_TOPIC_REPLICATION, default=1"`
@@ -50,35 +50,35 @@ const (
 // TODO(nrydanov): tune these values based on real calculations
 type RuntimeConfig struct {
 	KafkaConsumerWorkers   int                 `env:"KAFKA_CONSUMER_WORKERS, default=1"`
-	IncomingRequestWorkers int                 `env:"INCOMING_REQUEST_WORKERS, default=100"`
-	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=100"`
-	CrawlerResponseWorkers int                 `env:"CRAWLER_RESPONSE_WORKERS, default=1"`
+	IncomingRequestWorkers int                 `env:"INCOMING_REQUEST_WORKERS, default=500"`
+	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=500"`
+	CrawlerResponseWorkers int                 `env:"CRAWLER_RESPONSE_WORKERS, default=200"`
 	ChannelBufferSize      int                 `env:"CHANNEL_BUFFER_SIZE, default=1000"`
 	EventProvider          EventProviderType   `env:"EVENT_PROVIDER, default=bare"`
 	TaskExecutor           TaskExecutorType    `env:"TASK_EXECUTOR, default=resty"`
 	PubSubProvider         PubSubProviderType  `env:"PUBSUB_PROVIDER, default=redis"`
 	StateProvider          StateProviderType   `env:"STATE_PROVIDER, default=redis"`
 	StorageProvider        StorageProviderType `env:"STORAGE_PROVIDER, default=mongo"`
-	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=240s"`
+	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=120s"`
 }
 
 type RedisConfig struct {
-	Host              string        `env:"HOST, default=orb-redis:6379"`
+	Host              string        `env:"HOST, default=127.0.0.1:6379"`
 	HeartbeatInterval time.Duration `env:"HEARTBEAT_INTERVAL, default=1s"`
 	HeartbeatTimeout  time.Duration `env:"HEARTBEAT_TIMEOUT, default=5s"`
 	Expiration        time.Duration `env:"EXPIRATION, default=10m"`
 }
 
 type HttpConfig struct {
-	SimpleAddress   string        `env:"SIMPLE_ADDR, default=http://orb-scraper:8080/parse"`
-	HeadlessAddress string        `env:"HEADLESS_ADDR, default=http://orb-scraper:8080/parse"`
+	SimpleAddress   string        `env:"SIMPLE_ADDR, default=http://127.0.0.1:8080/parse"`
+	HeadlessAddress string        `env:"HEADLESS_ADDR, default=http://127.0.0.1:8080/parse"`
 	SimpleTimeout   time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
 	HeadlessTimeout time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
 	RequestTimeout  time.Duration `env:"REQUEST_TIMEOUT, default=60s"`
 }
 
 type MongoConfig struct {
-	ConnectionString string `env:"CONNECTION_STRING, default=mongodb://orb-mongo:27017"`
+	ConnectionString string `env:"CONNECTION_STRING, default=mongodb://127.0.0.1:27017"`
 }
 
 type StorageConfig struct {

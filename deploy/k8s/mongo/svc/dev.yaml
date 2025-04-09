@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: ${MONGO_NAMESPACE}
+  name: mongodb
+  labels:
+    app.kubernetes.io/name: mongodb
+spec:
+  clusterIP: ${CLUSTER_IP}
+  selector:
+    app.kubernetes.io/name: mongodb
+  ports:
+  - name: mongodb
+    port: ${MONGO_PORT}
+    targetPort: ${MONGO_PORT}
+  type: ClusterIP

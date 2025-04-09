@@ -1,19 +1,18 @@
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
-  namespace: prod
+  namespace: ${MONGO_NAMESPACE}
   name: mongodb-data
   labels:
-    app.kubernetes.io/name: crawler
-    app.kubernetes.io/component: mongodb
+    app.kubernetes.io/name: mongodb
     drn: "3390"
     dnb_environment: production
 spec:
   storageClassName: standard-rwo
-  volumeName: pvc-4c8ae0fe-c03a-4b5b-9ac5-7dae90c0c911
   storageClassName: standard-rwo
   resources:
     requests:
-      storage: 15Ti
+      # change in production
+      storage: ${MONGO_CAPACITY}
   accessModes:
   - ReadWriteOnce

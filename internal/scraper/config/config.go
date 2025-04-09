@@ -12,7 +12,7 @@ type SimpleConfig struct {
 }
 
 type HeadlessConfig struct {
-	Timeout        time.Duration `env:"TIMEOUT, default=240s"`
+	Timeout        time.Duration `env:"TIMEOUT, default=30s"`
 	ShowBrowser    bool          `env:"SHOW_BROWSER"`
 	RenderImages   bool          `env:"RENDER_IMAGES"`
 	ExecutablePath string        `env:"EXECUTABLE"`
@@ -23,7 +23,7 @@ type DbConnectionConfig struct {
 	Username string `env:"USERNAME"`
 	Password string `env:"PASSWORD"`
 	Database string `env:"DATABASE"`
-	Host     string `env:"HOST, default=localhost"`
+	Host     string `env:"HOST, default=127.0.0.1"`
 	Port     string `env:"PORT"`
 }
 
@@ -45,10 +45,10 @@ type MetadataConfig struct {
 
 type Config struct {
 	Release        string             `env:"RELEASE, default=unknown:no-commit"`
-	EnableDocs     bool               `env:"ENABLE_DOCS"`
-	EnablePprof    bool               `env:"ENABLE_PPROF"`
-	EnableHeadless bool               `env:"ENABLE_HEADLESS"`
-	EnableCache    bool               `env:"ENABLE_CACHE"`
+	EnableDocs     bool               `env:"ENABLE_DOCS, default=true"`
+	EnablePprof    bool               `env:"ENABLE_PPROF, default=true"`
+	EnableHeadless bool               `env:"ENABLE_HEADLESS, default=true"`
+	EnableCache    bool               `env:"ENABLE_CACHE, default=true"`
 	Metadata       MetadataConfig     `env:", prefix=METADATA_"`
 	Simple         SimpleConfig       `env:", prefix=SIMPLE_"`
 	Headless       HeadlessConfig     `env:", prefix=HEADLESS_"`

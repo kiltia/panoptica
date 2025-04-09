@@ -9,13 +9,13 @@ import (
 )
 
 type LogConfig struct {
-	Level zap.AtomicLevel `env:"LEVEL, default=info" yaml:"level"`
+	Level zap.AtomicLevel `env:"LEVEL,required" yaml:"level"`
 }
 
 type ServerConfig struct {
 	Host                string `env:"HOST, default=0.0.0.0"`
-	Port                int    `env:"PORT, default=8080"`
-	Mode                string `env:"MODE, default=debug"`
+	Port                int    `env:"PORT, default=80"`
+	Mode                string `env:"MODE, default=release"`
 	ShutdownTimeout     int    `env:"SHUTDOWN_TIMEOUT, default=10"`
 	EnablePprof         bool   `env:"ENABLE_PPROF, default=true"`
 	MaxParallelRequests int    `env:"MAX_PARALLEL_REQUESTS, default=100"`

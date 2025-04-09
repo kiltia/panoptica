@@ -5,7 +5,6 @@ metadata:
   namespace: prod
   labels:
     app.kubernetes.io/name: crawler
-    app.kubernetes.io/component: crawler
 spec:
   scaleTargetRef:
     apiVersion: apps/v1

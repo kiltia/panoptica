@@ -1,11 +1,10 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  namespace: prod
+  namespace: ${MONGO_NAMESPACE}
   name: mongodb
   labels:
-    app.kubernetes.io/name: crawler
-    app.kubernetes.io/component: mongodb
+    app.kubernetes.io/name: mongodb
     drn: "3390"
     dnb_environment: production
 spec:
@@ -13,20 +12,18 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: crawler
-      app.kubernetes.io/component: mongodb
+      app.kubernetes.io/name: mongodb
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: crawler
-        app.kubernetes.io/component: mongodb
+        app.kubernetes.io/name: mongodb
         vector.dev/include: "true"
         drn: "3390"
         dnb_environment: production
     spec:
       containers:
       - name: mongodb
-        image: mongo:7.0.14
+        image: mongo:${MONGO_VERSION}
         args: # disable logs
         - --quiet
         - --logpath
@@ -37,7 +34,7 @@ spec:
         - configMapRef:
             name: mongodb-env
         ports:
-        - name: http
+        - name: mongodb
           containerPort: 27017
         volumeMounts:
         - name: mongodb-data
@@ -52,11 +49,8 @@ spec:
           readOnly: true
         resources:
           requests:
-            cpu: 500m
-            memory: 1Gi
-          # limits:
-          #  cpu: 4000m
-          #  memory: 8Gi
+            cpu: ${MONGO_CPU_REQUEST}
+            memory: ${MONGO_RAM_REQUEST}
         livenessProbe:
           exec:
             command:

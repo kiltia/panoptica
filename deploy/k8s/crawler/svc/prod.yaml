@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: crawler-${DEPLOY_POSTFIX}
+  namespace: ${NAMESPACE}
+  labels:
+    app.kubernetes.io/name: crawler-${DEPLOY_POSTFIX}
+spec:
+  selector:
+    app.kubernetes.io/name: crawler-${DEPLOY_POSTFIX}
+  ports:
+  - name: http-api
+    port: 80
+    targetPort: http-api
+  type: LoadBalancer
