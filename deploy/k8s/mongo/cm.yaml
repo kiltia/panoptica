@@ -34,18 +34,4 @@ data:
         engineConfig:
           cacheSizeGB: 4
     net:
-      port: ${MONGO_PORT}
       bindIp: 0.0.0.0
-
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  namespace: ${MONGO_NAMESPACE}
-  name: mongodb-env
-  labels:
-    app.kubernetes.io/name: crawler
-    drn: "3390"
-    dnb_environment: production
-data:
-  MONGO_INITDB_DATABASE: ${MONGO_DB_NAME}

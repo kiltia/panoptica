@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"sync"
 
 	"crawler/cmd/executor/handlers"
@@ -157,7 +158,12 @@ func initStorageProvider(
 			"Initializing Mongo storage provider",
 		)
 		client, err := mongo.Connect(
-			options.Client().ApplyURI(cfg.Storage.Mongo.ConnectionString),
+			options.Client().ApplyURI(fmt.Sprintf(
+				"%s:%s@%s",
+				cfg.Mongo.Username,
+				cfg.Mongo.Password,
+				cfg.Mongo.Addr,
+			)),
 		)
 		if err != nil {
 			log.S.Fatal(

@@ -78,11 +78,9 @@ type HttpConfig struct {
 }
 
 type MongoConfig struct {
-	ConnectionString string `env:"CONNECTION_STRING, default=mongodb://127.0.0.1:27017"`
-}
-
-type StorageConfig struct {
-	Mongo MongoConfig `env:", prefix=MONGO_"`
+	Username string `env:"USERNAME, default=root"`
+	Password string `env:"PASSWORD, default=root"`
+	Addr     string `env:"ADDR, default=mongodb:27017"`
 }
 
 type DiscovererConfig struct {
@@ -99,7 +97,7 @@ type Config struct {
 	Discoverer DiscovererConfig `env:", prefix=DISCOVERER_"`
 	Runtime    RuntimeConfig    `env:", prefix=RUNTIME_"`
 	Redis      RedisConfig      `env:", prefix=REDIS_"`
-	Storage    StorageConfig    `env:", prefix=STORAGE_"`
+	Mongo      MongoConfig      `env:", prefix=MONGO_"`
 }
 
 var C Config
