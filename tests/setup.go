@@ -186,6 +186,10 @@ func initMongo(
 			Repository: "mongo",
 			Tag:        "7.0.14",
 			NetworkID:  networkId,
+			Env: []string{
+				"MONGO_INITDB_ROOT_USERNAME=root",
+				"MONGO_INITDB_ROOT_PASSWORD=root",
+			},
 			PortBindings: map[docker.Port][]docker.PortBinding{
 				"27017/tcp": {
 					{
@@ -312,7 +316,7 @@ func initExecutor(
 			NetworkID: networkId,
 			Env: []string{
 				"LOG_LEVEL=debug",
-				"STORAGE_MONGO_CONNECTION_STRING=mongodb://orb-mongo:27017",
+				"MONGO_ADDR=orb-mongo:27017",
 				"REDIS_HOST=orb-redis:6379",
 				"HTTP_SIMPLE_ADDR=http://orb-scraper:80/parse",
 				"HTTP_HEADLESS_ADDR=http://orb-scraper:80/parse",
