@@ -159,7 +159,7 @@ func initStorageProvider(
 		)
 		client, err := mongo.Connect(
 			options.Client().ApplyURI(fmt.Sprintf(
-				"%s:%s@%s",
+				"mongodb://%s:%s@%s",
 				cfg.Mongo.Username,
 				cfg.Mongo.Password,
 				cfg.Mongo.Addr,
