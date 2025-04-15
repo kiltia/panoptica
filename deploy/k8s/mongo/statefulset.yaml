@@ -31,8 +31,6 @@ spec:
         envFrom:
         - secretRef:
             name: mongodb-env
-        - configMapRef:
-            name: mongodb-env
         ports:
         - name: mongodb
           containerPort: 27017
