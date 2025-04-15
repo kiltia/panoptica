@@ -167,7 +167,7 @@ func initStorageProvider(
 		)
 		if err != nil {
 			log.S.Fatal(
-				"Error while initializing Mongo storage provider",
+				"Error while initializing Mongo storage provider", err,
 			)
 		}
 
