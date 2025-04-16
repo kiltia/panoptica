@@ -56,6 +56,8 @@ func (r *RedisPubSub) stopListening(ctx context.Context, channel string) {
 			"Redis pub/sub provider was unable to unsubscribe from channel",
 			zap.Error(err),
 		)
+	} else {
+		log.S.Debug("Redis pub/sub provider unsubscribed from channel")
 	}
 }
 

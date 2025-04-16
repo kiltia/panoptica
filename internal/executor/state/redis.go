@@ -80,7 +80,7 @@ func (r RedisState) GetNextRequest(
 	domain string,
 ) (string, error) {
 	key := fmt.Sprintf("%s:%s:%s", RedisPrefix, domain, RedisPendingPostfix)
-	val, err := r.Client.Conn().ZPopMax(ctx, key).Result()
+	val, err := r.Client.ZPopMax(ctx, key).Result()
 	if err != nil {
 		return "", err
 	}
