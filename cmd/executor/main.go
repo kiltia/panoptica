@@ -8,6 +8,7 @@ import (
 	"crawler/internal/discoverer"
 	internal "crawler/internal/executor"
 	"crawler/internal/executor/config"
+	"crawler/internal/executor/pubsub"
 	"crawler/internal/executor/state"
 	"crawler/internal/executor/storage"
 	"crawler/internal/server"
@@ -324,6 +325,9 @@ func main() {
 		}
 
 		storageProvider := initStorageProvider(ctx, cfg)
+		// NOTE(nrydanov): Currently the only one implementation
+		pubsubProvider := pubsub.NewRedisPubSub(ctx, redisClient)
+		go pubsubProvider.Listen()
 
 		appState := internal.AppState{
 			WaitGroup: wg,
@@ -338,7 +342,7 @@ func main() {
 				Discoverer: discoverer,
 				Config:     config.C.Http,
 			},
-			PubSubProvider:  internal.RedisPubSub{Client: redisClient},
+			PubSubProvider:  pubsubProvider,
 			EventProvider:   initEventProvider(ctx, cfg, channelState),
 			StorageProvider: storageProvider,
 		}

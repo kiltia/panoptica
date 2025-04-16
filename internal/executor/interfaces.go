@@ -87,11 +87,18 @@ type PubSubProvider interface {
 		ctx context.Context,
 		channel string,
 		handler func(message []byte),
-	)
+	) error
 	Notify(
 		ctx context.Context,
 		requestId uuid.UUID,
 	) error
+
+	// NOTE(nrydanov): Should always be called somewhere.
+	Close() error
+
+	// NOTE(nrydanov): Should be called once to init inner state and start
+	// listening to all channels which we are currently subscribed to.
+	Listen()
 }
 
 type EventProvider interface {
