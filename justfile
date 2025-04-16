@@ -1,7 +1,7 @@
 # Sanity checks
 
-host := 'localhost'
-port := '8012'
+host := '10.101.0.12'
+port := '80'
 url := 'dsc.alivetech.org'
 force_refresh := 'false'
 headless_browser := 'false'
@@ -170,6 +170,6 @@ k8s-mongo-delete ENV="dev" K8S_DIR="deploy/k8s":
 
     just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/cm.yaml" $spec $common
     just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/secret.yaml" $spec $common
-    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/pvc.yaml" $spec $common
     just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/statefulset.yaml" $spec $common
+    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/pvc.yaml" $spec $common
     just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/svc/{{ENV}}.yaml" $spec $common
