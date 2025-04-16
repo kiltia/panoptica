@@ -218,7 +218,7 @@ func handleIncomingRequest(
 		}
 	}
 
-	handlerFunc(
+	return handlerFunc(
 		logger,
 		ctx,
 		event,
@@ -228,6 +228,4 @@ func handleIncomingRequest(
 		storage,
 		domain,
 	)
-
-	return nil
 }

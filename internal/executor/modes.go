@@ -21,7 +21,7 @@ func singleHandler(
 	pubSubProvider PubSubProvider,
 	storage StorageProvider,
 	domain string,
-) {
+) error {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
 		s.RedisPrefix,
@@ -34,7 +34,7 @@ func singleHandler(
 
 	respCh := make(chan *dto.CrawlerResponse)
 
-	pubSubProvider.Subscribe(logger, ctx, key, func(msg []byte) {
+	err := pubSubProvider.Subscribe(logger, ctx, key, func(msg []byte) {
 		defer close(respCh)
 		// TODO(nrydanov): Handle error
 		body, err := storage.GetResponse(ctx, ev.RequestId)
@@ -53,10 +53,14 @@ func singleHandler(
 
 		respCh <- &resp
 	})
+	if err != nil {
+		return err
+	}
 
 	resp := <-respCh
 	logger.Debug("Handler got response from subscription")
 	ev.HttpRespCh <- resp
+	return nil
 }
 
 // NOTE(nrydanov): This is approximate implementation and should not be used in production
@@ -69,7 +73,7 @@ func webVerificationHandler(
 	pubSubProvider PubSubProvider,
 	storage StorageProvider,
 	domain string,
-) {
+) error {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
 		s.RedisPrefix,
@@ -82,7 +86,7 @@ func webVerificationHandler(
 
 	respCh := make(chan *dto.CrawlerResponse)
 
-	pubSubProvider.Subscribe(logger, ctx, key, func(msg []byte) {
+	err := pubSubProvider.Subscribe(logger, ctx, key, func(msg []byte) {
 		// TODO(nrydanov): Handle error
 		defer close(respCh)
 
@@ -130,10 +134,14 @@ func webVerificationHandler(
 
 		respCh <- &resp
 	})
+	if err != nil {
+		return err
+	}
 
 	for cr := range respCh {
 		ev.HttpRespCh <- cr
 	}
+	return nil
 }
 
 type ExecutionMode string

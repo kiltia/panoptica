@@ -17,7 +17,7 @@ type ExecutionHandler func(
 	pubSubProvider PubSubProvider,
 	storage StorageProvider,
 	domain string,
-)
+) error
 
 func getHandler(mode ExecutionMode) ExecutionHandler {
 	switch mode {
