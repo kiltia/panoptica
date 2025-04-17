@@ -114,6 +114,12 @@ func handleCrawlerRequest(
 		)
 		return err
 	}
+	defer func() {
+		err := state.DeleteActiveRequest(ctx, body.Url)
+		if err != nil {
+			log.S.Error("Failed to delete active request", zap.Error(err))
+		}
+	}()
 
 	resp, err := taskExecutor.PerformRequest(
 		state,
@@ -121,7 +127,6 @@ func handleCrawlerRequest(
 		event,
 		body,
 	)
-	state.DeleteActiveRequest(ctx, body.Url)
 	if err != nil {
 		logger.Errorw(
 			"Task executor failed to perform request",
@@ -132,11 +137,11 @@ func handleCrawlerRequest(
 
 	rawResponse, err := json.Marshal(resp.RawBody)
 	if err != nil {
-		logger.Errorw("Error while marshalling response", "error", err)
+		logger.Errorw("Error while marshalling response", zap.Error(err))
 	}
 	err = storage.SaveResponse(ctx, event.RequestId, rawResponse)
 	if err != nil {
-		logger.Errorw("Error while saving response", "error", err)
+		logger.Errorw("Error while saving response", zap.Error(err))
 		return err
 	} else {
 		logger.Debug("Response is saved")
