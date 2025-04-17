@@ -2,6 +2,7 @@ package config
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 
 	"github.com/sethvargo/go-envconfig"
@@ -31,5 +32,6 @@ func Load(i any) {
 	if err := envconfig.Process(context.Background(), i); err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("Config: %+v\n", i)
+	text, _ := json.MarshalIndent(i, "", "\t")
+	log.Println(string(text))
 }
