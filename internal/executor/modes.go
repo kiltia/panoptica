@@ -39,7 +39,7 @@ func singleHandler(
 		// TODO(nrydanov): Handle error
 		body, err := storage.GetResponse(ctx, ev.RequestId)
 		if err != nil {
-			logger.Error("Error while getting response")
+			logger.Errorw("Error while getting response", zap.Error(err))
 			return
 		}
 
@@ -47,7 +47,7 @@ func singleHandler(
 
 		resp, err := parseResponse(body)
 		if err != nil {
-			logger.Error("Error while parsing response", zap.Error(err))
+			logger.Errorw("Error while parsing response", zap.Error(err))
 			return
 		}
 
@@ -92,13 +92,13 @@ func webVerificationHandler(
 
 		body, err := storage.GetResponse(ctx, ev.RequestId)
 		if err != nil {
-			logger.Error("Error while getting response")
+			logger.Errorw("Error while getting response", zap.Error(err))
 			return
 		}
 
 		resp, err := parseResponse(body)
 		if err != nil {
-			logger.Error("Error while parsing response")
+			logger.Errorw("Error while parsing response", zap.Error(err))
 			return
 		}
 
@@ -117,8 +117,8 @@ func webVerificationHandler(
 				domain,
 			)
 			if err != nil {
-				logger.Error(
-					"Error while saving request body",
+				logger.Errorw(
+					"Error while saving request body", zap.Error(err),
 				)
 			}
 			err = eventProvider.FireCrawlerRequest(logger, &CrawlerRequestEvent{
@@ -126,8 +126,8 @@ func webVerificationHandler(
 				Domain:    domain,
 			})
 			if err != nil {
-				logger.Error(
-					"Error while firing crawler request",
+				logger.Errorw(
+					"Error while firing crawler request", zap.Error(err),
 				)
 			}
 		}

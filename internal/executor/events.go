@@ -60,8 +60,9 @@ func CrawlerResponseProcessor(
 				ev,
 			)
 			if err != nil {
-				log.S.Error(
+				log.S.Errorw(
 					"Error while handling crawler response",
+					zap.Error(err),
 				)
 			}
 		}
@@ -100,8 +101,9 @@ func CrawlerRequestProcessor(
 				ev,
 			)
 			if err != nil {
-				log.S.Error(
+				log.S.Errorw(
 					"Error while handling crawler request",
+					zap.Error(err),
 				)
 			}
 		}
@@ -142,8 +144,8 @@ func IncomingRequestProcessor(
 				handlerFunc,
 			)
 			if err != nil {
-				log.S.Error(
-					"Error while handling incoming request", err,
+				log.S.Errorw(
+					"Error while handling incoming request", zap.Error(err),
 				)
 			}
 		}

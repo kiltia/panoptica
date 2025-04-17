@@ -32,13 +32,16 @@ func handleCrawlerResponse(
 
 	err := state.ClearRequestData(ctx, event.Domain, event.RequestId)
 	if err != nil {
-		logger.Error("Error while clearing request data")
+		logger.Errorw(
+			"Error while clearing request data",
+			zap.Error(err),
+		)
 		return err
 	}
 
 	requestId, err := state.GetNextRequest(ctx, event.Domain)
 	if err != nil {
-		logger.Error("Error while getting next request")
+		logger.Errorw("Error while getting next request", zap.Error(err))
 		return err
 	}
 
@@ -51,7 +54,10 @@ func handleCrawlerResponse(
 			},
 		)
 		if err != nil {
-			logger.Error("Error while firing crawler request")
+			logger.Errorw(
+				"Error while firing crawler request",
+				zap.Error(err),
+			)
 			return err
 		}
 	}
@@ -84,13 +90,16 @@ func handleCrawlerRequest(
 
 	rawBody, err := state.GetRequestBody(ctx, event.RequestId)
 	if err != nil {
-		logger.Error("Error while getting body")
+		logger.Errorw("Error while getting body", zap.Error(err))
 		return err
 	}
 
 	err = json.Unmarshal(rawBody, &body)
 	if err != nil {
-		logger.Error("Error while unmarshalling body")
+		logger.Errorw(
+			"Error while unmarshalling body",
+			zap.Error(err),
+		)
 		return err
 	}
 
@@ -99,7 +108,10 @@ func handleCrawlerRequest(
 		body.Url,
 	)
 	if err != nil {
-		logger.Error("Error while adding active request")
+		logger.Errorw(
+			"Error while adding active request",
+			zap.Error(err),
+		)
 		return err
 	}
 
@@ -109,24 +121,22 @@ func handleCrawlerRequest(
 		event,
 		body,
 	)
+	state.DeleteActiveRequest(ctx, body.Url)
 	if err != nil {
-		logger.Error("Task executor failed to perform request", zap.Error(err))
-		return err
-	}
-
-	err = state.DeleteActiveRequest(ctx, body.Url)
-	if err != nil {
-		logger.Error("Error while deleting active request")
+		logger.Errorw(
+			"Task executor failed to perform request",
+			zap.Error(err),
+		)
 		return err
 	}
 
 	rawResponse, err := json.Marshal(resp.RawBody)
 	if err != nil {
-		logger.Error("Error while marshalling response")
+		logger.Errorw("Error while marshalling response", "error", err)
 	}
 	err = storage.SaveResponse(ctx, event.RequestId, rawResponse)
 	if err != nil {
-		logger.Error("Error while saving response", err)
+		logger.Errorw("Error while saving response", "error", err)
 		return err
 	} else {
 		logger.Debug("Response is saved")
@@ -137,13 +147,19 @@ func handleCrawlerRequest(
 		Domain:    event.Domain,
 	})
 	if err != nil {
-		logger.Error("Error while firing crawler response event")
+		logger.Errorw(
+			"Error while firing crawler response event",
+			zap.Error(err),
+		)
 		return err
 	}
 
 	err = pubsub.Notify(ctx, event.RequestId)
 	if err != nil {
-		logger.Error("Error while notifying pubsub")
+		logger.Errorw(
+			"Error while notifying pubsub",
+			zap.Error(err),
+		)
 		return err
 	}
 
@@ -189,7 +205,10 @@ func handleIncomingRequest(
 		domain,
 	)
 	if err != nil {
-		logger.Debugw("Failed to save request body", "err", err)
+		logger.Errorw(
+			"Failed to save request body",
+			zap.Error(err),
+		)
 		return err
 	}
 
@@ -202,13 +221,16 @@ func handleIncomingRequest(
 		event.RequestId,
 	)
 	if err != nil {
-		logger.Error("Got an error while trying to lock domain")
+		logger.Errorw(
+			"Got an error while trying to lock domain",
+			zap.Error(err),
+		)
 	}
 
 	if locked || event.BypassLock {
 		err = eventProvider.FireCrawlerRequest(logger, &ev)
 		if err != nil {
-			logger.Error("Error while firing crawler request")
+			logger.Errorw("Error while firing crawler request", zap.Error(err))
 			return err
 		}
 	} else {

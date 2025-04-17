@@ -23,6 +23,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	_ "go.uber.org/automaxprocs"
+	"go.uber.org/zap"
 	"resty.dev/v3"
 )
 
@@ -39,8 +40,9 @@ func initProducer(
 		},
 	)
 	if err != nil {
-		log.S.Fatal(
+		log.S.Fatalw(
 			"Error while initializing Kafka producer",
+			zap.Error(err),
 		)
 	}
 	log.S.Info(
@@ -65,8 +67,9 @@ func initConsumer(
 		},
 	)
 	if err != nil {
-		log.S.Error(
+		log.S.Errorw(
 			"Failed to create Kafka admin client",
+			zap.Error(err),
 		)
 	}
 
@@ -82,8 +85,9 @@ func initConsumer(
 	if _, err := a.CreateTopics(ctx,
 		topicSpecs,
 	); err != nil {
-		log.S.Fatal(
+		log.S.Fatalw(
 			"Error while creating Kafka topics",
+			zap.Error(err),
 		)
 	}
 
@@ -95,15 +99,17 @@ func initConsumer(
 		},
 	)
 	if err != nil {
-		log.S.Fatal(
+		log.S.Fatalw(
 			"Error while subscribing to topics",
+			zap.Error(err),
 		)
 	}
 
 	err = c.SubscribeTopics(requiredTopics, nil)
 	if err != nil {
-		log.S.Fatal(
+		log.S.Fatalw(
 			"Error while initializing Kafka reader",
+			zap.Error(err),
 		)
 	}
 
@@ -141,8 +147,9 @@ func initEventProvider(
 		)
 		return internal.BareEventProvider{Channels: channels}
 	default:
-		log.S.Fatal(
+		log.S.Fatalw(
 			"Unknown event provider type",
+			"event_provider", cfg.Runtime.EventProvider,
 		)
 	}
 	return nil
@@ -166,20 +173,25 @@ func initStorageProvider(
 			)),
 		)
 		if err != nil {
-			log.S.Fatal(
-				"Error while initializing Mongo storage provider", err,
+			log.S.Fatalw(
+				"Error while initializing Mongo storage provider",
+				zap.Error(err),
 			)
 		}
 
 		err = client.Ping(ctx, nil)
 		if err != nil {
-			log.S.Fatal("Can't establish connection to Mongo", err)
+			log.S.Fatalw(
+				"Can't establish connection to Mongo",
+				zap.Error(err),
+			)
 		}
 
 		return &storage.MongoStorage{Client: client}
 	default:
 		log.S.Fatal(
 			"Unknown storage provider type",
+			"provider_type", cfg.Runtime.StorageProvider,
 		)
 	}
 	return nil
@@ -296,11 +308,11 @@ func main() {
 		if result.Err() != nil || result.Val() != "PONG" {
 			log.S.Fatalw(
 				"Can't establish connection to Redis",
-				"error", result.Err(),
+				zap.Error(result.Err()),
 			)
 		}
 
-		log.S.Info("Dragonfly client initialized")
+		log.S.Info("Redis client initialized")
 
 		log.S.Debug("Initializing discoverer")
 		discoverer, err := discoverer.NewFromFile(
@@ -313,7 +325,7 @@ func main() {
 		if err != nil {
 			log.S.Fatalw(
 				"Error while initializing discoverer",
-				"error", err,
+				zap.Error(result.Err()),
 			)
 		}
 

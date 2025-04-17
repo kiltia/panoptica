@@ -37,7 +37,7 @@ func (r *RedisPubSub) startListening(
 	goCh := make(chan *redis.Message)
 	err := r.pubsub.Subscribe(ctx, channel)
 	if err != nil {
-		log.S.Error(
+		log.S.Errorw(
 			"Failed to start listening for a new Redis pubsub channel",
 			zap.Error(err),
 		)
@@ -68,9 +68,9 @@ func (r RedisPubSub) Listen() {
 		if goCh != nil {
 			goCh <- msg
 		} else {
-			log.S.Error(
+			log.S.Errorw(
 				"Received message from unknown channel",
-				zap.String("channel", msg.Channel),
+				"channel", msg.Channel,
 			)
 		}
 	}
