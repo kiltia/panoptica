@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  namespace: ${MONGO_NAMESPACE}
+  namespace: ${NAMESPACE}
   name: mongodb
   labels:
     app.kubernetes.io/name: mongodb
@@ -28,9 +28,17 @@ spec:
         - --quiet
         - --logpath
         - /dev/null
-        envFrom:
-        - secretRef:
-            name: mongodb-env
+        env:
+        - name: MONGO_INITDB_ROOT_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: mongodb-auth
+              key: MONGO_USERNAME
+        - name: MONGO_INITDB_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mongodb-auth
+              key: MONGO_PASSWORD
         ports:
         - name: mongodb
           containerPort: 27017
@@ -66,3 +74,11 @@ spec:
       - name: mongodb-config
         configMap:
           name: mongodb-config
+  volumeClaimTemplates:
+    - metadata:
+        name: mongodb-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 2Gi
