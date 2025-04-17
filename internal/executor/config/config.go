@@ -6,7 +6,7 @@ import (
 
 type KafkaConfig struct {
 	EventsTopic           string `env:"EVENTS_TOPIC, default=orb.executor.events"`
-	Broker                string `env:"BROKER, default=127.0.0.1:9094"`
+	Broker                string `env:"BROKER, default=kafka:9094"`
 	GroupID               string `env:"GROUP_ID, default=crawler.ce.group"`
 	InputTopicPartitions  int    `env:"INPUT_TOPIC_PARTITIONS, default=1"`
 	InputTopicReplication int    `env:"INPUT_TOPIC_REPLICATION, default=1"`
@@ -63,7 +63,9 @@ type RuntimeConfig struct {
 }
 
 type RedisConfig struct {
-	Host              string        `env:"HOST, default=127.0.0.1:6379"`
+	Addr              string        `env:"ADDR, default=redis:6379"`
+	Username          string        `env:"USERNAME, default=root"`
+	Password          string        `env:"PASSWORD, default=root"`
 	HeartbeatInterval time.Duration `env:"HEARTBEAT_INTERVAL, default=1s"`
 	HeartbeatTimeout  time.Duration `env:"HEARTBEAT_TIMEOUT, default=5s"`
 	Expiration        time.Duration `env:"EXPIRATION, default=10m"`

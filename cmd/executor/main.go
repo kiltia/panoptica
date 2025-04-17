@@ -281,21 +281,22 @@ func main() {
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		log.S.Info(
-			"Initializing Dragonfly connection",
+			"Initializing Redis connection",
 		)
 
 		redisClient := redis.NewClient(
 			&redis.Options{
-				Addr: cfg.Redis.Host,
+				Addr:     cfg.Redis.Addr,
+				Username: cfg.Redis.Username,
+				Password: cfg.Redis.Password,
 			},
 		)
 
 		result := redisClient.Ping(ctx)
 		if result.Err() != nil || result.Val() != "PONG" {
-			log.S.Fatal(
+			log.S.Fatalw(
 				"Can't establish connection to Redis",
-				result.Err(),
-				result.Val(),
+				"error", result.Err(),
 			)
 		}
 
@@ -310,8 +311,9 @@ func main() {
 			cfg.Discoverer.UsefulLinkThreshold,
 		)
 		if err != nil {
-			log.S.Fatal(
-				"Error while initializing discoverer", err,
+			log.S.Fatalw(
+				"Error while initializing discoverer",
+				"error", err,
 			)
 		}
 
