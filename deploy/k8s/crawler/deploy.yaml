@@ -29,7 +29,11 @@ spec:
         args: ${ARGS}
         envFrom:
         - secretRef:
-            name: crawler-env
+            name: mongodb-auth
+            optional: true
+        - secretRef:
+            name: redis-auth
+            optional: true
         - configMapRef:
             name: ${DEPLOY_POSTFIX}-config
         ports:
