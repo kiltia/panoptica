@@ -97,31 +97,12 @@ setup-hooks:
 
 # Deployment
 
-preprocess-k8s CMD FILE_PATH *PATHS:
-    env $(cat {{PATHS}} | xargs) envsubst < {{FILE_PATH}} | kubectl {{CMD}} -f -
 
-
-k8s-apply ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s/crawler":
-    #!/usr/bin/env bash
-    set -euxo pipefail
-
-    spec={{K8S_DIR}}/conf/{{ENV}}//{{TYPE}}.env
-    common={{K8S_DIR}}/conf/{{ENV}}/common.env
-
-    if [[ "{{TYPE}}" == "executor" ]]; then
-        t=executor
-    else
-        t=scraper
-    fi
-
-    just preprocess-k8s "apply" "{{K8S_DIR}}/namespace.yaml" $spec $common
-    just preprocess-k8s "apply" "{{K8S_DIR}}/cm/$t.yaml" $spec $common
-    just preprocess-k8s "apply" "{{K8S_DIR}}/secret.yaml" $spec $common
-    just preprocess-k8s "apply" "{{K8S_DIR}}/deploy.yaml" $spec $common
-    just preprocess-k8s "apply" "{{K8S_DIR}}/svc/{{ENV}}.yaml" $spec $common
+k8s-apply ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s":
+     cd {{K8S_DIR}} && ./deploy-crawler.sh {{ENV}} {{TYPE}}
 
 k8s-delete ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s/crawler":
-    #!/usr/bin/env bash
+    #!/usr/bin/env sh
     set -euxo pipefail
 
     spec={{K8S_DIR}}/conf/{{ENV}}/{{TYPE}}.env
