@@ -68,7 +68,7 @@ type RedisConfig struct {
 	Password          string        `env:"PASSWORD, default=root"`
 	HeartbeatInterval time.Duration `env:"HEARTBEAT_INTERVAL, default=1s"`
 	HeartbeatTimeout  time.Duration `env:"HEARTBEAT_TIMEOUT, default=5s"`
-	Expiration        time.Duration `env:"EXPIRATION, default=10m"`
+	Expiration        time.Duration `env:"EXPIRATION, default=2m"`
 }
 
 type HttpConfig struct {
