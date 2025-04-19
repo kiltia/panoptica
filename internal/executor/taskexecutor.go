@@ -17,7 +17,7 @@ import (
 
 type RestyExecutor struct {
 	Client     *resty.Client
-	Config     config.HttpConfig
+	Config     config.CrawlerConfig
 	Discoverer *discoverer.Discoverer
 }
 
@@ -85,7 +85,7 @@ func (e RestyExecutor) testHeadless(
 	params["headless_browser"] = "false"
 	rawResponse, err := e.sendRequest(
 		ctx,
-		e.Config.SimpleAddress,
+		e.Config.GetSimpleAddress(),
 		e.Config.SimpleTimeout,
 		params,
 	)
@@ -118,7 +118,7 @@ func (e RestyExecutor) PerformRequest(
 	r *CrawlerRequestEvent,
 	body dto.ParseRequest,
 ) (dto.CrawlerResponse, error) {
-	requestCtx, cancel := context.WithTimeout(ctx, config.C.Http.RequestTimeout)
+	requestCtx, cancel := context.WithTimeout(ctx, e.Config.RequestTimeout)
 	domain := r.Domain
 	var resp dto.CrawlerResponse
 	defer func() {
@@ -169,11 +169,11 @@ func (e RestyExecutor) PerformRequest(
 	var timeout time.Duration
 
 	if headlessNeeded {
-		requestUrl = e.Config.HeadlessAddress
+		requestUrl = e.Config.GetHeadlessAddress()
 		params["headless_browser"] = "true"
 		timeout = e.Config.HeadlessTimeout
 	} else {
-		requestUrl = e.Config.SimpleAddress
+		requestUrl = e.Config.GetSimpleAddress()
 		params["headless_browser"] = "false"
 		timeout = e.Config.SimpleTimeout
 	}

@@ -169,7 +169,7 @@ func initStorageProvider(
 				"mongodb://%s:%s@%s",
 				cfg.Mongo.Username,
 				cfg.Mongo.Password,
-				cfg.Mongo.Addr,
+				cfg.Mongo.GetAddr(),
 			)),
 		)
 		if err != nil {
@@ -298,7 +298,7 @@ func main() {
 
 		redisClient := redis.NewClient(
 			&redis.Options{
-				Addr:     cfg.Redis.Addr,
+				Addr:     cfg.Redis.GetAddr(),
 				Username: cfg.Redis.Username,
 				Password: cfg.Redis.Password,
 			},
@@ -360,7 +360,7 @@ func main() {
 				// TODO(nrydanov): Adjust client settings here (see https://github.com/kiltia/crawler/issues/143)
 				Client:     resty.New(),
 				Discoverer: discoverer,
-				Config:     config.C.Http,
+				Config:     config.C.Crawler,
 			},
 			PubSubProvider:  pubsubProvider,
 			EventProvider:   initEventProvider(ctx, cfg, channelState),

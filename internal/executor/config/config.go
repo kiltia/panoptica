@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"time"
 )
 
@@ -63,7 +64,8 @@ type RuntimeConfig struct {
 }
 
 type RedisConfig struct {
-	Addr              string        `env:"ADDR, default=redis:6379"`
+	Host              string        `env:"SERVICE_HOST, default=redis"`
+	Port              string        `env:"SERVICE_PORT, default=6379"`
 	Username          string        `env:"USERNAME, default=root"`
 	Password          string        `env:"PASSWORD, default=root"`
 	HeartbeatInterval time.Duration `env:"HEARTBEAT_INTERVAL, default=1s"`
@@ -71,18 +73,33 @@ type RedisConfig struct {
 	Expiration        time.Duration `env:"EXPIRATION, default=2m"`
 }
 
-type HttpConfig struct {
-	SimpleAddress   string        `env:"SIMPLE_ADDR, default=http://127.0.0.1:8080/parse"`
-	HeadlessAddress string        `env:"HEADLESS_ADDR, default=http://127.0.0.1:8080/parse"`
+func (c RedisConfig) GetAddr() string {
+	return fmt.Sprintf("%s:%s", c.Host, c.Port)
+}
+
+type CrawlerConfig struct {
+	SimpleHost      string        `env:"SCRAPER_SIMPLE_SERVICE_HOST, default=127.0.0.1"`
+	SimplePort      string        `env:"SCRAPER_SIMPLE_SERVICE_PORT, default:8080"`
+	HeadlessHost    string        `env:"SCRAPER_HEADLESS_SERVICE_HOST, default=127.0.0.1"`
+	HeadlessPort    string        `env:"SCRAPER_HEADLESS_SERVICE_PORT, default:8080"`
 	SimpleTimeout   time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
 	HeadlessTimeout time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
 	RequestTimeout  time.Duration `env:"REQUEST_TIMEOUT, default=60s"`
 }
 
+func (c CrawlerConfig) GetSimpleAddress() string {
+	return fmt.Sprintf("http://%s:%s", c.SimpleHost, c.SimplePort)
+}
+
+func (c CrawlerConfig) GetHeadlessAddress() string {
+	return fmt.Sprintf("http://%s:%s", c.HeadlessHost, c.HeadlessPort)
+}
+
 type MongoConfig struct {
 	Username string `env:"USERNAME, default=root"`
 	Password string `env:"PASSWORD, default=root"`
-	Addr     string `env:"ADDR, default=mongodb:27017"`
+	Host     string `env:"SERVICE_HOST, default=mongodb"`
+	Port     string `env:"SERVICE_PORT, default=27017"`
 }
 
 type DiscovererConfig struct {
@@ -95,11 +112,15 @@ type DiscovererConfig struct {
 
 type Config struct {
 	Kafka      KafkaConfig      `env:", prefix=KAFKA_"`
-	Http       HttpConfig       `env:", prefix=HTTP_"`
 	Discoverer DiscovererConfig `env:", prefix=DISCOVERER_"`
 	Runtime    RuntimeConfig    `env:", prefix=RUNTIME_"`
 	Redis      RedisConfig      `env:", prefix=REDIS_"`
-	Mongo      MongoConfig      `env:", prefix=MONGO_"`
+	Mongo      MongoConfig      `env:", prefix=MONGODB_"`
+	Crawler    CrawlerConfig    `env:", prefix=CRAWLER_"`
+}
+
+func (c MongoConfig) GetAddr() string {
+	return fmt.Sprintf("%s:%s", c.Host, c.Port)
 }
 
 var C Config
