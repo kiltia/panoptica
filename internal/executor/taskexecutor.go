@@ -27,8 +27,9 @@ func (e RestyExecutor) sendRequest(
 	timeout time.Duration,
 	params map[string]string,
 ) (*resty.Response, error) {
-	log.S.Debug(
+	log.S.Debugw(
 		"Sending request through Resty executor",
+		"request_url", requestUrl,
 	)
 	response, err := e.Client.R().
 		SetHeader("Content-Type", "application/json").
