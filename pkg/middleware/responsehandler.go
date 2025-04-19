@@ -43,7 +43,7 @@ func ResponseHandler(cfg config.ServerConfig) gin.HandlerFunc {
 				}
 
 				if cerr, ok := err.Err.(*errors.CrawlerError); ok {
-					log.S.Warn("Crawler error")
+					log.S.Warnw("Crawler error", zap.Error(err))
 
 					switch resp := c.Value("resp").(type) {
 					case dto.ParseResponse:
