@@ -8,10 +8,11 @@ metadata:
     drn: "3390"
     dnb_environment: production
 spec:
+  clusterIP: 10.101.0.14
   selector:
     app.kubernetes.io/name: mongodb
   ports:
   - name: mongodb
-    port: ${MONGO_PORT}
-    targetPort: ${MONGO_PORT}
-  type: ClusterIP
+    port: 27017
+    targetPort: 27017
+  type: LoadBalancer

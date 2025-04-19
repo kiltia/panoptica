@@ -27,17 +27,3 @@ spec:
             requests:
               memory: "512Mi"
               cpu: "500m"
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: redis
-  namespace: ${NAMESPACE}
-spec:
-  selector:
-    app.kubernetes.io/name: redis
-  ports:
-    - protocol: TCP
-      port: 6379
-      targetPort: internal
-  type: LoadBalancer

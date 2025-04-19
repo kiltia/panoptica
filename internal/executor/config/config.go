@@ -79,20 +79,20 @@ func (c RedisConfig) GetAddr() string {
 
 type CrawlerConfig struct {
 	SimpleHost      string        `env:"SCRAPER_SIMPLE_SERVICE_HOST, default=127.0.0.1"`
-	SimplePort      string        `env:"SCRAPER_SIMPLE_SERVICE_PORT, default:8080"`
+	SimplePort      string        `env:"SCRAPER_SIMPLE_SERVICE_PORT, default=8080"`
 	HeadlessHost    string        `env:"SCRAPER_HEADLESS_SERVICE_HOST, default=127.0.0.1"`
-	HeadlessPort    string        `env:"SCRAPER_HEADLESS_SERVICE_PORT, default:8080"`
+	HeadlessPort    string        `env:"SCRAPER_HEADLESS_SERVICE_PORT, default=8080"`
 	SimpleTimeout   time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
 	HeadlessTimeout time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
 	RequestTimeout  time.Duration `env:"REQUEST_TIMEOUT, default=60s"`
 }
 
 func (c CrawlerConfig) GetSimpleAddress() string {
-	return fmt.Sprintf("http://%s:%s", c.SimpleHost, c.SimplePort)
+	return fmt.Sprintf("http://%s:%s/parse", c.SimpleHost, c.SimplePort)
 }
 
 func (c CrawlerConfig) GetHeadlessAddress() string {
-	return fmt.Sprintf("http://%s:%s", c.HeadlessHost, c.HeadlessPort)
+	return fmt.Sprintf("http://%s:%s/parse", c.HeadlessHost, c.HeadlessPort)
 }
 
 type MongoConfig struct {

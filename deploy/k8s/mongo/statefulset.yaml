@@ -33,12 +33,12 @@ spec:
           valueFrom:
             secretKeyRef:
               name: mongodb-auth
-              key: MONGO_USERNAME
+              key: MONGODB_USERNAME
         - name: MONGO_INITDB_ROOT_PASSWORD
           valueFrom:
             secretKeyRef:
               name: mongodb-auth
-              key: MONGO_PASSWORD
+              key: MONGODB_PASSWORD
         ports:
         - name: mongodb
           containerPort: 27017
