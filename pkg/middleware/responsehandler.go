@@ -13,6 +13,7 @@ import (
 	"crawler/pkg/log"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 // Middleware to perform custom response-handling logic,
