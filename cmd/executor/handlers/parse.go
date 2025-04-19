@@ -56,7 +56,14 @@ func GetParse(c *gin.Context, appState *internal.AppState) {
 	log.S.Debug("Request via HTTP is sent to channel")
 
 	response := <-ch
-
 	log.S.Debug("Response is recieved by HTTP handler")
-	c.JSON(http.StatusOK, response.RawBody)
+
+	if response == nil {
+		c.JSON(
+			http.StatusServiceUnavailable,
+			map[string]string{"error": "Crawler executor request is timed out"},
+		)
+	} else {
+		c.JSON(http.StatusOK, response.RawBody)
+	}
 }

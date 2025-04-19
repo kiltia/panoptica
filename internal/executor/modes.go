@@ -57,9 +57,15 @@ func singleHandler(
 		return err
 	}
 
-	resp := <-respCh
-	logger.Debug("Handler got response from subscription")
-	ev.HttpRespCh <- resp
+	select {
+	case <-ctx.Done():
+		logger.Error("Response subscription is expired, returning an error")
+		ev.HttpRespCh <- nil
+	case resp := <-respCh:
+		logger.Debug("Handler got response from subscription")
+		ev.HttpRespCh <- resp
+	}
+
 	return nil
 }
 
