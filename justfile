@@ -4,7 +4,7 @@ host := '10.101.0.12'
 port := '80'
 url := 'dsc.alivetech.org'
 force_refresh := 'false'
-headless_browser := 'false'
+headless_browser := 'smart'
 
 parse-test:
     http {{host}}:{{port}}/parse \
@@ -101,56 +101,6 @@ setup-hooks:
 k8s-apply ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s":
      cd {{K8S_DIR}} && ./deploy-crawler.sh {{ENV}} {{TYPE}}
 
-k8s-delete ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s/crawler":
-    #!/usr/bin/env sh
-    set -euxo pipefail
 
-    spec={{K8S_DIR}}/conf/{{ENV}}/{{TYPE}}.env
-    common={{K8S_DIR}}/conf/{{ENV}}/common.env
-
-    if [[ "{{TYPE}}" == "executor" ]]; then
-        t=executor
-    else
-        t=scraper
-    fi
-
-    just preprocess-k8s "delete" "{{K8S_DIR}}/cm/$t.yaml" $spec $common
-    just preprocess-k8s "delete" "{{K8S_DIR}}/secret.yaml" $spec $common
-    just preprocess-k8s "delete" "{{K8S_DIR}}/deploy.yaml" $spec $common
-    just preprocess-k8s "delete" "{{K8S_DIR}}/svc/{{ENV}}.yaml" $spec $common
-
-k8s-mongo-apply ENV="dev" K8S_DIR="deploy/k8s":
-    #!/usr/bin/env bash
-    set -euxo pipefail
-
-    common="deploy/k8s/mongo/conf/common.env"
-    spec="deploy/k8s/mongo/conf/{{ENV}}.env"
-
-    if [[ "{{ENV}}" == "dev" ]]; then
-        just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/dev/sc.yaml" $spec $common
-        just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/dev/pv.yaml" $spec $common
-    fi
-
-    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/cm.yaml" $spec $common
-    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/secret.yaml" $spec $common
-    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/pvc.yaml" $spec $common
-    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/statefulset.yaml" $spec $common
-    just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/svc/{{ENV}}.yaml" $spec $common
-
-k8s-mongo-delete ENV="dev" K8S_DIR="deploy/k8s":
-    #!/usr/bin/env bash
-    set -euxo pipefail
-
-    common="deploy/k8s/mongo/conf/common.env"
-    spec="deploy/k8s/mongo/conf/{{ENV}}.env"
-
-    if [[ "{{ENV}}" == "dev" ]]; then
-        just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/dev/sc.yaml" $spec $common
-        just preprocess-k8s "apply" "{{K8S_DIR}}/mongo/dev/pv.yaml" $spec $common
-    fi
-
-    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/cm.yaml" $spec $common
-    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/secret.yaml" $spec $common
-    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/statefulset.yaml" $spec $common
-    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/pvc.yaml" $spec $common
-    just preprocess-k8s "delete" "{{K8S_DIR}}/mongo/svc/{{ENV}}.yaml" $spec $common
+add-acl:
+    redis-cli -h 10.101.0.13 acl setuser orb on ">Z6Z7siHXdVRI15hRH036pEjKqHVvHnUadihqbJLcH0k=" allchannels allkeys allcommands

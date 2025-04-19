@@ -327,8 +327,7 @@ func (f *HeadlessFetcher) handleError(
 		return cerr
 	}
 
-	if stderrors.Is(err, context.Canceled) ||
-		stderrors.Is(err, context.DeadlineExceeded) {
+	if stderrors.Is(err, context.DeadlineExceeded) {
 		log.S.Debug("Headless request is timed out")
 		return serr.NewHeadlessTimeoutError(
 			"Headless request is timed out",
