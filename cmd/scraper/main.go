@@ -40,6 +40,7 @@ func main() {
 	traceIdHeader := "X-Trace-Id"
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
+		gin.SetMode(sharedCfg.Server.Mode)
 		r := gin.New()
 
 		devMws := []gin.HandlerFunc{
