@@ -131,8 +131,8 @@ func initRedis(
 		&dockertest.RunOptions{
 			Name:       "orb-redis",
 			Hostname:   "orb-redis",
-			Repository: "dragonflydb/dragonfly",
-			Tag:        "v1.27.1",
+			Repository: "valkey/valkey",
+			Tag:        "8.1.0",
 			NetworkID:  networkId,
 		}, func(config *docker.HostConfig) {
 			config.AutoRemove = true
@@ -316,10 +316,18 @@ func initExecutor(
 			NetworkID: networkId,
 			Env: []string{
 				"LOG_LEVEL=debug",
-				"MONGO_ADDR=orb-mongo:27017",
-				"REDIS_HOST=orb-redis:6379",
-				"HTTP_SIMPLE_ADDR=http://orb-scraper:80/parse",
-				"HTTP_HEADLESS_ADDR=http://orb-scraper:80/parse",
+				"MONGODB_SERVICE_HOST=orb-mongo",
+				"MONGODB_SERVICE_PORT=27017",
+				"MONGODB_USERNAME=root",
+				"MONGODB_PASSWORD=root",
+				"REDIS_SERVICE_HOST=orb-redis",
+				"REDIS_SERVICE_PORT=6379",
+				"REDIS_USERNAME=",
+				"REDIS_PASSWORD=",
+				"CRAWLER_SCRAPER_SIMPLE_SERVICE_HOST=orb-scraper",
+				"CRAWLER_SCRAPER_SIMPLE_SERVICE_PORT=80",
+				"CRAWLER_SCRAPER_HEADLESS_SERVICE_HOST=orb-scraper",
+				"CRAWLER_SCRAPER_HEADLESS_SERVICE_PORT=80",
 			},
 			Entrypoint: []string{
 				"/app/executor",
