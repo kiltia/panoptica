@@ -43,7 +43,7 @@ func (p *Parser) FullParse(
 		data, err = p.htmlParser.Parse(content, url)
 		// NOTE(evgenymng): possibly more parsers here
 	default:
-		log.S.Error("Unexpected parser type")
+		log.S.Errorw("Unexpected parser type", "parser", cparser)
 	}
 	if err != nil {
 		return dto.ParserResult{}, err
@@ -93,7 +93,7 @@ func (p *Parser) ParseUrls(
 		data, _ = p.htmlParser.ExtractUrls(doc, url)
 		// NOTE(sokunkov): possibly more parsers here
 	default:
-		log.S.Error("Unexpected parser type")
+		log.S.Errorw("Unexpected parser type", "parser", cparser)
 
 	}
 	return data, nil

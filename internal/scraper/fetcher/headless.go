@@ -19,6 +19,7 @@ import (
 	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
+	"go.uber.org/zap"
 )
 
 type HeadlessFetcher struct {
@@ -127,7 +128,7 @@ func (f *HeadlessFetcher) Do(
 			cache.CollectionFastRotateHeadless,
 		)
 		if err != nil {
-			log.S.Warn("Failed to fetch data from the cache")
+			log.S.Warnw("Failed to fetch data from the cache", zap.Error(err))
 		} else if cached != nil {
 			log.S.Debug("Using cached response")
 			data = dto.FetcherResultFromCached(cached.Data)
@@ -152,7 +153,7 @@ func (f *HeadlessFetcher) Do(
 			cache.CollectionFastRotateHeadless,
 		)
 		if err != nil {
-			log.S.Warn("Failed to store data in the cache")
+			log.S.Warnw("Failed to store data in the cache", zap.Error(err))
 			err = nil
 		}
 	}
@@ -185,8 +186,9 @@ func extractCertificate(ctx context.Context) ([]byte, error) {
 			sslCert[0],
 		)
 		if err != nil {
-			log.S.Error(
+			log.S.Errorw(
 				"Failed to decode certificate from base64",
+				zap.Error(err),
 			)
 			return nil, err
 		}
@@ -247,7 +249,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 			err := chromedp.Navigate(originalUrl).Do(ctx)
 			data.ResponseTime = time.Since(startTime).Seconds()
 			if err != nil {
-				log.S.Debug("Error on navigating to the page")
+				log.S.Debug("Error on navigating to the page", zap.Error(err))
 				return err
 			}
 
@@ -303,7 +305,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	}
 
 	if err := chromedp.Run(tabCtx, tasks); err != nil {
-		log.S.Debug("Error occured while running headless")
+		log.S.Debug("Error occured while running headless", zap.Error(err))
 		data.StatusCode = 0
 		return data, f.handleError(err, traceId, map[string]any{})
 

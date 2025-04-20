@@ -11,6 +11,7 @@ import (
 
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+	"go.uber.org/zap"
 )
 
 type ClickHouseClient struct {
@@ -40,8 +41,9 @@ func New(
 		},
 	})
 	if err != nil {
-		log.S.Error(
+		log.S.Errorw(
 			"Failed to open a connection to the ClickHouse server",
+			zap.Error(err),
 		)
 		return nil, err
 	}
