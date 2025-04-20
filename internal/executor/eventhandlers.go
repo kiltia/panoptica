@@ -117,7 +117,7 @@ func handleCrawlerRequest(
 	defer func() {
 		err := state.DeleteActiveRequest(ctx, body.Url)
 		if err != nil {
-			log.S.Error("Failed to delete active request", zap.Error(err))
+			log.S.Errorw("Failed to delete active request", zap.Error(err))
 		}
 	}()
 

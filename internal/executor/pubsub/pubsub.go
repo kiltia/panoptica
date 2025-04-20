@@ -52,7 +52,7 @@ func (r *RedisPubSub) stopListening(ctx context.Context, channel string) {
 	defer delete(r.mapping, channel)
 	err := r.pubsub.Unsubscribe(ctx, channel)
 	if err != nil {
-		log.S.Error(
+		log.S.Errorw(
 			"Redis pub/sub provider was unable to unsubscribe from channel",
 			zap.Error(err),
 		)

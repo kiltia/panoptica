@@ -20,6 +20,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
+	"go.uber.org/zap"
 	"golang.org/x/net/publicsuffix"
 )
 
@@ -57,8 +58,9 @@ func NewSimpleFetcher(
 	}
 	jar, err := cookiejar.New(&options)
 	if err != nil {
-		log.S.Error(
+		log.S.Errorw(
 			"Cookie jar initialization failed",
+			zap.Error(err),
 		)
 		return nil, err
 	}
@@ -141,8 +143,9 @@ func (f *SimpleFetcher) simpleGet(
 					cache.CollectionFastRotateSimple,
 				)
 				if err != nil {
-					log.S.Warn(
+					log.S.Warnw(
 						"Failed to fetch data from the cache",
+						zap.Error(err),
 					)
 					err = nil
 				} else if cached != nil {
@@ -216,8 +219,9 @@ func (f *SimpleFetcher) simpleGet(
 						cache.CollectionFastRotateSimple,
 					)
 					if err != nil {
-						log.S.Warn(
+						log.S.Warnw(
 							"Failed to store data in the cache",
+							zap.Error(err),
 						)
 					}
 				}
@@ -232,8 +236,9 @@ func (f *SimpleFetcher) simpleGet(
 				prevUrl = currUrl
 				currUrl, err = url.Parse(data.Headers.Get("Location"))
 				if err != nil {
-					log.S.Error(
+					log.S.Errorw(
 						"Error retrieving redirect location from headers after GET",
+						zap.Error(err),
 					)
 					errCh <- err
 					return
@@ -313,7 +318,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	if f.cclient != nil {
 		cached, err = f.cclient.GetRobots(robotsUrlStr)
 		if err != nil {
-			log.S.Warn("Failed to fetch data from the cache")
+			log.S.Warnw("Failed to fetch data from the cache", zap.Error(err))
 			return nil, true, nil
 		}
 	}

@@ -9,6 +9,8 @@ import (
 	"crawler/pkg/dto"
 	"crawler/pkg/enum"
 	"crawler/pkg/log"
+
+	"go.uber.org/zap"
 )
 
 // The [Fetcher] component of the Web Crawler.
@@ -27,13 +29,13 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 	f := Fetcher{}
 	f.simple, err = NewSimpleFetcher(ctx, cclient)
 	if err != nil {
-		log.S.Fatal("Error in simple client initialization")
+		log.S.Fatalw("Error in simple client initialization", zap.Error(err))
 	}
 
 	if config.C.EnableHeadless {
 		f.headless, err = NewHeadlessFetcher(ctx, cclient)
 		if err != nil {
-			log.S.Fatal("Error in browser initialization")
+			log.S.Fatalw("Error in browser initialization", zap.Error(err))
 		}
 		f.parser = parser.New()
 	}

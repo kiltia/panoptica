@@ -18,6 +18,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.mongodb.org/mongo-driver/mongo/readpref"
+	"go.uber.org/zap"
 )
 
 type MongoClient struct {
@@ -94,8 +95,9 @@ func (mc *MongoClient) UpsertWebpage(
 	err := upsert(mc, collection, keyUrl, data)
 
 	if err != nil {
-		log.S.Error(
+		log.S.Errorw(
 			"Failed to upsert data",
+			zap.Error(err),
 		)
 	} else {
 		log.S.Debug(

@@ -7,6 +7,7 @@ import (
 	k "crawler/pkg/messaging/kafka"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
+	"go.uber.org/zap"
 )
 
 func writeMessage[T any, M any](
@@ -17,8 +18,9 @@ func writeMessage[T any, M any](
 		*m,
 	)
 	if err != nil {
-		log.S.Error(
+		log.S.Errorw(
 			"Error while parsing external request",
+			zap.Error(err),
 		)
 		return err
 	}
@@ -42,8 +44,9 @@ func routeMessage(
 			m,
 		)
 		if err != nil {
-			log.S.Error(
+			log.S.Errorw(
 				"Error while writing Kafka message to channel",
+				zap.Error(err),
 			)
 		}
 	case EventTypeCrawlerRequest:
@@ -52,8 +55,9 @@ func routeMessage(
 			m,
 		)
 		if err != nil {
-			log.S.Error(
+			log.S.Errorw(
 				"Error while writing Kafka message to channel",
+				zap.Error(err),
 			)
 		}
 	case EventTypeCrawlerResponse:
@@ -62,13 +66,15 @@ func routeMessage(
 			m,
 		)
 		if err != nil {
-			log.S.Error(
+			log.S.Errorw(
 				"Error while writing Kafka message to channel",
+				zap.Error(err),
 			)
 		}
 	default:
-		log.S.Warn(
+		log.S.Warnw(
 			"Unknown event type, message will be ignored",
+			"event_type", eventType,
 		)
 	}
 }

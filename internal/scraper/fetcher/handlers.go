@@ -13,6 +13,7 @@ import (
 	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
+	"go.uber.org/zap"
 )
 
 func OutgoingRequestHandler(
@@ -31,7 +32,7 @@ func OutgoingRequestHandler(
 			err := fetch.FailRequest(ev.RequestID, network.ErrorReasonBlockedByClient).
 				Do(cctx)
 			if err != nil {
-				log.S.Debug("Failed to stop request")
+				log.S.Debug("Failed to stop request", zap.Error(err))
 			}
 			return
 		}
@@ -40,7 +41,7 @@ func OutgoingRequestHandler(
 	log.S.Debug("Continuing request")
 	err := fetch.ContinueRequest(ev.RequestID).Do(cctx)
 	if err != nil {
-		log.S.Debug("Failed to continue request")
+		log.S.Debug("Failed to continue request", zap.Error(err))
 	}
 }
 

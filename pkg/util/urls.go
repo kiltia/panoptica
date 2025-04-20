@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"crawler/pkg/log"
+
+	"go.uber.org/zap"
 )
 
 var IgnoredExtensions = []string{
@@ -35,7 +37,7 @@ var IgnoredExtensions = []string{
 func GetDomain(input string) (string, error) {
 	parsedUrl, err := url.Parse(input)
 	if err != nil {
-		log.S.Error("Error while parsing URL")
+		log.S.Errorw("Error while parsing URL", zap.Error(err))
 		return "", err
 	}
 	if parsedUrl.Scheme == "" {
