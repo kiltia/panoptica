@@ -292,6 +292,7 @@ func main() {
 	log.Init(sharedCfg.Log)
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
+		gin.SetMode(sharedCfg.Server.Mode)
 		log.S.Info(
 			"Initializing Redis connection",
 		)
