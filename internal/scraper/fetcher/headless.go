@@ -139,7 +139,7 @@ func (f *HeadlessFetcher) Do(
 		log.S.Debug("Cache is not available")
 	}
 
-	data, err = f.headlessNavigate(ctx, url, opts.TraceId)
+	data, err = f.headlessNavigate(ctx, url)
 	data.HeadlessUsed = true
 	data.UserAgent = HeadlessUserAgent
 	if err != nil {
@@ -203,7 +203,7 @@ func extractCertificate(ctx context.Context) ([]byte, error) {
 // or error, if any.
 func (f *HeadlessFetcher) headlessNavigate(
 	ctx context.Context,
-	originalUrl, traceId string,
+	originalUrl string,
 ) (dto.FetcherResult, error) {
 	headlessCtx, cancel := context.WithTimeout(
 		ctx,
@@ -307,7 +307,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	if err := chromedp.Run(tabCtx, tasks); err != nil {
 		log.S.Debug("Error occured while running headless", zap.Error(err))
 		data.StatusCode = 0
-		return data, f.handleError(err, traceId, map[string]any{})
+		return data, f.handleError(err, map[string]any{})
 
 	}
 
@@ -322,7 +322,6 @@ func (f *HeadlessFetcher) headlessNavigate(
 // and returns the original error.
 func (f *HeadlessFetcher) handleError(
 	err error,
-	traceId string,
 	debugInfo map[string]any,
 ) *errors.CrawlerError {
 	if cerr, ok := err.(*errors.CrawlerError); ok {
