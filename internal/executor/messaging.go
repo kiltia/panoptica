@@ -117,7 +117,7 @@ func (k KafkaEventProvider) FireCrawlerResponse(
 		},
 	}, nil)
 	if err != nil {
-		logger.Error("Error while sending message to Kafka")
+		logger.Errorw("Error while sending message to Kafka", zap.Error(err))
 		return err
 	}
 
@@ -133,8 +133,9 @@ func (k KafkaEventProvider) FireCrawlerRequest(
 	)
 	payload, err := json.Marshal(r)
 	if err != nil {
-		logger.Error(
+		logger.Errorw(
 			"Error while marshalling CrawlerRequestEvent",
+			zap.Error(err),
 		)
 		return err
 	}
@@ -158,7 +159,7 @@ func (k KafkaEventProvider) FireCrawlerRequest(
 	}, nil)
 
 	if err != nil {
-		logger.Error("Error while sending message to Kafka")
+		logger.Errorw("Error while sending message to Kafka", zap.Error(err))
 	} else {
 		logger.Debug("Message sent to Kafka")
 	}
@@ -175,8 +176,9 @@ func (k KafkaEventProvider) FireIncomingRequest(
 	)
 	payload, err := json.Marshal(r)
 	if err != nil {
-		logger.Error(
+		logger.Errorw(
 			"Error while marshalling IncomingRequestEvent",
+			zap.Error(err),
 		)
 		return err
 	}
@@ -199,7 +201,7 @@ func (k KafkaEventProvider) FireIncomingRequest(
 		},
 	}, nil)
 	if err != nil {
-		logger.Error("Error while sending message to Kafka")
+		logger.Errorw("Error while sending message to Kafka", zap.Error(err))
 	} else {
 		logger.Debug("Message sent to Kafka")
 	}
