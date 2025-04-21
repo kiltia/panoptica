@@ -305,7 +305,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	}
 
 	if err := chromedp.Run(tabCtx, tasks); err != nil {
-		log.S.Debug("Error occured while running headless", zap.Error(err))
+		log.S.Debugw("Error occured while running headless", zap.Error(err))
 		data.StatusCode = 0
 		return data, f.handleError(err, map[string]any{})
 
