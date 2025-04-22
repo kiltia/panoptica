@@ -6,11 +6,11 @@ import (
 	"log"
 
 	"github.com/sethvargo/go-envconfig"
-	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 type LogConfig struct {
-	Level zap.AtomicLevel `env:"LEVEL,required" yaml:"level"`
+	Level zapcore.Level `env:"LEVEL, default=info"`
 }
 
 type ServerConfig struct {
