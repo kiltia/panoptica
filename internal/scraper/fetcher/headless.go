@@ -88,7 +88,8 @@ func NewHeadlessFetcher(
 	// create a browser context with the allocator
 	f.brCtx, f.brCancel = chromedp.NewContext(
 		f.allocCtx,
-		chromedp.WithLogf(log.S.Debugf),
+		chromedp.WithLogf(log.S.Infof),
+		chromedp.WithDebugf(log.S.Debugf),
 	)
 
 	f.headers = HeadlessClientHeaders()

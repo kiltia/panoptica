@@ -8,8 +8,6 @@ import (
 	"time"
 
 	"crawler/pkg/log"
-
-	"go.uber.org/zap"
 )
 
 func Launch(f func(context.Context, *sync.WaitGroup)) {
@@ -19,22 +17,17 @@ func Launch(f func(context.Context, *sync.WaitGroup)) {
 		syscall.SIGTERM,
 	)
 	defer cancel()
-
-	logger, err := zap.NewDevelopment()
-	log.S = logger.Sugar()
 	defer func() {
+		// make sure all pending messages are flushed before exiting
 		_ = log.S.Sync()
 	}()
-	if err != nil {
-		logger.Fatal("Failed to initialize logger")
-	}
 
 	wg := sync.WaitGroup{}
 
 	go f(ctx, &wg)
 
 	<-ctx.Done() // wait for the termination signal
-	logger.Info(
+	log.S.Info(
 		"Shutting down gracefully, Ctrl+C to force.",
 	)
 
