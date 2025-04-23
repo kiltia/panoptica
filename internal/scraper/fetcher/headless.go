@@ -343,7 +343,6 @@ func (f *HeadlessFetcher) headlessNavigate(
 			ch := make(chan struct{})
 			go func() {
 				wg.Wait()
-				logger.Debug("wtf")
 				ch <- struct{}{}
 			}()
 
