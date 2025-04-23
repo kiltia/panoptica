@@ -44,6 +44,21 @@ type HeadlessFetcher struct {
 	headers network.Headers
 }
 
+// This function is a workaround of headless chrome being crashed
+// It uses a barrier synchronization (swapBarrier) to stop all request
+// handlers and wait until this function renews the browser context
+//
+// Case 1: The browser context is active
+// - swapBarrier is closed
+// - handlers doesn't block and retrieve default value by <- operator
+// Case 2: The browser context become dead (in case of crash, for example)
+// - Healthcheck recieves a signal from f.brCtx.Done()
+// - swapBarrier is re-initialized atomically and opened
+// - handlers blocks on reading a value from swapBarrier
+// Case 3: The browser context is re-initialized
+// - swapBarrier is closed
+// - all blocked handlers retrieve default value because swapBarrier is closed
+// and continue its work
 func (f *HeadlessFetcher) Healthcheck(ctx context.Context) {
 	for {
 		select {
