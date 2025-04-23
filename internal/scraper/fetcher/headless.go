@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"crawler/internal/scraper/config"
@@ -23,6 +24,7 @@ import (
 )
 
 type HeadlessFetcher struct {
+	swapBarrier atomic.Value // chan struct{}
 	// chromedp's browser context
 	brCtx context.Context
 
@@ -40,6 +42,28 @@ type HeadlessFetcher struct {
 
 	// HTTP headers that fetcher sends with each request
 	headers network.Headers
+}
+
+func (f *HeadlessFetcher) Healthcheck(ctx context.Context) {
+	for range f.brCtx.Done() {
+	}
+	for {
+		select {
+		case <-f.brCtx.Done():
+			log.S.Warn(
+				"Headless healthcheck detected dead chrome context, it will be recreated",
+			)
+			ch := make(chan struct{})
+			f.swapBarrier.Store(ch)
+			f.brCtx, f.brCancel = chromedp.NewContext(
+				f.allocCtx,
+			)
+			_ = chromedp.Run(f.brCtx)
+			close(ch)
+		case <-ctx.Done():
+			return
+		}
+	}
 }
 
 func NewHeadlessFetcher(
@@ -93,6 +117,10 @@ func NewHeadlessFetcher(
 	)
 
 	f.headers = HeadlessClientHeaders()
+
+	ch := make(chan struct{})
+	close(ch)
+	f.swapBarrier.Store(ch)
 
 	// call [Run] for the first time to initialize the browser
 	err := chromedp.Run(f.brCtx)
@@ -168,7 +196,10 @@ func (f *HeadlessFetcher) Close() {
 	f.allocCancel()
 }
 
-func extractCertificate(ctx context.Context) ([]byte, error) {
+func extractCertificate(
+	logger *zap.SugaredLogger,
+	ctx context.Context,
+) ([]byte, error) {
 	var currUrl string
 
 	if err := chromedp.Location(&currUrl).Do(ctx); err != nil {
@@ -187,7 +218,7 @@ func extractCertificate(ctx context.Context) ([]byte, error) {
 			sslCert[0],
 		)
 		if err != nil {
-			log.S.Errorw(
+			logger.Errorw(
 				"Failed to decode certificate from base64",
 				zap.Error(err),
 			)
@@ -199,6 +230,15 @@ func extractCertificate(ctx context.Context) ([]byte, error) {
 	return nil, err
 }
 
+func (f HeadlessFetcher) WaitForBrowserAvailable(ctx context.Context) error {
+	select {
+	case <-f.swapBarrier.Load().(chan struct{}):
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	return nil
+}
+
 // Navigate to the specified URL and get page's content,
 // execute JavaScript, follow redirects, and returns fetched data,
 // or error, if any.
@@ -206,18 +246,25 @@ func (f *HeadlessFetcher) headlessNavigate(
 	ctx context.Context,
 	originalUrl string,
 ) (dto.FetcherResult, error) {
+	logger := log.S.With("url", originalUrl)
 	headlessCtx, cancel := context.WithTimeout(
 		ctx,
 		config.C.Headless.Timeout,
 	)
 	defer cancel()
-	tabCtx, tabCancel := chromedp.NewContext(f.brCtx)
+
+	err := f.WaitForBrowserAvailable(headlessCtx)
+	if err != nil {
+		return dto.FetcherResult{}, err
+	}
+
+	tabCtx, _ := chromedp.NewContext(f.brCtx)
 
 	context.AfterFunc(headlessCtx, func() {
-		log.S.Debug(
+		logger.Debug(
 			"Headless context is done, closing tab context",
 		)
-		tabCancel()
+		_ = chromedp.Cancel(tabCtx)
 	})
 
 	var data dto.FetcherResult
@@ -229,13 +276,25 @@ func (f *HeadlessFetcher) headlessNavigate(
 		switch e := ev.(type) {
 		case *fetch.EventRequestPaused:
 			wg.Add(1)
-			go OutgoingRequestHandler(tabCtx, &wg, e)
+			go func() {
+				defer wg.Done()
+				OutgoingRequestHandler(tabCtx, logger, e)
+				logger.Debug("OutgoingRequestHandler event handled")
+			}()
 		case *network.EventRequestWillBeSent:
 			wg.Add(1)
-			go RequestWillBeSentHandler(tabCtx, &wg, *e, &data)
+			go func() {
+				defer wg.Done()
+				RequestWillBeSentHandler(*e, logger, &data)
+				logger.Debug("RequestWillBeSent event handled")
+			}()
 		case *network.EventResponseReceived:
 			wg.Add(1)
-			go ResponseRecievedHandler(tabCtx, &wg, *e, &data)
+			go func() {
+				defer wg.Done()
+				ResponseRecievedHandler(*e, logger, &data)
+				logger.Debug("ResponseRecieved event handled")
+			}()
 		}
 	})
 	startTime := time.Now()
@@ -243,35 +302,49 @@ func (f *HeadlessFetcher) headlessNavigate(
 	// tasks to navigate and wait for JavaScript execution
 	tasks := chromedp.Tasks{
 		network.Enable(),
+		fetch.Enable(),
 		network.SetCacheDisabled(true),
 		network.SetExtraHTTPHeaders(f.headers),
-		fetch.Enable(),
 		chromedp.ActionFunc(func(ctx context.Context) error {
 			err := chromedp.Navigate(originalUrl).Do(ctx)
 			data.ResponseTime = time.Since(startTime).Seconds()
 			if err != nil {
-				log.S.Debug("Error on navigating to the page", zap.Error(err))
+				logger.Debugw("Error on navigating to the page", zap.Error(err))
 				return err
 			}
 
-			log.S.Debug("Navigated to the page")
+			logger.Debug("Navigated to the page")
 
 			return nil
 		}),
 		chromedp.ActionFunc(func(ctx context.Context) error {
-			certBytes, err := extractCertificate(ctx)
+			certBytes, err := extractCertificate(logger, ctx)
 			if err != nil {
 				return err
 			}
-			log.S.Debug("Extracted certificate")
+			logger.Debug("Extracted certificate")
 			data.Certificate = certBytes
 			return nil
 		}),
-		// Waiting for all network activity to finish
 		chromedp.ActionFunc(func(ctx context.Context) error {
-			wg.Wait()
-			log.S.Debug("All network activity has been finished")
-			return nil
+			ch := make(chan struct{})
+			go func() {
+				wg.Wait()
+				logger.Debug("wtf")
+				ch <- struct{}{}
+			}()
+
+			select {
+			case <-ch:
+				logger.Debug("All tasks are done")
+				return nil
+			case <-ctx.Done():
+				logger.Debug("Context is done, closing channel")
+				return ctx.Err()
+			case <-time.After(config.C.Headless.NetworkTimeout):
+				logger.Warn("Timeout waiting for tasks to finish")
+				return nil
+			}
 		}),
 		// Waiting Javascript to hydrate the page after load
 		chromedp.ActionFunc(func(ctx context.Context) error {
@@ -306,7 +379,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	}
 
 	if err := chromedp.Run(tabCtx, tasks); err != nil {
-		log.S.Debugw("Error occured while running headless", zap.Error(err))
+		logger.Debugw("Error occured while running headless", zap.Error(err))
 		data.StatusCode = 0
 		return data, f.handleError(err, map[string]any{})
 
@@ -329,7 +402,8 @@ func (f *HeadlessFetcher) handleError(
 		return cerr
 	}
 
-	if stderrors.Is(err, context.DeadlineExceeded) {
+	if stderrors.Is(err, context.DeadlineExceeded) ||
+		stderrors.Is(err, context.Canceled) {
 		log.S.Debug("Headless request is timed out")
 		return serr.NewHeadlessTimeoutError(
 			"Headless request is timed out",
