@@ -13,6 +13,7 @@ type SimpleConfig struct {
 
 type HeadlessConfig struct {
 	Timeout        time.Duration `env:"TIMEOUT, default=30s"`
+	NetworkTimeout time.Duration `env:"NETWORK_TIMEOUT, default=10s"`
 	ShowBrowser    bool          `env:"SHOW_BROWSER"`
 	RenderImages   bool          `env:"RENDER_IMAGES"`
 	ExecutablePath string        `env:"EXECUTABLE"`

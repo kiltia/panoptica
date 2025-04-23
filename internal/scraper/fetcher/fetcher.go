@@ -34,6 +34,7 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 
 	if config.C.EnableHeadless {
 		f.headless, err = NewHeadlessFetcher(ctx, cclient)
+		go f.headless.Healthcheck(ctx)
 		if err != nil {
 			log.S.Fatalw("Error in browser initialization", zap.Error(err))
 		}
