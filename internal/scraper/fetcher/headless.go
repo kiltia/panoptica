@@ -243,7 +243,7 @@ func extractCertificate(
 	return nil, err
 }
 
-func (f HeadlessFetcher) WaitForBrowserAvailable(ctx context.Context) error {
+func (f HeadlessFetcher) WaitForBrowser(ctx context.Context) error {
 	select {
 	case <-f.swapBarrier.Load().(chan struct{}):
 	case <-ctx.Done():
@@ -266,7 +266,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	)
 	defer cancel()
 
-	err := f.WaitForBrowserAvailable(headlessCtx)
+	err := f.WaitForBrowser(headlessCtx)
 	if err != nil {
 		return dto.FetcherResult{}, err
 	}
