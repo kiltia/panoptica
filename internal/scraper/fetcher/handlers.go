@@ -26,7 +26,7 @@ func OutgoingRequestHandler(
 
 	for _, pattern := range requestBlacklist {
 		if strings.Contains(ev.Request.URL, pattern) {
-			logger.Debugw("URL in blacklist, request will be stopped")
+			logger.Debug("URL in blacklist, request will be stopped")
 			err := fetch.FailRequest(ev.RequestID, network.ErrorReasonBlockedByClient).
 				Do(cctx)
 			if err != nil {
