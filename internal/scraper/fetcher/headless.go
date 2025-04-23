@@ -45,8 +45,6 @@ type HeadlessFetcher struct {
 }
 
 func (f *HeadlessFetcher) Healthcheck(ctx context.Context) {
-	for range f.brCtx.Done() {
-	}
 	for {
 		select {
 		case <-f.brCtx.Done():
