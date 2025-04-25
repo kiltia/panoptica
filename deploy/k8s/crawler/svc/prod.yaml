@@ -5,6 +5,8 @@ metadata:
   namespace: ${NAMESPACE}
   labels:
     app.kubernetes.io/name: crawler-${DEPLOY_POSTFIX}
+  annotations:
+    gke.io/load-balancer-type: Internal
 spec:
   selector:
     app.kubernetes.io/name: crawler-${DEPLOY_POSTFIX}
