@@ -23,7 +23,7 @@ type HeadlessConfig struct {
 type DbConnectionConfig struct {
 	Username string `env:"USERNAME"`
 	Password string `env:"PASSWORD"`
-	Database string `env:"DATABASE"`
+	Database string `env:"DATABASE, default=crawler_cache"`
 	Host     string `env:"HOST, default=127.0.0.1"`
 	Port     string `env:"PORT, default=27017"`
 }
