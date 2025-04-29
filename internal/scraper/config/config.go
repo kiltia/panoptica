@@ -24,8 +24,8 @@ type DbConnectionConfig struct {
 	Username string `env:"USERNAME"`
 	Password string `env:"PASSWORD"`
 	Database string `env:"DATABASE, default=crawler_cache"`
-	Host     string `env:"HOST, default=127.0.0.1"`
-	Port     string `env:"PORT, default=27017"`
+	Host     string `env:"SERVICE_HOST, default=127.0.0.1"`
+	Port     string `env:"SERVICE_PORT, default=27017"`
 }
 
 type MetadataOutput string
