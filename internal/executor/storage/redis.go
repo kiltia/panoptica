@@ -17,7 +17,8 @@ func (r RedisStorage) SaveResponse(
 	requestId uuid.UUID,
 	response []byte,
 ) error {
-	_, err := r.Client.Set(ctx, fmt.Sprintf("crawling:%s:response_body", requestId), response, 0).Result()
+	_, err := r.Client.Set(ctx, fmt.Sprintf("crawling:%s:response_body", requestId), response, 0).
+		Result()
 	return err
 }
 
@@ -26,11 +27,11 @@ func (r RedisStorage) GetResponse(
 	requestId uuid.UUID,
 ) ([]byte, error) {
 	var response []byte
-	err := r.Client.Get(ctx, fmt.Sprintf("crawling:%s:response_body", requestId)).Scan(&response)
+	err := r.Client.Get(ctx, fmt.Sprintf("crawling:%s:response_body", requestId)).
+		Scan(&response)
 	return response, err
 }
 
 func (r RedisStorage) Close(ctx context.Context) error {
 	return nil
 }
-

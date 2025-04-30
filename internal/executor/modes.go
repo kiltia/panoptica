@@ -44,7 +44,10 @@ func singleHandler(
 
 		if v, ok := m["error"]; ok {
 			if v != nil {
-				logger.Errorw("Request finished with error", zap.Any("error", v))
+				logger.Errorw(
+					"Request finished with error",
+					zap.Any("error", v),
+				)
 				ev.HttpRespCh <- &dto.CrawlerResponse{
 					RawBody: m,
 				}

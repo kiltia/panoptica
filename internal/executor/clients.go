@@ -2,10 +2,11 @@ package internal
 
 import (
 	"context"
-	"crawler/internal/executor/config"
-	"crawler/pkg/log"
 	"fmt"
 	"sync"
+
+	"crawler/internal/executor/config"
+	"crawler/pkg/log"
 
 	"github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -72,7 +73,10 @@ func (c *ClientContainer) GetResty() *resty.Client {
 	return c.Resty.Client
 }
 
-func (c *ClientContainer) InitMongoClient(ctx context.Context, cfg config.MongoConfig) {
+func (c *ClientContainer) InitMongoClient(
+	ctx context.Context,
+	cfg config.MongoConfig,
+) {
 	c.Mongo.init.Do(func() {
 		log.S.Info(
 			"Initializing Mongo storage provider",

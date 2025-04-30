@@ -13,7 +13,10 @@ type InMemoryStorage struct {
 	mu   sync.Mutex
 }
 
-func (b *InMemoryStorage) GetResponse(ctx context.Context, requestId uuid.UUID) ([]byte, error) {
+func (b *InMemoryStorage) GetResponse(
+	ctx context.Context,
+	requestId uuid.UUID,
+) ([]byte, error) {
 	mu := &b.mu
 
 	mu.Lock()
@@ -28,7 +31,11 @@ func (b *InMemoryStorage) GetResponse(ctx context.Context, requestId uuid.UUID) 
 	return v, nil
 }
 
-func (b *InMemoryStorage) SaveResponse(ctx context.Context, requestId uuid.UUID, body []byte) error {
+func (b *InMemoryStorage) SaveResponse(
+	ctx context.Context,
+	requestId uuid.UUID,
+	body []byte,
+) error {
 	mu := &b.mu
 	mu.Lock()
 	defer mu.Unlock()
