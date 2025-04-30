@@ -75,7 +75,8 @@ func NewSimpleFetcher(
 			return http.ErrUseLastResponse
 		})).
 		SetCookieJar(jar).
-		SetDebug(false)
+		SetDebug(false).
+		SetLogger(log.S)
 
 	f.httpClient.SetTransport(transport)
 	return &f, nil
