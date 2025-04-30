@@ -153,7 +153,6 @@ func (hp *HtmlParser) ExtractUrls(
 						Type:       pattern,
 						TagName:    n.Data,
 						AnchorText: anchorText,
-						PathText:   getPathText(finalUrl),
 						Attributes: dto.AttributeInfo{
 							Rel:      util.GetOrNil(attrsMap, "rel"),
 							HrefLang: util.GetOrNil(attrsMap, "hreflang"),
