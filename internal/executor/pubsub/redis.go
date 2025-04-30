@@ -80,7 +80,7 @@ func (r *RedisPubSub) Listen() error {
 		log.S.Debug("Got a new message from pubsub channel")
 		v, loaded := r.mapping.Load(msg.Channel)
 		if !loaded {
-			errMsg := "redis pub/sub provider was unable to find channel during unsubscribe operation"
+			errMsg := "redis pub/sub provider was unable to find channel dur operation"
 			log.S.Errorw(
 				errMsg,
 				zap.String("channel", errMsg),

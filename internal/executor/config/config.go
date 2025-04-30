@@ -45,7 +45,9 @@ const (
 type StorageProviderType string
 
 const (
-	StorageProviderMongo StorageProviderType = "mongo"
+	StorageProviderMongo    StorageProviderType = "mongo"
+	StorageProviderRedis    StorageProviderType = "redis"
+	StorageProviderInMemory StorageProviderType = "inmemory"
 )
 
 // TODO(nrydanov): tune these values based on real calculations

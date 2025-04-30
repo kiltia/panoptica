@@ -71,6 +71,7 @@ func singleHandler(
 		respCh <- &resp
 	})
 	if err != nil {
+		logger.Errorw("Error while subscribing to response", zap.Error(err))
 		return err
 	}
 

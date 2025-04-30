@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"sync"
 
 	"crawler/cmd/executor/handlers"
@@ -19,12 +18,8 @@ import (
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"github.com/gin-gonic/gin"
-	redis "github.com/redis/go-redis/v9"
-	"go.mongodb.org/mongo-driver/v2/mongo"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	_ "go.uber.org/automaxprocs"
 	"go.uber.org/zap"
-	"resty.dev/v3"
 )
 
 func initProducer(
@@ -158,36 +153,16 @@ func initEventProvider(
 func initStorageProvider(
 	ctx context.Context,
 	cfg config.Config,
+	clients *internal.ClientContainer,
 ) internal.StorageProvider {
+	log.S.Info("Initializing storage provider")
 	switch cfg.Runtime.StorageProvider {
 	case config.StorageProviderMongo:
-		log.S.Info(
-			"Initializing Mongo storage provider",
-		)
-		client, err := mongo.Connect(
-			options.Client().ApplyURI(fmt.Sprintf(
-				"mongodb://%s:%s@%s",
-				cfg.Mongo.Username,
-				cfg.Mongo.Password,
-				cfg.Mongo.GetAddr(),
-			)),
-		)
-		if err != nil {
-			log.S.Fatalw(
-				"Error while initializing Mongo storage provider",
-				zap.Error(err),
-			)
-		}
-
-		err = client.Ping(ctx, nil)
-		if err != nil {
-			log.S.Fatalw(
-				"Can't establish connection to Mongo",
-				zap.Error(err),
-			)
-		}
-
-		return &storage.MongoStorage{Client: client}
+		return &storage.MongoStorage{Client: clients.GetMongo(ctx)}
+	case config.StorageProviderRedis:
+		return &storage.RedisStorage{Client: clients.GetRedis(ctx)}
+	case config.StorageProviderInMemory:
+		return storage.NewInMemoryStorage()
 	default:
 		log.S.Fatal(
 			"Unknown storage provider type",
@@ -293,31 +268,10 @@ func main() {
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		gin.SetMode(sharedCfg.Server.Mode)
-		log.S.Info(
-			"Initializing Redis connection",
-		)
 
-		redisClient := redis.NewClient(
-			&redis.Options{
-				Addr:     cfg.Redis.GetAddr(),
-				Username: cfg.Redis.Username,
-				Password: cfg.Redis.Password,
-			},
-		)
-
-		// NOTE(nrydanov): This is quickfix to supress redis logging
-		// but it actually should be replaced with binding zap
-		redis.SetLogger(log.NoopLogger{})
-
-		result := redisClient.Ping(ctx)
-		if result.Err() != nil || result.Val() != "PONG" {
-			log.S.Fatalw(
-				"Can't establish connection to Redis",
-				zap.Error(result.Err()),
-			)
-		}
-
-		log.S.Info("Redis client initialized")
+		// NOTE(nrydanov): Container can panic later if some of the clients
+		// can't be initialized. It's okay.
+		clients := internal.ClientContainer{Cfg: cfg}
 
 		log.S.Debug("Initializing discoverer")
 		discoverer, err := discoverer.NewFromFile(
@@ -330,8 +284,10 @@ func main() {
 		if err != nil {
 			log.S.Fatalw(
 				"Error while initializing discoverer",
-				zap.Error(result.Err()),
+				zap.Error(err),
 			)
+		} else {
+			log.S.Info("Discoverer initialized")
 		}
 
 		channelState := internal.ChannelState{
@@ -349,9 +305,9 @@ func main() {
 			),
 		}
 
-		storageProvider := initStorageProvider(ctx, cfg)
+		storageProvider := initStorageProvider(ctx, cfg, &clients)
 		// NOTE(nrydanov): Currently the only one implementation
-		pubsubProvider := pubsub.NewRedisPubSub(ctx, redisClient)
+		pubsubProvider := pubsub.NewRedisPubSub(ctx, clients.GetRedis(ctx))
 
 		go func() {
 			err := pubsubProvider.Listen()
@@ -367,12 +323,12 @@ func main() {
 			WaitGroup: wg,
 			Config:    &cfg,
 			StateProvider: state.RedisState{
-				Client: redisClient,
+				Client: clients.GetRedis(ctx),
 			},
 			Channels: channelState,
 			TaskExecutor: internal.RestyExecutor{
 				// TODO(nrydanov): Adjust client settings here (see https://github.com/kiltia/crawler/issues/143)
-				Client:     resty.New(),
+				Client:     clients.GetResty(),
 				Discoverer: discoverer,
 				Config:     config.C.Crawler,
 			},
