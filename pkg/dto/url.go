@@ -37,7 +37,7 @@ func (cu CrawledUrl) IsUseful(hostUrl string) bool {
 	finalURL, _ := url.Parse(cu.FinalUrl)
 	return finalURL.Hostname() != "" && cu.isSubdomainOfDomain(hostUrl) &&
 		cu.Type == "href" &&
-		!util.Contains(util.IgnoredExtensions, cu.Original)
+		!util.Contains(util.IgnoredExtensions, cu.FinalUrl)
 }
 
 func (cu CrawledUrl) AsDiscovererInput() (string, string) {
