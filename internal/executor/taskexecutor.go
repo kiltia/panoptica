@@ -79,7 +79,6 @@ func startHeartbeat(
 
 func (e RestyExecutor) testHeadless(
 	ctx context.Context,
-	domain string,
 	params map[string]string,
 ) (bool, error) {
 	headlessNeeded := false
@@ -105,7 +104,7 @@ func (e RestyExecutor) testHeadless(
 	} else {
 		headlessNeeded, err = e.Discoverer.IsHeadlessNeeded(
 			response.PartialBody.Parsed.Urls,
-			domain,
+			response.PartialBody.FinalUrl,
 		)
 		if err != nil {
 			log.S.Errorw("Error while checking headless needed", zap.Error(err))
@@ -160,7 +159,7 @@ func (e RestyExecutor) PerformRequest(
 		headlessNeeded = true
 
 	case enum.HeadlessStrategySmart:
-		headlessNeeded, err = e.testHeadless(ctx, domain, params)
+		headlessNeeded, err = e.testHeadless(ctx, params)
 		if err != nil {
 			return resp, err
 		}
