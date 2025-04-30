@@ -101,6 +101,8 @@ setup-hooks:
 k8s-apply ENV="dev" TYPE="simple" K8S_DIR="deploy/k8s":
      cd {{K8S_DIR}} && ./deploy-crawler.sh {{ENV}} {{TYPE}}
 
+k8s-apply-mongo ENV="dev" K8S_DIR="deploy/k8s":
+    cd {{K8S_DIR}} && ./deploy-mongo.sh {{ENV}}
 
 add-acl:
     redis-cli -h 10.101.0.13 acl setuser orb on ">Z6Z7siHXdVRI15hRH036pEjKqHVvHnUadihqbJLcH0k=" allchannels allkeys allcommands
