@@ -19,6 +19,7 @@ const (
 	RedisActivePrefix       = "active"
 )
 
+
 type RedisState struct {
 	Client *redis.Client
 }

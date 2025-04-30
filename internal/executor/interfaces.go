@@ -91,6 +91,7 @@ type PubSubProvider interface {
 	Notify(
 		ctx context.Context,
 		requestId uuid.UUID,
+		status string,
 	) error
 
 	// NOTE(nrydanov): Should always be called somewhere.

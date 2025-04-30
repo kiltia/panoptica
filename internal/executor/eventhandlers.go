@@ -86,6 +86,31 @@ func handleCrawlerRequest(
 		"Handling crawler request",
 	)
 
+	var err error
+
+	defer func() {
+		payload := map[string]any{
+			"error": err,
+		}
+		jsonPayload, err := json.Marshal(payload)
+		if err != nil {
+			logger.Errorw(
+				"Error while marshalling error payload",
+				zap.Error(err),
+			)
+			return
+		}
+		err = pubsub.Notify(ctx, event.RequestId, string(jsonPayload))
+		if err != nil {
+			logger.Errorw(
+				"Error while notifying pubsub",
+				zap.Error(err),
+			)
+		} else {
+			logger.Debug("Sent notification for incoming request handler")
+		}
+	}()
+
 	var body dto.ParseRequest
 
 	rawBody, err := state.GetRequestBody(ctx, event.RequestId)
@@ -157,17 +182,6 @@ func handleCrawlerRequest(
 			zap.Error(err),
 		)
 		return err
-	}
-
-	err = pubsub.Notify(ctx, event.RequestId)
-	if err != nil {
-		logger.Errorw(
-			"Error while notifying pubsub",
-			zap.Error(err),
-		)
-		return err
-	} else {
-		logger.Debug("Sent notification for incoming request handler")
 	}
 
 	return nil

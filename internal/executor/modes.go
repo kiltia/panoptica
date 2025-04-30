@@ -35,6 +35,23 @@ func singleHandler(
 	respCh := make(chan *dto.CrawlerResponse)
 
 	err := pubSubProvider.Subscribe(logger, ctx, key, func(msg []byte) {
+		m := make(map[string]any)
+		err := json.Unmarshal(msg, &m)
+		if err != nil {
+			logger.Errorw("Error while unmarshalling message", zap.Error(err))
+			return
+		}
+
+		if v, ok := m["error"]; ok {
+			if v != nil {
+				logger.Errorw("Request finished with error", zap.Any("error", v))
+				ev.HttpRespCh <- &dto.CrawlerResponse{
+					RawBody: m,
+				}
+				return
+			}
+		}
+
 		defer close(respCh)
 		// TODO(nrydanov): Handle error
 		body, err := storage.GetResponse(ctx, ev.RequestId)

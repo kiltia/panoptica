@@ -142,6 +142,7 @@ func (r *RedisPubSub) Subscribe(
 func (r *RedisPubSub) Notify(
 	ctx context.Context,
 	requestId uuid.UUID,
+	status string,
 ) error {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
@@ -149,5 +150,5 @@ func (r *RedisPubSub) Notify(
 		requestId,
 		state.RedisResponsePostfix,
 	)
-	return r.client.Publish(ctx, key, "").Err()
+	return r.client.Publish(ctx, key, status).Err()
 }
