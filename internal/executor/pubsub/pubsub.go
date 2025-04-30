@@ -115,7 +115,10 @@ func (r *RedisPubSub) Subscribe(
 ) error {
 	eventCh, err := r.startListening(ctx, channel)
 	if err != nil {
+		log.S.Debugw("Failed to start listening for a new Redis pubsub channel", zap.Error(err))
 		return err
+	} else {
+		log.S.Debugw("Started listening Redis channel for request", zap.String("channel", channel))
 	}
 	go func() {
 		defer r.stopListening(ctx, channel)

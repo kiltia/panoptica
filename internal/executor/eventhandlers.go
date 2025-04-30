@@ -166,6 +166,8 @@ func handleCrawlerRequest(
 			zap.Error(err),
 		)
 		return err
+	} else {
+		logger.Debug("Sent notification for incoming request handler")
 	}
 
 	return nil
