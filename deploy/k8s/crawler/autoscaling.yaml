@@ -1,16 +1,16 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: crawler
-  namespace: prod
+  name: crawler-${DEPLOY_POSTFIX}
+  namespace: ${NAMESPACE}
   labels:
-    app.kubernetes.io/name: crawler
+    app.kubernetes.io/name: crawler-${DEPLOY_POSTFIX}
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: crawler
-  minReplicas: 2
+    name: crawler-${DEPLOY_POSTFIX}
+  minReplicas: 5
   maxReplicas: 30
   metrics:
   - type: Resource
@@ -18,4 +18,4 @@ spec:
       name: cpu
       target:
         type: Utilization
-        averageUtilization: 35
+        averageUtilization: 60

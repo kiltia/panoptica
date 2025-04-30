@@ -15,3 +15,9 @@ for file in deploy.yaml cm/$type.yaml svc/$env.yaml; do
     | kubectl apply -f - \
     || { echo "Error with file: $file"; exit 1; }
 done
+
+
+if [ "$env" = "prod" ]; then
+    ./preprocess.sh crawler/autoscaling.yaml crawler/conf/$env/common.env crawler/conf/$env/$service.env \
+        | kubectl apply -f -
+fi
