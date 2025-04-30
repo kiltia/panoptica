@@ -2,7 +2,9 @@ package pubsub
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"sync"
 
 	"crawler/internal/executor/state"
 	"crawler/pkg/log"
@@ -15,14 +17,14 @@ import (
 type RedisPubSub struct {
 	client  *redis.Client
 	pubsub  *redis.PubSub
-	mapping map[string]chan *redis.Message
+	mapping sync.Map // string -> redis.Message
 }
 
 func NewRedisPubSub(ctx context.Context, client *redis.Client) *RedisPubSub {
 	return &RedisPubSub{
 		client:  client,
 		pubsub:  client.Subscribe(ctx),
-		mapping: make(map[string]chan *redis.Message),
+		mapping: sync.Map{},
 	}
 }
 
@@ -43,42 +45,69 @@ func (r *RedisPubSub) startListening(
 		)
 		return nil, err
 	}
-	r.mapping[channel] = goCh
+	r.mapping.Store(channel, goCh)
 	return goCh, nil
 }
 
-func (r *RedisPubSub) stopListening(ctx context.Context, channel string) {
-	defer close(r.mapping[channel])
-	defer delete(r.mapping, channel)
+func (r *RedisPubSub) stopListening(ctx context.Context, channel string) error {
+	v, loaded := r.mapping.Load(channel)
+	if !loaded {
+		msg := "Redis pub/sub provider was unable to find channel during unsubscribe operation"
+		log.S.Errorw(
+			msg,
+			zap.String("channel", channel),
+		)
+		return errors.New(msg)
+	}
+	defer close(v.(chan *redis.Message))
+	defer r.mapping.Delete(channel)
 	err := r.pubsub.Unsubscribe(ctx, channel)
 	if err != nil {
 		log.S.Errorw(
 			"Redis pub/sub provider was unable to unsubscribe from channel",
 			zap.Error(err),
 		)
+		return err
 	} else {
 		log.S.Debug("Redis pub/sub provider unsubscribed from channel")
 	}
+
+	return nil
 }
 
-func (r RedisPubSub) Listen() {
+func (r *RedisPubSub) Listen() error {
 	for msg := range r.pubsub.Channel() {
 		log.S.Debug("Got a new message from pubsub channel")
-		goCh := r.mapping[msg.Channel]
+		v, loaded := r.mapping.Load(msg.Channel)
+		if !loaded {
+			errMsg := "Redis pub/sub provider was unable to find channel during unsubscribe operation"
+			log.S.Errorw(
+				errMsg,
+				zap.String("channel", errMsg),
+			)
+
+			return errors.New(errMsg)
+		}
+		goCh := v.(chan *redis.Message)
+
 		if goCh != nil {
 			goCh <- msg
 		} else {
+			errMsg := "Unable to find go channel for a given Redis pubsub channel"
 			log.S.Errorw(
-				"Received message from unknown channel",
+				errMsg,
 				"channel", msg.Channel,
 			)
+			return errors.New(errMsg)
 		}
 	}
+
+	return nil
 }
 
 // This function requires creating special context with cancel.
 // You should always close context after required actions are made.
-func (r RedisPubSub) Subscribe(
+func (r *RedisPubSub) Subscribe(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	channel string,
@@ -107,7 +136,7 @@ func (r RedisPubSub) Subscribe(
 	return nil
 }
 
-func (r RedisPubSub) Notify(
+func (r *RedisPubSub) Notify(
 	ctx context.Context,
 	requestId uuid.UUID,
 ) error {

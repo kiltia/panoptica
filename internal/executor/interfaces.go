@@ -98,7 +98,7 @@ type PubSubProvider interface {
 
 	// NOTE(nrydanov): Should be called once to init inner state and start
 	// listening to all channels which we are currently subscribed to.
-	Listen()
+	Listen() error
 }
 
 type EventProvider interface {
