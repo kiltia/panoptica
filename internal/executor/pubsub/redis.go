@@ -80,20 +80,20 @@ func (r *RedisPubSub) Listen() error {
 		log.S.Debug("Got a new message from pubsub channel")
 		v, loaded := r.mapping.Load(msg.Channel)
 		if !loaded {
-			errMsg := "redis pub/sub provider was unable to find channel dur operation"
+			errMsg := "redis pub/sub provider was unable to find channel during listening operation"
 			log.S.Errorw(
 				errMsg,
 				zap.String("channel", errMsg),
 			)
 
-			return errors.New(errMsg)
+			continue
 		}
 		goCh := v.(chan *redis.Message)
 
 		if goCh != nil {
 			goCh <- msg
 		} else {
-			errMsg := "unable to find go channel for a given Redis pubsub channel"
+			errMsg := "go channel is in invalid state"
 			log.S.Errorw(
 				errMsg,
 				"channel", msg.Channel,
