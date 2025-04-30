@@ -305,6 +305,10 @@ func main() {
 			},
 		)
 
+		// NOTE(nrydanov): This is quickfix to supress redis logging
+		// but it actually should be replaced with binding zap
+		redis.SetLogger(log.NoopLogger{})
+
 		result := redisClient.Ping(ctx)
 		if result.Err() != nil || result.Val() != "PONG" {
 			log.S.Fatalw(

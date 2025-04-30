@@ -1,6 +1,7 @@
 package log
 
 import (
+	"context"
 	"crawler/pkg/config"
 
 	"go.uber.org/zap"
@@ -16,3 +17,7 @@ func Init(
 	conf.Level.SetLevel(cfg.Level)
 	S = zap.Must(conf.Build()).Sugar()
 }
+
+type NoopLogger struct{}
+
+func (l NoopLogger) Printf(ctx context.Context, format string, v ...any) {}
