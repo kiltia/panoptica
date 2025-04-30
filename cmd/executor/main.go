@@ -352,7 +352,16 @@ func main() {
 		storageProvider := initStorageProvider(ctx, cfg)
 		// NOTE(nrydanov): Currently the only one implementation
 		pubsubProvider := pubsub.NewRedisPubSub(ctx, redisClient)
-		go pubsubProvider.Listen()
+
+		go func() {
+			err := pubsubProvider.Listen()
+			if err != nil {
+				log.S.Fatalw(
+					"Error while listening to pubsub",
+					zap.Error(err),
+				)
+			}
+		}()
 
 		appState := internal.AppState{
 			WaitGroup: wg,
