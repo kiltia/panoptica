@@ -62,7 +62,7 @@ func initConsumer(
 		},
 	)
 	if err != nil {
-		log.S.Errorw(
+		log.S.Fatalw(
 			"Failed to create Kafka admin client",
 			zap.Error(err),
 		)
