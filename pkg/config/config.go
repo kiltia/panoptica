@@ -10,7 +10,7 @@ import (
 )
 
 type LogConfig struct {
-	Level zapcore.Level `env:"LEVEL, default=info"`
+	Level zapcore.Level `env:"LEVEL, default=debug"`
 }
 
 type ServerConfig struct {

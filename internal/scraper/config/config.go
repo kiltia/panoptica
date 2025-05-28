@@ -49,7 +49,7 @@ type Config struct {
 	EnableDocs     bool               `env:"ENABLE_DOCS, default=true"`
 	EnablePprof    bool               `env:"ENABLE_PPROF, default=true"`
 	EnableHeadless bool               `env:"ENABLE_HEADLESS, default=true"`
-	EnableCache    bool               `env:"ENABLE_CACHE, default=true"`
+	EnableCache    bool               `env:"ENABLE_CACHE, default=false"`
 	Metadata       MetadataConfig     `env:", prefix=METADATA_"`
 	Simple         SimpleConfig       `env:", prefix=SIMPLE_"`
 	Headless       HeadlessConfig     `env:", prefix=HEADLESS_"`
