@@ -9,6 +9,7 @@ import (
 type InMemoryState struct{}
 
 func NewMemoryState() *InMemoryState {
+	return nil
 }
 
 func (m *InMemoryState) SaveRequestBody(
@@ -17,15 +18,18 @@ func (m *InMemoryState) SaveRequestBody(
 	body []byte,
 	_ string,
 ) error {
+	return nil
 }
 
 func (m *InMemoryState) AddActiveRequest(_ context.Context, url string) error {
+	return nil
 }
 
 func (m *InMemoryState) DeleteActiveRequest(
 	_ context.Context,
 	url string,
 ) error {
+	return nil
 }
 
 func (m *InMemoryState) AddPendingRequests(
@@ -33,12 +37,14 @@ func (m *InMemoryState) AddPendingRequests(
 	uuids []uuid.UUID,
 	domain string,
 ) error {
+	return nil
 }
 
 func (m *InMemoryState) GetNextRequest(
 	_ context.Context,
 	domain string,
 ) (string, error) {
+	return "", nil
 }
 
 func (m *InMemoryState) ClearRequestData(
@@ -46,6 +52,7 @@ func (m *InMemoryState) ClearRequestData(
 	_ string,
 	requestId uuid.UUID,
 ) error {
+	return nil
 }
 
 func (m *InMemoryState) TryLockDomain(
@@ -53,6 +60,7 @@ func (m *InMemoryState) TryLockDomain(
 	domain string,
 	requestId uuid.UUID,
 ) (bool, error) {
+	return false, nil
 }
 
 func (m *InMemoryState) ReleaseLock(
@@ -60,13 +68,16 @@ func (m *InMemoryState) ReleaseLock(
 	domain string,
 	_ uuid.UUID,
 ) error {
+	return nil
 }
 
 func (m *InMemoryState) Heartbeat(_ context.Context, _ string) error {
+	return nil
 }
 
 func (m *InMemoryState) GetRequestBody(
 	_ context.Context,
 	requestId uuid.UUID,
 ) ([]byte, error) {
+	return nil, nil
 }
