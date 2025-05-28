@@ -26,83 +26,97 @@ import (
 //
 // Use [gin.Context.Error] to register a new error during
 // the request processing.
+
+func handleCrawlerError(c *gin.Context, cerr *errors.CrawlerError) {
+	log.S.Warnw("Handling crawler error", zap.Error(cerr))
+
+	switch resp := c.Value("resp").(type) {
+	case dto.ParseResponse:
+		resp.Error = cerr
+		respondWithError(c, resp, cerr)
+		return
+	case dto.TableResponse:
+		resp.Error = cerr
+		respondWithError(c, resp, cerr)
+		return
+	}
+
+	if cerr.Type == serr.ErrorTypeUnexpected {
+		respond(c, http.StatusInternalServerError, gin.H{
+			"error": cerr,
+		})
+	} else {
+		respond(c, http.StatusOK, gin.H{
+			"error": cerr,
+		})
+	}
+}
+
+func handleGinError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
+	switch err.Error() {
+	case "unauthorized":
+		log.S.Error("API key is invalid or not supplied")
+		respond(c, http.StatusUnauthorized, gin.H{
+			"error": "API key is invalid or not supplied",
+		})
+
+	case "server_limit_reached":
+		log.S.Error(
+			"The server's limit of concurrent connections has been reached",
+		)
+		respond(c, http.StatusTooManyRequests, gin.H{
+			"api_key":               c.Value("api_key"),
+			"max_parallel_requests": cfg.MaxParallelRequests,
+			"request_queue_size":    cfg.RequestQueueSize,
+			"error":                 "The server's limit of concurrent requests has been reached",
+		})
+
+	default:
+		log.S.Error("Unexpected error")
+		respond(c, http.StatusInternalServerError, gin.H{
+			"error": fmt.Sprintf(
+				"Unexpected error: %v",
+				err,
+			),
+		})
+	}
+}
+
+func handleError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
+	if err.Type == gin.ErrorTypeBind {
+		log.S.Error("Request parameter binding error")
+		c.JSON(http.StatusUnprocessableEntity, gin.H{
+			"error": fmt.Sprintf(
+				"Request parameter binding error: %v",
+				err,
+			),
+		})
+		return
+	}
+
+	if cerr, ok := err.Err.(*errors.CrawlerError); ok {
+		handleCrawlerError(c, cerr)
+		return
+	}
+
+	handleGinError(c, cfg, err)
+
+}
+
 func ResponseHandler(cfg config.ServerConfig) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Next()
 
-		if len(c.Errors) > 0 {
-			for _, err := range c.Errors {
-				if err.Type == gin.ErrorTypeBind {
-					log.S.Error("Request parameter binding error")
-					c.JSON(http.StatusUnprocessableEntity, gin.H{
-						"error": fmt.Sprintf(
-							"Request parameter binding error: %v",
-							err,
-						),
-					})
-					return
-				}
-
-				if cerr, ok := err.Err.(*errors.CrawlerError); ok {
-					log.S.Warnw("Crawler error", zap.Error(err))
-
-					switch resp := c.Value("resp").(type) {
-					case dto.ParseResponse:
-						resp.Error = cerr
-						respondWithError(c, resp, cerr)
-						return
-					case dto.TableResponse:
-						resp.Error = cerr
-						respondWithError(c, resp, cerr)
-						return
-					}
-
-					if cerr.Type == serr.ErrorTypeUnexpected {
-						respond(c, http.StatusInternalServerError, gin.H{
-							"error": cerr,
-						})
-					} else {
-						respond(c, http.StatusOK, gin.H{
-							"error": cerr,
-						})
-					}
-					return
-				}
-
-				switch err.Error() {
-				case "unauthorized":
-					log.S.Error("API key is invalid or not supplied")
-					respond(c, http.StatusUnauthorized, gin.H{
-						"error": "API key is invalid or not supplied",
-					})
-
-				case "server_limit_reached":
-					log.S.Error(
-						"The server's limit of concurrent connections has been reached",
-					)
-					respond(c, http.StatusTooManyRequests, gin.H{
-						"api_key":               c.Value("api_key"),
-						"max_parallel_requests": cfg.MaxParallelRequests,
-						"request_queue_size":    cfg.RequestQueueSize,
-						"error":                 "The server's limit of concurrent requests has been reached",
-					})
-
-				default:
-					log.S.Error("Unexpected error")
-					respond(c, http.StatusInternalServerError, gin.H{
-						"error": fmt.Sprintf(
-							"Unexpected error: %v",
-							err,
-						),
-					})
-				}
-			}
-		} else {
+		if len(c.Errors) == 0 {
 			status := http.StatusOK
 			if s, ok := c.Get("status"); ok {
 				status = s.(int)
 			}
 			respond(c, status, c.Value("resp"))
+		}
+
+		for _, err := range c.Errors {
+			handleError(c, cfg, err)
 		}
 	}
 }
