@@ -60,16 +60,16 @@ type RuntimeConfig struct {
 	EventProvider          EventProviderType   `env:"EVENT_PROVIDER, default=bare"`
 	TaskExecutor           TaskExecutorType    `env:"TASK_EXECUTOR, default=resty"`
 	PubSubProvider         PubSubProviderType  `env:"PUBSUB_PROVIDER, default=redis"`
-	StateProvider          StateProviderType   `env:"STATE_PROVIDER, default=redis"`
-	StorageProvider        StorageProviderType `env:"STORAGE_PROVIDER, default=mongo"`
+	StateProvider          StateProviderType   `env:"STATE_PROVIDER, default=inmemory"`
+	StorageProvider        StorageProviderType `env:"STORAGE_PROVIDER, default=inmemory"`
 	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=120s"`
 }
 
 type RedisConfig struct {
-	Host              string        `env:"SERVICE_HOST, default=redis"`
+	Host              string        `env:"SERVICE_HOST, default=127.0.0.1"`
 	Port              string        `env:"SERVICE_PORT, default=6379"`
-	Username          string        `env:"USERNAME, default=root"`
-	Password          string        `env:"PASSWORD, default=root"`
+	Username          string        `env:"USERNAME"`
+	Password          string        `env:"PASSWORD"`
 	HeartbeatInterval time.Duration `env:"HEARTBEAT_INTERVAL, default=1s"`
 	HeartbeatTimeout  time.Duration `env:"HEARTBEAT_TIMEOUT, default=5s"`
 	Expiration        time.Duration `env:"EXPIRATION, default=2m"`
