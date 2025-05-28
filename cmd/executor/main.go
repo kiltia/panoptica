@@ -172,92 +172,6 @@ func initStorageProvider(
 	return nil
 }
 
-func startWorkers(
-	ctx context.Context,
-	appState *internal.AppState,
-	wg *sync.WaitGroup,
-) {
-	cfg := appState.Config
-
-	if cfg.Runtime.EventProvider == config.EventProviderKafka {
-		wg.Add(cfg.Runtime.KafkaConsumerWorkers)
-		for range cfg.Runtime.KafkaConsumerWorkers {
-			go func() {
-				defer func() {
-					wg.Done()
-					log.S.Debug("Kafka consumer is closed")
-				}()
-				internal.KafkaReader(
-					ctx,
-					&appState.Channels,
-					appState.EventProvider.(internal.KafkaEventProvider).Consumer,
-				)
-			}()
-		}
-	}
-
-	{
-		incomingRequestsProcessor := func() {
-			defer func() {
-				wg.Done()
-				log.S.Debug("Incoming request processor is closed")
-			}()
-			internal.IncomingRequestProcessor(
-				ctx,
-				appState.StateProvider,
-				appState.EventProvider,
-				appState.PubSubProvider,
-				appState.StorageProvider,
-				appState.Channels.IncomingRequests,
-			)
-		}
-
-		wg.Add(cfg.Runtime.IncomingRequestWorkers)
-		for range cfg.Runtime.IncomingRequestWorkers {
-			go incomingRequestsProcessor()
-		}
-
-		crawlerRequestsProcessor := func() {
-			defer func() {
-				wg.Done()
-				log.S.Debug("Crawler request processor is closed")
-			}()
-			internal.CrawlerRequestProcessor(
-				ctx,
-				appState.StateProvider,
-				appState.EventProvider,
-				appState.PubSubProvider,
-				appState.StorageProvider,
-				appState.TaskExecutor,
-				appState.Channels.CrawlerRequests,
-			)
-		}
-
-		wg.Add(cfg.Runtime.MaxParallelRequests)
-		for range cfg.Runtime.MaxParallelRequests {
-			go crawlerRequestsProcessor()
-		}
-
-		crawlerResponseProcessor := func() {
-			defer func() {
-				wg.Done()
-				log.S.Debug("Crawler response processor is closed")
-			}()
-			internal.CrawlerResponseProcessor(
-				ctx,
-				appState.StateProvider,
-				appState.EventProvider,
-				appState.Channels.CrawlerResponses,
-			)
-		}
-
-		wg.Add(cfg.Runtime.CrawlerResponseWorkers)
-		for range cfg.Runtime.CrawlerResponseWorkers {
-			go crawlerResponseProcessor()
-		}
-	}
-}
-
 func main() {
 	var sharedCfg pubconfig.Config
 	pubconfig.Load(&sharedCfg) // initialize the shared config
@@ -319,25 +233,29 @@ func main() {
 			}
 		}()
 
-		appState := internal.AppState{
-			WaitGroup: wg,
-			Config:    &cfg,
-			StateProvider: state.RedisState{
+		eventProcessor := internal.NewEventHandler(
+			state.RedisState{
 				Client: clients.GetRedis(ctx),
 			},
-			Channels: channelState,
-			TaskExecutor: internal.RestyExecutor{
+			initEventProvider(ctx, cfg, channelState),
+			pubsubProvider,
+			storageProvider,
+			internal.RestyExecutor{
 				// TODO(nrydanov): Adjust client settings here (see https://github.com/kiltia/crawler/issues/143)
 				Client:     clients.GetResty(),
 				Discoverer: discoverer,
 				Config:     config.C.Crawler,
 			},
-			PubSubProvider:  pubsubProvider,
-			EventProvider:   initEventProvider(ctx, cfg, channelState),
-			StorageProvider: storageProvider,
+		)
+
+		appState := internal.AppState{
+			WaitGroup:      wg,
+			Config:         &cfg,
+			Channels:       channelState,
+			EventProcessor: eventProcessor,
 		}
 
-		startWorkers(ctx, &appState, wg)
+		eventProcessor.StartWorkers(ctx, &appState, wg)
 
 		e := gin.New()
 
