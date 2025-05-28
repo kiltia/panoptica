@@ -100,7 +100,6 @@ func handleError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
 	}
 
 	handleGinError(c, cfg, err)
-
 }
 
 func ResponseHandler(cfg config.ServerConfig) gin.HandlerFunc {
