@@ -35,21 +35,22 @@ func Launch(f func(context.Context, *sync.WaitGroup)) {
 		chan bool,
 	)
 
-	shutdownCtx, _ := signal.NotifyContext(
+	shutdownCtx, shutdownCancel := context.WithTimeout(
+		context.Background(),
+		10*time.Second,
+	)
+	defer shutdownCancel()
+
+	forceCtx, forceCancel := signal.NotifyContext(
 		context.Background(),
 		syscall.SIGINT,
 		syscall.SIGTERM,
 	)
-
-	shutdownCtx, shutdownCancel := context.WithTimeout(
-		shutdownCtx,
-		time.Duration(10)*time.Second,
-	)
-	defer shutdownCancel()
+	defer forceCancel()
 
 	go func() {
 		wg.Wait()
-		done <- true
+		close(done)
 	}()
 
 	select {
@@ -57,15 +58,13 @@ func Launch(f func(context.Context, *sync.WaitGroup)) {
 		log.S.Info(
 			"All work is done, shutting down",
 		)
+	case <-forceCtx.Done():
+		log.S.Info(
+			"Server is shutdown forcefully",
+		)
 	case <-shutdownCtx.Done():
-		if shutdownCtx.Err() != context.DeadlineExceeded {
-			log.S.Info(
-				"Server is shutdown forcefully",
-			)
-		} else {
-			log.S.Info(
-				"Shutdown timeout exceeded, forceful shutdown",
-			)
-		}
+		log.S.Info(
+			"Shutdown timeout exceeded, forceful shutdown",
+		)
 	}
 }
