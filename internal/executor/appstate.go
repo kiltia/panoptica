@@ -14,7 +14,7 @@ type ChannelState struct {
 
 type AppState struct {
 	EventProcessor *EventProcessor
-	WaitGroup    *sync.WaitGroup
-	Channels     ChannelState
-	Config       *config.Config
+	WaitGroup      *sync.WaitGroup
+	Channels       ChannelState
+	Config         *config.Config
 }

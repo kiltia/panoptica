@@ -17,7 +17,6 @@ func (b *InMemoryStorage) GetResponse(
 	ctx context.Context,
 	requestId uuid.UUID,
 ) ([]byte, error) {
-
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
