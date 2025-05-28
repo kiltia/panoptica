@@ -17,10 +17,9 @@ func (b *InMemoryStorage) GetResponse(
 	ctx context.Context,
 	requestId uuid.UUID,
 ) ([]byte, error) {
-	mu := &b.mu
 
-	mu.Lock()
-	defer mu.Unlock()
+	b.mu.Lock()
+	defer b.mu.Unlock()
 
 	v, ok := b.data[requestId]
 
@@ -36,9 +35,8 @@ func (b *InMemoryStorage) SaveResponse(
 	requestId uuid.UUID,
 	body []byte,
 ) error {
-	mu := &b.mu
-	mu.Lock()
-	defer mu.Unlock()
+	b.mu.Lock()
+	defer b.mu.Unlock()
 
 	b.data[requestId] = body
 
