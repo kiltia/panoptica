@@ -1,8 +1,8 @@
 # Sanity checks
 
-host := '10.101.0.12'
-port := '80'
-url := 'dsc.alivetech.org'
+host := '127.0.0.1'
+port := '8012'
+url := 'northcountyconsulting.net'
 force_refresh := 'false'
 headless_browser := 'smart'
 

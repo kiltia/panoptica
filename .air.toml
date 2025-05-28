@@ -5,7 +5,7 @@ tmp_dir = "tmp"
 [build]
   args_bin = []
   bin = "./tmp/scraper"
-  cmd = "go build -o ./tmp/scraper ./cmd/scraper/"
+  cmd = "go build -race -o ./tmp/scraper ./cmd/scraper/"
   delay = 1000
   exclude_dir = ["assets", "tmp", "vendor", "testdata", "mongo"]
   exclude_file = []
