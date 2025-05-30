@@ -6,10 +6,10 @@ import (
 	"net/http"
 
 	"crawler/pkg/config"
-	"crawler/pkg/log"
 
 	"github.com/gin-contrib/pprof"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 func Start(ctx context.Context, e *gin.Engine, cfg config.ServerConfig) {
@@ -22,7 +22,7 @@ func Start(ctx context.Context, e *gin.Engine, cfg config.ServerConfig) {
 
 	// disable trusted proxy warning
 	if err := e.SetTrustedProxies(nil); err != nil {
-		log.S.Fatal(
+		zap.S().Fatal(
 			"Failed to configure trusted proxies settings",
 		)
 	}
@@ -37,7 +37,7 @@ func Start(ctx context.Context, e *gin.Engine, cfg config.ServerConfig) {
 		),
 	}
 
-	log.S.Info(fmt.Sprintf(
+	zap.S().Info(fmt.Sprintf(
 		"Server is running on %s:%d",
 		cfg.Host,
 		cfg.Port,
@@ -47,11 +47,11 @@ func Start(ctx context.Context, e *gin.Engine, cfg config.ServerConfig) {
 		<-ctx.Done()
 
 		if err := srv.Shutdown(context.Background()); err != nil {
-			log.S.Fatal(
+			zap.S().Fatal(
 				"Failed to stop the server",
 			)
 		} else {
-			log.S.Info(
+			zap.S().Info(
 				"Server is stopped",
 			)
 		}
@@ -60,7 +60,7 @@ func Start(ctx context.Context, e *gin.Engine, cfg config.ServerConfig) {
 	// server runs in a goroutine
 	if err := srv.ListenAndServe(); err != nil &&
 		err != http.ErrServerClosed {
-		log.S.Fatal(
+		zap.S().Fatal(
 			"An error occurred, cannot listen for requests anymore",
 		)
 	}

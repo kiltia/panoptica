@@ -12,7 +12,6 @@ import (
 
 	"crawler/internal/scraper/config"
 	"crawler/pkg/dto"
-	"crawler/pkg/log"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -72,7 +71,7 @@ func (mc *MongoClient) UpsertWebpage(
 	data dto.CachedWebpage,
 	collection Collection,
 ) error {
-	log.S.Debug("Compressing webpage content")
+	zap.S().Debug("Compressing webpage content")
 
 	var compressed bytes.Buffer
 	zw := gzip.NewWriter(&compressed)
@@ -88,19 +87,19 @@ func (mc *MongoClient) UpsertWebpage(
 	}
 
 	data.Content = compressed.Bytes()
-	log.S.Debug(
+	zap.S().Debug(
 		"Finished compressing website content",
 	)
 
 	err := upsert(mc, collection, keyUrl, data)
 
 	if err != nil {
-		log.S.Errorw(
+		zap.S().Errorw(
 			"Failed to upsert data",
-			zap.Error(err),
+			"error", err,
 		)
 	} else {
-		log.S.Debug(
+		zap.S().Debug(
 			"Upserted data",
 		)
 	}
@@ -116,19 +115,19 @@ func (mc *MongoClient) GetWebpage(
 ) (*dto.CacheEntry[dto.CachedWebpage], error) {
 	document, err := get[dto.CachedWebpage](mc, collection, url)
 	if err != nil {
-		log.S.Debug(
+		zap.S().Debug(
 			"Failed to get webpage data",
 		)
 		return nil, err // error
 	}
 	if document == nil {
-		log.S.Debug(
+		zap.S().Debug(
 			"No webpage data found",
 		)
 		return nil, nil // no record found
 	}
 
-	log.S.Debug("Decompressing webpage content")
+	zap.S().Debug("Decompressing webpage content")
 
 	compressed := bytes.NewBuffer(document.Data.Content)
 	zr, err := gzip.NewReader(compressed)
@@ -142,7 +141,7 @@ func (mc *MongoClient) GetWebpage(
 	}
 
 	document.Data.Content = uncompressed.Bytes()
-	log.S.Debug(
+	zap.S().Debug(
 		"Finished decompressing website content",
 	)
 

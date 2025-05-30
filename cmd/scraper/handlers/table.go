@@ -7,9 +7,9 @@ import (
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/dto"
-	"crawler/pkg/log"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 // Parse controller.
@@ -39,7 +39,7 @@ func GetTable(c *gin.Context) {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
-	log.S.Debug("Query parameters validation successful")
+	zap.S().Debug("Query parameters validation successful")
 
 	resp.AddRequestData(&req)
 
@@ -60,7 +60,7 @@ func GetTable(c *gin.Context) {
 		return
 	}
 
-	log.S.Debug("Website data fetching successful")
+	zap.S().Debug("Website data fetching successful")
 
 	parsed, err := parseTableData(
 		data,
@@ -72,7 +72,7 @@ func GetTable(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	log.S.Debug("Website data parsing successful")
+	zap.S().Debug("Website data parsing successful")
 
 	resp.AddParsedData(parsed.ParsedTables)
 }

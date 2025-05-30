@@ -3,8 +3,6 @@ package messaging
 import (
 	"encoding/json"
 
-	"crawler/pkg/log"
-
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"go.uber.org/zap"
 )
@@ -28,9 +26,9 @@ func parseMetadata[M any](
 		&metadata,
 	)
 	if err != nil {
-		log.S.Errorw(
+		zap.S().Errorw(
 			"Error while unmarshalling metadata",
-			zap.Error(err),
+			"error", err,
 		)
 		return metadata, err
 	}
@@ -47,9 +45,9 @@ func DeserializeMessage[T any, M any](
 		msg,
 	)
 	if err != nil {
-		log.S.Warnw(
+		zap.S().Warnw(
 			"Error while retrieving metadata",
-			zap.Error(err),
+			"error", err,
 		)
 	}
 	err = json.Unmarshal(
@@ -57,14 +55,14 @@ func DeserializeMessage[T any, M any](
 		&msgBody,
 	)
 	if err != nil {
-		log.S.Errorw(
+		zap.S().Errorw(
 			"Error while unmarshalling message body",
-			zap.Error(err),
+			"error", err,
 		)
 		return msgBody, metadata, err
 	}
 
-	log.S.Debug(
+	zap.S().Debug(
 		"Message parsed successfully",
 	)
 

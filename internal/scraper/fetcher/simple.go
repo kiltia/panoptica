@@ -15,7 +15,6 @@ import (
 	"crawler/internal/scraper/fetcher/cache"
 	"crawler/pkg/dto"
 	"crawler/pkg/errors"
-	"crawler/pkg/log"
 	"crawler/pkg/util"
 
 	"github.com/go-resty/resty/v2"
@@ -58,9 +57,9 @@ func NewSimpleFetcher(
 	}
 	jar, err := cookiejar.New(&options)
 	if err != nil {
-		log.S.Errorw(
+		zap.S().Errorw(
 			"Cookie jar initialization failed",
-			zap.Error(err),
+			"error", err,
 		)
 		return nil, err
 	}
@@ -76,7 +75,7 @@ func NewSimpleFetcher(
 		})).
 		SetCookieJar(jar).
 		SetDebug(false).
-		SetLogger(log.S)
+		SetLogger(zap.S())
 
 	f.httpClient.SetTransport(transport)
 	return &f, nil
@@ -88,7 +87,7 @@ func (f *SimpleFetcher) Do(
 	url string,
 	opts FetchOptions,
 ) (dto.FetcherResult, error) {
-	log.S.Debug(
+	zap.S().Debug(
 		"Performing simple fetching",
 	)
 	data, err := f.simpleGet(ctx, url, opts)
@@ -144,13 +143,13 @@ func (f *SimpleFetcher) simpleGet(
 					cache.CollectionFastRotateSimple,
 				)
 				if err != nil {
-					log.S.Warnw(
+					zap.S().Warnw(
 						"Failed to fetch data from the cache",
-						zap.Error(err),
+						"error", err,
 					)
 					err = nil
 				} else if cached != nil {
-					log.S.Debug("Using cached response")
+					zap.S().Debug("Using cached response")
 					data = dto.FetcherResultFromCached(cached.Data)
 					data.Cache = cached
 				}
@@ -159,27 +158,27 @@ func (f *SimpleFetcher) simpleGet(
 			if cached == nil {
 				data.RequestHeaders = f.httpClient.Header
 				if !opts.SkipRobotsCheck {
-					log.S.Debug("Performing robots.txt check")
+					zap.S().Debug("Performing robots.txt check")
 					robotsTxt, allowed, err := f.handleRobotsTxt(
 						ctx, *currUrl, debugInfo,
 					)
 					data.RobotsTxt = robotsTxt
 
 					if !allowed {
-						log.S.Debug("robots.txt check failed")
+						zap.S().Debug("robots.txt check failed")
 						errCh <- err
 						return
 					}
 
 					if err != nil {
-						log.S.Debug(
+						zap.S().Debug(
 							"Minor error in the robots.txt handling. " +
 								"Recovered successfully",
 						)
 					}
 				}
 
-				log.S.Debug("Performing HTTP request")
+				zap.S().Debug("Performing HTTP request")
 				resp, err := f.httpClient.
 					R().
 					SetContext(ctx).
@@ -190,7 +189,7 @@ func (f *SimpleFetcher) simpleGet(
 				data.ResponseSize = resp.Size()
 				data.ResponseTime = resp.Time().Seconds()
 				if err != nil {
-					log.S.Debug(
+					zap.S().Debug(
 						"Error while fetching website content",
 					)
 					errCh <- err
@@ -204,7 +203,7 @@ func (f *SimpleFetcher) simpleGet(
 
 				content, encoding, err := f.parseResponseBody(resp)
 				if err != nil {
-					log.S.Debug(
+					zap.S().Debug(
 						"Error while parsing website body",
 					)
 					errCh <- err
@@ -220,9 +219,9 @@ func (f *SimpleFetcher) simpleGet(
 						cache.CollectionFastRotateSimple,
 					)
 					if err != nil {
-						log.S.Warnw(
+						zap.S().Warnw(
 							"Failed to store data in the cache",
-							zap.Error(err),
+							"error", err,
 						)
 					}
 				}
@@ -237,9 +236,9 @@ func (f *SimpleFetcher) simpleGet(
 				prevUrl = currUrl
 				currUrl, err = url.Parse(data.Headers.Get("Location"))
 				if err != nil {
-					log.S.Errorw(
+					zap.S().Errorw(
 						"Error retrieving redirect location from headers after GET",
-						zap.Error(err),
+						"error", err,
 					)
 					errCh <- err
 					return
@@ -247,7 +246,7 @@ func (f *SimpleFetcher) simpleGet(
 
 				if util.Contains(redirectBlacklist, currUrl.Host) {
 					err = serr.NewBlackListRedirectError(debugInfo)
-					log.S.Debug("Got redirect on domain from blacklist")
+					zap.S().Debug("Got redirect on domain from blacklist")
 					errCh <- err
 					return
 				}
@@ -262,7 +261,7 @@ func (f *SimpleFetcher) simpleGet(
 				data.RequestHeaders = nil
 				data.Cache = nil
 
-				log.S.Debug("Got redirect")
+				zap.S().Debug("Got redirect")
 				continue
 			default:
 				okCh <- true
@@ -319,7 +318,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	if f.cclient != nil {
 		cached, err = f.cclient.GetRobots(robotsUrlStr)
 		if err != nil {
-			log.S.Warnw("Failed to fetch data from the cache", zap.Error(err))
+			zap.S().Warnw("Failed to fetch data from the cache", "error", err)
 			return nil, true, nil
 		}
 	}
@@ -433,7 +432,7 @@ func (f *SimpleFetcher) handleError(
 		)
 	}
 
-	log.S.Debug(
+	zap.S().Debug(
 		"Unknown error in simple error handling routine",
 	)
 	return serr.NewUnexpectedError(err.Error(), debugInfo, err)

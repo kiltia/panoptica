@@ -11,9 +11,9 @@ import (
 	"crawler/internal/scraper/state"
 	"crawler/pkg/dto"
 	"crawler/pkg/enum"
-	"crawler/pkg/log"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 // Parse controller.
@@ -40,7 +40,7 @@ func GetParse(c *gin.Context) {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
 		return
 	}
-	log.S.Debug("Query parameters validation successful")
+	zap.S().Debug("Query parameters validation successful")
 
 	defer func() {
 		c.Set("resp", resp)
@@ -76,13 +76,13 @@ func GetParse(c *gin.Context) {
 	if err != nil {
 		return
 	}
-	log.S.Debug("Website data parsing successful")
+	zap.S().Debug("Website data parsing successful")
 
 	resp.AddParsedData(&parsed)
 
 	if cloudflareRegex.MatchString(resp.Parsed.FullText) ||
 		(strings.Contains(resp.Parsed.Header, "Sorry you have been blocked") && strings.Contains(resp.Parsed.Header, "Cloudflare")) {
-		log.S.Debug("Cloudflare ban detected")
+		zap.S().Debug("Cloudflare ban detected")
 		err = errors.NewCloudflareBanError(map[string]any{})
 	}
 }

@@ -15,7 +15,6 @@ import (
 	"crawler/internal/scraper/fetcher/cache"
 	"crawler/pkg/dto"
 	"crawler/pkg/errors"
-	"crawler/pkg/log"
 
 	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
@@ -63,7 +62,7 @@ func (f *HeadlessFetcher) Healthcheck(ctx context.Context) {
 	for {
 		select {
 		case <-f.brCtx.Done():
-			log.S.Warn(
+			zap.S().Warn(
 				"Headless healthcheck detected dead chrome context, it will be recreated",
 			)
 			ch := make(chan struct{})
@@ -125,8 +124,8 @@ func NewHeadlessFetcher(
 	// create a browser context with the allocator
 	f.brCtx, f.brCancel = chromedp.NewContext(
 		f.allocCtx,
-		chromedp.WithLogf(log.S.Infof),
-		chromedp.WithDebugf(log.S.Debugf),
+		chromedp.WithLogf(zap.S().Infof),
+		chromedp.WithDebugf(zap.S().Debugf),
 	)
 
 	f.headers = HeadlessClientHeaders()
@@ -153,7 +152,7 @@ func (f *HeadlessFetcher) Do(
 	err error,
 ) {
 	if f == nil {
-		log.S.Error(
+		zap.S().Error(
 			"Attempt to perform headless browser fetch, " +
 				"when it wasn't enabled in the first place.",
 		)
@@ -162,7 +161,7 @@ func (f *HeadlessFetcher) Do(
 		)
 	}
 
-	log.S.Debug("Performing fetching using headless browser")
+	zap.S().Debug("Performing fetching using headless browser")
 
 	if !opts.ForceRefresh && f.cclient != nil {
 		cached, err := f.cclient.GetWebpage(
@@ -170,15 +169,15 @@ func (f *HeadlessFetcher) Do(
 			cache.CollectionFastRotateHeadless,
 		)
 		if err != nil {
-			log.S.Warnw("Failed to fetch data from the cache", zap.Error(err))
+			zap.S().Warn("Failed to fetch data from the cache", "error", err)
 		} else if cached != nil {
-			log.S.Debug("Using cached response")
+			zap.S().Debug("Using cached response")
 			data = dto.FetcherResultFromCached(cached.Data)
 			data.Cache = cached
 			return data, nil
 		}
 	} else {
-		log.S.Debug("Cache is not available")
+		zap.S().Debug("Cache is not available")
 	}
 
 	data, err = f.headlessNavigate(ctx, url)
@@ -195,7 +194,7 @@ func (f *HeadlessFetcher) Do(
 			cache.CollectionFastRotateHeadless,
 		)
 		if err != nil {
-			log.S.Warnw("Failed to store data in the cache", zap.Error(err))
+			zap.S().Warn("Failed to store data in the cache", "error", err)
 			err = nil
 		}
 	}
@@ -259,7 +258,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	ctx context.Context,
 	originalUrl string,
 ) (dto.FetcherResult, error) {
-	logger := log.S.With("url", originalUrl)
+	logger := zap.S().With(zap.String("url", originalUrl))
 	headlessCtx, cancel := context.WithTimeout(
 		ctx,
 		config.C.Headless.Timeout,
@@ -322,7 +321,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 			err := chromedp.Navigate(originalUrl).Do(ctx)
 			data.ResponseTime = time.Since(startTime).Seconds()
 			if err != nil {
-				logger.Debugw("Error on navigating to the page", zap.Error(err))
+				logger.Debug("Error on navigating to the page", zap.Error(err))
 				return err
 			}
 
@@ -391,7 +390,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	}
 
 	if err := chromedp.Run(tabCtx, tasks); err != nil {
-		logger.Debugw("Error occured while running headless", zap.Error(err))
+		logger.Debug("Error occured while running headless", zap.Error(err))
 		data.StatusCode = 0
 		return data, f.handleError(err, map[string]any{})
 
@@ -416,7 +415,7 @@ func (f *HeadlessFetcher) handleError(
 
 	if stderrors.Is(err, context.DeadlineExceeded) ||
 		stderrors.Is(err, context.Canceled) {
-		log.S.Debug("Headless request is timed out")
+		zap.S().Debug("Headless request is timed out")
 		return serr.NewHeadlessTimeoutError(
 			"Headless request is timed out",
 			debugInfo,
@@ -441,7 +440,7 @@ func (f *HeadlessFetcher) handleError(
 			err,
 		)
 	} else {
-		log.S.Debug(
+		zap.S().Debug(
 			"Unknown error in headless error handling routine",
 		)
 		return serr.NewUnexpectedError(err.Error(), debugInfo, err)

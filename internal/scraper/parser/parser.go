@@ -9,8 +9,8 @@ import (
 	"crawler/internal/scraper/parser/contparser/tableparser"
 	"crawler/pkg/dto"
 	"crawler/pkg/enum"
-	"crawler/pkg/log"
 
+	"go.uber.org/zap"
 	"golang.org/x/net/html"
 )
 
@@ -36,14 +36,14 @@ func (p *Parser) FullParse(
 ) (dto.ParserResult, error) {
 	var data dto.HtmlData
 	var err error
-	log.S.Debug("Performing full website parsing")
+	zap.S().Debug("Performing full website parsing")
 
 	switch cparser {
 	case enum.ContentParserHtml:
 		data, err = p.htmlParser.Parse(content, url)
 		// NOTE(evgenymng): possibly more parsers here
 	default:
-		log.S.Errorw("Unexpected parser type", "parser", cparser)
+		zap.S().Errorw("Unexpected parser type", "parser", string(cparser))
 	}
 	if err != nil {
 		return dto.ParserResult{}, err
@@ -68,7 +68,7 @@ func (p *Parser) ParseTables(
 ) (dto.TableParseData, error) {
 	var data []dto.ParsedTable
 	var err error
-	log.S.Debug("Performing website table parsing")
+	zap.S().Debug("Performing website table parsing")
 
 	data, err = p.tableParser.Parse(content, classNames, unwrapLinks)
 	if err != nil {
@@ -93,7 +93,7 @@ func (p *Parser) ParseUrls(
 		data, _ = p.htmlParser.ExtractUrls(doc, url)
 		// NOTE(sokunkov): possibly more parsers here
 	default:
-		log.S.Errorw("Unexpected parser type", "parser", cparser)
+		zap.S().Error("Unexpected parser type", "parser", string(cparser))
 
 	}
 	return data, nil
