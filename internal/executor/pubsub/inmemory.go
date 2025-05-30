@@ -95,7 +95,12 @@ func (r *InMemoryPubSub) Notify(
 		return errors.New("channel not found")
 	}
 
-	ch <- []byte(status)
-
-	return nil
+	select {
+	case <-ctx.Done():
+		return errors.New("context canceled")
+	case ch <- []byte(status):
+		return nil
+	default:
+		return errors.New("channel is busy due to programming error")
+	}
 }
