@@ -8,7 +8,6 @@ import (
 	"crawler/internal/scraper/parser"
 	"crawler/pkg/dto"
 	"crawler/pkg/enum"
-	"crawler/pkg/log"
 
 	"go.uber.org/zap"
 )
@@ -29,14 +28,14 @@ func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
 	f := Fetcher{}
 	f.simple, err = NewSimpleFetcher(ctx, cclient)
 	if err != nil {
-		log.S.Fatalw("Error in simple client initialization", zap.Error(err))
+		zap.S().Fatalw("Error in simple client initialization", "error", err)
 	}
 
 	if config.C.EnableHeadless {
 		f.headless, err = NewHeadlessFetcher(ctx, cclient)
 		go f.headless.Healthcheck(ctx)
 		if err != nil {
-			log.S.Fatalw("Error in browser initialization", zap.Error(err))
+			zap.S().Fatalw("Error in browser initialization", "error", err)
 		}
 		f.parser = parser.New()
 	}
@@ -56,7 +55,7 @@ func (f *Fetcher) Fetch(
 		data, err = f.simple.Do(ctx, url, opts)
 
 	default:
-		log.S.Warn("Unknown headless strategy, fallback to simple strategy")
+		zap.S().Warn("Unknown headless strategy, fallback to simple strategy")
 		data, err = f.simple.Do(ctx, url, opts)
 	}
 	return data, err

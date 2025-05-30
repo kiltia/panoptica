@@ -56,15 +56,15 @@ func (r *InMemoryPubSub) Subscribe(
 	handler func(message []byte),
 ) error {
 	ch := r.startListening(channel)
-	zap.L().
-		Debug("Started listening for a new Redis pubsub channel", zap.String("channel", channel))
+	zap.S().
+		Debugw("Started listening for a new Redis pubsub channel", "channel", channel)
 	go func() {
 		defer func() {
 			err := r.stopListening(channel)
 			if err != nil {
-				zap.L().Error(
+				zap.S().Errorw(
 					"Error while stopping listening for a new Redis pubsub channel",
-					zap.Error(err),
+					"error", err,
 				)
 			}
 		}()
@@ -73,9 +73,9 @@ func (r *InMemoryPubSub) Subscribe(
 			case <-ctx.Done():
 				return
 			case message, opened := <-ch:
-				zap.L().Debug("Got message from event channel")
+				zap.S().Debug("Got message from event channel")
 				if !opened {
-					zap.L().Debug("Redis pubsub channel is closed")
+					zap.S().Debug("Redis pubsub channel is closed")
 					return
 				}
 				handler([]byte(message))

@@ -30,7 +30,7 @@ type ClientContainer struct {
 
 func (c *ClientContainer) InitRedisClient(ctx context.Context) {
 	c.Redis.init.Do(func() {
-		log.S.Info(
+		zap.S().Info(
 			"Initializing Redis client",
 		)
 
@@ -48,13 +48,13 @@ func (c *ClientContainer) InitRedisClient(ctx context.Context) {
 
 		result := c.Redis.Client.Ping(ctx)
 		if result.Err() != nil || result.Val() != "PONG" {
-			log.S.Fatalw(
+			zap.S().Fatalw(
 				"Can't establish connection to Redis",
-				zap.Error(result.Err()),
+				"error", result.Err(),
 			)
 		}
 
-		log.S.Info("Redis client initialized")
+		zap.S().Info("Redis client initialized")
 	})
 }
 
@@ -78,7 +78,7 @@ func (c *ClientContainer) InitMongoClient(
 	cfg config.MongoConfig,
 ) {
 	c.Mongo.init.Do(func() {
-		log.S.Info(
+		zap.S().Info(
 			"Initializing Mongo storage provider",
 		)
 		client, err := mongo.Connect(
@@ -90,17 +90,17 @@ func (c *ClientContainer) InitMongoClient(
 			)),
 		)
 		if err != nil {
-			log.S.Fatalw(
+			zap.S().Fatalw(
 				"Error while initializing Mongo storage provider",
-				zap.Error(err),
+				"error", err,
 			)
 		}
 
 		err = client.Ping(ctx, nil)
 		if err != nil {
-			log.S.Fatalw(
+			zap.S().Fatalw(
 				"Can't establish connection to Mongo",
-				zap.Error(err),
+				"error", err,
 			)
 		}
 
@@ -110,7 +110,7 @@ func (c *ClientContainer) InitMongoClient(
 
 func (c *ClientContainer) InitRestyClient() {
 	c.Resty.init.Do(func() {
-		log.S.Info(
+		zap.S().Info(
 			"Initializing Resty client",
 		)
 		c.Resty.Client = resty.New()

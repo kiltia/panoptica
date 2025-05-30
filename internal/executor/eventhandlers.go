@@ -7,7 +7,6 @@ import (
 
 	"crawler/internal/executor/state"
 	"crawler/pkg/dto"
-	"crawler/pkg/log"
 	"crawler/pkg/util"
 
 	"github.com/google/uuid"
@@ -18,13 +17,10 @@ func (eh *EventProcessor) handleCrawlerResponse(
 	ctx context.Context,
 	event *CrawlerResponseEvent,
 ) error {
-	logger := log.S.With(
-		"request_id",
-		event.RequestId,
-		"domain",
-		event.Domain,
-		"event",
-		EventTypeCrawlerResponse,
+	logger := zap.S().With(
+		"request_id", event.RequestId.String(),
+		"domain", event.Domain,
+		"event", string(EventTypeCrawlerResponse),
 	)
 	logger.Debug(
 		"Handling crawler response",
@@ -32,7 +28,7 @@ func (eh *EventProcessor) handleCrawlerResponse(
 
 	err := eh.state.ClearRequestData(ctx, event.Domain, event.RequestId)
 	if err != nil {
-		logger.Errorw(
+		logger.Error(
 			"Error while clearing request data",
 			zap.Error(err),
 		)
@@ -41,7 +37,7 @@ func (eh *EventProcessor) handleCrawlerResponse(
 
 	requestId, err := eh.state.GetNextRequest(ctx, event.Domain)
 	if err != nil {
-		logger.Errorw("Error while getting next request", zap.Error(err))
+		logger.Error("Error while getting next request", zap.Error(err))
 		return err
 	}
 
@@ -54,7 +50,7 @@ func (eh *EventProcessor) handleCrawlerResponse(
 			},
 		)
 		if err != nil {
-			logger.Errorw(
+			logger.Error(
 				"Error while firing crawler request",
 				zap.Error(err),
 			)
@@ -69,13 +65,10 @@ func (eh *EventProcessor) handleCrawlerRequest(
 	ctx context.Context,
 	event *CrawlerRequestEvent,
 ) error {
-	logger := log.S.With(
-		"request_id",
-		event.RequestId,
-		"domain",
-		event.Domain,
-		"event",
-		EventTypeCrawlerRequest,
+	logger := zap.S().With(
+		"request_id", event.RequestId.String(),
+		"domain", event.Domain,
+		"event", string(EventTypeCrawlerRequest),
 	)
 	logger.Debug(
 		"Handling crawler request",
@@ -89,7 +82,7 @@ func (eh *EventProcessor) handleCrawlerRequest(
 		}
 		jsonPayload, err := json.Marshal(payload)
 		if err != nil {
-			logger.Errorw(
+			logger.Error(
 				"Error while marshalling error payload",
 				zap.Error(err),
 			)
@@ -103,7 +96,7 @@ func (eh *EventProcessor) handleCrawlerRequest(
 		)
 		err = eh.pubsub.Notify(ctx, key, string(jsonPayload))
 		if err != nil {
-			logger.Errorw(
+			logger.Error(
 				"Error while notifying pubsub",
 				zap.Error(err),
 			)
@@ -116,13 +109,13 @@ func (eh *EventProcessor) handleCrawlerRequest(
 
 	rawBody, err := eh.state.GetRequestBody(ctx, event.RequestId)
 	if err != nil {
-		logger.Errorw("Error while getting body", zap.Error(err))
+		logger.Error("Error while getting body", zap.Error(err))
 		return err
 	}
 
 	err = json.Unmarshal(rawBody, &body)
 	if err != nil {
-		logger.Errorw(
+		logger.Error(
 			"Error while unmarshalling body",
 			zap.Error(err),
 		)
@@ -134,7 +127,7 @@ func (eh *EventProcessor) handleCrawlerRequest(
 		body.Url,
 	)
 	if err != nil {
-		logger.Errorw(
+		logger.Error(
 			"Error while adding active request",
 			zap.Error(err),
 		)
@@ -143,7 +136,7 @@ func (eh *EventProcessor) handleCrawlerRequest(
 	defer func() {
 		err := eh.state.DeleteActiveRequest(ctx, body.Url)
 		if err != nil {
-			log.S.Errorw("Failed to delete active request", zap.Error(err))
+			zap.S().Errorw("Failed to delete active request", "error", err)
 		}
 	}()
 
@@ -154,7 +147,7 @@ func (eh *EventProcessor) handleCrawlerRequest(
 		body,
 	)
 	if err != nil {
-		logger.Errorw(
+		logger.Error(
 			"Task executor failed to perform request",
 			zap.Error(err),
 		)
@@ -163,11 +156,11 @@ func (eh *EventProcessor) handleCrawlerRequest(
 
 	rawResponse, err := json.Marshal(resp.RawBody)
 	if err != nil {
-		logger.Errorw("Error while marshalling response", zap.Error(err))
+		logger.Error("Error while marshalling response", zap.Error(err))
 	}
 	err = eh.storage.SaveResponse(ctx, event.RequestId, rawResponse)
 	if err != nil {
-		logger.Errorw("Error while saving response", zap.Error(err))
+		logger.Error("Error while saving response", zap.Error(err))
 		return err
 	} else {
 		logger.Debug("Response is saved")
@@ -178,7 +171,7 @@ func (eh *EventProcessor) handleCrawlerRequest(
 		Domain:    event.Domain,
 	})
 	if err != nil {
-		logger.Errorw(
+		logger.Error(
 			"Error while firing crawler response event",
 			zap.Error(err),
 		)
@@ -198,13 +191,10 @@ func (eh *EventProcessor) handleIncomingRequest(
 	if err != nil {
 		return err
 	}
-	logger := log.S.With(
-		"request_id",
-		event.RequestId,
-		"domain",
-		domain,
-		"event",
-		EventTypeIncomingRequest,
+	logger := zap.S().With(
+		"request_id", event.RequestId.String(),
+		"domain", domain,
+		"event", string(EventTypeIncomingRequest),
 	)
 	logger.Debug(
 		"Handling incoming request",

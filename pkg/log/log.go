@@ -8,15 +8,14 @@ import (
 	"go.uber.org/zap"
 )
 
-var S *zap.SugaredLogger
-
 // Configures the global logger.
 func Init(
 	cfg config.LogConfig,
 ) {
 	conf := zap.NewDevelopmentConfig()
 	conf.Level.SetLevel(cfg.Level)
-	S = zap.Must(conf.Build()).Sugar()
+
+	zap.ReplaceGlobals(zap.Must(conf.Build()))
 }
 
 type NoopLogger struct{}

@@ -133,9 +133,9 @@ func (k KafkaEventProvider) FireCrawlerRequest(
 	)
 	payload, err := json.Marshal(r)
 	if err != nil {
-		logger.Errorw(
+		logger.Error(
 			"Error while marshalling CrawlerRequestEvent",
-			zap.Error(err),
+			err,
 		)
 		return err
 	}
@@ -178,7 +178,7 @@ func (k KafkaEventProvider) FireIncomingRequest(
 	if err != nil {
 		logger.Errorw(
 			"Error while marshalling IncomingRequestEvent",
-			zap.Error(err),
+			err,
 		)
 		return err
 	}

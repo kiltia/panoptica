@@ -10,7 +10,6 @@ import (
 	s "crawler/internal/executor/state"
 	"crawler/pkg/dto"
 	"crawler/pkg/enum"
-	"crawler/pkg/log"
 
 	"go.uber.org/zap"
 	"resty.dev/v3"
@@ -28,7 +27,7 @@ func (e RestyExecutor) sendRequest(
 	timeout time.Duration,
 	params map[string]string,
 ) (*resty.Response, error) {
-	log.S.Debugw(
+	zap.S().Debugw(
 		"Sending request through Resty executor",
 		"request_url", requestUrl,
 	)
@@ -39,14 +38,14 @@ func (e RestyExecutor) sendRequest(
 		SetTimeout(timeout).
 		Get(requestUrl)
 	if err != nil {
-		log.S.Errorw(
+		zap.S().Errorw(
 			"Error while sending request to Crawler via Resty executor",
-			zap.Error(err),
+			"error", err,
 		)
 		return nil, err
 	}
 
-	log.S.Debug(
+	zap.S().Debug(
 		"Got response from Crawler via Resty executor",
 	)
 
@@ -71,7 +70,7 @@ func startHeartbeat(
 			)
 			err := state.Heartbeat(requestCtx, key)
 			if err != nil {
-				log.S.Errorw("Error while sending heartbeat", zap.Error(err))
+				zap.S().Error("Error while sending heartbeat", "error", err)
 			}
 		}
 	}
@@ -99,7 +98,7 @@ func (e RestyExecutor) testHeadless(
 	}
 
 	if response.PartialBody.Error.NeedHeadless {
-		log.S.Debug("Response body requires headless")
+		zap.S().Debug("Response body requires headless")
 		headlessNeeded = true
 	} else {
 		headlessNeeded, err = e.Discoverer.IsHeadlessNeeded(
@@ -107,7 +106,7 @@ func (e RestyExecutor) testHeadless(
 			response.PartialBody.FinalUrl,
 		)
 		if err != nil {
-			log.S.Errorw("Error while checking headless needed", zap.Error(err))
+			zap.S().Error("Error while checking headless needed", "error", err)
 			return false, err
 		}
 	}
@@ -130,7 +129,7 @@ func (e RestyExecutor) PerformRequest(
 			r.RequestId,
 		)
 		if err != nil {
-			log.S.Errorw("Error while releasing lock", zap.Error(err))
+			zap.S().Error("Error while releasing lock", "error", err)
 		}
 		cancel()
 	}()
@@ -143,7 +142,7 @@ func (e RestyExecutor) PerformRequest(
 
 	params, err := body.ToQueryParams()
 	if err != nil {
-		log.S.Errorw("Failed to marshal request", zap.Error(err))
+		zap.S().Error("Failed to marshal request", "error", err)
 		return resp, err
 	}
 

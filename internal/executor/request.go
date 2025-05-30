@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 
 	"crawler/pkg/dto"
-	"crawler/pkg/log"
 
 	"go.uber.org/zap"
 )
@@ -14,14 +13,14 @@ func parseResponse(
 ) (dto.CrawlerResponse, error) {
 	var rawResult map[string]any
 	if err := json.Unmarshal(raw, &rawResult); err != nil {
-		log.S.Errorw("JSON unmarshal error", zap.Error(err))
+		zap.S().Errorw("JSON unmarshal error", "error", err)
 		return dto.CrawlerResponse{}, err
 	}
 	var partialResult dto.PartialParseBody
 	if err := json.Unmarshal(raw, &partialResult); err != nil {
-		log.S.Errorw(
+		zap.S().Errorw(
 			"JSON unmarshal error",
-			zap.Error(err),
+			err,
 			zap.ByteString("raw", raw),
 		)
 	}

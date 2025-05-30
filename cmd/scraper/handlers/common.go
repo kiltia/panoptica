@@ -12,7 +12,8 @@ import (
 	"crawler/internal/scraper/state"
 	"crawler/pkg/dto"
 	"crawler/pkg/errors"
-	"crawler/pkg/log"
+
+	"go.uber.org/zap"
 )
 
 var urlRegex = regexp.MustCompile(
@@ -22,7 +23,7 @@ var urlRegex = regexp.MustCompile(
 func ValidateUrl(originalUrl string) error {
 	if !urlRegex.MatchString(originalUrl) {
 		msg := "URL does not pass validation"
-		log.S.Warn(msg)
+		zap.S().Warn(msg)
 		return serr.NewBadRequestError(
 			serr.ErrorCodeInvalidUrl,
 			msg,

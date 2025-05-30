@@ -10,7 +10,6 @@ import (
 	"crawler/pkg/config"
 	"crawler/pkg/dto"
 	"crawler/pkg/errors"
-	"crawler/pkg/log"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -28,7 +27,7 @@ import (
 // the request processing.
 
 func handleCrawlerError(c *gin.Context, cerr *errors.CrawlerError) {
-	log.S.Warnw("Handling crawler error", zap.Error(cerr))
+	zap.S().Warn("Handling crawler error", cerr)
 
 	switch resp := c.Value("resp").(type) {
 	case dto.ParseResponse:
@@ -55,13 +54,13 @@ func handleCrawlerError(c *gin.Context, cerr *errors.CrawlerError) {
 func handleGinError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
 	switch err.Error() {
 	case "unauthorized":
-		log.S.Error("API key is invalid or not supplied")
+		zap.S().Error("API key is invalid or not supplied")
 		respond(c, http.StatusUnauthorized, gin.H{
 			"error": "API key is invalid or not supplied",
 		})
 
 	case "server_limit_reached":
-		log.S.Error(
+		zap.S().Error(
 			"The server's limit of concurrent connections has been reached",
 		)
 		respond(c, http.StatusTooManyRequests, gin.H{
@@ -72,7 +71,7 @@ func handleGinError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
 		})
 
 	default:
-		log.S.Error("Unexpected error")
+		zap.S().Error("Unexpected error")
 		respond(c, http.StatusInternalServerError, gin.H{
 			"error": fmt.Sprintf(
 				"Unexpected error: %v",
@@ -84,7 +83,7 @@ func handleGinError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
 
 func handleError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
 	if err.Type == gin.ErrorTypeBind {
-		log.S.Error("Request parameter binding error")
+		zap.S().Error("Request parameter binding error")
 		c.JSON(http.StatusUnprocessableEntity, gin.H{
 			"error": fmt.Sprintf(
 				"Request parameter binding error: %v",
@@ -149,7 +148,7 @@ func respond(c *gin.Context, status int, obj any) {
 //
 // func saveUrlMetadata(c *gin.Context, resp parse.ParseResponse) {
 // 	if config.C.Metadata.Output == "logs" {
-// 		log.S.Info("URL metadata")
+// 		zap.S().Info("URL metadata")
 // 	} else if config.C.Metadata.Output == "clickhouse" {
 // 		state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
 // 	}
@@ -157,7 +156,7 @@ func respond(c *gin.Context, status int, obj any) {
 //
 // func saveDomainMetadata(c *gin.Context, resp parse.ParseResponse) {
 // 	if config.C.Metadata.Output == "logs" {
-// 		log.S.Info("Domain metadata")
+// 		zap.S().Info("Domain metadata")
 // 	} else if config.C.Metadata.Output == "clickhouse" {
 // 		state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
 // 	}

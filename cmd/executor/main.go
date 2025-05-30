@@ -25,7 +25,7 @@ import (
 func initProducer(
 	cfg config.Config,
 ) *kafka.Producer {
-	log.S.Info(
+	zap.S().Info(
 		"Initializing Kafka writer",
 	)
 	p, err := kafka.NewProducer(
@@ -35,12 +35,12 @@ func initProducer(
 		},
 	)
 	if err != nil {
-		log.S.Fatalw(
+		zap.S().Fatalw(
 			"Error while initializing Kafka producer",
-			zap.Error(err),
+			"error", err,
 		)
 	}
-	log.S.Info(
+	zap.S().Info(
 		"Kafka producer initialized",
 	)
 
@@ -52,7 +52,7 @@ func initConsumer(
 	cfg config.KafkaConfig,
 	requiredTopics []string,
 ) *kafka.Consumer {
-	log.S.Info(
+	zap.S().Info(
 		"Initializing Kafka consumer",
 	)
 
@@ -62,9 +62,9 @@ func initConsumer(
 		},
 	)
 	if err != nil {
-		log.S.Fatalw(
+		zap.S().Fatalw(
 			"Failed to create Kafka admin client",
-			zap.Error(err),
+			"error", err,
 		)
 	}
 
@@ -80,9 +80,9 @@ func initConsumer(
 	if _, err := a.CreateTopics(ctx,
 		topicSpecs,
 	); err != nil {
-		log.S.Fatalw(
+		zap.S().Fatalw(
 			"Error while creating Kafka topics",
-			zap.Error(err),
+			"error", err,
 		)
 	}
 
@@ -94,21 +94,21 @@ func initConsumer(
 		},
 	)
 	if err != nil {
-		log.S.Fatalw(
+		zap.S().Fatalw(
 			"Error while subscribing to topics",
-			zap.Error(err),
+			"error", err,
 		)
 	}
 
 	err = c.SubscribeTopics(requiredTopics, nil)
 	if err != nil {
-		log.S.Fatalw(
+		zap.S().Fatalw(
 			"Error while initializing Kafka reader",
-			zap.Error(err),
+			"error", err,
 		)
 	}
 
-	log.S.Info(
+	zap.S().Info(
 		"Kafka reader initialized successfully",
 	)
 
@@ -122,7 +122,7 @@ func initEventProvider(
 ) internal.EventProvider {
 	switch cfg.Runtime.EventProvider {
 	case config.EventProviderKafka:
-		log.S.Info(
+		zap.S().Info(
 			"Initializing Kafka event provider",
 		)
 		consumer := initConsumer(
@@ -137,14 +137,14 @@ func initEventProvider(
 			Producer: producer, Consumer: consumer,
 		}
 	case config.EventProviderBare:
-		log.S.Info(
+		zap.S().Info(
 			"Initializing bare event provider",
 		)
 		return internal.BareEventProvider{Channels: channels}
 	default:
-		log.S.Fatalw(
+		zap.S().Fatalw(
 			"Unknown event provider type",
-			"event_provider", cfg.Runtime.EventProvider,
+			"event_provider", string(cfg.Runtime.EventProvider),
 		)
 	}
 	return nil
@@ -155,7 +155,7 @@ func initStorageProvider(
 	cfg config.Config,
 	clients *internal.ClientContainer,
 ) internal.StorageProvider {
-	log.S.Info("Initializing storage provider")
+	zap.S().Info("Initializing storage provider")
 	switch cfg.Runtime.StorageProvider {
 	case config.StorageProviderMongo:
 		return &storage.MongoStorage{Client: clients.GetMongo(ctx)}
@@ -164,9 +164,9 @@ func initStorageProvider(
 	case config.StorageProviderInMemory:
 		return storage.NewInMemoryStorage()
 	default:
-		log.S.Fatal(
+		zap.S().Fatalw(
 			"Unknown storage provider type",
-			"provider_type", cfg.Runtime.StorageProvider,
+			"provider_type", string(cfg.Runtime.StorageProvider),
 		)
 	}
 	return nil
@@ -185,9 +185,9 @@ func initStateProvider(
 	case config.StateProviderInMemory:
 		return state.NewInMemoryState()
 	default:
-		log.S.Fatal(
+		zap.S().Fatalw(
 			"Unknown state provider type",
-			"provider_type", cfg.Runtime.StateProvider,
+			"provider_type", string(cfg.Runtime.StateProvider),
 		)
 	}
 	return nil
@@ -204,9 +204,9 @@ func initPubSubProvider(
 	case config.PubSubProviderInMemory:
 		return pubsub.NewInMemoryPubSub()
 	default:
-		log.S.Fatal(
+		zap.S().Fatalw(
 			"Unknown pubsub provider type",
-			"provider_type", cfg.Runtime.PubSubProvider,
+			"provider_type", string(cfg.Runtime.PubSubProvider),
 		)
 	}
 	return nil
@@ -227,7 +227,7 @@ func main() {
 		// can't be initialized. It's okay.
 		clients := internal.ClientContainer{Cfg: cfg}
 
-		log.S.Debug("Initializing discoverer")
+		zap.S().Debug("Initializing discoverer")
 		discoverer, err := discoverer.NewFromFile(
 			cfg.Discoverer.PathFeatureExtractorPath,
 			cfg.Discoverer.TextFeatureExtractorPath,
@@ -236,12 +236,12 @@ func main() {
 			cfg.Discoverer.UsefulLinkThreshold,
 		)
 		if err != nil {
-			log.S.Fatalw(
+			zap.S().Fatalw(
 				"Error while initializing discoverer",
-				zap.Error(err),
+				"error", err,
 			)
 		} else {
-			log.S.Info("Discoverer initialized")
+			zap.S().Info("Discoverer initialized")
 		}
 
 		channelState := internal.ChannelState{
@@ -266,9 +266,9 @@ func main() {
 		go func() {
 			err := pubsubProvider.Listen()
 			if err != nil {
-				log.S.Fatalw(
+				zap.S().Fatalw(
 					"Error while listening to pubsub",
-					zap.Error(err),
+					"error", err,
 				)
 			}
 		}()
@@ -312,6 +312,6 @@ func main() {
 			defer wg.Done()
 			server.Start(ctx, e, sharedCfg.Server)
 		}()
-		log.S.Info("Application started")
+		zap.S().Info("Application started")
 	})
 }

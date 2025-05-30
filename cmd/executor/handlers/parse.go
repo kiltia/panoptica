@@ -5,10 +5,10 @@ import (
 
 	internal "crawler/internal/executor"
 	"crawler/pkg/dto"
-	"crawler/pkg/log"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go.uber.org/zap"
 )
 
 // Parse controller.
@@ -39,7 +39,7 @@ func GetParse(c *gin.Context, appState *internal.AppState) {
 	polite := c.Query("polite") == "true"
 	if mode == "" {
 		mode = internal.StrategySingle
-		log.S.Debug(
+		zap.S().Debug(
 			"Execution strategy was not provided, using default one",
 		)
 	}
@@ -53,10 +53,10 @@ func GetParse(c *gin.Context, appState *internal.AppState) {
 		ExecutionMode: mode,
 		BypassLock:    !polite,
 	}
-	log.S.Debug("Request via HTTP is sent to channel")
+	zap.S().Debug("Request via HTTP is sent to channel")
 
 	response := <-ch
-	log.S.Debug("Response is recieved by HTTP handler")
+	zap.S().Debug("Response is recieved by HTTP handler")
 
 	if response == nil {
 		c.JSON(

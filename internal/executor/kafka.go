@@ -3,7 +3,6 @@ package internal
 import (
 	"context"
 
-	"crawler/pkg/log"
 	k "crawler/pkg/messaging/kafka"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
@@ -18,15 +17,15 @@ func writeMessage[T any, M any](
 		*m,
 	)
 	if err != nil {
-		log.S.Errorw(
+		zap.S().Errorw(
 			"Error while parsing external request",
-			zap.Error(err),
+			"error", err,
 		)
 		return err
 	}
 
 	channel <- &event
-	log.S.Debug(
+	zap.S().Debug(
 		"Kafka message sent to channel",
 	)
 	return nil
@@ -44,9 +43,9 @@ func routeMessage(
 			m,
 		)
 		if err != nil {
-			log.S.Errorw(
+			zap.S().Errorw(
 				"Error while writing Kafka message to channel",
-				zap.Error(err),
+				"error", err,
 			)
 		}
 	case EventTypeCrawlerRequest:
@@ -55,9 +54,9 @@ func routeMessage(
 			m,
 		)
 		if err != nil {
-			log.S.Errorw(
+			zap.S().Errorw(
 				"Error while writing Kafka message to channel",
-				zap.Error(err),
+				"error", err,
 			)
 		}
 	case EventTypeCrawlerResponse:
@@ -66,15 +65,15 @@ func routeMessage(
 			m,
 		)
 		if err != nil {
-			log.S.Errorw(
+			zap.S().Errorw(
 				"Error while writing Kafka message to channel",
-				zap.Error(err),
+				"error", err,
 			)
 		}
 	default:
-		log.S.Warnw(
+		zap.S().Warnw(
 			"Unknown event type, message will be ignored",
-			"event_type", eventType,
+			"event_type", string(eventType),
 		)
 	}
 }
@@ -84,29 +83,29 @@ func KafkaReader(
 	channelState *ChannelState,
 	c *kafka.Consumer,
 ) {
-	log.S.Debug("Starting Kafka reader")
+	zap.S().Debug("Starting Kafka reader")
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		default:
-			log.S.Debug(
+			zap.S().Debug(
 				"Waiting for message",
 			)
 			m, err := c.ReadMessage(
 				-1,
 			)
 			if err != nil {
-				log.S.Debug(
+				zap.S().Debug(
 					"Error while reading message",
 				)
 				break
 			}
-			log.S.Debug(
+			zap.S().Debug(
 				"Message received",
 			)
 			if len(m.Headers) < 2 {
-				log.S.Error(
+				zap.S().Error(
 					"Kafka message hasn't required headers, it will be ignored",
 				)
 			} else {
