@@ -16,7 +16,8 @@ type InMemoryState struct {
 	inProgress     *safemap.SafeMap[string, struct{}]
 	activeRequests *safemap.SafeMap[string, struct{}]
 
-	reqBlock sync.Mutex
+	pendingBlock sync.Mutex
+	requestBlock sync.Mutex
 }
 
 func NewInMemoryState() *InMemoryState {
@@ -58,8 +59,8 @@ func (m *InMemoryState) AddPendingRequests(
 	uuids []uuid.UUID,
 	domain string,
 ) error {
-	m.reqBlock.Lock()
-	defer m.reqBlock.Unlock()
+	m.pendingBlock.Lock()
+	defer m.pendingBlock.Unlock()
 	present, ok := m.pending.Get(domain)
 	if !ok {
 		m.pending.Set(domain, uuids)
@@ -75,8 +76,8 @@ func (m *InMemoryState) GetNextRequest(
 	_ context.Context,
 	domain string,
 ) (uuid.UUID, error) {
-	m.reqBlock.Lock()
-	defer m.reqBlock.Unlock()
+	m.pendingBlock.Lock()
+	defer m.pendingBlock.Unlock()
 
 	present, ok := m.pending.Get(domain)
 	if !ok {
@@ -112,6 +113,8 @@ func (m *InMemoryState) TryLockDomain(
 	domain string,
 	requestId uuid.UUID,
 ) (bool, error) {
+	m.requestBlock.Lock()
+	defer m.requestBlock.Unlock()
 	_, ok := m.inProgress.Get(domain)
 	if ok {
 		return false, nil
