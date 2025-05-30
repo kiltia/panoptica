@@ -29,7 +29,7 @@ type RequestStateProvider interface {
 	GetNextRequest(
 		ctx context.Context,
 		domain string,
-	) (string, error)
+	) (uuid.UUID, error)
 	// This function saves data for a new crawling request.
 	SaveRequestBody(
 		ctx context.Context,
@@ -90,7 +90,7 @@ type PubSubProvider interface {
 	) error
 	Notify(
 		ctx context.Context,
-		requestId uuid.UUID,
+		channel string,
 		status string,
 	) error
 

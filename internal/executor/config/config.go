@@ -33,13 +33,15 @@ const (
 type PubSubProviderType string
 
 const (
-	PubSubProviderRedis PubSubProviderType = "redis"
+	PubSubProviderRedis    PubSubProviderType = "redis"
+	PubSubProviderInMemory PubSubProviderType = "inmemory"
 )
 
 type StateProviderType string
 
 const (
-	StateProviderRedis StateProviderType = "redis"
+	StateProviderRedis    StateProviderType = "redis"
+	StateProviderInMemory StateProviderType = "inmemory"
 )
 
 type StorageProviderType string
@@ -59,7 +61,7 @@ type RuntimeConfig struct {
 	ChannelBufferSize      int                 `env:"CHANNEL_BUFFER_SIZE, default=1000"`
 	EventProvider          EventProviderType   `env:"EVENT_PROVIDER, default=bare"`
 	TaskExecutor           TaskExecutorType    `env:"TASK_EXECUTOR, default=resty"`
-	PubSubProvider         PubSubProviderType  `env:"PUBSUB_PROVIDER, default=redis"`
+	PubSubProvider         PubSubProviderType  `env:"PUBSUB_PROVIDER, default=inmemory"`
 	StateProvider          StateProviderType   `env:"STATE_PROVIDER, default=inmemory"`
 	StorageProvider        StorageProviderType `env:"STORAGE_PROVIDER, default=inmemory"`
 	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=120s"`

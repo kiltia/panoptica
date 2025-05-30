@@ -3,7 +3,9 @@ package internal
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
+	"crawler/internal/executor/state"
 	"crawler/pkg/dto"
 	"crawler/pkg/log"
 	"crawler/pkg/util"
@@ -43,11 +45,11 @@ func (eh *EventProcessor) handleCrawlerResponse(
 		return err
 	}
 
-	if requestId != "" {
+	if requestId != uuid.Nil {
 		logger.Debug("Extracted next request ID")
 		err := eh.eventProvider.FireCrawlerRequest(logger,
 			&CrawlerRequestEvent{
-				RequestId: uuid.MustParse(requestId),
+				RequestId: requestId,
 				Domain:    event.Domain,
 			},
 		)
@@ -93,7 +95,13 @@ func (eh *EventProcessor) handleCrawlerRequest(
 			)
 			return
 		}
-		err = eh.pubsub.Notify(ctx, event.RequestId, string(jsonPayload))
+		key := fmt.Sprintf(
+			"%s:%s:%s",
+			state.RedisPrefix,
+			event.RequestId.String(),
+			state.RedisResponsePostfix,
+		)
+		err = eh.pubsub.Notify(ctx, key, string(jsonPayload))
 		if err != nil {
 			logger.Errorw(
 				"Error while notifying pubsub",
@@ -214,6 +222,8 @@ func (eh *EventProcessor) handleIncomingRequest(
 	); err != nil {
 		logger.Errorw("Failed to save request body", zap.Error(err))
 		return err
+	} else {
+		logger.Debug("Request body is saved")
 	}
 
 	var ev CrawlerRequestEvent
@@ -229,17 +239,23 @@ func (eh *EventProcessor) handleIncomingRequest(
 			"Got an error while trying to lock domain",
 			zap.Error(err),
 		)
+	} else {
+		logger.Debug("Domain is locked")
 	}
 
 	if locked || event.BypassLock {
 		if err := eh.eventProvider.FireCrawlerRequest(logger, &ev); err != nil {
 			logger.Errorw("Failed to fire crawler request", zap.Error(err))
 			return err
+		} else {
+			logger.Debug("Fired new crawler request")
 		}
 	} else {
 		if err := eh.state.AddPendingRequests(ctx, []uuid.UUID{event.RequestId}, domain); err != nil {
 			logger.Errorw("Failed to add pending requests", zap.Error(err))
 			return err
+		} else {
+			logger.Debug("Added URL to list of pending URLs for domain")
 		}
 	}
 

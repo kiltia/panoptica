@@ -2,6 +2,7 @@ package state
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"crawler/internal/executor/config"
@@ -78,18 +79,28 @@ func (r RedisState) AddPendingRequests(
 func (r RedisState) GetNextRequest(
 	ctx context.Context,
 	domain string,
-) (string, error) {
+) (uuid.UUID, error) {
 	key := fmt.Sprintf("%s:%s:%s", RedisPrefix, domain, RedisPendingPostfix)
 	val, err := r.Client.ZPopMax(ctx, key).Result()
 	if err != nil {
-		return "", err
+		return uuid.UUID{}, err
 	}
 
 	if len(val) == 0 {
-		return "", nil
+		return uuid.UUID{}, nil
 	}
 
-	return val[0].Member.(string), nil
+	value, ok := val[0].Member.(string)
+	if !ok {
+		return uuid.UUID{}, errors.New("unexpected redis value type")
+	}
+
+	parsed, err := uuid.Parse(value)
+	if err != nil {
+		return uuid.UUID{}, err
+	}
+
+	return parsed, nil
 }
 
 func (r RedisState) ClearRequestData(

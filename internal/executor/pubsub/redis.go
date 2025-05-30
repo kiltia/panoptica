@@ -3,13 +3,10 @@ package pubsub
 import (
 	"context"
 	"errors"
-	"fmt"
 	"sync"
 
-	"crawler/internal/executor/state"
 	"crawler/pkg/log"
 
-	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
@@ -39,7 +36,7 @@ func (r *RedisPubSub) startListening(
 	goCh := make(chan *redis.Message)
 	err := r.pubsub.Subscribe(ctx, channel)
 	if err != nil {
-		log.S.Errorw(
+		zap.L().Error(
 			"Failed to start listening for a new Redis pubsub channel",
 			zap.Error(err),
 		)
@@ -53,7 +50,7 @@ func (r *RedisPubSub) stopListening(ctx context.Context, channel string) error {
 	v, loaded := r.mapping.Load(channel)
 	if !loaded {
 		msg := "redis pub/sub provider was unable to find channel during unsubscribe operation"
-		log.S.Errorw(
+		zap.L().Error(
 			msg,
 			zap.String("channel", channel),
 		)
@@ -63,13 +60,13 @@ func (r *RedisPubSub) stopListening(ctx context.Context, channel string) error {
 	defer r.mapping.Delete(channel)
 	err := r.pubsub.Unsubscribe(ctx, channel)
 	if err != nil {
-		log.S.Errorw(
+		zap.L().Error(
 			"redis pub/sub provider was unable to unsubscribe from channel",
 			zap.Error(err),
 		)
 		return err
 	} else {
-		log.S.Debug("Redis pub/sub provider unsubscribed from channel")
+		zap.L().Debug("Redis pub/sub provider unsubscribed from channel")
 	}
 
 	return nil
@@ -81,7 +78,7 @@ func (r *RedisPubSub) Listen() error {
 		v, loaded := r.mapping.Load(msg.Channel)
 		if !loaded {
 			errMsg := "redis pub/sub provider was unable to find channel during listening operation"
-			log.S.Errorw(
+			zap.L().Error(
 				errMsg,
 				zap.String("channel", errMsg),
 			)
@@ -94,9 +91,9 @@ func (r *RedisPubSub) Listen() error {
 			goCh <- msg
 		} else {
 			errMsg := "go channel is in invalid state"
-			log.S.Errorw(
+			zap.L().Error(
 				errMsg,
-				"channel", msg.Channel,
+				zap.String("channel", msg.Channel),
 			)
 			return errors.New(errMsg)
 		}
@@ -115,19 +112,19 @@ func (r *RedisPubSub) Subscribe(
 ) error {
 	eventCh, err := r.startListening(ctx, channel)
 	if err != nil {
-		log.S.Debugw(
+		zap.L().Error(
 			"Failed to start listening for a new Redis pubsub channel",
 			zap.Error(err),
 		)
 		return err
 	} else {
-		log.S.Debugw("Started listening Redis channel for request", zap.String("channel", channel))
+		zap.L().Debug("Started listening Redis channel for request", zap.String("channel", channel))
 	}
 	go func() {
 		defer func() {
 			err := r.stopListening(ctx, channel)
 			if err != nil {
-				log.S.Errorw(
+				zap.L().Error(
 					"Error while stopping listening for a new Redis pubsub channel",
 					zap.Error(err),
 				)
@@ -138,7 +135,7 @@ func (r *RedisPubSub) Subscribe(
 			case <-ctx.Done():
 				return
 			case message, opened := <-eventCh:
-				log.S.Debug("Got message from event channel")
+				zap.L().Debug("Got message from event channel")
 				if !opened {
 					log.S.Debug("Redis pubsub channel is closed")
 					return
@@ -152,14 +149,8 @@ func (r *RedisPubSub) Subscribe(
 
 func (r *RedisPubSub) Notify(
 	ctx context.Context,
-	requestId uuid.UUID,
+	channel string,
 	status string,
 ) error {
-	key := fmt.Sprintf(
-		"%s:%s:%s",
-		state.RedisPrefix,
-		requestId,
-		state.RedisResponsePostfix,
-	)
-	return r.client.Publish(ctx, key, status).Err()
+	return r.client.Publish(ctx, channel, status).Err()
 }

@@ -172,6 +172,46 @@ func initStorageProvider(
 	return nil
 }
 
+func initStateProvider(
+	ctx context.Context,
+	cfg config.Config,
+	clients *internal.ClientContainer,
+) internal.RequestStateProvider {
+	switch cfg.Runtime.StateProvider {
+	case config.StateProviderRedis:
+		return state.RedisState{
+			Client: clients.GetRedis(ctx),
+		}
+	case config.StateProviderInMemory:
+		return state.NewInMemoryState()
+	default:
+		log.S.Fatal(
+			"Unknown state provider type",
+			"provider_type", cfg.Runtime.StateProvider,
+		)
+	}
+	return nil
+}
+
+func initPubSubProvider(
+	ctx context.Context,
+	cfg config.Config,
+	clients *internal.ClientContainer,
+) internal.PubSubProvider {
+	switch cfg.Runtime.PubSubProvider {
+	case config.PubSubProviderRedis:
+		return pubsub.NewRedisPubSub(ctx, clients.GetRedis(ctx))
+	case config.PubSubProviderInMemory:
+		return pubsub.NewInMemoryPubSub()
+	default:
+		log.S.Fatal(
+			"Unknown pubsub provider type",
+			"provider_type", cfg.Runtime.PubSubProvider,
+		)
+	}
+	return nil
+}
+
 func main() {
 	var sharedCfg pubconfig.Config
 	pubconfig.Load(&sharedCfg) // initialize the shared config
@@ -221,7 +261,7 @@ func main() {
 
 		storageProvider := initStorageProvider(ctx, cfg, &clients)
 		// NOTE(nrydanov): Currently the only one implementation
-		pubsubProvider := pubsub.NewRedisPubSub(ctx, clients.GetRedis(ctx))
+		pubsubProvider := initPubSubProvider(ctx, cfg, &clients)
 
 		go func() {
 			err := pubsubProvider.Listen()
@@ -234,9 +274,7 @@ func main() {
 		}()
 
 		eventProcessor := internal.NewEventHandler(
-			state.RedisState{
-				Client: clients.GetRedis(ctx),
-			},
+			initStateProvider(ctx, cfg, &clients),
 			initEventProvider(ctx, cfg, channelState),
 			pubsubProvider,
 			storageProvider,

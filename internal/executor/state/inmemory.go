@@ -2,14 +2,30 @@ package state
 
 import (
 	"context"
+	"errors"
+	"sync"
+
+	"crawler/pkg/collections/safemap"
 
 	"github.com/google/uuid"
 )
 
-type InMemoryState struct{}
+type InMemoryState struct {
+	bodies         *safemap.SafeMap[uuid.UUID, []byte]
+	pending        *safemap.SafeMap[string, []uuid.UUID]
+	inProgress     *safemap.SafeMap[string, struct{}]
+	activeRequests *safemap.SafeMap[string, struct{}]
 
-func NewMemoryState() *InMemoryState {
-	return nil
+	reqBlock sync.Mutex
+}
+
+func NewInMemoryState() *InMemoryState {
+	return &InMemoryState{
+		bodies:         safemap.New[uuid.UUID, []byte](),
+		pending:        safemap.New[string, []uuid.UUID](),
+		activeRequests: safemap.New[string, struct{}](),
+		inProgress:     safemap.New[string, struct{}](),
+	}
 }
 
 func (m *InMemoryState) SaveRequestBody(
@@ -18,10 +34,13 @@ func (m *InMemoryState) SaveRequestBody(
 	body []byte,
 	_ string,
 ) error {
+	m.bodies.Set(requestId, body)
 	return nil
 }
 
 func (m *InMemoryState) AddActiveRequest(_ context.Context, url string) error {
+	m.activeRequests.Set(url, struct{}{})
+
 	return nil
 }
 
@@ -29,6 +48,8 @@ func (m *InMemoryState) DeleteActiveRequest(
 	_ context.Context,
 	url string,
 ) error {
+	m.activeRequests.Delete(url)
+
 	return nil
 }
 
@@ -37,14 +58,44 @@ func (m *InMemoryState) AddPendingRequests(
 	uuids []uuid.UUID,
 	domain string,
 ) error {
+	m.reqBlock.Lock()
+	defer m.reqBlock.Unlock()
+	present, ok := m.pending.Get(domain)
+	if !ok {
+		m.pending.Set(domain, uuids)
+		return nil
+	}
+	present = append(present, uuids...)
+	m.pending.Set(domain, present)
+
 	return nil
 }
 
 func (m *InMemoryState) GetNextRequest(
 	_ context.Context,
 	domain string,
-) (string, error) {
-	return "", nil
+) (uuid.UUID, error) {
+	m.reqBlock.Lock()
+	defer m.reqBlock.Unlock()
+
+	present, ok := m.pending.Get(domain)
+	if !ok {
+		return uuid.UUID{}, nil
+	}
+
+	if len(present) == 0 {
+		return uuid.UUID{}, nil
+	}
+
+	url := present[0]
+
+	present[0] = present[len(present)-1]
+
+	present = present[:len(present)-1]
+
+	m.pending.Set(domain, present)
+
+	return url, nil
 }
 
 func (m *InMemoryState) ClearRequestData(
@@ -52,6 +103,7 @@ func (m *InMemoryState) ClearRequestData(
 	_ string,
 	requestId uuid.UUID,
 ) error {
+	m.bodies.Delete(requestId)
 	return nil
 }
 
@@ -60,7 +112,14 @@ func (m *InMemoryState) TryLockDomain(
 	domain string,
 	requestId uuid.UUID,
 ) (bool, error) {
-	return false, nil
+	_, ok := m.inProgress.Get(domain)
+	if ok {
+		return false, nil
+	}
+
+	m.inProgress.Set(domain, struct{}{})
+
+	return true, nil
 }
 
 func (m *InMemoryState) ReleaseLock(
@@ -68,10 +127,13 @@ func (m *InMemoryState) ReleaseLock(
 	domain string,
 	_ uuid.UUID,
 ) error {
+	m.inProgress.Delete(domain)
 	return nil
 }
 
 func (m *InMemoryState) Heartbeat(_ context.Context, _ string) error {
+	// NOTE(nrydanov): I don't think we need to implement this as in-memory
+	// should be used only for development purposes.
 	return nil
 }
 
@@ -79,5 +141,9 @@ func (m *InMemoryState) GetRequestBody(
 	_ context.Context,
 	requestId uuid.UUID,
 ) ([]byte, error) {
-	return nil, nil
+	body, ok := m.bodies.Get(requestId)
+	if !ok {
+		return nil, errors.New("request id not found")
+	}
+	return body, nil
 }

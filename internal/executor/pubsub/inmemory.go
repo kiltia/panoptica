@@ -1,0 +1,101 @@
+package pubsub
+
+import (
+	"context"
+	"errors"
+
+	"crawler/pkg/collections/safemap"
+
+	"go.uber.org/zap"
+)
+
+type InMemoryPubSub struct {
+	mapping *safemap.SafeMap[string, chan []byte]
+}
+
+func NewInMemoryPubSub() *InMemoryPubSub {
+	return &InMemoryPubSub{
+		mapping: safemap.New[string, chan []byte](),
+	}
+}
+
+func (r *InMemoryPubSub) Close() error {
+	return nil
+}
+
+func (r *InMemoryPubSub) startListening(
+	channel string,
+) chan []byte {
+	goCh := make(chan []byte)
+	r.mapping.Set(channel, goCh)
+	return goCh
+}
+
+func (r *InMemoryPubSub) stopListening(channel string) error {
+	ch, ok := r.mapping.Get(channel)
+	if !ok {
+		return errors.New("channel not found")
+	}
+
+	close(ch)
+
+	r.mapping.Delete(channel)
+	return nil
+}
+
+func (r *InMemoryPubSub) Listen() error {
+	return nil
+}
+
+// This function requires creating special context with cancel.
+// You should always close context after required actions are made.
+func (r *InMemoryPubSub) Subscribe(
+	logger *zap.SugaredLogger,
+	ctx context.Context,
+	channel string,
+	handler func(message []byte),
+) error {
+	ch := r.startListening(channel)
+	zap.L().
+		Debug("Started listening for a new Redis pubsub channel", zap.String("channel", channel))
+	go func() {
+		defer func() {
+			err := r.stopListening(channel)
+			if err != nil {
+				zap.L().Error(
+					"Error while stopping listening for a new Redis pubsub channel",
+					zap.Error(err),
+				)
+			}
+		}()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case message, opened := <-ch:
+				zap.L().Debug("Got message from event channel")
+				if !opened {
+					zap.L().Debug("Redis pubsub channel is closed")
+					return
+				}
+				handler([]byte(message))
+			}
+		}
+	}()
+	return nil
+}
+
+func (r *InMemoryPubSub) Notify(
+	ctx context.Context,
+	channel string,
+	status string,
+) error {
+	ch, ok := r.mapping.Get(channel)
+	if !ok {
+		return errors.New("channel not found")
+	}
+
+	ch <- []byte(status)
+
+	return nil
+}
