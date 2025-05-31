@@ -11,7 +11,7 @@ import (
 
 type StorageProvider interface {
 	// This function saves state of Crawler response. It's used later
-	// when CrawlerResponseEvent is processing.
+	// when ScraperResponseEvent is processing.
 	SaveResponse(
 		ctx context.Context,
 		requestId uuid.UUID,
@@ -99,15 +99,15 @@ type PubSubProvider interface {
 
 	// NOTE(nrydanov): Should be called once to init inner state and start
 	// listening to all channels which we are currently subscribed to.
-	Listen() error
+	Listen(ctx context.Context) error
 }
 
 type EventProvider interface {
-	FireCrawlerResponse(
+	FireScraperResponse(
 		logger *zap.SugaredLogger,
-		e *CrawlerResponseEvent,
+		e *ScraperResponseEvent,
 	) error
-	FireCrawlerRequest(logger *zap.SugaredLogger, e *CrawlerRequestEvent) error
+	FireScraperRequest(logger *zap.SugaredLogger, e *ScraperRequestEvent) error
 	FireIncomingRequest(
 		logger *zap.SugaredLogger,
 		e *IncomingRequestEvent,
@@ -118,7 +118,7 @@ type TaskExecutor interface {
 	PerformRequest(
 		state RequestStateProvider,
 		ctx context.Context,
-		r *CrawlerRequestEvent,
+		r *ScraperRequestEvent,
 		body dto.ParseRequest,
-	) (dto.CrawlerResponse, error)
+	) (dto.ScraperResponse, error)
 }

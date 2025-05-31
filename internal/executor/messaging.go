@@ -16,32 +16,30 @@ type EventType string
 const (
 	EventTypeIncomingRequest EventType = "incoming_request"
 	EventTypeCrawlerRequest  EventType = "crawler_request"
-	EventTypeCrawlerResponse EventType = "crawler_response"
+	EventTypeScraperResponse EventType = "crawler_response"
 )
 
-type CrawlerResponseEvent struct {
+type ScraperResponseEvent struct {
 	RequestId uuid.UUID `json:"request_id"`
 	Domain    string    `json:"domain"`
 }
 
 type IncomingRequestEvent struct {
-	RequestId     uuid.UUID                 `json:"request_id"`
-	Domain        string                    `json:"-"`
-	Request       dto.ParseRequest          `json:"request"`
-	ExecutionMode ExecutionMode             `json:"execution_mode"`
-	HttpRespCh    chan *dto.CrawlerResponse `json:"-"`
-	BypassLock    bool                      `json:"bypass_lock"`
+	RequestId uuid.UUID                 `json:"request_id"`
+	Domain    string                    `json:"-"`
+	Request   dto.ExecutorRequest       `json:"request"`
+	RespCh    chan *dto.ScraperResponse `json:"-"`
 }
 
-type CrawlerRequestEvent struct {
+type ScraperRequestEvent struct {
 	RequestId uuid.UUID `json:"request_id"`
 	Domain    string    `json:"domain"`
 }
 
-func (r *CrawlerRequestEvent) AddExternalData(
+func (r *ScraperRequestEvent) AddExternalData(
 	external *IncomingRequestEvent,
 ) {
-	*r = CrawlerRequestEvent{
+	*r = ScraperRequestEvent{
 		RequestId: external.RequestId,
 		Domain:    external.Domain,
 	}
@@ -51,17 +49,17 @@ type BareEventProvider struct {
 	Channels ChannelState
 }
 
-func (p BareEventProvider) FireCrawlerResponse(
+func (p BareEventProvider) FireScraperResponse(
 	_ *zap.SugaredLogger,
-	r *CrawlerResponseEvent,
+	r *ScraperResponseEvent,
 ) error {
-	p.Channels.CrawlerResponses <- r
+	p.Channels.ScraperResponses <- r
 	return nil
 }
 
-func (p BareEventProvider) FireCrawlerRequest(
+func (p BareEventProvider) FireScraperRequest(
 	_ *zap.SugaredLogger,
-	r *CrawlerRequestEvent,
+	r *ScraperRequestEvent,
 ) error {
 	p.Channels.CrawlerRequests <- r
 	return nil
@@ -80,21 +78,21 @@ type KafkaEventProvider struct {
 	Consumer *kafka.Consumer
 }
 
-func (k KafkaEventProvider) FireCrawlerResponse(
+func (k KafkaEventProvider) FireScraperResponse(
 	logger *zap.SugaredLogger,
-	r *CrawlerResponseEvent,
+	r *ScraperResponseEvent,
 ) error {
 	logger.Debug(
-		"Firing CrawlerResponseEvent",
+		"Firing ScraperResponseEvent",
 	)
 
-	payload, err := json.Marshal(CrawlerResponseEvent{
+	payload, err := json.Marshal(ScraperResponseEvent{
 		RequestId: r.RequestId,
 		Domain:    r.Domain,
 	})
 	if err != nil {
 		logger.Error(
-			"Error while marshalling CrawlerResponseEvent",
+			"Error while marshalling ScraperResponseEvent",
 		)
 		return err
 	}
@@ -112,7 +110,7 @@ func (k KafkaEventProvider) FireCrawlerResponse(
 			},
 			{
 				Key:   "event_type",
-				Value: []byte(EventTypeCrawlerResponse),
+				Value: []byte(EventTypeScraperResponse),
 			},
 		},
 	}, nil)
@@ -124,9 +122,9 @@ func (k KafkaEventProvider) FireCrawlerResponse(
 	return nil
 }
 
-func (k KafkaEventProvider) FireCrawlerRequest(
+func (k KafkaEventProvider) FireScraperRequest(
 	logger *zap.SugaredLogger,
-	r *CrawlerRequestEvent,
+	r *ScraperRequestEvent,
 ) error {
 	logger.Debug(
 		"Firing CrawlerRequestEvent",

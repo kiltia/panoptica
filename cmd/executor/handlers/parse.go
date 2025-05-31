@@ -25,8 +25,9 @@ import (
 //
 //	@router		/parse [get]
 func GetParse(c *gin.Context, appState *internal.AppState) {
-	var request dto.ParseRequest
+	var request dto.ExecutorRequest
 	err := request.FromContext(c)
+	zap.S().Debugw("Request is parsed", zap.Any("request", request))
 	if err != nil {
 		c.JSON(http.StatusUnprocessableEntity, map[string]any{
 			"error":      "Failed to validate input parameters",
@@ -35,35 +36,35 @@ func GetParse(c *gin.Context, appState *internal.AppState) {
 		return
 	}
 
-	mode := internal.ExecutionMode(c.Query("mode"))
-	polite := c.Query("polite") == "true"
-	if mode == "" {
-		mode = internal.StrategySingle
-		zap.S().Debug(
-			"Execution strategy was not provided, using default one",
-		)
-	}
-
-	ch := make(chan *dto.CrawlerResponse)
+	ch := make(chan *dto.ScraperResponse)
 
 	appState.Channels.IncomingRequests <- &internal.IncomingRequestEvent{
-		Request:       request,
-		HttpRespCh:    ch,
-		RequestId:     uuid.New(),
-		ExecutionMode: mode,
-		BypassLock:    !polite,
+		Request:   request,
+		RespCh:    ch,
+		RequestId: uuid.New(),
 	}
 	zap.S().Debug("Request via HTTP is sent to channel")
 
-	response := <-ch
+	var responses []*dto.ScraperResponse
+	for response := range ch {
+		responses = append(responses, response)
+	}
 	zap.S().Debug("Response is recieved by HTTP handler")
 
-	if response == nil {
+	if len(responses) == 0 {
 		c.JSON(
 			http.StatusServiceUnavailable,
 			map[string]string{"error": "Crawler executor request is timed out"},
 		)
+	} else if len(responses) == 1 {
+		c.JSON(http.StatusOK, responses[0].RawBody)
 	} else {
-		c.JSON(http.StatusOK, response.RawBody)
+		rawResponses := make([]map[string]any, len(responses))
+		for i, response := range responses {
+			if response != nil {
+				rawResponses[i] = response.RawBody
+			}
+		}
+		c.JSON(http.StatusOK, rawResponses)
 	}
 }

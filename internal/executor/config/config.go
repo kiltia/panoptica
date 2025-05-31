@@ -21,7 +21,7 @@ type EventProviderType string
 
 const (
 	EventProviderKafka EventProviderType = "kafka"
-	EventProviderBare  EventProviderType = "bare"
+	EventProviderBare  EventProviderType = "inmemory"
 )
 
 type TaskExecutorType string
@@ -57,9 +57,8 @@ type RuntimeConfig struct {
 	KafkaConsumerWorkers   int                 `env:"KAFKA_CONSUMER_WORKERS, default=1"`
 	IncomingRequestWorkers int                 `env:"INCOMING_REQUEST_WORKERS, default=500"`
 	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=500"`
-	CrawlerResponseWorkers int                 `env:"CRAWLER_RESPONSE_WORKERS, default=200"`
-	ChannelBufferSize      int                 `env:"CHANNEL_BUFFER_SIZE, default=1000"`
-	EventProvider          EventProviderType   `env:"EVENT_PROVIDER, default=bare"`
+	ScraperResponseWorkers int                 `env:"CRAWLER_RESPONSE_WORKERS, default=200"`
+	EventProvider          EventProviderType   `env:"EVENT_PROVIDER, default=inmemory"`
 	TaskExecutor           TaskExecutorType    `env:"TASK_EXECUTOR, default=resty"`
 	PubSubProvider         PubSubProviderType  `env:"PUBSUB_PROVIDER, default=inmemory"`
 	StateProvider          StateProviderType   `env:"STATE_PROVIDER, default=inmemory"`

@@ -49,7 +49,7 @@ func routeMessage(
 			)
 		}
 	case EventTypeCrawlerRequest:
-		err := writeMessage[CrawlerRequestEvent, struct{}](
+		err := writeMessage[ScraperRequestEvent, struct{}](
 			channelState.CrawlerRequests,
 			m,
 		)
@@ -59,9 +59,9 @@ func routeMessage(
 				"error", err,
 			)
 		}
-	case EventTypeCrawlerResponse:
-		err := writeMessage[CrawlerResponseEvent, struct{}](
-			channelState.CrawlerResponses,
+	case EventTypeScraperResponse:
+		err := writeMessage[ScraperResponseEvent, struct{}](
+			channelState.ScraperResponses,
 			m,
 		)
 		if err != nil {

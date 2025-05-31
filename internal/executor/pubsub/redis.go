@@ -10,8 +10,9 @@ import (
 )
 
 type RedisPubSub struct {
-	client  *redis.Client
-	pubsub  *redis.PubSub
+	client *redis.Client
+	pubsub *redis.PubSub
+	// TODO(nrydanov): replace with collections.SafeMap
 	mapping sync.Map // string -> redis.Message
 }
 
@@ -70,7 +71,7 @@ func (r *RedisPubSub) stopListening(ctx context.Context, channel string) error {
 	return nil
 }
 
-func (r *RedisPubSub) Listen() error {
+func (r *RedisPubSub) Listen(ctx context.Context) error {
 	for msg := range r.pubsub.Channel() {
 		zap.S().Debug("Got a new message from pubsub channel")
 		v, loaded := r.mapping.Load(msg.Channel)

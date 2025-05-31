@@ -43,12 +43,14 @@ func (r *InMemoryPubSub) stopListening(channel string) error {
 	return nil
 }
 
-func (r *InMemoryPubSub) Listen() error {
+// We don't special actions which initialize client here, so we can just return nil.
+func (r *InMemoryPubSub) Listen(ctx context.Context) error {
 	return nil
 }
 
 // This function requires creating special context with cancel.
-// You should always close context after required actions are made.
+// You should always close context after required actions are made otherwise
+// gourutine will be leaked.
 func (r *InMemoryPubSub) Subscribe(
 	logger *zap.SugaredLogger,
 	ctx context.Context,

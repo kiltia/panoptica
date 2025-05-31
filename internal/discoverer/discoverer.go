@@ -63,7 +63,7 @@ func NewFromFile(
 }
 
 func (d *Discoverer) getUrlEmbedding(
-	url dto.CrawledUrl,
+	url dto.ScrapedUrl,
 ) ([]float64, error) {
 	embedding := make([]float64, 0)
 	text, pathText := url.AsDiscovererInput()
@@ -85,7 +85,7 @@ func (d *Discoverer) getUrlEmbedding(
 }
 
 func (d *Discoverer) IsHeadlessNeeded(
-	urls []dto.CrawledUrl,
+	urls []dto.ScrapedUrl,
 	hostUrl string,
 ) (bool, error) {
 	embeddings := make([][]float64, 0)
@@ -113,7 +113,7 @@ func (d *Discoverer) IsHeadlessNeeded(
 // NOTE(sokunkov): Train of logistic regression doesn't
 // very optimally and quickly, so I wouldn't recommend
 // using it just yet.
-func (d *Discoverer) Fit(urls []dto.CrawledUrl, isUseful []bool) error {
+func (d *Discoverer) Fit(urls []dto.ScrapedUrl, isUseful []bool) error {
 	texts := make([]string, 0)
 	pathTexts := make([]string, 0)
 	for _, url := range urls {
@@ -144,7 +144,7 @@ func (d *Discoverer) Fit(urls []dto.CrawledUrl, isUseful []bool) error {
 }
 
 func (d *Discoverer) Validate(
-	urls []dto.CrawledUrl,
+	urls []dto.ScrapedUrl,
 	isUseful []bool,
 ) error {
 	X := make([][]float64, 0)

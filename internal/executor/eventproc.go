@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"crawler/internal/executor/config"
+	"crawler/pkg/dto"
 
 	"go.uber.org/zap"
 )
@@ -37,28 +38,24 @@ type ExecutionHandler func(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	ev *IncomingRequestEvent,
-	state RequestStateProvider,
-	eventProvider EventProvider,
-	pubSubProvider PubSubProvider,
-	storage StorageProvider,
 	domain string,
 ) error
 
-func getHandler(mode ExecutionMode) ExecutionHandler {
+func (eh *EventProcessor) GetHandler(mode dto.ExecutionMode) ExecutionHandler {
 	switch mode {
-	case StrategySingle:
-		return singleHandler
-	case StrategyWV:
-		return webVerificationHandler
+	case dto.StrategySingle:
+		return eh.singleHandler
+	case dto.StrategyWV:
+		return eh.webVerificationHandler
 	default:
-		zap.S().Fatal("Unexpected execution mode")
+		zap.S().Warnw("Unexpected execution mode", "mode", mode)
 		return nil
 	}
 }
 
-func (eh *EventProcessor) CrawlerResponseProcessor(
+func (eh *EventProcessor) ScraperResponseProcessor(
 	ctx context.Context,
-	inputCh <-chan *CrawlerResponseEvent,
+	inputCh <-chan *ScraperResponseEvent,
 ) {
 	for {
 		select {
@@ -76,7 +73,7 @@ func (eh *EventProcessor) CrawlerResponseProcessor(
 				return
 			}
 
-			err := eh.handleCrawlerResponse(
+			err := eh.handleScraperResponse(
 				ctx,
 				ev,
 			)
@@ -92,7 +89,7 @@ func (eh *EventProcessor) CrawlerResponseProcessor(
 
 func (eh *EventProcessor) CrawlerRequestProcessor(
 	ctx context.Context,
-	inputCh <-chan *CrawlerRequestEvent,
+	inputCh <-chan *ScraperRequestEvent,
 ) {
 	for {
 		select {
@@ -107,7 +104,7 @@ func (eh *EventProcessor) CrawlerRequestProcessor(
 				)
 				return
 			}
-			err := eh.handleCrawlerRequest(
+			err := eh.handleScraperRequest(
 				ctx,
 				ev,
 			)
@@ -140,7 +137,7 @@ func (eh *EventProcessor) IncomingRequestProcessor(
 				zap.S().Debug("Incoming request is received by processor")
 			}
 
-			handlerFunc := getHandler(ev.ExecutionMode)
+			handlerFunc := eh.GetHandler(ev.Request.ExecutionMode)
 			err := eh.handleIncomingRequest(
 				ctx,
 				ev,
@@ -220,14 +217,14 @@ func (eh *EventProcessor) StartWorkers(
 				wg.Done()
 				zap.S().Debug("Crawler response processor is closed")
 			}()
-			eventHandler.CrawlerResponseProcessor(
+			eventHandler.ScraperResponseProcessor(
 				ctx,
-				appState.Channels.CrawlerResponses,
+				appState.Channels.ScraperResponses,
 			)
 		}
 
-		wg.Add(cfg.Runtime.CrawlerResponseWorkers)
-		for range cfg.Runtime.CrawlerResponseWorkers {
+		wg.Add(cfg.Runtime.ScraperResponseWorkers)
+		for range cfg.Runtime.ScraperResponseWorkers {
 			go crawlerResponseProcessor()
 		}
 	}

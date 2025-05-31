@@ -8,8 +8,8 @@ import (
 
 type ChannelState struct {
 	IncomingRequests chan *IncomingRequestEvent
-	CrawlerRequests  chan *CrawlerRequestEvent
-	CrawlerResponses chan *CrawlerResponseEvent
+	CrawlerRequests  chan *ScraperRequestEvent
+	ScraperResponses chan *ScraperResponseEvent
 }
 
 type AppState struct {

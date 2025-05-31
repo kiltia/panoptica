@@ -3,19 +3,53 @@ package dto
 import (
 	"encoding/json"
 	"fmt"
+
+	"crawler/pkg/enum"
+
+	"github.com/gin-gonic/gin"
 )
 
-// TODO(evgenymng): rename to scraper
-type CrawlerResponse struct {
+type ExecutionMode string
+
+// enum strategy
+const (
+	StrategySingle ExecutionMode = "single"
+	StrategyWV     ExecutionMode = "wv"
+)
+
+type ExecutorRequest struct {
+	ParseRequest
+	ExecutionMode ExecutionMode `form:"mode"   binding:"omitempty,oneof=single wv" json:"mode,omitempty"   enums:"single,wv"`
+	Polite        bool          `form:"polite" binding:"omitempty"                 json:"polite,omitempty" enums:"true,false"`
+}
+
+func (r *ExecutorRequest) FromContext(
+	c *gin.Context,
+) (err error) {
+	if err = c.ShouldBindQuery(r); err != nil {
+		return err
+	}
+	if r.Parser == "" {
+		r.Parser = enum.ContentParserHtml
+	}
+	if r.HeadlessStrategy == enum.HeadlessStrategyRandom {
+		if r.HeadlessRandomPercent == 0 {
+			r.HeadlessRandomPercent = 50
+		}
+	}
+	return err
+}
+
+type ScraperResponse struct {
 	RawBody     map[string]any
 	PartialBody PartialParseBody
 }
 
 type PartialParsed struct {
-	Urls []CrawledUrl `json:"urls"`
+	Urls []ScrapedUrl `json:"urls"`
 }
 
-func (r *PartialParseBody) GetCrawledUrls() []string {
+func (r *PartialParseBody) GetScrapedUrls() []string {
 	var urls []string
 	for _, url := range r.Parsed.Urls {
 		urls = append(urls, url.FinalUrl)

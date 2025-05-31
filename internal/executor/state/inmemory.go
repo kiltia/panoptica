@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
+// NOTE(nrydanov) This implementations has sync overhead and can be improved.
 type InMemoryState struct {
 	bodies         *safemap.SafeMap[uuid.UUID, []byte]
 	pending        *safemap.SafeMap[string, []uuid.UUID]

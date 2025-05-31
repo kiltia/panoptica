@@ -113,7 +113,7 @@ sequenceDiagram
     participant EventProvider
     participant IncomingRequestProcessor
     participant CrawlerRequestProcessor
-    participant CrawlerResponseProcessor
+    participant ScraperResponseProcessor
     par
         EventProvider -->> IncomingRequestProcessor: IncomingRequestEvent
     Note over IncomingRequestProcessor: - Register request<br/>- Try to lock domain
@@ -124,11 +124,11 @@ sequenceDiagram
         loop
         EventProvider -->> CrawlerRequestProcessor: Recieves CrawlerRequestEvent
         Note over CrawlerRequestProcessor: Sends request via TaskExecutor interface
-        CrawlerRequestProcessor -->> EventProvider: Fires CrawlerResponseEvent
-        EventProvider -->> CrawlerResponseProcessor: Recieves CrawlerResponseEvent
-        Note over CrawlerResponseProcessor: Clean up request data<br/>Checks other pending requests for that domain
+        CrawlerRequestProcessor -->> EventProvider: Fires ScraperResponseEvent
+        EventProvider -->> ScraperResponseProcessor: Recieves ScraperResponseEvent
+        Note over ScraperResponseProcessor: Clean up request data<br/>Checks other pending requests for that domain
         alt there're pending requests for domain
-        CrawlerResponseProcessor -->>EventProvider: Fires CrawlerRequestEvent
+        ScraperResponseProcessor -->>EventProvider: Fires CrawlerRequestEvent
         end
     end
     end
@@ -167,12 +167,12 @@ Crawler request processing involves following steps:
 3. Running request on required `TaskExecutor`
 4. Removing request from list of active ones
 5. Saving response to `StateProvider`
-6. Firing `CrawlerResponse event`
+6. Firing `ScraperResponse event`
 7. Cleaning up request data if all previous steps are finished
 
 ### Crawler response processing
 
-`CrawlerResponseEvent` contains:
+`ScraperResponseEvent` contains:
 1. `request_id` — ID of Crawler request
 2. `domain` — corresponding domain for that URL
 

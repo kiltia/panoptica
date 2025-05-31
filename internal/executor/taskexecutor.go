@@ -30,6 +30,7 @@ func (e RestyExecutor) sendRequest(
 	zap.S().Debugw(
 		"Sending request through Resty executor",
 		"request_url", requestUrl,
+		"params", params,
 	)
 	response, err := e.Client.R().
 		SetHeader("Content-Type", "application/json").
@@ -116,12 +117,12 @@ func (e RestyExecutor) testHeadless(
 func (e RestyExecutor) PerformRequest(
 	state RequestStateProvider,
 	ctx context.Context,
-	r *CrawlerRequestEvent,
+	r *ScraperRequestEvent,
 	body dto.ParseRequest,
-) (dto.CrawlerResponse, error) {
+) (dto.ScraperResponse, error) {
 	requestCtx, cancel := context.WithTimeout(ctx, e.Config.RequestTimeout)
 	domain := r.Domain
-	var resp dto.CrawlerResponse
+	var resp dto.ScraperResponse
 	defer func() {
 		err := state.ReleaseLock(
 			requestCtx,
