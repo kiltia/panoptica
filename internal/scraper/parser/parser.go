@@ -82,8 +82,8 @@ func (p *Parser) ParseUrls(
 	body io.ReadCloser,
 	url string,
 	cparser enum.ContentParserType,
-) ([]dto.CrawledUrl, error) {
-	var data []dto.CrawledUrl
+) ([]dto.ScrapedUrl, error) {
+	var data []dto.ScrapedUrl
 	switch cparser {
 	case enum.ContentParserHtml:
 		doc, err := html.Parse(body)

@@ -62,7 +62,7 @@ type ParseRequest struct {
 func (r *ParseRequest) FromContext(
 	c *gin.Context,
 ) (err error) {
-	if err = c.ShouldBindQuery(&r); err != nil {
+	if err = c.ShouldBindQuery(r); err != nil {
 		return err
 	}
 	if r.Parser == "" {
@@ -191,7 +191,7 @@ type HtmlData struct {
 	SocialLinks        SocialLinks        `json:"social_links"`
 	FacebookProperties FacebookProperties `json:"facebook_properties"`
 	TwitterProperties  TwitterProperties  `json:"twitter_properties"`
-	Urls               []CrawledUrl       `json:"urls"`
+	Urls               []ScrapedUrl       `json:"urls"`
 	Emails             []string           `json:"emails"`
 	Warnings           []string           `json:"warnings"`
 }

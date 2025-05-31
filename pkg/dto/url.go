@@ -7,7 +7,7 @@ import (
 	"crawler/pkg/util"
 )
 
-type CrawledUrl struct {
+type ScrapedUrl struct {
 	Original   string        `json:"original"`
 	FinalUrl   string        `json:"url"`
 	Type       string        `json:"type"`
@@ -17,7 +17,7 @@ type CrawledUrl struct {
 	PathText   string        `json:"-"`
 }
 
-func (cu CrawledUrl) isSubdomainOfDomain(hostUrl string) bool {
+func (cu ScrapedUrl) sameDomain(hostUrl string) bool {
 	hostURL, _ := url.Parse(hostUrl)
 	finalURL, _ := url.Parse(cu.FinalUrl)
 	partsTarget := strings.Split(finalURL.Hostname(), ".")
@@ -33,14 +33,14 @@ func (cu CrawledUrl) isSubdomainOfDomain(hostUrl string) bool {
 	return true
 }
 
-func (cu CrawledUrl) IsUseful(hostUrl string) bool {
+func (cu ScrapedUrl) IsUseful(hostUrl string) bool {
 	finalURL, _ := url.Parse(cu.FinalUrl)
-	return finalURL.Hostname() != "" && cu.isSubdomainOfDomain(hostUrl) &&
+	return finalURL.Hostname() != "" && cu.sameDomain(hostUrl) &&
 		cu.Type == "href" &&
 		!util.Contains(util.IgnoredExtensions, cu.FinalUrl)
 }
 
-func (cu CrawledUrl) AsDiscovererInput() (string, string) {
+func (cu ScrapedUrl) AsDiscovererInput() (string, string) {
 	anchorText := ""
 	if cu.AnchorText != nil {
 		anchorText = *cu.AnchorText

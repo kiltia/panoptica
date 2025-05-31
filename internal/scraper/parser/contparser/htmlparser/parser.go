@@ -51,7 +51,7 @@ func (hp *HtmlParser) Parse(
 		return dto.HtmlData{}, err
 	}
 
-	strUrls := util.Map(parsedUrls, func(cu dto.CrawledUrl) string {
+	strUrls := util.Map(parsedUrls, func(cu dto.ScrapedUrl) string {
 		return cu.FinalUrl
 	})
 
@@ -115,8 +115,8 @@ func (hp *HtmlParser) Parse(
 func (hp *HtmlParser) ExtractUrls(
 	node *html.Node,
 	baseUrl string,
-) ([]dto.CrawledUrl, []error) {
-	urls := []dto.CrawledUrl{}
+) ([]dto.ScrapedUrl, []error) {
+	urls := []dto.ScrapedUrl{}
 	errors := []error{}
 
 	var traverse func(*html.Node)
@@ -147,7 +147,7 @@ func (hp *HtmlParser) ExtractUrls(
 						defaultAnchorText := ""
 						anchorText = &defaultAnchorText
 					}
-					url := dto.CrawledUrl{
+					url := dto.ScrapedUrl{
 						Original:   originalUrl,
 						FinalUrl:   finalUrl,
 						Type:       pattern,

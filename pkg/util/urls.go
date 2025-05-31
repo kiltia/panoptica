@@ -9,6 +9,7 @@ import (
 
 var IgnoredExtensions = []string{
 	"avi",
+	"css",
 	"csv",
 	"doc",
 	"docx",
