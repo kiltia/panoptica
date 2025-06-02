@@ -92,7 +92,7 @@ func GetUrlOptions(parsedUrl *url.URL) (
 		host = strings.TrimPrefix(host, "www.")
 		hostPrefixes = []string{"www."}
 	} else {
-		hostPrefixes = []string{"www.", ""}
+		hostPrefixes = []string{"", "www."}
 	}
 
 	var urlOptions []url.URL
