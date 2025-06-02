@@ -427,7 +427,9 @@ func (f *HeadlessFetcher) headlessNavigate(
 				logger.Debug("Context is done, closing channel")
 				return ctx.Err()
 			case <-time.After(config.C.Headless.NetworkTimeout):
-				logger.Warn("Timeout waiting for tasks to finish, the rest will be abandoned")
+				logger.Warn(
+					"Timeout waiting for tasks to finish, the rest will be abandoned",
+				)
 				return nil
 			}
 		}),
