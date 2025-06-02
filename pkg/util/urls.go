@@ -31,6 +31,7 @@ var IgnoredExtensions = []string{
 	"xlsx",
 	"xml",
 	"zip",
+	"ico",
 }
 
 func GetDomain(input string) (string, error) {

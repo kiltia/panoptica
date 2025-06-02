@@ -35,9 +35,17 @@ func (cu ScrapedUrl) sameDomain(hostUrl string) bool {
 
 func (cu ScrapedUrl) IsUseful(hostUrl string) bool {
 	finalURL, _ := url.Parse(cu.FinalUrl)
+
+	var badExt bool
+	for _, ext := range util.IgnoredExtensions {
+		if strings.HasSuffix(finalURL.Path, ext) {
+			badExt = true
+			break
+		}
+	}
 	return finalURL.Hostname() != "" && cu.sameDomain(hostUrl) &&
 		cu.Type == "href" &&
-		!util.Contains(util.IgnoredExtensions, cu.FinalUrl)
+		!badExt && cu.FinalUrl != hostUrl
 }
 
 func (cu ScrapedUrl) AsDiscovererInput() (string, string) {
