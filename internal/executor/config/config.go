@@ -13,10 +13,6 @@ type KafkaConfig struct {
 	InputTopicReplication int    `env:"INPUT_TOPIC_REPLICATION, default=1"`
 }
 
-type BufferConfig struct {
-	MaxRequests int `env:"MAX_REQUESTS, default=1000"`
-}
-
 type EventProviderType string
 
 const (
