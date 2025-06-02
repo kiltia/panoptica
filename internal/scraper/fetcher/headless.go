@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	stderrors "errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -41,6 +42,95 @@ type HeadlessFetcher struct {
 
 	// HTTP headers that fetcher sends with each request
 	headers network.Headers
+}
+
+type RequestLifecycle struct {
+	RWBS *network.EventRequestWillBeSent
+	RP   *fetch.EventRequestPaused
+	RR   *network.EventResponseReceived
+	LF   *network.EventLoadingFinished
+}
+
+func NewHeadlessRequestState() *HeadlessRequestState {
+	return &HeadlessRequestState{
+		requests:  make(map[string]RequestLifecycle),
+		redirects: make([]string, 0),
+		CertBytes: make([]byte, 0),
+		Content:   "",
+		currentId: "",
+	}
+}
+
+// HeadlessRequestState is a struct that holds the state of headless request
+// process.
+// Note that it is not thread-safe and shouldn't be used in concurrent
+// context.
+type HeadlessRequestState struct {
+	requests  map[string]RequestLifecycle
+	redirects []string
+	CertBytes []byte
+	Content   string
+	currentId string
+}
+
+func (rs *HeadlessRequestState) checkRedirect(ev *fetch.EventRequestPaused) {
+	if rs.currentId == "" || rs.currentId == string(ev.RedirectedRequestID) {
+		rs.redirects = append(rs.redirects, string(ev.NetworkID))
+		rs.currentId = string(ev.NetworkID)
+	}
+}
+
+func (rs *HeadlessRequestState) Add(ev any) {
+	switch e := ev.(type) {
+	case *fetch.EventRequestPaused:
+		rl := rs.requests[string(e.NetworkID)]
+		rl.RP = ev.(*fetch.EventRequestPaused)
+		rs.requests[string(e.NetworkID)] = rl
+		rs.checkRedirect(e)
+	case *network.EventResponseReceived:
+		rl := rs.requests[string(e.RequestID)]
+		rl.RR = ev.(*network.EventResponseReceived)
+		rs.requests[string(e.RequestID)] = rl
+	case *network.EventLoadingFinished:
+		rl := rs.requests[string(e.RequestID)]
+		rl.LF = ev.(*network.EventLoadingFinished)
+		rs.requests[string(e.RequestID)] = rl
+	case *network.EventRequestWillBeSent:
+		rl := rs.requests[string(e.RequestID)]
+		rl.RWBS = ev.(*network.EventRequestWillBeSent)
+		rs.requests[string(e.RequestID)] = rl
+	}
+}
+
+func (rs *HeadlessRequestState) GetFetchResult() dto.FetcherResult {
+	redirectUrls := make([]string, len(rs.redirects))
+	for i, redirect := range rs.redirects {
+		redirectUrls[i] = rs.requests[redirect].RP.Request.URL
+	}
+
+	zap.S().Debug(rs.currentId)
+	lastRequest := rs.requests[rs.currentId]
+
+	networkHeaders := lastRequest.RR.Response.Headers
+	respHeaders := http.Header{}
+	for k, v := range networkHeaders {
+		respHeaders.Add(k, v.(string))
+	}
+
+	fullSize := lastRequest.LF.EncodedDataLength - lastRequest.RR.Response.EncodedDataLength
+	responseTime := lastRequest.LF.Timestamp.Time().
+		Sub(lastRequest.RWBS.Timestamp.Time())
+
+	return dto.FetcherResult{
+		StatusCode:   int16(lastRequest.RR.Response.Status),
+		Redirects:    redirectUrls,
+		Url:          lastRequest.RP.Request.URL,
+		ResponseSize: int64(fullSize),
+		ResponseTime: responseTime.Seconds(),
+		Headers:      respHeaders,
+		Content:      rs.Content,
+		Certificate:  rs.CertBytes,
+	}
 }
 
 // This function is a workaround of headless chrome being crashed
@@ -124,8 +214,6 @@ func NewHeadlessFetcher(
 	// create a browser context with the allocator
 	f.brCtx, f.brCancel = chromedp.NewContext(
 		f.allocCtx,
-		chromedp.WithLogf(zap.S().Infof),
-		chromedp.WithDebugf(zap.S().Debugf),
 	)
 
 	f.headers = HeadlessClientHeaders()
@@ -256,15 +344,18 @@ func (f HeadlessFetcher) WaitForBrowser(ctx context.Context) error {
 // or error, if any.
 func (f *HeadlessFetcher) headlessNavigate(
 	ctx context.Context,
-	originalUrl string,
+	requestUrl string,
 ) (dto.FetcherResult, error) {
-	logger := zap.S().With(zap.String("url", originalUrl))
+	logger := zap.S().With(zap.String("url", requestUrl))
 	headlessCtx, cancel := context.WithTimeout(
 		ctx,
 		config.C.Headless.Timeout,
 	)
 	defer cancel()
 
+	// NOTE(nrydanov): This is required as the headless browser sometimes
+	// crashes. If it happens, it restarts the browser, but all started
+	// requrests are stopped until the browser is restarted.
 	err := f.WaitForBrowser(headlessCtx)
 	if err != nil {
 		return dto.FetcherResult{}, err
@@ -279,37 +370,21 @@ func (f *HeadlessFetcher) headlessNavigate(
 		_ = chromedp.Cancel(tabCtx)
 	})
 
-	var data dto.FetcherResult
-	data.Redirects = append(data.Redirects, originalUrl)
-
 	wg := sync.WaitGroup{}
+	state := NewHeadlessRequestState()
 
 	chromedp.ListenTarget(tabCtx, func(ev any) {
+		state.Add(ev)
 		switch e := ev.(type) {
 		case *fetch.EventRequestPaused:
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				OutgoingRequestHandler(tabCtx, logger, e)
 				logger.Debug("OutgoingRequestHandler event handled")
-			}()
-		case *network.EventRequestWillBeSent:
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				RequestWillBeSentHandler(*e, logger, &data)
-				logger.Debug("RequestWillBeSent event handled")
-			}()
-		case *network.EventResponseReceived:
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				ResponseRecievedHandler(*e, logger, &data)
-				logger.Debug("ResponseRecieved event handled")
+				OutgoingRequestHandler(tabCtx, logger, e)
 			}()
 		}
 	})
-	startTime := time.Now()
 
 	// tasks to navigate and wait for JavaScript execution
 	tasks := chromedp.Tasks{
@@ -318,8 +393,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 		network.SetCacheDisabled(true),
 		network.SetExtraHTTPHeaders(f.headers),
 		chromedp.ActionFunc(func(ctx context.Context) error {
-			err := chromedp.Navigate(originalUrl).Do(ctx)
-			data.ResponseTime = time.Since(startTime).Seconds()
+			err := chromedp.Navigate(requestUrl).Do(ctx)
 			if err != nil {
 				logger.Debug("Error on navigating to the page", zap.Error(err))
 				return err
@@ -335,7 +409,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 				return err
 			}
 			logger.Debug("Extracted certificate")
-			data.Certificate = certBytes
+			state.CertBytes = certBytes
 			return nil
 		}),
 		chromedp.ActionFunc(func(ctx context.Context) error {
@@ -353,7 +427,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 				logger.Debug("Context is done, closing channel")
 				return ctx.Err()
 			case <-time.After(config.C.Headless.NetworkTimeout):
-				logger.Warn("Timeout waiting for tasks to finish")
+				logger.Warn("Timeout waiting for tasks to finish, the rest will be abandoned")
 				return nil
 			}
 		}),
@@ -386,17 +460,16 @@ func (f *HeadlessFetcher) headlessNavigate(
 
 			return chromedp.Evaluate(jsWaitForHydration, nil).Do(ctx)
 		}),
-		chromedp.OuterHTML("html", &data.Content),
+		chromedp.OuterHTML("html", &state.Content),
 	}
 
 	if err := chromedp.Run(tabCtx, tasks); err != nil {
-		logger.Debug("Error occured while running headless", zap.Error(err))
-		data.StatusCode = 0
-		return data, f.handleError(err, map[string]any{})
+		logger.Debugw("Error occured while running headless", "error", err)
+		return dto.FetcherResult{}, f.handleError(err, map[string]any{})
 
 	}
 
-	return data, nil
+	return state.GetFetchResult(), nil
 }
 
 // This function tries to convert a generic [error] to
