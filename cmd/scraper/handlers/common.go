@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"regexp"
 	"strings"
@@ -22,7 +21,7 @@ var urlRegex = regexp.MustCompile(
 
 func ValidateUrl(originalUrl string) error {
 	if !urlRegex.MatchString(originalUrl) {
-		msg := "URL does not pass validation"
+		msg := "URL does not pass basic validation"
 		zap.S().Warn(msg)
 		return serr.NewBadRequestError(
 			serr.ErrorCodeInvalidUrl,
@@ -47,13 +46,23 @@ func fetchData(
 		return data, triedOptions, err
 	}
 
-	tryUrls, variants, err := GetUrlsToTry(opts.Url)
+	parsedUrl, err := url.ParseRequestURI(opts.Url)
+	if err != nil {
+		parsedUrl, err = url.ParseRequestURI("http://" + opts.Url)
+		if err != nil {
+			return data, triedOptions, err
+		}
+		parsedUrl.Scheme = ""
+	}
+
+	urlOptions, err := GetUrlOptions(parsedUrl)
 	if err != nil {
 		return data, triedOptions, err
 	}
-	for i, tryUrl := range tryUrls {
-		triedOptions = append(triedOptions, variants[i])
-		data, err = state.AppState.Fetcher.Fetch(ctx, tryUrl, opts)
+	zap.S().Debugw("URL variants", "variants", urlOptions)
+	for _, tryUrl := range urlOptions {
+		triedOptions = append(triedOptions, tryUrl.String())
+		data, err = state.AppState.Fetcher.Fetch(ctx, tryUrl.String(), opts)
 		if err == nil {
 			break
 		} else if cerr, ok := err.(*errors.CrawlerError); ok && !cerr.Retryable {
@@ -63,58 +72,39 @@ func fetchData(
 	return data, triedOptions, err
 }
 
-type urlVariant struct {
-	Scheme string
-	Prefix string
-}
-
 // Tries different variants of an [origUrl]:
 // different schemas, w/ and w/o "www" prefix.
-func GetUrlsToTry(origUrl string) (
-	urlsToTry []string,
-	variants []string,
+func GetUrlOptions(parsedUrl *url.URL) (
+	urlsToTry []url.URL,
 	err error,
 ) {
-	var pairs []urlVariant
-
-	parsedUrl, err := url.Parse(origUrl)
-	if err != nil {
-		return nil, nil, err
-	}
-
 	host := parsedUrl.Host
 
+	var schemes []string
 	if parsedUrl.Scheme == "" {
-		pairs = []urlVariant{
-			{"http", ""},
-			{"http", "www."},
-			{"https", ""},
-			{"https", "www."},
-		}
+		schemes = []string{"http", "https"}
 	} else {
-		if strings.HasPrefix(parsedUrl.Host, "www.") {
-			pairs = []urlVariant{
-				{parsedUrl.Scheme, "www."},
-			}
-			host = strings.TrimPrefix(host, "www.")
-		} else {
-			pairs = []urlVariant{
-				{parsedUrl.Scheme, ""},
-			}
+		schemes = []string{parsedUrl.Scheme}
+	}
+
+	var hostPrefixes []string
+	if strings.HasPrefix(host, "www.") {
+		host = strings.TrimPrefix(host, "www.")
+		hostPrefixes = []string{"www."}
+	} else {
+		hostPrefixes = []string{"www.", ""}
+	}
+
+	var urlOptions []url.URL
+	for _, scheme := range schemes {
+		for _, hostPrefix := range hostPrefixes {
+			urlOptions = append(urlOptions, url.URL{
+				Scheme: scheme,
+				Host:   hostPrefix + host,
+				Path:   parsedUrl.Path,
+			})
 		}
 	}
 
-	for _, pair := range pairs {
-		url := fmt.Sprintf(
-			"%s://%s%s%s/",
-			pair.Scheme,
-			pair.Prefix,
-			host,
-			parsedUrl.Path,
-		)
-		urlsToTry = append(urlsToTry, url)
-		variants = append(variants, pair.Scheme+"_"+pair.Prefix)
-	}
-
-	return urlsToTry, variants, nil
+	return urlOptions, nil
 }
