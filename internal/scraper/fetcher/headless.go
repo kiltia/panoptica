@@ -111,10 +111,16 @@ func (rs *HeadlessRequestState) GetFetchResult() dto.FetcherResult {
 	zap.S().Debug(rs.currentId)
 	lastRequest := rs.requests[rs.currentId]
 
-	networkHeaders := lastRequest.RR.Response.Headers
+	responseHeaders := lastRequest.RR.Response.Headers
 	respHeaders := http.Header{}
-	for k, v := range networkHeaders {
+	for k, v := range responseHeaders {
 		respHeaders.Add(k, v.(string))
+	}
+
+	requestHeaders := lastRequest.RP.Request.Headers
+	reqHeaders := http.Header{}
+	for k, v := range requestHeaders {
+		reqHeaders.Add(k, v.(string))
 	}
 
 	fullSize := lastRequest.LF.EncodedDataLength - lastRequest.RR.Response.EncodedDataLength
@@ -122,14 +128,15 @@ func (rs *HeadlessRequestState) GetFetchResult() dto.FetcherResult {
 		Sub(lastRequest.RWBS.Timestamp.Time())
 
 	return dto.FetcherResult{
-		StatusCode:   int16(lastRequest.RR.Response.Status),
-		Redirects:    redirectUrls,
-		Url:          lastRequest.RP.Request.URL,
-		ResponseSize: int64(fullSize),
-		ResponseTime: responseTime.Seconds(),
-		Headers:      respHeaders,
-		Content:      rs.Content,
-		Certificate:  rs.CertBytes,
+		StatusCode:     int16(lastRequest.RR.Response.Status),
+		Redirects:      redirectUrls,
+		Url:            lastRequest.RP.Request.URL,
+		ResponseSize:   int64(fullSize),
+		ResponseTime:   responseTime.Seconds(),
+		Headers:        respHeaders,
+		Content:        rs.Content,
+		Certificate:    rs.CertBytes,
+		RequestHeaders: reqHeaders,
 	}
 }
 
