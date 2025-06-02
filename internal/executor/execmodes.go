@@ -122,15 +122,20 @@ func (eh *EventProcessor) webVerificationHandler(
 		respCh <- &resp
 
 		filterUrls := func(urls []dto.ScrapedUrl) []string {
-			var filtered []string
+			filtered := make(map[string]struct{}, len(urls))
 			for _, url := range urls {
 				zap.S().
 					Debugw("Checking url", "url", url.FinalUrl, "domain", domain)
 				if url.IsUseful(resp.PartialBody.FinalUrl) {
-					filtered = append(filtered, url.FinalUrl)
+					filtered[url.FinalUrl] = struct{}{}
 				}
 			}
-			return filtered
+
+			result := make([]string, 0, len(filtered))
+			for key := range filtered {
+				result = append(result, key)
+			}
+			return result
 		}
 
 		urls := filterUrls(resp.PartialBody.Parsed.Urls)
