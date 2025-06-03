@@ -7,7 +7,7 @@ import (
 // Ping controller.
 //
 //	@summary	Ping the service
-//	@tags		misc
+//	@tags		development
 //	@accept		plain
 //
 //	@produce	json

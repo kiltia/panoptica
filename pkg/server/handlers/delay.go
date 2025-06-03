@@ -14,7 +14,7 @@ import (
 // Delayed response controller.
 //
 //	@summary	Get delayed response
-//	@tags		misc
+//	@tags		development
 //	@accept		plain
 //
 //	@produce	json

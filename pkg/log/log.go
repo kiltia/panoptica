@@ -10,10 +10,11 @@ import (
 
 // Configures the global logger.
 func Init(
-	cfg config.LogConfig,
+	cfg *config.LogConfig,
 ) {
 	conf := zap.NewDevelopmentConfig()
-	conf.Level.SetLevel(cfg.Level)
+
+	conf.Level = cfg.Level
 
 	zap.ReplaceGlobals(zap.Must(conf.Build()))
 }
