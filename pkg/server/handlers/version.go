@@ -9,7 +9,7 @@ import (
 // Crawler version controller.
 //
 //	@summary	Get Crawler version
-//	@tags		misc
+//	@tags		development
 //	@accept		plain
 //
 //	@produce	json

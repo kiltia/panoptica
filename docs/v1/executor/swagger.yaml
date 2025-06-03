@@ -358,6 +358,49 @@ info:
   description: Crawler Executor is an extension of the old Orb Crawler.
   title: Crawler Executor
 paths:
+  /delay:
+    get:
+      consumes:
+      - text/plain
+      parameters:
+      - in: query
+        name: random_delay
+        type: boolean
+      - in: query
+        name: seconds
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema: {}
+        "400":
+          description: Bad Request
+          schema: {}
+      security:
+      - ApiKeyAuth: []
+      summary: Get delayed response
+      tags:
+      - development
+  /log:
+    get:
+      consumes:
+      - text/plain
+      parameters:
+      - in: query
+        name: duration
+        type: string
+      - in: query
+        name: level
+        type: string
+      produces:
+      - application/json
+      responses: {}
+      summary: Temporarily changes log level
+      tags:
+      - development
   /parse:
     get:
       consumes:
@@ -480,7 +523,21 @@ paths:
             type: string
       summary: Ping the service
       tags:
-      - misc
+      - development
+  /version:
+    get:
+      consumes:
+      - text/plain
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Get Crawler version
+      tags:
+      - development
 securityDefinitions:
   ApiKeyAuth:
     in: query

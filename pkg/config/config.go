@@ -4,13 +4,17 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"sync/atomic"
+	"time"
 
 	"github.com/sethvargo/go-envconfig"
-	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap"
 )
 
 type LogConfig struct {
-	Level zapcore.Level `env:"LEVEL, default=debug"`
+	Level     zap.AtomicLevel `env:"LEVEL, default=debug"`
+	DebugTime time.Duration   `env:"DEBUG_TIME, default=60s"`
+	Active    atomic.Bool     `env:"ACTIVE, default=false"`
 }
 
 type ServerConfig struct {

@@ -7,6 +7,8 @@ import (
 
 	"crawler/pkg/config"
 
+	"crawler/pkg/server/handlers"
+
 	"github.com/gin-contrib/pprof"
 	"github.com/gin-gonic/gin"
 	swaggerfiles "github.com/swaggo/files"
@@ -14,23 +16,45 @@ import (
 	"go.uber.org/zap"
 )
 
-func Start(ctx context.Context, e *gin.Engine, cfg config.ServerConfig) {
+func Start(ctx context.Context, e *gin.Engine, cfg *config.Config) {
 	// debug or release
-	gin.SetMode(cfg.Mode)
-
-	if cfg.EnablePprof {
-		pprof.Register(e)
-	}
+	gin.SetMode(cfg.Server.Mode)
 
 	g := e.Group("")
+	{
+		g.GET("/docs", func(c *gin.Context) {
+			c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
+		})
+		g.GET(
+			"/swagger/*any",
+			ginswagger.WrapHandler(swaggerfiles.Handler),
+		)
 
-	g.GET("/docs", func(c *gin.Context) {
-		c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
-	})
-	g.GET(
-		"/swagger/*any",
-		ginswagger.WrapHandler(swaggerfiles.Handler),
-	)
+		g.GET(
+			"/log",
+			func(c *gin.Context) {
+				handlers.LogHandler(
+					cfg,
+					c,
+				)
+			},
+		)
+		g.GET(
+			"/ping",
+			handlers.GetPing,
+		)
+		g.GET(
+			"/version",
+			handlers.GetVersion,
+		)
+		g.GET(
+			"/delay",
+			handlers.GetDelay,
+		)
+		if cfg.Server.EnablePprof {
+			pprof.Register(g)
+		}
+	}
 
 	// disable trusted proxy warning
 	if err := e.SetTrustedProxies(nil); err != nil {
@@ -44,15 +68,15 @@ func Start(ctx context.Context, e *gin.Engine, cfg config.ServerConfig) {
 		Handler: e,
 		Addr: fmt.Sprintf(
 			"%s:%d",
-			cfg.Host,
-			cfg.Port,
+			cfg.Server.Host,
+			cfg.Server.Port,
 		),
 	}
 
 	zap.S().Info(fmt.Sprintf(
 		"Server is running on %s:%d",
-		cfg.Host,
-		cfg.Port,
+		cfg.Server.Host,
+		cfg.Server.Port,
 	))
 
 	go func() {

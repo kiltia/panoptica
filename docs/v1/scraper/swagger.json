@@ -19,7 +19,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "misc"
+                    "development"
                 ],
                 "summary": "Get delayed response",
                 "parameters": [
@@ -45,6 +45,33 @@
                         "schema": {}
                     }
                 }
+            }
+        },
+        "/log": {
+            "get": {
+                "consumes": [
+                    "text/plain"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "development"
+                ],
+                "summary": "Temporarily changes log level",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "name": "duration",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "level",
+                        "in": "query"
+                    }
+                ],
+                "responses": {}
             }
         },
         "/parse": {
@@ -181,7 +208,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "misc"
+                    "development"
                 ],
                 "summary": "Ping the service",
                 "responses": {
@@ -296,7 +323,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "misc"
+                    "development"
                 ],
                 "summary": "Get Crawler version",
                 "responses": {

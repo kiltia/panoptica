@@ -15,6 +15,75 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/delay": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "consumes": [
+                    "text/plain"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "development"
+                ],
+                "summary": "Get delayed response",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "name": "random_delay",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "seconds",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {}
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {}
+                    }
+                }
+            }
+        },
+        "/log": {
+            "get": {
+                "consumes": [
+                    "text/plain"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "development"
+                ],
+                "summary": "Temporarily changes log level",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "name": "duration",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "level",
+                        "in": "query"
+                    }
+                ],
+                "responses": {}
+            }
+        },
         "/parse": {
             "get": {
                 "consumes": [
@@ -168,9 +237,31 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "misc"
+                    "development"
                 ],
                 "summary": "Ping the service",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/version": {
+            "get": {
+                "consumes": [
+                    "text/plain"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "development"
+                ],
+                "summary": "Get Crawler version",
                 "responses": {
                     "200": {
                         "description": "OK",

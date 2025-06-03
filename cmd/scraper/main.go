@@ -2,17 +2,16 @@ package main
 
 import (
 	"context"
-	"net/http"
 	"sync"
 
 	"crawler/cmd/scraper/handlers"
 	"crawler/internal/scraper/config"
 	ss "crawler/internal/scraper/server"
-	"crawler/internal/server"
 	pubconfig "crawler/pkg/config"
 	"crawler/pkg/execution"
 	"crawler/pkg/log"
 	"crawler/pkg/middleware"
+	"crawler/pkg/server"
 
 	_ "crawler/docs/v1/scraper"
 
@@ -34,28 +33,13 @@ func main() {
 	pubconfig.Load(&sharedCfg) // initialize the shared config
 	pubconfig.Load(&config.C)  // initialize the service config
 
-	log.Init(sharedCfg.Log)
+	log.Init(&sharedCfg.Log)
 
 	traceIdHeader := "X-Trace-Id"
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		gin.SetMode(sharedCfg.Server.Mode)
 		r := gin.New()
-
-		devMws := []gin.HandlerFunc{
-			middleware.TraceIdMiddleware([]string{traceIdHeader}),
-		}
-		devGroup := r.Group("", devMws...)
-		{
-			devGroup.GET("/ping", func(c *gin.Context) {
-				handlers.GetPing(c)
-				c.JSON(http.StatusOK, c.Value("resp"))
-			})
-			devGroup.GET("/version", func(c *gin.Context) {
-				handlers.GetVersion(c)
-				c.JSON(http.StatusOK, c.Value("resp"))
-			})
-		}
 
 		mw := []gin.HandlerFunc{
 			gzip.Gzip(gzip.DefaultCompression),
@@ -67,7 +51,6 @@ func main() {
 		// register handlers
 		v1 := r.Group("", mw...)
 		{
-			v1.GET("/delay", handlers.GetDelay)
 			v1.GET("/parse", handlers.GetParse)
 			v1.GET("/table", handlers.GetTable)
 		}
@@ -78,7 +61,7 @@ func main() {
 			if err != nil {
 				zap.S().Fatalw("Failed to startup application", "error", err)
 			}
-			server.Start(ctx, r, sharedCfg.Server)
+			server.Start(ctx, r, &sharedCfg)
 			ss.OnShutdown()
 		}()
 		zap.S().Info("Application started")

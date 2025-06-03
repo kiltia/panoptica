@@ -8,10 +8,10 @@ import (
 	"crawler/internal/discoverer"
 	internal "crawler/internal/executor"
 	"crawler/internal/executor/config"
-	"crawler/internal/server"
 	pubconfig "crawler/pkg/config"
 	"crawler/pkg/execution"
 	"crawler/pkg/log"
+	"crawler/pkg/server"
 
 	_ "crawler/docs/v1/executor"
 
@@ -35,7 +35,7 @@ func main() {
 	pubconfig.Load(&config.C)  // initialize the service config
 	cfg := config.C
 
-	log.Init(sharedCfg.Log)
+	log.Init(&sharedCfg.Log)
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		gin.SetMode(sharedCfg.Server.Mode)
@@ -118,15 +118,12 @@ func main() {
 			g.GET("/parse", func(c *gin.Context) {
 				handlers.GetParse(c, &appState)
 			})
-			g.GET("/ping", func(c *gin.Context) {
-				handlers.GetPing(c)
-			})
 		}
 
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			server.Start(ctx, e, sharedCfg.Server)
+			server.Start(ctx, e, &sharedCfg)
 		}()
 		zap.S().Info("Application started")
 	})

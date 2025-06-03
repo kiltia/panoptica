@@ -478,7 +478,24 @@ paths:
       - ApiKeyAuth: []
       summary: Get delayed response
       tags:
-      - misc
+      - development
+  /log:
+    get:
+      consumes:
+      - text/plain
+      parameters:
+      - in: query
+        name: duration
+        type: string
+      - in: query
+        name: level
+        type: string
+      produces:
+      - application/json
+      responses: {}
+      summary: Temporarily changes log level
+      tags:
+      - development
   /parse:
     get:
       consumes:
@@ -584,7 +601,7 @@ paths:
             type: string
       summary: Ping the service
       tags:
-      - misc
+      - development
   /table:
     get:
       consumes:
@@ -669,7 +686,7 @@ paths:
             type: string
       summary: Get Crawler version
       tags:
-      - misc
+      - development
 securityDefinitions:
   ApiKeyAuth:
     in: query

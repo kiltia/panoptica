@@ -29,7 +29,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "misc"
+                    "development"
                 ],
                 "summary": "Get delayed response",
                 "parameters": [
@@ -55,6 +55,33 @@ const docTemplate = `{
                         "schema": {}
                     }
                 }
+            }
+        },
+        "/log": {
+            "get": {
+                "consumes": [
+                    "text/plain"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "development"
+                ],
+                "summary": "Temporarily changes log level",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "name": "duration",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "level",
+                        "in": "query"
+                    }
+                ],
+                "responses": {}
             }
         },
         "/parse": {
@@ -191,7 +218,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "misc"
+                    "development"
                 ],
                 "summary": "Ping the service",
                 "responses": {
@@ -306,7 +333,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "misc"
+                    "development"
                 ],
                 "summary": "Get Crawler version",
                 "responses": {
