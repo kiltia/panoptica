@@ -2,55 +2,63 @@
 
 host := '127.0.0.1'
 port := '8012'
-url := 'northcountyconsulting.net'
+url := 'dsc.alivetech.org'
 force_refresh := 'false'
-headless_browser := 'smart'
+headless_browser := 'true'
+mode := 'single'
+polite := 'false'
+
 
 parse-test:
     http {{host}}:{{port}}/parse \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='{{url}}' \
         headless_browser=={{headless_browser}} \
-        force_refresh=={{force_refresh}}
+        force_refresh=={{force_refresh}} \
+        mode=={{mode}} \
+        polite=={{polite}}
 
 table-test:
-    @http :8010/table \
+    http :8010/table \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='https://pl.wikipedia.org/wiki/Energetyka_wiatrowa_w_Polsce' \
         headless_browser==false \
         force_refresh==true
 
 delay-test:
-    @http :8010/delay \
+    http :8010/delay \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         seconds==5
 
 # Linters & Formatters
 
 format:
-    @goimports -l -w cmd internal pkg tests
-    @gofumpt -l -w cmd internal pkg tests
-    @golines -w -m 80 cmd internal pkg tests
+    go tool goimports -l -w cmd internal pkg tests
+    go tool gofumpt -l -w cmd internal pkg tests
+    go tool golines -w -m 80 cmd internal pkg tests
 
 check-format:
-    @goimports -d cmd internal pkg
-    @gofumpt -d cmd internal pkg
-    @golines --dry-run -m 80 cmd internal pkg
+    go tool goimports -d cmd internal pkg
+    go tool gofumpt -d cmd internal pkg
+    go tool golines --dry-run -m 80 cmd internal pkg
 
 lint:
     @golangci-lint run ./cmd/... ./internal/... ./pkg/...
 
 gen-docs:
-    @swag init \
-        -d ./cmd/crawler,./internal \
-        --collectionFormat multi \
-        --parseInternal \
-        -o ./docs/v1 \
-        --outputTypes go \
-        --packageName v1docs
+    swag init \
+        -d ./cmd/scraper,./pkg/ \
+        -o ./docs/v1/scraper \
+        --packageName scraperdocs \
+        --parseDependency
+    swag init \
+        -d ./cmd/executor,./pkg/ \
+        -o ./docs/v1/executor \
+        --packageName executordocs \
+        --parseDependency
 
 format-docs:
-    @swag fmt \
+    swag fmt \
         -d ./cmd/crawler,./internal/server/routes/v1
 
 pre-commit: format format-docs gen-docs
@@ -58,7 +66,7 @@ pre-commit: format format-docs gen-docs
 # Tests
 
 test:
-    @go test ./cmd/... ./internal/... ./pkg/... -v
+    go test ./cmd/... ./internal/... ./pkg/... -v
 
 # Hooks
 
