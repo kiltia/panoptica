@@ -4,7 +4,7 @@ go 1.24.3
 
 require (
 	github.com/cdipaolo/goml v0.0.0-20220715001353-00e0c845ae1c
-	github.com/chromedp/cdproto v0.0.0-20250527225801-8f9bc3ce9e31
+	github.com/chromedp/cdproto v0.0.0-20250530212709-4dcc110a7b92
 	github.com/chromedp/chromedp v0.13.6
 	github.com/confluentinc/confluent-kafka-go/v2 v2.10.0
 	github.com/gin-contrib/pprof v1.5.3
@@ -36,7 +36,7 @@ require (
 	github.com/alecthomas/template v0.0.0-20190718012654-fb15b899a751 // indirect
 	github.com/alecthomas/units v0.0.0-20231202071711-9a357b53e9c9 // indirect
 	github.com/andybalholm/brotli v1.1.1 // indirect
-	github.com/bytedance/sonic v1.13.2 // indirect
+	github.com/bytedance/sonic v1.13.3 // indirect
 	github.com/bytedance/sonic/loader v0.2.4 // indirect
 	github.com/cenkalti/backoff v2.2.1+incompatible // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
