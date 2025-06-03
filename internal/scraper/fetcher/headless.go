@@ -123,7 +123,7 @@ func (rs *HeadlessRequestState) GetFetchResult() dto.FetcherResult {
 		reqHeaders.Add(k, v.(string))
 	}
 
-	fullSize := lastRequest.LF.EncodedDataLength - lastRequest.RR.Response.EncodedDataLength
+	fullSize := len(rs.Content)
 	responseTime := lastRequest.LF.Timestamp.Time().
 		Sub(lastRequest.RWBS.Timestamp.Time())
 
