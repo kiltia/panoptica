@@ -32,7 +32,6 @@ import (
 //
 //	@security	ApiKeyAuth
 func GetParse(c *gin.Context) {
-	traceId := c.GetString("trace_id")
 	var resp dto.ParseResponse
 	var req dto.ParseRequest
 	err := req.FromContext(c)
@@ -61,7 +60,6 @@ func GetParse(c *gin.Context) {
 		ForceRefresh:          req.ForceRefresh,
 		UrlParser:             req.Parser,
 		SkipRobotsCheck:       req.SkipRobotsCheck,
-		TraceId:               traceId,
 	}
 
 	data, triedOptions, err := fetchData(c.Request.Context(), opts)
