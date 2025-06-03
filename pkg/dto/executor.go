@@ -19,8 +19,10 @@ const (
 
 type ExecutorRequest struct {
 	ParseRequest
+	// Execution mode controls how and when new scraper requests are sent.
 	ExecutionMode ExecutionMode `form:"mode"   binding:"omitempty,oneof=single wv" json:"mode,omitempty"   enums:"single,wv"`
-	Polite        bool          `form:"polite" binding:"omitempty"                 json:"polite,omitempty" enums:"true,false"`
+	// If polite is true, only one request will be sent to the scraper per domain
+	Polite bool `form:"polite" binding:"omitempty"                 json:"polite,omitempty" enums:"true,false"`
 }
 
 func (r *ExecutorRequest) FromContext(

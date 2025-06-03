@@ -19,9 +19,9 @@ import (
 //
 //	@produce	json
 //
-//	@param		request	query		parse.ParseRequest false	"Query params"
+//	@param		request	query		dto.ExecutorRequest false	"Query params"
 //
-//	@success	200		{object}	parse.ParseResponse
+//	@success	200		{object}	dto.ParseResponse
 //
 //	@router		/parse [get]
 func GetParse(c *gin.Context, appState *internal.AppState) {

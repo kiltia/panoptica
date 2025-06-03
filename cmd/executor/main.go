@@ -13,11 +13,22 @@ import (
 	"crawler/pkg/execution"
 	"crawler/pkg/log"
 
+	_ "crawler/docs/v1/executor"
+
 	"github.com/gin-gonic/gin"
 	_ "go.uber.org/automaxprocs"
 	"go.uber.org/zap"
 )
 
+//	@title Crawler Executor
+//	@description Crawler Executor is an extension of the old Orb Crawler.
+//  You can use it to perform polite crawling and use some strategies of
+//  crawling.
+//	@version
+
+// @securityDefinitions.apikey	ApiKeyAuth
+// @in							query
+// @name						api_key
 func main() {
 	var sharedCfg pubconfig.Config
 	pubconfig.Load(&sharedCfg) // initialize the shared config

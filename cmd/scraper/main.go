@@ -14,8 +14,7 @@ import (
 	"crawler/pkg/log"
 	"crawler/pkg/middleware"
 
-	swaggerfiles "github.com/swaggo/files"
-	ginswagger "github.com/swaggo/gin-swagger"
+	_ "crawler/docs/v1/scraper"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
@@ -55,13 +54,6 @@ func main() {
 			devGroup.GET("/version", func(c *gin.Context) {
 				handlers.GetVersion(c)
 				c.JSON(http.StatusOK, c.Value("resp"))
-			})
-			devGroup.GET(
-				"/swagger/*any",
-				ginswagger.WrapHandler(swaggerfiles.Handler),
-			)
-			devGroup.GET("/docs", func(c *gin.Context) {
-				c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
 			})
 		}
 

@@ -1,0 +1,709 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "Crawler Executor is an extension of the old Orb Crawler.",
+        "title": "Crawler Executor",
+        "contact": {}
+    },
+    "paths": {
+        "/parse": {
+            "get": {
+                "consumes": [
+                    "text/plain"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "crawling"
+                ],
+                "summary": "Fetch and parse website content",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "Add debug information to json response.",
+                        "name": "debug",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 120,
+                        "minimum": 0,
+                        "type": "integer",
+                        "description": "Sleep for a given amount of seconds before returning the response.\nUseful for debugging.",
+                        "name": "debug_sleep",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Masquerade as a regular browser client, not as \"orbbot\".\nOnly for headless mode, debug purposes only.",
+                        "name": "fake_user_agent",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Don't return full response, only listed fields.",
+                        "name": "field",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Refresh cached version; works with tag (rewrites cached version with\nthe one got from the ms).",
+                        "name": "force_refresh",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "false",
+                            "true",
+                            "smart",
+                            "random"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "HeadlessStrategyFalse",
+                            "HeadlessStrategyTrue",
+                            "HeadlessStrategySmart",
+                            "HeadlessStrategyRandom"
+                        ],
+                        "description": "Headless browser mode (false, true, smart, random).",
+                        "name": "headless_browser",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "integer",
+                        "description": "The probability of headless kicking in, in the random mode.",
+                        "name": "headless_random_percent",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "single",
+                            "wv"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "StrategySingle",
+                            "StrategyWV"
+                        ],
+                        "description": "Execution mode controls how and when new scraper requests are sent.",
+                        "name": "mode",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "html"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ContentParserHtml"
+                        ],
+                        "description": "Parser type.",
+                        "name": "parser",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            true,
+                            false
+                        ],
+                        "type": "boolean",
+                        "description": "If polite is true, only one request will be sent to the scraper per domain",
+                        "name": "polite",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Don't try to download page if it's not already in the cache.",
+                        "name": "read_only",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Force skip robots.txt check.",
+                        "name": "skip_robots_check",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Retry timeouts (with headless, then with fake user-agent).",
+                        "name": "smart_retries",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "NOTE(evgenymng): This is for the backwards compatibility with\nthe Contact Extractor.",
+                        "name": "-",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "url",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ParseResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/ping": {
+            "get": {
+                "consumes": [
+                    "text/plain"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "misc"
+                ],
+                "summary": "Ping the service",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "dto.AttributeInfo": {
+            "type": "object",
+            "properties": {
+                "alt": {
+                    "type": "string"
+                },
+                "hreflang": {
+                    "type": "string"
+                },
+                "rel": {
+                    "type": "string"
+                },
+                "sizes": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.CacheEntry-dto_CachedWebpage": {
+            "type": "object",
+            "properties": {
+                "cache_key": {
+                    "type": "string"
+                },
+                "is_from_cache": {
+                    "description": "NOTE(evgenymng): This is for the backwards compatibility with\nthe Contact Extractor.",
+                    "type": "boolean"
+                },
+                "last_modified": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.CertificateInfo": {
+            "type": "object",
+            "properties": {
+                "alt_name_dns": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "alt_name_other": {
+                    "type": "array",
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "not_after": {
+                    "type": "string"
+                },
+                "not_before": {
+                    "type": "string"
+                },
+                "serial_number": {
+                    "type": "string"
+                },
+                "subject": {
+                    "$ref": "#/definitions/dto.CertificateSubject"
+                }
+            }
+        },
+        "dto.CertificateSubject": {
+            "type": "object",
+            "properties": {
+                "business_category": {
+                    "type": "string"
+                },
+                "common_name": {
+                    "description": "NOTE(sokunkov): About field duplicated: It seems to me that this is an inherently\nbad decision: just making an array of values, without taking into account the name of the parameters",
+                    "type": "string"
+                },
+                "country_name": {
+                    "type": "string"
+                },
+                "domain_component": {
+                    "type": "string"
+                },
+                "duplicated": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "email_address": {
+                    "type": "string"
+                },
+                "generation_qualifier": {
+                    "type": "string"
+                },
+                "given_name": {
+                    "type": "string"
+                },
+                "initials": {
+                    "type": "string"
+                },
+                "jurisdiction_country_name": {
+                    "type": "string"
+                },
+                "jurisdiction_state_or_province_name": {
+                    "type": "string"
+                },
+                "locality_name": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "organization_name": {
+                    "type": "string"
+                },
+                "organization_unit_name": {
+                    "type": "string"
+                },
+                "organizational_unit_name": {
+                    "type": "string"
+                },
+                "other": {
+                    "type": "array",
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "pseudonym": {
+                    "type": "string"
+                },
+                "serial_number": {
+                    "type": "string"
+                },
+                "state_or_province_name": {
+                    "type": "string"
+                },
+                "street_address": {
+                    "type": "string"
+                },
+                "surname": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ExecutionMode": {
+            "type": "string",
+            "enum": [
+                "single",
+                "wv"
+            ],
+            "x-enum-varnames": [
+                "StrategySingle",
+                "StrategyWV"
+            ]
+        },
+        "dto.FacebookProperties": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.HtmlData": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "emails": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "facebook_properties": {
+                    "$ref": "#/definitions/dto.FacebookProperties"
+                },
+                "footer": {
+                    "type": "string"
+                },
+                "full_text": {
+                    "type": "string"
+                },
+                "header": {
+                    "type": "string"
+                },
+                "keywords": {
+                    "type": "string"
+                },
+                "page_html": {
+                    "type": "string"
+                },
+                "page_markdown": {
+                    "type": "string"
+                },
+                "social_links": {
+                    "$ref": "#/definitions/dto.SocialLinks"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "twitter_properties": {
+                    "$ref": "#/definitions/dto.TwitterProperties"
+                },
+                "urls": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ScrapedUrl"
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "dto.ParseRequest": {
+            "type": "object",
+            "required": [
+                "url"
+            ],
+            "properties": {
+                "debug": {
+                    "description": "Add debug information to json response.",
+                    "type": "boolean"
+                },
+                "debug_sleep": {
+                    "description": "Sleep for a given amount of seconds before returning the response.\nUseful for debugging.",
+                    "type": "integer",
+                    "maximum": 120,
+                    "minimum": 0
+                },
+                "fake_user_agent": {
+                    "description": "Masquerade as a regular browser client, not as \"orbbot\".\nOnly for headless mode, debug purposes only.",
+                    "type": "boolean"
+                },
+                "field": {
+                    "description": "Don't return full response, only listed fields.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "force_refresh": {
+                    "description": "Refresh cached version; works with tag (rewrites cached version with\nthe one got from the ms).",
+                    "type": "boolean"
+                },
+                "headless_browser": {
+                    "description": "Headless browser mode (false, true, smart, random).",
+                    "enum": [
+                        "false",
+                        "true",
+                        "smart",
+                        "random"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/enum.HeadlessStrategy"
+                        }
+                    ]
+                },
+                "headless_random_percent": {
+                    "description": "The probability of headless kicking in, in the random mode.",
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 0
+                },
+                "parser": {
+                    "description": "Parser type.",
+                    "enum": [
+                        "html"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/enum.ContentParserType"
+                        }
+                    ]
+                },
+                "read_only": {
+                    "description": "Don't try to download page if it's not already in the cache.",
+                    "type": "boolean"
+                },
+                "skip_robots_check": {
+                    "description": "Force skip robots.txt check.",
+                    "type": "boolean"
+                },
+                "smart_retries": {
+                    "description": "Retry timeouts (with headless, then with fake user-agent).",
+                    "type": "boolean"
+                },
+                "tag": {
+                    "description": "NOTE(evgenymng): This is for the backwards compatibility with\nthe Contact Extractor.",
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ParseResponse": {
+            "type": "object",
+            "properties": {
+                "cache": {
+                    "$ref": "#/definitions/dto.CacheEntry-dto_CachedWebpage"
+                },
+                "certificate": {
+                    "$ref": "#/definitions/dto.CertificateInfo"
+                },
+                "encoding": {
+                    "type": "string"
+                },
+                "error": {
+                    "$ref": "#/definitions/errors.CrawlerError"
+                },
+                "final_url": {
+                    "type": "string"
+                },
+                "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "headless_used": {
+                    "type": "boolean"
+                },
+                "original_url": {
+                    "type": "string"
+                },
+                "parsed": {
+                    "$ref": "#/definitions/dto.HtmlData"
+                },
+                "parser": {
+                    "$ref": "#/definitions/enum.ContentParserType"
+                },
+                "redirect_chain": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "request": {
+                    "$ref": "#/definitions/dto.ParseRequest"
+                },
+                "request_headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "request_user_agent": {
+                    "type": "string"
+                },
+                "response_size": {
+                    "type": "integer"
+                },
+                "response_time": {
+                    "type": "number"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "tried_url_options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "dto.ScrapedUrl": {
+            "type": "object",
+            "properties": {
+                "anchor_text": {
+                    "type": "string"
+                },
+                "attributes": {
+                    "$ref": "#/definitions/dto.AttributeInfo"
+                },
+                "original": {
+                    "type": "string"
+                },
+                "tag_name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SocialLinks": {
+            "type": "object",
+            "properties": {
+                "facebook": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "instagram": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "linkedin": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "pinterest": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tiktok": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "twitter": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "youtube": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "dto.TwitterProperties": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "enum.ContentParserType": {
+            "type": "string",
+            "enum": [
+                "html"
+            ],
+            "x-enum-varnames": [
+                "ContentParserHtml"
+            ]
+        },
+        "enum.HeadlessStrategy": {
+            "type": "string",
+            "enum": [
+                "false",
+                "true",
+                "smart",
+                "random"
+            ],
+            "x-enum-varnames": [
+                "HeadlessStrategyFalse",
+                "HeadlessStrategyTrue",
+                "HeadlessStrategySmart",
+                "HeadlessStrategyRandom"
+            ]
+        },
+        "errors.CrawlerError": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "context": {
+                    "description": "NOTE(evgenymng): subject to change",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "error_repr": {
+                    "type": "string"
+                },
+                "error_type": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "ApiKeyAuth": {
+            "type": "apiKey",
+            "name": "api_key",
+            "in": "query"
+        }
+    }
+}
