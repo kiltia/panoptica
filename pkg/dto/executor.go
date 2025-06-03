@@ -34,11 +34,6 @@ func (r *ExecutorRequest) FromContext(
 	if r.Parser == "" {
 		r.Parser = enum.ContentParserHtml
 	}
-	if r.HeadlessStrategy == enum.HeadlessStrategyRandom {
-		if r.HeadlessRandomPercent == 0 {
-			r.HeadlessRandomPercent = 50
-		}
-	}
 	return err
 }
 

@@ -54,12 +54,11 @@ func GetParse(c *gin.Context) {
 	resp.AddRequestData(&req)
 
 	opts := fetcher.FetchOptions{
-		Url:                   req.Url,
-		Strat:                 req.HeadlessStrategy,
-		HeadlessRandomPercent: req.HeadlessRandomPercent,
-		ForceRefresh:          req.ForceRefresh,
-		UrlParser:             req.Parser,
-		SkipRobotsCheck:       req.SkipRobotsCheck,
+		Url:             req.Url,
+		Strat:           req.HeadlessStrategy,
+		ForceRefresh:    req.ForceRefresh,
+		UrlParser:       req.Parser,
+		SkipRobotsCheck: req.SkipRobotsCheck,
 	}
 
 	data, triedOptions, err := fetchData(c.Request.Context(), opts)

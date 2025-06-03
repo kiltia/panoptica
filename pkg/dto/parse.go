@@ -28,11 +28,8 @@ type ParseRequest struct {
 	// the Contact Extractor.
 	Tag string `form:"-" json:"tag,omitempty"`
 
-	// Headless browser mode (false, true, smart, random).
-	HeadlessStrategy enum.HeadlessStrategy `form:"headless_browser" binding:"omitempty,oneof=false true smart random" json:"headless_browser,omitzero" enums:"false,true,smart,random"`
-
-	// The probability of headless kicking in, in the random mode.
-	HeadlessRandomPercent int `form:"headless_random_percent" binding:"min=0,max=100" json:"headless_random_percent,omitzero" minimum:"0" maximum:"100"`
+	// Headless browser mode (false, true).
+	HeadlessStrategy enum.HeadlessStrategy `form:"headless_browser" binding:"omitempty,oneof=false true" json:"headless_browser,omitzero" enums:"false,true,smart,random"`
 
 	// Retry timeouts (with headless, then with fake user-agent).
 	SmartRetries bool `form:"smart_retries" json:"smart_retries,omitzero"`
@@ -67,11 +64,6 @@ func (r *ParseRequest) FromContext(
 	}
 	if r.Parser == "" {
 		r.Parser = enum.ContentParserHtml
-	}
-	if r.HeadlessStrategy == enum.HeadlessStrategyRandom {
-		if r.HeadlessRandomPercent == 0 {
-			r.HeadlessRandomPercent = 50
-		}
 	}
 	return err
 }

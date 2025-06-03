@@ -78,16 +78,8 @@ const docTemplate = `{
                             "HeadlessStrategySmart",
                             "HeadlessStrategyRandom"
                         ],
-                        "description": "Headless browser mode (false, true, smart, random).",
+                        "description": "Headless browser mode (false, true).",
                         "name": "headless_browser",
-                        "in": "query"
-                    },
-                    {
-                        "maximum": 100,
-                        "minimum": 0,
-                        "type": "integer",
-                        "description": "The probability of headless kicking in, in the random mode.",
-                        "name": "headless_random_percent",
                         "in": "query"
                     },
                     {
@@ -458,7 +450,7 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "headless_browser": {
-                    "description": "Headless browser mode (false, true, smart, random).",
+                    "description": "Headless browser mode (false, true).",
                     "enum": [
                         "false",
                         "true",
@@ -470,12 +462,6 @@ const docTemplate = `{
                             "$ref": "#/definitions/enum.HeadlessStrategy"
                         }
                     ]
-                },
-                "headless_random_percent": {
-                    "description": "The probability of headless kicking in, in the random mode.",
-                    "type": "integer",
-                    "maximum": 100,
-                    "minimum": 0
                 },
                 "parser": {
                     "description": "Parser type.",

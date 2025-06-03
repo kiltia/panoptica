@@ -189,17 +189,12 @@ definitions:
       headless_browser:
         allOf:
         - $ref: '#/definitions/enum.HeadlessStrategy'
-        description: Headless browser mode (false, true, smart, random).
+        description: Headless browser mode (false, true).
         enum:
         - "false"
         - "true"
         - smart
         - random
-      headless_random_percent:
-        description: The probability of headless kicking in, in the random mode.
-        maximum: 100
-        minimum: 0
-        type: integer
       parser:
         allOf:
         - $ref: '#/definitions/enum.ContentParserType'
@@ -399,7 +394,7 @@ paths:
         in: query
         name: force_refresh
         type: boolean
-      - description: Headless browser mode (false, true, smart, random).
+      - description: Headless browser mode (false, true).
         enum:
         - "false"
         - "true"
@@ -413,12 +408,6 @@ paths:
         - HeadlessStrategyTrue
         - HeadlessStrategySmart
         - HeadlessStrategyRandom
-      - description: The probability of headless kicking in, in the random mode.
-        in: query
-        maximum: 100
-        minimum: 0
-        name: headless_random_percent
-        type: integer
       - description: Execution mode controls how and when new scraper requests are
           sent.
         enum:

@@ -44,12 +44,11 @@ func GetTable(c *gin.Context) {
 	resp.AddRequestData(&req)
 
 	opts := fetcher.FetchOptions{
-		Url:                   req.Url,
-		Strat:                 req.HeadlessStrategy,
-		HeadlessRandomPercent: req.HeadlessRandomPercent,
-		ForceRefresh:          req.ForceRefresh,
-		SkipRobotsCheck:       req.SkipRobotsCheck,
-		TraceId:               traceId,
+		Url:             req.Url,
+		Strat:           req.HeadlessStrategy,
+		ForceRefresh:    req.ForceRefresh,
+		SkipRobotsCheck: req.SkipRobotsCheck,
+		TraceId:         traceId,
 	}
 
 	data, triedOptions, err := fetchData(c.Request.Context(), opts)

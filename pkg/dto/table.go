@@ -22,11 +22,8 @@ type TableRequest struct {
 	// Don't try to download page if it's not already in the cache.
 	ReadOnly bool `form:"read_only" json:"read_only"`
 
-	// Headless browser mode (false, true, smart, random).
+	// Headless browser mode (false, true).
 	HeadlessStrategy enum.HeadlessStrategy `form:"headless_browser" json:"headless_browser"`
-
-	// The probability of headless kicking in, in the random mode.
-	HeadlessRandomPercent int `form:"headless_random_percent" binding:"omitempty,min=0,max=100" json:"headless_random_percent"`
 
 	// Force skip robots.txt check.
 	SkipRobotsCheck bool `form:"skip_robots_check" json:"skip_robots_check"`
@@ -45,11 +42,6 @@ func (r *TableRequest) FromContext(
 ) (err error) {
 	if err = c.ShouldBindQuery(&r); err != nil {
 		return err
-	}
-	if r.HeadlessStrategy == enum.HeadlessStrategyRandom {
-		if r.HeadlessRandomPercent == 0 {
-			r.HeadlessRandomPercent = 50
-		}
 	}
 	return err
 }
