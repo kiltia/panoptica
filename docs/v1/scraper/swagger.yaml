@@ -1,0 +1,700 @@
+definitions:
+  dto.AttributeInfo:
+    properties:
+      alt:
+        type: string
+      hreflang:
+        type: string
+      rel:
+        type: string
+      sizes:
+        type: string
+      title:
+        type: string
+      type:
+        type: string
+    type: object
+  dto.CacheEntry-dto_CachedWebpage:
+    properties:
+      cache_key:
+        type: string
+      is_from_cache:
+        description: |-
+          NOTE(evgenymng): This is for the backwards compatibility with
+          the Contact Extractor.
+        type: boolean
+      last_modified:
+        type: string
+    type: object
+  dto.CertificateInfo:
+    properties:
+      alt_name_dns:
+        items:
+          type: string
+        type: array
+      alt_name_other:
+        items:
+          items:
+            type: string
+          type: array
+        type: array
+      not_after:
+        type: string
+      not_before:
+        type: string
+      serial_number:
+        type: string
+      subject:
+        $ref: '#/definitions/dto.CertificateSubject'
+    type: object
+  dto.CertificateSubject:
+    properties:
+      business_category:
+        type: string
+      common_name:
+        description: |-
+          NOTE(sokunkov): About field duplicated: It seems to me that this is an inherently
+          bad decision: just making an array of values, without taking into account the name of the parameters
+        type: string
+      country_name:
+        type: string
+      domain_component:
+        type: string
+      duplicated:
+        items:
+          type: string
+        type: array
+      email_address:
+        type: string
+      generation_qualifier:
+        type: string
+      given_name:
+        type: string
+      initials:
+        type: string
+      jurisdiction_country_name:
+        type: string
+      jurisdiction_state_or_province_name:
+        type: string
+      locality_name:
+        type: string
+      name:
+        type: string
+      organization_name:
+        type: string
+      organization_unit_name:
+        type: string
+      organizational_unit_name:
+        type: string
+      other:
+        items:
+          items:
+            type: string
+          type: array
+        type: array
+      postal_code:
+        type: string
+      pseudonym:
+        type: string
+      serial_number:
+        type: string
+      state_or_province_name:
+        type: string
+      street_address:
+        type: string
+      surname:
+        type: string
+      title:
+        type: string
+    type: object
+  dto.FacebookProperties:
+    properties:
+      description:
+        type: string
+      title:
+        type: string
+    type: object
+  dto.HtmlData:
+    properties:
+      description:
+        type: string
+      emails:
+        items:
+          type: string
+        type: array
+      facebook_properties:
+        $ref: '#/definitions/dto.FacebookProperties'
+      footer:
+        type: string
+      full_text:
+        type: string
+      header:
+        type: string
+      keywords:
+        type: string
+      page_html:
+        type: string
+      page_markdown:
+        type: string
+      social_links:
+        $ref: '#/definitions/dto.SocialLinks'
+      title:
+        type: string
+      twitter_properties:
+        $ref: '#/definitions/dto.TwitterProperties'
+      urls:
+        items:
+          $ref: '#/definitions/dto.ScrapedUrl'
+        type: array
+      warnings:
+        items:
+          type: string
+        type: array
+    type: object
+  dto.ParseRequest:
+    properties:
+      debug:
+        description: Add debug information to json response.
+        type: boolean
+      debug_sleep:
+        description: |-
+          Sleep for a given amount of seconds before returning the response.
+          Useful for debugging.
+        maximum: 120
+        minimum: 0
+        type: integer
+      fake_user_agent:
+        description: |-
+          Masquerade as a regular browser client, not as "orbbot".
+          Only for headless mode, debug purposes only.
+        type: boolean
+      field:
+        description: Don't return full response, only listed fields.
+        items:
+          type: string
+        type: array
+      force_refresh:
+        description: |-
+          Refresh cached version; works with tag (rewrites cached version with
+          the one got from the ms).
+        type: boolean
+      headless_browser:
+        allOf:
+        - $ref: '#/definitions/enum.HeadlessStrategy'
+        description: Headless browser mode (false, true, smart, random).
+        enum:
+        - "false"
+        - "true"
+        - smart
+        - random
+      headless_random_percent:
+        description: The probability of headless kicking in, in the random mode.
+        maximum: 100
+        minimum: 0
+        type: integer
+      parser:
+        allOf:
+        - $ref: '#/definitions/enum.ContentParserType'
+        description: Parser type.
+        enum:
+        - html
+      read_only:
+        description: Don't try to download page if it's not already in the cache.
+        type: boolean
+      skip_robots_check:
+        description: Force skip robots.txt check.
+        type: boolean
+      smart_retries:
+        description: Retry timeouts (with headless, then with fake user-agent).
+        type: boolean
+      tag:
+        description: |-
+          NOTE(evgenymng): This is for the backwards compatibility with
+          the Contact Extractor.
+        type: string
+      url:
+        type: string
+    required:
+    - url
+    type: object
+  dto.ParseResponse:
+    properties:
+      cache:
+        $ref: '#/definitions/dto.CacheEntry-dto_CachedWebpage'
+      certificate:
+        $ref: '#/definitions/dto.CertificateInfo'
+      encoding:
+        type: string
+      error:
+        $ref: '#/definitions/errors.CrawlerError'
+      final_url:
+        type: string
+      headers:
+        additionalProperties:
+          type: string
+        type: object
+      headless_used:
+        type: boolean
+      original_url:
+        type: string
+      parsed:
+        $ref: '#/definitions/dto.HtmlData'
+      parser:
+        $ref: '#/definitions/enum.ContentParserType'
+      redirect_chain:
+        items:
+          type: string
+        type: array
+      request:
+        $ref: '#/definitions/dto.ParseRequest'
+      request_headers:
+        additionalProperties:
+          type: string
+        type: object
+      request_user_agent:
+        type: string
+      response_size:
+        type: integer
+      response_time:
+        type: number
+      status:
+        type: integer
+      tried_url_options:
+        items:
+          type: string
+        type: array
+    type: object
+  dto.ParsedTable:
+    properties:
+      class_names:
+        items:
+          type: string
+        type: array
+      headers:
+        items:
+          type: string
+        type: array
+      rows:
+        items:
+          additionalProperties:
+            type: string
+          type: object
+        type: array
+      table_html:
+        type: string
+    type: object
+  dto.ScrapedUrl:
+    properties:
+      anchor_text:
+        type: string
+      attributes:
+        $ref: '#/definitions/dto.AttributeInfo'
+      original:
+        type: string
+      tag_name:
+        type: string
+      type:
+        type: string
+      url:
+        type: string
+    type: object
+  dto.SocialLinks:
+    properties:
+      facebook:
+        items:
+          type: string
+        type: array
+      instagram:
+        items:
+          type: string
+        type: array
+      linkedin:
+        items:
+          type: string
+        type: array
+      pinterest:
+        items:
+          type: string
+        type: array
+      tiktok:
+        items:
+          type: string
+        type: array
+      twitter:
+        items:
+          type: string
+        type: array
+      youtube:
+        items:
+          type: string
+        type: array
+    type: object
+  dto.TableRequest:
+    properties:
+      class:
+        description: |-
+          HTML class names to match found &lt;table&gt; elements against.
+          Matches all class names if none supplied.
+        items:
+          type: string
+        type: array
+      force_refresh:
+        description: |-
+          Refresh cached version; works with tag (rewrites cached version with
+          the one got from the ms).
+        type: boolean
+      headless_browser:
+        allOf:
+        - $ref: '#/definitions/enum.HeadlessStrategy'
+        description: Headless browser mode (false, true, smart, random).
+      headless_random_percent:
+        description: The probability of headless kicking in, in the random mode.
+        maximum: 100
+        minimum: 0
+        type: integer
+      read_only:
+        description: Don't try to download page if it's not already in the cache.
+        type: boolean
+      skip_robots_check:
+        description: Force skip robots.txt check.
+        type: boolean
+      tag:
+        description: |-
+          Try to get the page version with this tag; if none found, get fresh
+          page version from ms (and cache it with this tag). Should be used
+          with [service] and [mode] parameters.
+        type: string
+      unwrap_links:
+        description: |-
+          Unwrap links from &lt;a&gt; and similar elements, or just extract
+          their text.
+        type: boolean
+      url:
+        type: string
+    required:
+    - url
+    type: object
+  dto.TableResponse:
+    properties:
+      cache:
+        $ref: '#/definitions/dto.CacheEntry-dto_CachedWebpage'
+      encoding:
+        type: string
+      error:
+        $ref: '#/definitions/errors.CrawlerError'
+      final_url:
+        type: string
+      headers:
+        additionalProperties:
+          type: string
+        type: object
+      headless_used:
+        type: boolean
+      original_url:
+        type: string
+      parsed:
+        items:
+          $ref: '#/definitions/dto.ParsedTable'
+        type: array
+      redirect_chain:
+        items:
+          type: string
+        type: array
+      request:
+        $ref: '#/definitions/dto.TableRequest'
+      request_headers:
+        additionalProperties:
+          type: string
+        type: object
+      request_user_agent:
+        type: string
+      response_size:
+        type: integer
+      response_time:
+        type: number
+      status:
+        type: integer
+      tried_url_options:
+        items:
+          type: string
+        type: array
+    type: object
+  dto.TwitterProperties:
+    properties:
+      description:
+        type: string
+      title:
+        type: string
+    type: object
+  enum.ContentParserType:
+    enum:
+    - html
+    type: string
+    x-enum-varnames:
+    - ContentParserHtml
+  enum.HeadlessStrategy:
+    enum:
+    - "false"
+    - "true"
+    - smart
+    - random
+    type: string
+    x-enum-varnames:
+    - HeadlessStrategyFalse
+    - HeadlessStrategyTrue
+    - HeadlessStrategySmart
+    - HeadlessStrategyRandom
+  errors.CrawlerError:
+    properties:
+      code:
+        type: string
+      context:
+        additionalProperties: {}
+        description: 'NOTE(evgenymng): subject to change'
+        type: object
+      error_repr:
+        type: string
+      error_type:
+        type: string
+      reason:
+        type: string
+    type: object
+info:
+  contact: {}
+  title: Web Crawler
+paths:
+  /delay:
+    get:
+      consumes:
+      - text/plain
+      parameters:
+      - in: query
+        name: random_delay
+        type: boolean
+      - in: query
+        name: seconds
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema: {}
+        "400":
+          description: Bad Request
+          schema: {}
+      security:
+      - ApiKeyAuth: []
+      summary: Get delayed response
+      tags:
+      - misc
+  /parse:
+    get:
+      consumes:
+      - text/plain
+      parameters:
+      - description: Add debug information to json response.
+        in: query
+        name: debug
+        type: boolean
+      - description: |-
+          Sleep for a given amount of seconds before returning the response.
+          Useful for debugging.
+        in: query
+        maximum: 120
+        minimum: 0
+        name: debug_sleep
+        type: integer
+      - description: |-
+          Masquerade as a regular browser client, not as "orbbot".
+          Only for headless mode, debug purposes only.
+        in: query
+        name: fake_user_agent
+        type: boolean
+      - collectionFormat: csv
+        description: Don't return full response, only listed fields.
+        in: query
+        items:
+          type: string
+        name: field
+        type: array
+      - description: |-
+          Refresh cached version; works with tag (rewrites cached version with
+          the one got from the ms).
+        in: query
+        name: force_refresh
+        type: boolean
+      - description: Headless browser mode (false, true, smart, random).
+        enum:
+        - "false"
+        - "true"
+        - smart
+        - random
+        in: query
+        name: headless_browser
+        type: string
+        x-enum-varnames:
+        - HeadlessStrategyFalse
+        - HeadlessStrategyTrue
+        - HeadlessStrategySmart
+        - HeadlessStrategyRandom
+      - description: The probability of headless kicking in, in the random mode.
+        in: query
+        maximum: 100
+        minimum: 0
+        name: headless_random_percent
+        type: integer
+      - description: Parser type.
+        enum:
+        - html
+        in: query
+        name: parser
+        type: string
+        x-enum-varnames:
+        - ContentParserHtml
+      - description: Don't try to download page if it's not already in the cache.
+        in: query
+        name: read_only
+        type: boolean
+      - description: Force skip robots.txt check.
+        in: query
+        name: skip_robots_check
+        type: boolean
+      - description: Retry timeouts (with headless, then with fake user-agent).
+        in: query
+        name: smart_retries
+        type: boolean
+      - description: |-
+          NOTE(evgenymng): This is for the backwards compatibility with
+          the Contact Extractor.
+        in: query
+        name: '-'
+        type: string
+      - in: query
+        name: url
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ParseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Fetch and parse website content
+      tags:
+      - crawling
+  /ping:
+    get:
+      consumes:
+      - text/plain
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Ping the service
+      tags:
+      - misc
+  /table:
+    get:
+      consumes:
+      - text/plain
+      parameters:
+      - collectionFormat: csv
+        description: |-
+          HTML class names to match found &lt;table&gt; elements against.
+          Matches all class names if none supplied.
+        in: query
+        items:
+          type: string
+        name: class
+        type: array
+      - description: |-
+          Refresh cached version; works with tag (rewrites cached version with
+          the one got from the ms).
+        in: query
+        name: force_refresh
+        type: boolean
+      - description: Headless browser mode (false, true, smart, random).
+        enum:
+        - "false"
+        - "true"
+        - smart
+        - random
+        in: query
+        name: headless_browser
+        type: string
+        x-enum-varnames:
+        - HeadlessStrategyFalse
+        - HeadlessStrategyTrue
+        - HeadlessStrategySmart
+        - HeadlessStrategyRandom
+      - description: The probability of headless kicking in, in the random mode.
+        in: query
+        maximum: 100
+        minimum: 0
+        name: headless_random_percent
+        type: integer
+      - description: Don't try to download page if it's not already in the cache.
+        in: query
+        name: read_only
+        type: boolean
+      - description: Force skip robots.txt check.
+        in: query
+        name: skip_robots_check
+        type: boolean
+      - description: |-
+          Try to get the page version with this tag; if none found, get fresh
+          page version from ms (and cache it with this tag). Should be used
+          with [service] and [mode] parameters.
+        in: query
+        name: tag
+        type: string
+      - description: |-
+          Unwrap links from &lt;a&gt; and similar elements, or just extract
+          their text.
+        in: query
+        name: unwrap_links
+        type: boolean
+      - in: query
+        name: url
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.TableResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Find all tables by class names and parse them
+      tags:
+      - crawling
+  /version:
+    get:
+      consumes:
+      - text/plain
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Get Crawler version
+      tags:
+      - misc
+securityDefinitions:
+  ApiKeyAuth:
+    in: query
+    name: api_key
+    type: apiKey
+swagger: "2.0"

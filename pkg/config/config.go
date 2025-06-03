@@ -19,6 +19,7 @@ type ServerConfig struct {
 	Mode                string `env:"MODE, default=release"`
 	ShutdownTimeout     int    `env:"SHUTDOWN_TIMEOUT, default=10"`
 	EnablePprof         bool   `env:"ENABLE_PPROF, default=true"`
+	EnableDocs          bool   `env:"ENABLE_DOCS, default=true"`
 	MaxParallelRequests int    `env:"MAX_PARALLEL_REQUESTS, default=100"`
 	RequestQueueSize    int    `env:"REQUEST_QUEUE_SIZE, default=10"`
 }

@@ -9,6 +9,8 @@ import (
 
 	"github.com/gin-contrib/pprof"
 	"github.com/gin-gonic/gin"
+	swaggerfiles "github.com/swaggo/files"
+	ginswagger "github.com/swaggo/gin-swagger"
 	"go.uber.org/zap"
 )
 
@@ -19,6 +21,16 @@ func Start(ctx context.Context, e *gin.Engine, cfg config.ServerConfig) {
 	if cfg.EnablePprof {
 		pprof.Register(e)
 	}
+
+	g := e.Group("")
+
+	g.GET("/docs", func(c *gin.Context) {
+		c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
+	})
+	g.GET(
+		"/swagger/*any",
+		ginswagger.WrapHandler(swaggerfiles.Handler),
+	)
 
 	// disable trusted proxy warning
 	if err := e.SetTrustedProxies(nil); err != nil {
