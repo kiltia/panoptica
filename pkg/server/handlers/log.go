@@ -20,7 +20,7 @@ import (
 //
 //	@produce	json
 //
-//	@param		request	query		dto.LogRequest false	"Request body"
+//	@param		request	query	dto.LogRequest	false	"Request body"
 //
 //	@router		/log [get]
 func LogHandler(
