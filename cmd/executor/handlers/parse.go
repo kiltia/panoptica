@@ -27,7 +27,7 @@ import (
 func GetParse(c *gin.Context, appState *internal.AppState) {
 	var request dto.ExecutorRequest
 	err := request.FromContext(c)
-	zap.S().Debugw("Request is parsed", zap.Any("request", request))
+	zap.S().Debugw("Request is parsed", "request", request)
 	if err != nil {
 		c.JSON(http.StatusUnprocessableEntity, map[string]any{
 			"error":      "Failed to validate input parameters",
@@ -54,7 +54,9 @@ func GetParse(c *gin.Context, appState *internal.AppState) {
 	if len(responses) == 0 {
 		c.JSON(
 			http.StatusServiceUnavailable,
-			map[string]string{"error": "Crawler executor request is timed out"},
+			map[string]string{
+				"error": "Crawler executor request is timed out",
+			},
 		)
 	} else if len(responses) == 1 {
 		c.JSON(http.StatusOK, responses[0].RawBody)
