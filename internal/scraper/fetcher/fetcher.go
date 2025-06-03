@@ -50,10 +50,8 @@ func (f *Fetcher) Fetch(
 	switch opts.Strat {
 	case enum.HeadlessStrategyTrue:
 		data, err = f.headless.Do(ctx, url, opts)
-
 	case enum.HeadlessStrategyFalse:
 		data, err = f.simple.Do(ctx, url, opts)
-
 	default:
 		zap.S().Warn("Unknown headless strategy, fallback to simple strategy")
 		data, err = f.simple.Do(ctx, url, opts)

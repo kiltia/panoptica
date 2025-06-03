@@ -81,23 +81,9 @@ func NewSimpleFetcher(
 	return &f, nil
 }
 
-// Fetches content using regular HTTP client.
-func (f *SimpleFetcher) Do(
-	ctx context.Context,
-	url string,
-	opts FetchOptions,
-) (dto.FetcherResult, error) {
-	zap.S().Debug(
-		"Performing simple fetching",
-	)
-	data, err := f.simpleGet(ctx, url, opts)
-	data.UserAgent = SimpleUserAgent
-	return data, err
-}
-
 // Navigate to the specified URL, follow redirects,
 // and get page's content, response status code, or error, if any.
-func (f *SimpleFetcher) simpleGet(
+func (f *SimpleFetcher) Do(
 	ctx context.Context,
 	origUrl string,
 	opts FetchOptions,
@@ -105,6 +91,7 @@ func (f *SimpleFetcher) simpleGet(
 	data dto.FetcherResult,
 	err error,
 ) {
+	data.UserAgent = SimpleUserAgent
 	debugInfo := map[string]any{
 		"from": "resty",
 		"url":  origUrl,
