@@ -37,11 +37,6 @@ func (r *ExecutorRequest) FromContext(
 	return err
 }
 
-type ScraperResponse struct {
-	RawBody     map[string]any
-	PartialBody PartialParseBody
-}
-
 type PartialParsed struct {
 	Urls []ScrapedUrl `json:"urls"`
 }

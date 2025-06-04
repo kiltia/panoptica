@@ -11,9 +11,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
-	serr "crawler/internal/scraper/errors"
-	"crawler/internal/scraper/fetcher/cache"
 	"crawler/pkg/dto"
 	"crawler/pkg/errors"
 
@@ -21,6 +20,7 @@ import (
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
 	"go.uber.org/zap"
+	"crawler/pkg/headers"
 )
 
 type HeadlessFetcher struct {
@@ -223,7 +223,7 @@ func NewHeadlessFetcher(
 		f.allocCtx,
 	)
 
-	f.headers = HeadlessClientHeaders()
+	f.headers = headers.HeadlessClientHeaders()
 
 	ch := make(chan struct{})
 	close(ch)
@@ -251,7 +251,7 @@ func (f *HeadlessFetcher) Do(
 			"Attempt to perform headless browser fetch, " +
 				"when it wasn't enabled in the first place.",
 		)
-		return data, serr.NewHeadlessNotEnabledError(
+		return data, errors.NewHeadlessNotEnabledError(
 			map[string]any{},
 		)
 	}
@@ -277,7 +277,7 @@ func (f *HeadlessFetcher) Do(
 
 	data, err = f.headlessNavigate(ctx, url)
 	data.HeadlessUsed = true
-	data.UserAgent = HeadlessUserAgent
+	data.UserAgent = headers.HeadlessUserAgent
 	if err != nil {
 		return data, err
 	}
@@ -337,7 +337,7 @@ func extractCertificate(
 	return nil, err
 }
 
-func (f HeadlessFetcher) WaitForBrowser(ctx context.Context) error {
+func (f HeadlessFetcher) waitForBrowser(ctx context.Context) error {
 	select {
 	case <-f.swapBarrier.Load().(chan struct{}):
 	case <-ctx.Done():
@@ -359,27 +359,22 @@ func (f *HeadlessFetcher) headlessNavigate(
 		config.C.Headless.Timeout,
 	)
 	defer cancel()
-
 	// NOTE(nrydanov): This is required as the headless browser sometimes
 	// crashes. If it happens, it restarts the browser, but all started
 	// requrests are stopped until the browser is restarted.
-	err := f.WaitForBrowser(headlessCtx)
+	err := f.waitForBrowser(headlessCtx)
 	if err != nil {
 		return dto.FetcherResult{}, err
 	}
-
 	tabCtx, _ := chromedp.NewContext(f.brCtx)
-
 	context.AfterFunc(headlessCtx, func() {
 		logger.Debug(
 			"Headless context is done, closing tab context",
 		)
 		_ = chromedp.Cancel(tabCtx)
 	})
-
 	wg := sync.WaitGroup{}
 	state := NewHeadlessRequestState()
-
 	chromedp.ListenTarget(tabCtx, func(ev any) {
 		state.Add(ev)
 		switch e := ev.(type) {
@@ -392,7 +387,6 @@ func (f *HeadlessFetcher) headlessNavigate(
 			}()
 		}
 	})
-
 	// tasks to navigate and wait for JavaScript execution
 	tasks := chromedp.Tasks{
 		network.Enable(),
@@ -471,11 +465,9 @@ func (f *HeadlessFetcher) headlessNavigate(
 		}),
 		chromedp.OuterHTML("html", &state.Content),
 	}
-
 	if err := chromedp.Run(tabCtx, tasks); err != nil {
 		logger.Debugw("Error occured while running headless", "error", err)
 		return dto.FetcherResult{}, f.handleError(err, map[string]any{})
-
 	}
 
 	return state.GetFetchResult(), nil
@@ -495,10 +487,9 @@ func (f *HeadlessFetcher) handleError(
 		return cerr
 	}
 
-	if stderrors.Is(err, context.DeadlineExceeded) ||
-		stderrors.Is(err, context.Canceled) {
+	if stderrors.Is(err, context.Canceled) {
 		zap.S().Debug("Headless request is timed out")
-		return serr.NewHeadlessTimeoutError(
+		return errors.NewHeadlessTimeoutError(
 			"Headless request is timed out",
 			debugInfo,
 			err,
@@ -509,15 +500,15 @@ func (f *HeadlessFetcher) handleError(
 	// https://source.chromium.org/chromium/chromium/src/+/main:net/base/net_error_list.h
 	strErr := err.Error()
 	if strings.Contains(strErr, "net::ERR_NAME_NOT_RESOLVED") {
-		return serr.NewDnsError(debugInfo, err)
+		return errors.NewDnsError(debugInfo, err)
 	} else if strings.Contains(strErr, "net::ERR_CERT") {
-		return serr.NewCertificateError(
+		return errors.NewCertificateError(
 			"Something is wrong with the SSL certificate",
 			debugInfo,
 			err,
 		)
 	} else if strings.Contains(strErr, "net:ERR_BLOCKED_BY_CLIENT") {
-		return serr.NewBlockedByClientError(
+		return errors.NewBlockedByClientError(
 			debugInfo,
 			err,
 		)
@@ -525,6 +516,6 @@ func (f *HeadlessFetcher) handleError(
 		zap.S().Debug(
 			"Unknown error in headless error handling routine",
 		)
-		return serr.NewUnexpectedError(err.Error(), debugInfo, err)
+		return errors.NewUnexpectedError(err.Error(), debugInfo, err)
 	}
 }

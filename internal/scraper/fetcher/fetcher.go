@@ -3,8 +3,8 @@ package fetcher
 import (
 	"context"
 
+	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
-	"crawler/internal/scraper/fetcher/cache"
 	"crawler/internal/scraper/parser"
 	"crawler/pkg/dto"
 	"crawler/pkg/enum"

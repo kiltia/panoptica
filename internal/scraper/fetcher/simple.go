@@ -10,11 +10,11 @@ import (
 	"net/url"
 	"time"
 
+	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
-	serr "crawler/internal/scraper/errors"
-	"crawler/internal/scraper/fetcher/cache"
 	"crawler/pkg/dto"
 	"crawler/pkg/errors"
+	"crawler/pkg/headers"
 	"crawler/pkg/util"
 
 	"github.com/go-resty/resty/v2"
@@ -67,7 +67,7 @@ func NewSimpleFetcher(
 	// main HTTP client
 	f.httpClient = resty.New().
 		SetTimeout(config.C.Simple.Timeout).
-		SetHeaders(SimpleClientHeaders()).
+		SetHeaders(headers.SimpleClientHeaders()).
 		SetRetryCount(2).
 		SetCloseConnection(true).
 		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
@@ -81,6 +81,94 @@ func NewSimpleFetcher(
 	return &f, nil
 }
 
+// NOTE(evgenymng, nrydanov): this entire logic should (probably?) be moved to
+// the executor.
+//
+// This function tries to find out, if the crawler is banned
+// from accessing the [url].
+//
+// HTTP response codes are interpreted according to Google's spec.
+// For more info, see the implementation of [robotstxt.FromStatusAndBytes].
+//
+// Server-side errors are interpreted as a "no". In case of unexpected
+// error, returns one.
+func (f *SimpleFetcher) handleRobotsTxt(
+	ctx context.Context,
+	currUrl url.URL,
+	debugInfo map[string]any,
+) (*string, bool, error) {
+	robotsUrl := currUrl
+	robotsUrl.Path = "/robots.txt"
+	robotsUrlStr := robotsUrl.String()
+
+	var cached *dto.CacheEntry[dto.CachedRobots]
+	var err error
+	if f.cclient != nil {
+		cached, err = f.cclient.GetRobots(robotsUrlStr)
+		if err != nil {
+			zap.S().Warnw("Failed to fetch data from the cache", "error", err)
+		}
+	}
+
+	var content string
+	var robots *robotstxt.RobotsData
+	if cached != nil { // parse from the cache
+		content = cached.Data.Content
+		robots, err = robotstxt.FromString(content)
+		if err != nil {
+			return &content, false, errors.NewUnexpectedError(
+				"Failed to parse cached robots.txt",
+				debugInfo,
+				err,
+			)
+		}
+	} else { // fetch from the web
+		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
+		if err != nil {
+			return nil, true, errors.NewUnexpectedError(
+				"Error fetching robots.txt from the website. Allowing access",
+				debugInfo,
+				err,
+			)
+		}
+
+		robotsBytes := resp.Body()
+		content = string(robotsBytes)
+		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), robotsBytes)
+		if err != nil {
+			return &content,
+				true,
+				errors.NewRobotsTxtParseError(debugInfo, err)
+		}
+
+		if f.cclient != nil {
+			content := string(resp.Body())
+			data := dto.CachedRobots{
+				Url:     robotsUrlStr,
+				Content: content,
+			}
+			if err = f.cclient.UpsertRobots(data); err != nil {
+				return &content, false, errors.NewUnexpectedError(
+					"Error writing robots.txt to the cache",
+					debugInfo,
+					err,
+				)
+			}
+		}
+	}
+
+	// group that matches crawler's user agent
+	grp := robots.FindGroup(headers.SimpleUserAgent)
+	if grp == nil {
+		return &content, true, nil
+	}
+	if !grp.Test(currUrl.Path) {
+		return &content, false, errors.NewDisallowedError(debugInfo)
+	}
+
+	return &content, true, nil
+}
+
 // Navigate to the specified URL, follow redirects,
 // and get page's content, response status code, or error, if any.
 func (f *SimpleFetcher) Do(
@@ -91,7 +179,7 @@ func (f *SimpleFetcher) Do(
 	data dto.FetcherResult,
 	err error,
 ) {
-	data.UserAgent = SimpleUserAgent
+	data.UserAgent = headers.SimpleUserAgent
 	debugInfo := map[string]any{
 		"from": "resty",
 		"url":  origUrl,
@@ -217,7 +305,7 @@ func (f *SimpleFetcher) Do(
 			data.Redirects = append(data.Redirects, currUrlStr)
 			switch {
 			case data.StatusCode >= 400:
-				errCh <- serr.NewSiteErrorStatusError(data.StatusCode, debugInfo)
+				errCh <- errors.NewSiteErrorStatusError(data.StatusCode, debugInfo)
 				return
 			case data.StatusCode >= 300 && data.StatusCode < 400:
 				prevUrl = currUrl
@@ -232,7 +320,7 @@ func (f *SimpleFetcher) Do(
 				}
 
 				if util.Contains(redirectBlacklist, currUrl.Host) {
-					err = serr.NewBlackListRedirectError(debugInfo)
+					err = errors.NewBlackListRedirectError(debugInfo)
 					zap.S().Debug("Got redirect on domain from blacklist")
 					errCh <- err
 					return
@@ -256,7 +344,7 @@ func (f *SimpleFetcher) Do(
 			}
 		}
 
-		errCh <- serr.NewTooManyRedirectsError(debugInfo)
+		errCh <- errors.NewTooManyRedirectsError(debugInfo)
 	}()
 
 	select {
@@ -265,7 +353,7 @@ func (f *SimpleFetcher) Do(
 	case err := <-errCh:
 		return data, f.handleError(err, debugInfo)
 	case <-ctx.Done():
-		return data, serr.NewSimpleTimeoutError(
+		return data, errors.NewSimpleTimeoutError(
 			"Simple fetcher operation timed out",
 			debugInfo,
 			ctx.Err(),
@@ -278,95 +366,6 @@ func (f *SimpleFetcher) parseResponseBody(
 ) (string, string, error) {
 	content, encoding, err := util.ToUtf8(resp.Header(), resp.Body())
 	return content, encoding, err
-}
-
-// NOTE(evgenymng): this entire logic should be moved to
-// the executor.
-//
-// This function tries to find out, if the crawler is banned
-// from accessing the [url].
-//
-// HTTP response codes are interpreted according to Google's spec.
-// For more info, see the implementation of [robotstxt.FromStatusAndBytes].
-//
-// Server-side errors are interpreted as a "no". In case of unexpected
-// error, returns one.
-func (f *SimpleFetcher) handleRobotsTxt(
-	ctx context.Context,
-	currUrl url.URL,
-	debugInfo map[string]any,
-) (*string, bool, error) {
-	robotsUrl := currUrl
-	robotsUrl.Path = "/robots.txt"
-	robotsUrlStr := robotsUrl.String()
-
-	var cached *dto.CacheEntry[dto.CachedRobots]
-	var err error
-	if f.cclient != nil {
-		cached, err = f.cclient.GetRobots(robotsUrlStr)
-		if err != nil {
-			zap.S().Warnw("Failed to fetch data from the cache", "error", err)
-			return nil, true, nil
-		}
-	}
-
-	var content string
-	var robots *robotstxt.RobotsData
-	if cached != nil { // parse from the cache
-		content = cached.Data.Content
-		robots, err = robotstxt.FromString(content)
-		if err != nil {
-			return &content, false, serr.NewUnexpectedError(
-				"Failed to parse cached robots.txt",
-				debugInfo,
-				err,
-			)
-		}
-	} else { // fetch from the web
-		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
-		if err != nil {
-			return nil, true, serr.NewUnexpectedError(
-				"Error fetching robots.txt from the website. Allowing access",
-				debugInfo,
-				err,
-			)
-		}
-
-		robotsBytes := resp.Body()
-		content = string(robotsBytes)
-		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), robotsBytes)
-		if err != nil {
-			return &content,
-				true,
-				serr.NewRobotsTxtParseError(debugInfo, err)
-		}
-
-		if f.cclient != nil {
-			content := string(resp.Body())
-			data := dto.CachedRobots{
-				Url:     robotsUrlStr,
-				Content: content,
-			}
-			if err = f.cclient.UpsertRobots(data); err != nil {
-				return &content, false, serr.NewUnexpectedError(
-					"Error writing robots.txt to the cache",
-					debugInfo,
-					err,
-				)
-			}
-		}
-	}
-
-	// group that matches crawler's user agent
-	grp := robots.FindGroup(SimpleUserAgent)
-	if grp == nil {
-		return &content, true, nil
-	}
-	if !grp.Test(currUrl.Path) {
-		return &content, false, serr.NewDisallowedError(debugInfo)
-	}
-
-	return &content, true, nil
 }
 
 // This function tries to convert generic [error] to
@@ -390,29 +389,29 @@ func (f *SimpleFetcher) handleError(
 	var timeoutError *url.Error
 
 	if stderrors.As(err, &dnsErr) {
-		return serr.NewDnsError(debugInfo, err)
+		return errors.NewDnsError(debugInfo, err)
 	} else if stderrors.As(err, &opErr) {
 		opFields := debugInfo
 		opFields["op"] = opErr.Op
 		opFields["net"] = opErr.Net
 		opFields["source"] = opErr.Source
 		opFields["address"] = opErr.Addr
-		return serr.NewNetworkOperationError("Could not establish connection", opFields, err)
+		return errors.NewNetworkOperationError("Could not establish connection", opFields, err)
 	} else if stderrors.As(err, &addrErr) {
 		addrFields := debugInfo
 		addrFields["address"] = addrErr.Addr
-		return serr.NewAddressError(addrErr.Error(), addrFields, err)
+		return errors.NewAddressError(addrErr.Error(), addrFields, err)
 	} else if stderrors.As(err, &timeoutError) {
-		return serr.NewSimpleTimeoutError("TLS handshake timeout reached", debugInfo, err)
+		return errors.NewSimpleTimeoutError("TLS handshake timeout reached", debugInfo, err)
 	} else if stderrors.As(err, &unknownNetErr) {
 		netFields := debugInfo
 		netFields["network"] = unknownNetErr
-		return serr.NewNetworkError(serr.ErrorCodeUnexpected, err.Error(), netFields, err)
+		return errors.NewNetworkError(errors.ErrorCodeUnexpected, err.Error(), netFields, err)
 	}
 
 	strErr := err.Error()
 	if strErr == "invalid byte in chunk length" {
-		return serr.NewInvalidByteError(
+		return errors.NewInvalidByteError(
 			"Invalid byte in chunk length",
 			debugInfo,
 			err,
@@ -422,5 +421,5 @@ func (f *SimpleFetcher) handleError(
 	zap.S().Debug(
 		"Unknown error in simple error handling routine",
 	)
-	return serr.NewUnexpectedError(err.Error(), debugInfo, err)
+	return errors.NewUnexpectedError(err.Error(), debugInfo, err)
 }

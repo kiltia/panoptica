@@ -5,7 +5,7 @@ import (
 )
 
 // Constructor for "unsuccessful status code"
-func NewSiteatusError(
+func NewSiteErrorStatusError(
 	statusCode int16,
 	debugInfo map[string]any,
 	inner ...error,

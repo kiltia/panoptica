@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"crawler/internal/scraper/errors"
+	"crawler/pkg/errors"
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/dto"

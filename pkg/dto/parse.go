@@ -29,7 +29,7 @@ type ParseRequest struct {
 	Tag string `form:"-" json:"tag,omitempty"`
 
 	// Headless browser mode (false, true).
-	HeadlessStrategy enum.HeadlessStrategy `form:"headless_browser" binding:"omitempty,oneof=false true" json:"headless_browser,omitzero" enums:"false,true,smart,random"`
+	HeadlessStrategy enum.HeadlessStrategy `form:"headless_browser" binding:"omitempty,oneof=false true smart" json:"headless_browser,omitzero" enums:"false,true,smart,random"`
 
 	// Retry timeouts (with headless, then with fake user-agent).
 	SmartRetries bool `form:"smart_retries" json:"smart_retries,omitzero"`

@@ -5,6 +5,7 @@ import (
 	"crawler/internal/discoverer/logreg"
 	"crawler/pkg/dto"
 	"crawler/pkg/util"
+	"net/url"
 )
 
 type Discoverer struct {
@@ -86,11 +87,11 @@ func (d *Discoverer) getUrlEmbedding(
 
 func (d *Discoverer) IsHeadlessNeeded(
 	urls []dto.ScrapedUrl,
-	hostUrl string,
+	hostUrl *url.URL,
 ) (bool, error) {
 	embeddings := make([][]float64, 0)
 	for _, url := range urls {
-		if url.IsUseful(hostUrl) {
+		if url.IsUseful(*hostUrl) {
 			embedding, err := d.getUrlEmbedding(url)
 			if err != nil {
 				return false, err

@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"strings"
 
-	serr "crawler/internal/scraper/errors"
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/dto"
@@ -23,8 +22,8 @@ func ValidateUrl(originalUrl string) error {
 	if !urlRegex.MatchString(originalUrl) {
 		msg := "URL does not pass basic validation"
 		zap.S().Warn(msg)
-		return serr.NewBadRequestError(
-			serr.ErrorCodeInvalidUrl,
+		return errors.NewBadRequestError(
+			errors.ErrorCodeInvalidUrl,
 			msg,
 			nil,
 		)
