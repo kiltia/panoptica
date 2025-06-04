@@ -10,23 +10,12 @@ import (
 
 func parseResponse(
 	raw []byte,
-) (dto.ScraperResponse, error) {
-	var rawResult map[string]any
-	if err := json.Unmarshal(raw, &rawResult); err != nil {
+) (*dto.ParseResponse, error) {
+	var result dto.ParseResponse
+	if err := json.Unmarshal(raw, &result); err != nil {
 		zap.S().Errorw("JSON unmarshal error", "error", err)
-		return dto.ScraperResponse{}, err
-	}
-	var partialResult dto.PartialParseBody
-	if err := json.Unmarshal(raw, &partialResult); err != nil {
-		zap.S().Errorw(
-			"JSON unmarshal error",
-			err,
-			zap.ByteString("raw", raw),
-		)
+		return &dto.ParseResponse{}, err
 	}
 
-	return dto.ScraperResponse{
-		RawBody:     rawResult,
-		PartialBody: partialResult,
-	}, nil
+	return &result, nil
 }

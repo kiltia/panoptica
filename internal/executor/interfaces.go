@@ -120,5 +120,5 @@ type TaskExecutor interface {
 		ctx context.Context,
 		r *ScraperRequestEvent,
 		body dto.ParseRequest,
-	) (dto.ScraperResponse, error)
+	) (*dto.ParseResponse, error)
 }

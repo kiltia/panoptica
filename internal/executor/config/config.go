@@ -59,7 +59,7 @@ type RuntimeConfig struct {
 	PubSubProvider         PubSubProviderType  `env:"PUBSUB_PROVIDER, default=inmemory"`
 	StateProvider          StateProviderType   `env:"STATE_PROVIDER, default=inmemory"`
 	StorageProvider        StorageProviderType `env:"STORAGE_PROVIDER, default=inmemory"`
-	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=120s"`
+	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=300s"`
 }
 
 type RedisConfig struct {
@@ -77,13 +77,16 @@ func (c RedisConfig) GetAddr() string {
 }
 
 type CrawlerConfig struct {
-	SimpleHost      string        `env:"SCRAPER_SIMPLE_SERVICE_HOST, default=127.0.0.1"`
-	SimplePort      string        `env:"SCRAPER_SIMPLE_SERVICE_PORT, default=8080"`
-	HeadlessHost    string        `env:"SCRAPER_HEADLESS_SERVICE_HOST, default=127.0.0.1"`
-	HeadlessPort    string        `env:"SCRAPER_HEADLESS_SERVICE_PORT, default=8080"`
-	SimpleTimeout   time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
-	HeadlessTimeout time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
-	RequestTimeout  time.Duration `env:"REQUEST_TIMEOUT, default=60s"`
+	SimpleHost       string        `env:"SCRAPER_SIMPLE_SERVICE_HOST, default=127.0.0.1"`
+	SimplePort       string        `env:"SCRAPER_SIMPLE_SERVICE_PORT, default=8080"`
+	HeadlessHost     string        `env:"SCRAPER_HEADLESS_SERVICE_HOST, default=127.0.0.1"`
+	HeadlessPort     string        `env:"SCRAPER_HEADLESS_SERVICE_PORT, default=8080"`
+	SimpleTimeout    time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
+	HeadlessTimeout  time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
+	RobotsTxtTimeout time.Duration `env:"ROBOTS_TXT_TIMEOUT, default=5s"`
+	RequestTimeout   time.Duration `env:"REQUEST_TIMEOUT, default=60s"`
+	MaxUsefulUrls    int           `env:"MAX_USEFUL_URLS, default=20"`
+	StableUsefulUrls bool          `env:"STABLE_USEFUL_URLS, default=false"`
 }
 
 func (c CrawlerConfig) GetSimpleAddress() string {

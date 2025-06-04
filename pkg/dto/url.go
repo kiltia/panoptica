@@ -17,11 +17,10 @@ type ScrapedUrl struct {
 	PathText   string        `json:"-"`
 }
 
-func (cu ScrapedUrl) sameDomain(hostUrl string) bool {
-	hostURL, _ := url.Parse(hostUrl)
-	finalURL, _ := url.Parse(cu.FinalUrl)
-	partsTarget := strings.Split(finalURL.Hostname(), ".")
-	partsDomain := strings.Split(hostURL.Hostname(), ".")
+func (cu ScrapedUrl) sameDomain(hostUrl url.URL) bool {
+	finalUrl, _ := url.Parse(cu.FinalUrl)
+	partsTarget := strings.Split(finalUrl.Hostname(), ".")
+	partsDomain := strings.Split(hostUrl.Hostname(), ".")
 	if len(partsDomain) > len(partsTarget) {
 		return false
 	}
@@ -33,19 +32,20 @@ func (cu ScrapedUrl) sameDomain(hostUrl string) bool {
 	return true
 }
 
-func (cu ScrapedUrl) IsUseful(hostUrl string) bool {
+func (cu ScrapedUrl) IsUseful(hostUrl url.URL) bool {
 	finalURL, _ := url.Parse(cu.FinalUrl)
+	hostUrl.Fragment = ""
 
-	var badExt bool
-	for _, ext := range util.IgnoredExtensions {
+	var usefulExt bool
+	for _, ext := range util.UsefulExtensions {
 		if strings.HasSuffix(finalURL.Path, ext) {
-			badExt = true
+			usefulExt = true
 			break
 		}
 	}
 	return finalURL.Hostname() != "" && cu.sameDomain(hostUrl) &&
 		cu.Type == "href" &&
-		!badExt && cu.FinalUrl != hostUrl
+		usefulExt && cu.FinalUrl != hostUrl.String()
 }
 
 func (cu ScrapedUrl) AsDiscovererInput() (string, string) {

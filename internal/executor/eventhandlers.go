@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"crawler/internal/executor/config"
 	"crawler/internal/executor/state"
 	"crawler/pkg/dto"
 	"crawler/pkg/util"
@@ -14,7 +13,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (eh *EventProcessor) handleScraperResponse(
+func (ep *EventProcessor) handleScraperResponse(
 	ctx context.Context,
 	event *ScraperResponseEvent,
 ) error {
@@ -23,37 +22,35 @@ func (eh *EventProcessor) handleScraperResponse(
 		"domain", event.Domain,
 		"event", event,
 	)
-	logger.Debug(
-		"Handling crawler response",
-	)
+	logger.Debug("Handling crawler response")
 
-	err := eh.state.ClearRequestData(ctx, event.Domain, event.RequestId)
+	err := ep.state.ClearRequestData(ctx, event.Domain, event.RequestId)
 	if err != nil {
-		logger.Error(
+		logger.Errorw(
 			"Error while clearing request data",
-			zap.Error(err),
+			"error", err,
 		)
 		return err
 	}
 
-	requestId, err := eh.state.GetNextRequest(ctx, event.Domain)
+	requestId, err := ep.state.GetNextRequest(ctx, event.Domain)
 	if err != nil {
-		logger.Error("Error while getting next request", zap.Error(err))
+		logger.Errorw("Error while getting next request", "error", err)
 		return err
 	}
 
 	if requestId != uuid.Nil {
 		logger.Debug("Extracted next request ID")
-		err := eh.eventProvider.FireScraperRequest(logger,
+		err := ep.eventProvider.FireScraperRequest(logger,
 			&ScraperRequestEvent{
 				RequestId: requestId,
 				Domain:    event.Domain,
 			},
 		)
 		if err != nil {
-			logger.Error(
+			logger.Errorw(
 				"Error while firing crawler request",
-				zap.Error(err),
+				"error", err,
 			)
 			return err
 		}
@@ -62,7 +59,7 @@ func (eh *EventProcessor) handleScraperResponse(
 	return nil
 }
 
-func (eh *EventProcessor) handleScraperRequest(
+func (ep *EventProcessor) handleScraperRequest(
 	ctx context.Context,
 	event *ScraperRequestEvent,
 ) error {
@@ -83,19 +80,19 @@ func (eh *EventProcessor) handleScraperRequest(
 		}
 		jsonPayload, err := json.Marshal(payload)
 		if err != nil {
-			logger.Error(
+			logger.Errorw(
 				"Error while marshalling error payload",
-				zap.Error(err),
+				"error", err,
 			)
 			return
 		}
 		key := fmt.Sprintf(
 			"%s:%s:%s",
-			state.RedisPrefix,
+			state.CrawlingPrefix,
 			event.RequestId.String(),
 			state.RedisResponsePostfix,
 		)
-		err = eh.pubsub.Notify(ctx, key, string(jsonPayload))
+		err = ep.pubsub.Notify(ctx, key, string(jsonPayload))
 		if err != nil {
 			logger.Errorw(
 				"Error while notifying pubsub",
@@ -108,73 +105,73 @@ func (eh *EventProcessor) handleScraperRequest(
 
 	var body dto.ParseRequest
 
-	rawBody, err := eh.state.GetRequestBody(ctx, event.RequestId)
+	rawBody, err := ep.state.GetRequestBody(ctx, event.RequestId)
 	if err != nil {
-		logger.Error("Error while getting body", zap.Error(err))
+		logger.Errorw("Error while getting body", "error", err)
 		return err
 	}
 
 	err = json.Unmarshal(rawBody, &body)
 	if err != nil {
-		logger.Error(
+		logger.Errorw(
 			"Error while unmarshalling body",
-			zap.Error(err),
+			"error", err,
 		)
 		return err
 	}
 
-	err = eh.state.AddActiveRequest(
+	err = ep.state.AddActiveRequest(
 		ctx,
 		body.Url,
 	)
 	if err != nil {
-		logger.Error(
+		logger.Errorw(
 			"Error while adding active request",
-			zap.Error(err),
+			"error", err,
 		)
 		return err
 	}
 	defer func() {
-		err := eh.state.DeleteActiveRequest(ctx, body.Url)
+		err := ep.state.DeleteActiveRequest(ctx, body.Url)
 		if err != nil {
-			zap.S().Errorw("Failed to delete active request", "error", err)
+			logger.Errorw("Failed to delete active request", "error", err)
 		}
 	}()
 
-	resp, err := eh.taskExecutor.PerformRequest(
-		eh.state,
+	resp, err := ep.taskExecutor.PerformRequest(
+		ep.state,
 		ctx,
 		event,
 		body,
 	)
 	if err != nil {
-		logger.Error(
+		logger.Errorw(
 			"Task executor failed to perform request",
-			zap.Error(err),
+			"error", err,
 		)
 		return err
 	}
 
-	rawResponse, err := json.Marshal(resp.RawBody)
+	rawResponse, err := json.Marshal(resp)
 	if err != nil {
-		logger.Error("Error while marshalling response", zap.Error(err))
+		logger.Errorw("Error while marshalling response", "error", err)
 	}
-	err = eh.storage.SaveResponse(ctx, event.RequestId, rawResponse)
+	err = ep.storage.SaveResponse(ctx, event.RequestId, rawResponse)
 	if err != nil {
-		logger.Error("Error while saving response", zap.Error(err))
+		logger.Errorw("Error while saving response", "error", err)
 		return err
 	} else {
 		logger.Debug("Response is saved")
 	}
 
-	err = eh.eventProvider.FireScraperResponse(logger, &ScraperResponseEvent{
+	err = ep.eventProvider.FireScraperResponse(logger, &ScraperResponseEvent{
 		RequestId: event.RequestId,
 		Domain:    event.Domain,
 	})
 	if err != nil {
-		logger.Error(
+		logger.Errorw(
 			"Error while firing crawler response event",
-			zap.Error(err),
+			"error", err,
 		)
 		return err
 	}
@@ -182,38 +179,33 @@ func (eh *EventProcessor) handleScraperRequest(
 	return nil
 }
 
-func (eh *EventProcessor) handleIncomingRequest(
+func (ep *EventProcessor) handleIncomingRequest(
 	ctx context.Context,
 	event *IncomingRequestEvent,
 	handlerFunc ExecutionHandler,
-) error {
+) (err error) {
 	defer close(event.RespCh)
-
-	url := event.Request.Url
-	domain, err := util.GetDomain(url)
-	if err != nil {
-		return err
-	}
 	logger := zap.S().With(
 		"request_id", event.RequestId.String(),
-		"domain", domain,
+		"domain", event.Domain,
 		"event", event,
 	)
 	logger.Debug(
 		"Handling incoming request",
 	)
 
-	event.Domain = domain
-
-	serialized, err := json.Marshal(event.Request)
+	url := event.Request.Url
+	event.Domain, err = util.GetDomain(url)
 	if err != nil {
 		return err
 	}
 
-	if err := eh.state.SaveRequestBody(
-		ctx, event.RequestId, serialized, domain,
+	serialized, err := json.Marshal(event.Request)
+
+	if err := ep.state.SaveRequestBody(
+		ctx, event.RequestId, serialized, event.Domain,
 	); err != nil {
-		logger.Errorw("Failed to save request body", zap.Error(err))
+		logger.Errorw("Failed to save request body", "error", err)
 		return err
 	} else {
 		logger.Debug("Request body is saved")
@@ -222,42 +214,9 @@ func (eh *EventProcessor) handleIncomingRequest(
 	var ev ScraperRequestEvent
 	ev.AddExternalData(event)
 
-	locked, err := eh.state.TryLockDomain(
-		ctx,
-		domain,
-		event.RequestId,
-	)
-	if err != nil {
-		logger.Errorw(
-			"Got an error while trying to lock domain",
-			zap.Error(err),
-		)
-	} else {
-		logger.Debug("Domain is locked")
-	}
-
-	if locked || !event.Request.Polite {
-		if err := eh.eventProvider.FireScraperRequest(logger, &ev); err != nil {
-			logger.Errorw("Failed to fire crawler request", zap.Error(err))
-			return err
-		} else {
-			logger.Debug("Fired new crawler request")
-		}
-	} else {
-		if err := eh.state.AddPendingRequests(ctx, []uuid.UUID{event.RequestId}, domain); err != nil {
-			logger.Errorw("Failed to add pending requests", zap.Error(err))
-			return err
-		} else {
-			logger.Debug("Added URL to list of pending URLs for domain")
-		}
-	}
-	ctx, cancel := context.WithTimeout(ctx, config.C.Runtime.HandlerTimeout)
-	defer cancel()
-
 	return handlerFunc(
 		logger,
 		ctx,
 		event,
-		domain,
 	)
 }

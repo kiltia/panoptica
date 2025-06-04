@@ -6,7 +6,6 @@ import (
 
 	// NOTE(evgenymng): have to rely on the internal package before this
 	// middleware is rewritten.
-	serr "crawler/internal/scraper/errors"
 	"crawler/pkg/config"
 	"crawler/pkg/dto"
 	"crawler/pkg/errors"
@@ -27,7 +26,7 @@ import (
 // the request processing.
 
 func handleCrawlerError(c *gin.Context, cerr *errors.CrawlerError) {
-	zap.S().Warn("Handling crawler error", cerr)
+	zap.S().Debugw("Handling crawler error", "error", cerr)
 
 	switch resp := c.Value("resp").(type) {
 	case dto.ParseResponse:
@@ -40,7 +39,7 @@ func handleCrawlerError(c *gin.Context, cerr *errors.CrawlerError) {
 		return
 	}
 
-	if cerr.Type == serr.ErrorTypeUnexpected {
+	if cerr.Type == errors.ErrorTypeUnexpected {
 		respond(c, http.StatusInternalServerError, gin.H{
 			"error": cerr,
 		})
@@ -120,7 +119,7 @@ func ResponseHandler(cfg config.ServerConfig) gin.HandlerFunc {
 }
 
 func respondWithError(c *gin.Context, resp any, cerr *errors.CrawlerError) {
-	if cerr.Type == serr.ErrorTypeUnexpected {
+	if cerr.Type == errors.ErrorTypeUnexpected {
 		respond(c, http.StatusInternalServerError, resp)
 	} else {
 		respond(c, http.StatusOK, resp)

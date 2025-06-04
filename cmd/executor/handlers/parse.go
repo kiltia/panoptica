@@ -36,37 +36,34 @@ func GetParse(c *gin.Context, appState *internal.AppState) {
 		return
 	}
 
-	ch := make(chan *dto.ScraperResponse)
+	handlerCh := make(chan *dto.ParseResponse)
 
 	appState.Channels.IncomingRequests <- &internal.IncomingRequestEvent{
 		Request:   request,
-		RespCh:    ch,
+		RespCh:    handlerCh,
 		RequestId: uuid.New(),
 	}
 	zap.S().Debug("Request via HTTP is sent to channel")
 
-	var responses []*dto.ScraperResponse
-	for response := range ch {
-		responses = append(responses, response)
-	}
-	zap.S().Debug("Response is recieved by HTTP handler")
+	var responses []*dto.ParseResponse
 
-	if len(responses) == 0 {
+	for response := range handlerCh {
+		responses = append(responses, response)
+		zap.S().Debug("Response is recieved by HTTP handler")
+	}
+
+	select {
+	case <-c.Done():
 		c.JSON(
 			http.StatusServiceUnavailable,
 			map[string]string{
 				"error": "Crawler executor request is timed out",
 			},
 		)
-	} else if len(responses) == 1 {
-		c.JSON(http.StatusOK, responses[0].RawBody)
-	} else {
-		rawResponses := make([]map[string]any, len(responses))
-		for i, response := range responses {
-			if response != nil {
-				rawResponses[i] = response.RawBody
-			}
-		}
-		c.JSON(http.StatusOK, rawResponses)
+		return
+	default:
+		zap.S().Debug("Request is finished successfully")
+		c.Set("resp", responses)
 	}
+
 }

@@ -7,34 +7,14 @@ import (
 	"go.uber.org/zap"
 )
 
-var IgnoredExtensions = []string{
-	"avi",
-	"css",
-	"csv",
-	"doc",
-	"docx",
-	"dotx",
-	"exe",
-	"gif",
-	"jpeg",
-	"jpg",
-	"mp3",
-	"odt",
-	"pdf",
-	"png",
-	"rar",
-	"rtf",
-	"sha512",
-	"wav",
-	"wmv",
-	"xls",
-	"xlsx",
-	"xml",
-	"zip",
-	"ico",
+var UsefulExtensions = []string{
+	".html",
 }
 
 func GetDomain(input string) (string, error) {
+	if !strings.Contains(input, "://") {
+		input = "http://" + input
+	}
 	parsedUrl, err := url.Parse(input)
 	if err != nil {
 		zap.S().Errorw("Error while parsing URL", "error", err)
@@ -43,7 +23,6 @@ func GetDomain(input string) (string, error) {
 	if parsedUrl.Scheme == "" {
 		parsedUrl.Host = strings.Split(input, "/")[0]
 	}
-	domain := strings.TrimPrefix(parsedUrl.Host, "www.")
 
-	return domain, nil
+	return parsedUrl.Host, nil
 }

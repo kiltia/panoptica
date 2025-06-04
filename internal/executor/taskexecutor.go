@@ -3,6 +3,7 @@ package internal
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"time"
 
 	"crawler/internal/discoverer"
@@ -24,7 +25,6 @@ type RestyExecutor struct {
 func (e RestyExecutor) sendRequest(
 	ctx context.Context,
 	requestUrl string,
-	timeout time.Duration,
 	params map[string]string,
 ) (*resty.Response, error) {
 	zap.S().Debugw(
@@ -36,7 +36,6 @@ func (e RestyExecutor) sendRequest(
 		SetHeader("Content-Type", "application/json").
 		WithContext(ctx).
 		SetQueryParams(params).
-		SetTimeout(timeout).
 		Get(requestUrl)
 	if err != nil {
 		zap.S().Errorw(
@@ -65,7 +64,7 @@ func startHeartbeat(
 		case <-time.After(config.C.Redis.HeartbeatInterval):
 			key := fmt.Sprintf(
 				"%s:%s:%s",
-				s.RedisPrefix,
+				s.CrawlingPrefix,
 				domain,
 				s.RedisInProgressPostfix,
 			)
@@ -87,7 +86,6 @@ func (e RestyExecutor) testHeadless(
 	rawResponse, err := e.sendRequest(
 		ctx,
 		e.Config.GetSimpleAddress(),
-		e.Config.SimpleTimeout,
 		params,
 	)
 	if err != nil {
@@ -98,13 +96,18 @@ func (e RestyExecutor) testHeadless(
 		return false, err
 	}
 
-	if response.PartialBody.Error.NeedHeadless {
+	if response.Error != nil && response.Error.HeadlessNeeded {
 		zap.S().Debug("Response body requires headless")
 		headlessNeeded = true
 	} else {
+		parsedUrl, err := url.Parse(response.FinalUrl)
+		if err != nil {
+			zap.S().Error("Error while parsing url", "error", err)
+			return false, err
+		}
 		headlessNeeded, err = e.Discoverer.IsHeadlessNeeded(
-			response.PartialBody.Parsed.Urls,
-			response.PartialBody.FinalUrl,
+			response.Parsed.Urls,
+			parsedUrl,
 		)
 		if err != nil {
 			zap.S().Error("Error while checking headless needed", "error", err)
@@ -119,10 +122,10 @@ func (e RestyExecutor) PerformRequest(
 	ctx context.Context,
 	r *ScraperRequestEvent,
 	body dto.ParseRequest,
-) (dto.ScraperResponse, error) {
+) (*dto.ParseResponse, error) {
 	requestCtx, cancel := context.WithTimeout(ctx, e.Config.RequestTimeout)
 	domain := r.Domain
-	var resp dto.ScraperResponse
+	var resp dto.ParseResponse
 	defer func() {
 		err := state.ReleaseLock(
 			requestCtx,
@@ -144,7 +147,7 @@ func (e RestyExecutor) PerformRequest(
 	params, err := body.ToQueryParams()
 	if err != nil {
 		zap.S().Error("Failed to marshal request", "error", err)
-		return resp, err
+		return &resp, err
 	}
 
 	strategy := body.HeadlessStrategy
@@ -159,35 +162,36 @@ func (e RestyExecutor) PerformRequest(
 		headlessNeeded = true
 
 	case enum.HeadlessStrategySmart:
+		<-time.After(r.SimpleWait * time.Second)
 		headlessNeeded, err = e.testHeadless(ctx, params)
 		if err != nil {
-			return resp, err
+			return &resp, err
 		}
 	default:
 		headlessNeeded = false
 	}
 
 	var requestUrl string
-	var timeout time.Duration
 
+	var waitTime time.Duration
 	if headlessNeeded {
 		requestUrl = e.Config.GetHeadlessAddress()
 		params["headless_browser"] = "true"
-		timeout = e.Config.HeadlessTimeout
+		waitTime = r.HeadlessWait
 	} else {
 		requestUrl = e.Config.GetSimpleAddress()
 		params["headless_browser"] = "false"
-		timeout = e.Config.SimpleTimeout
+		waitTime = r.SimpleWait
 	}
 
+	<-time.After(waitTime * time.Second)
 	rawResponse, err := e.sendRequest(
 		requestCtx,
 		requestUrl,
-		timeout,
 		params,
 	)
 	if err != nil {
-		return resp, err
+		return &resp, err
 	}
 	return parseResponse(rawResponse.Bytes())
 }

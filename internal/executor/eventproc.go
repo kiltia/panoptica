@@ -8,6 +8,7 @@ import (
 	"crawler/pkg/dto"
 
 	"go.uber.org/zap"
+	"resty.dev/v3"
 )
 
 type EventProcessor struct {
@@ -16,14 +17,16 @@ type EventProcessor struct {
 	storage       StorageProvider
 	eventProvider EventProvider
 	taskExecutor  TaskExecutor
+	httpClient    *resty.Client
 }
 
-func NewEventHandler(
+func NewEventProcessor(
 	stateProvider RequestStateProvider,
 	eventProvider EventProvider,
 	pubsubProvider PubSubProvider,
 	storageProvider StorageProvider,
 	taskExecutor TaskExecutor,
+	httpClient *resty.Client,
 ) *EventProcessor {
 	return &EventProcessor{
 		state:         stateProvider,
@@ -31,6 +34,7 @@ func NewEventHandler(
 		pubsub:        pubsubProvider,
 		storage:       storageProvider,
 		taskExecutor:  taskExecutor,
+		httpClient:    httpClient,
 	}
 }
 
@@ -38,7 +42,6 @@ type ExecutionHandler func(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	ev *IncomingRequestEvent,
-	domain string,
 ) error
 
 func (eh *EventProcessor) GetHandler(mode dto.ExecutionMode) ExecutionHandler {
@@ -148,6 +151,7 @@ func (eh *EventProcessor) IncomingRequestProcessor(
 					"Error while handling incoming request",
 					"error", err,
 				)
+				ev.ErrCh <- err
 			}
 		}
 	}

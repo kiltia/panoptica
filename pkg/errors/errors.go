@@ -11,14 +11,26 @@ type ErrorCode string
 // A struct, which holds information about any error
 // this crawler might potentially produce.
 type CrawlerError struct {
-	Type         ErrorType      `json:"error_type"`
-	Code         ErrorCode      `json:"code"`
-	Reason       string         `json:"reason"`
-	DebugInfo    map[string]any `json:"context"` // NOTE(evgenymng): subject to change
-	ErrorRepr    string         `json:"error_repr"`
-	NeedHeadless bool           `json:"-"`
-	Retryable    bool           `json:"-"`
-	Inner        []error        `json:"-"`
+	Type           ErrorType      `json:"error_type"`
+	Code           ErrorCode      `json:"code"`
+	Reason         string         `json:"reason"`
+	DebugInfo      map[string]any `json:"context"` // NOTE(evgenymng): subject to change
+	ErrorRepr      string         `json:"error_repr"`
+	HeadlessNeeded bool           `json:"headless_needed"`
+	Retryable      bool           `json:"retryable"`
+	Inner          []error        `json:"-"`
+}
+
+func (e CrawlerError) ToMap() map[string]any {
+	result := make(map[string]any)
+	result["error_type"] = e.Type
+	result["code"] = e.Code
+	result["reason"] = e.Reason
+	result["context"] = e.DebugInfo
+	result["error_repr"] = e.ErrorRepr
+	result["headless_needed"] = e.HeadlessNeeded
+	result["retryable"] = e.Retryable
+	return result
 }
 
 // Implement the [error] interface.
@@ -73,13 +85,13 @@ func New(
 		delim = "; "
 	}
 	return &CrawlerError{
-		Type:         etype,
-		Code:         code,
-		Reason:       reason,
-		DebugInfo:    debugInfo,
-		ErrorRepr:    repr,
-		Retryable:    retryable,
-		NeedHeadless: needHeadless,
-		Inner:        inner,
+		Type:           etype,
+		Code:           code,
+		Reason:         reason,
+		DebugInfo:      debugInfo,
+		ErrorRepr:      repr,
+		Retryable:      retryable,
+		HeadlessNeeded: needHeadless,
+		Inner:          inner,
 	}
 }

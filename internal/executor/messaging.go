@@ -2,6 +2,7 @@ package internal
 
 import (
 	"encoding/json"
+	"time"
 
 	"crawler/internal/executor/config"
 	"crawler/pkg/dto"
@@ -25,15 +26,18 @@ type ScraperResponseEvent struct {
 }
 
 type IncomingRequestEvent struct {
-	RequestId uuid.UUID                 `json:"request_id"`
-	Domain    string                    `json:"-"`
-	Request   dto.ExecutorRequest       `json:"request"`
-	RespCh    chan *dto.ScraperResponse `json:"-"`
+	RequestId uuid.UUID               `json:"request_id"`
+	Domain    string                  `json:"-"`
+	Request   dto.ExecutorRequest     `json:"request"`
+	RespCh    chan *dto.ParseResponse `json:"-"`
+	ErrCh     chan error              `json:"-"`
 }
 
 type ScraperRequestEvent struct {
-	RequestId uuid.UUID `json:"request_id"`
-	Domain    string    `json:"domain"`
+	RequestId    uuid.UUID     `json:"request_id"`
+	Domain       string        `json:"domain"`
+	SimpleWait   time.Duration `json:"simple_wait"`
+	HeadlessWait time.Duration `json:"headless_wait"`
 }
 
 func (r *ScraperRequestEvent) AddExternalData(

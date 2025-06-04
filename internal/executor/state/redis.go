@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	RedisPrefix             = "crawling"
+	CrawlingPrefix             = "crawling"
 	RedisPendingPostfix     = "pending"
 	RedisInProgressPostfix  = "in_progress"
 	RedisRequestBodyPostfix = "body"
@@ -32,7 +32,7 @@ func (r RedisState) SaveRequestBody(
 ) error {
 	bodyKey := fmt.Sprintf(
 		"%s:%s:%s",
-		RedisPrefix,
+		CrawlingPrefix,
 		requestId,
 		RedisRequestBodyPostfix,
 	)
@@ -46,7 +46,7 @@ func (r RedisState) AddActiveRequest(
 	ctx context.Context,
 	url string,
 ) error {
-	key := fmt.Sprintf("%s:%s", RedisPrefix, RedisActivePrefix)
+	key := fmt.Sprintf("%s:%s", CrawlingPrefix, RedisActivePrefix)
 	return r.Client.SAdd(ctx, key, url).Err()
 }
 
@@ -54,7 +54,7 @@ func (r RedisState) DeleteActiveRequest(
 	ctx context.Context,
 	url string,
 ) error {
-	key := fmt.Sprintf("%s:%s", RedisPrefix, RedisActivePrefix)
+	key := fmt.Sprintf("%s:%s", CrawlingPrefix, RedisActivePrefix)
 	return r.Client.SRem(ctx, key, url).Err()
 }
 
@@ -63,7 +63,7 @@ func (r RedisState) AddPendingRequests(
 	uuids []uuid.UUID,
 	domain string,
 ) error {
-	key := fmt.Sprintf("%s:%s:%s", RedisPrefix, domain, RedisPendingPostfix)
+	key := fmt.Sprintf("%s:%s:%s", CrawlingPrefix, domain, RedisPendingPostfix)
 	values := make([]redis.Z, len(uuids))
 	for i, v := range uuids {
 		values[i] = redis.Z{Member: v.String(), Score: 0}
@@ -80,7 +80,7 @@ func (r RedisState) GetNextRequest(
 	ctx context.Context,
 	domain string,
 ) (uuid.UUID, error) {
-	key := fmt.Sprintf("%s:%s:%s", RedisPrefix, domain, RedisPendingPostfix)
+	key := fmt.Sprintf("%s:%s:%s", CrawlingPrefix, domain, RedisPendingPostfix)
 	val, err := r.Client.ZPopMax(ctx, key).Result()
 	if err != nil {
 		return uuid.UUID{}, err
@@ -110,7 +110,7 @@ func (r RedisState) ClearRequestData(
 ) error {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
-		RedisPrefix,
+		CrawlingPrefix,
 		requestId,
 		RedisRequestBodyPostfix,
 	)
@@ -125,7 +125,7 @@ func (r RedisState) TryLockDomain(
 	domain string,
 	requestId uuid.UUID,
 ) (bool, error) {
-	key := fmt.Sprintf("%s:%s:%s", RedisPrefix, domain, RedisInProgressPostfix)
+	key := fmt.Sprintf("%s:%s:%s", CrawlingPrefix, domain, RedisInProgressPostfix)
 	return r.Client.SetNX(ctx, key, requestId.String(), config.C.Redis.HeartbeatTimeout).
 		Result()
 }
@@ -135,7 +135,7 @@ func (r RedisState) ReleaseLock(
 	domain string,
 	requestId uuid.UUID,
 ) error {
-	key := fmt.Sprintf("%s:%s:%s", RedisPrefix, domain, RedisInProgressPostfix)
+	key := fmt.Sprintf("%s:%s:%s", CrawlingPrefix, domain, RedisInProgressPostfix)
 	return r.Client.Del(ctx, key).Err()
 }
 
@@ -152,7 +152,7 @@ func (r RedisState) GetRequestBody(
 ) ([]byte, error) {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
-		RedisPrefix,
+		CrawlingPrefix,
 		requestId,
 		RedisRequestBodyPostfix,
 	)

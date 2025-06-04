@@ -2,10 +2,10 @@
 
 host := '127.0.0.1'
 port := '8012'
-url := 'dsc.alivetech.org'
-force_refresh := 'false'
-headless_browser := 'true'
-mode := 'single'
+url := 'https://google.com'
+force_refresh := 'true'
+headless_browser := 'smart'
+mode := 'wv'
 polite := 'false'
 
 
@@ -16,7 +16,8 @@ parse-test:
         headless_browser=={{headless_browser}} \
         force_refresh=={{force_refresh}} \
         mode=={{mode}} \
-        polite=={{polite}}
+        polite=={{polite}} \
+        skip_robots_check==true
 
 table-test:
     http :8010/table \
@@ -59,7 +60,7 @@ gen-docs:
 
 format-docs:
     swag fmt \
-        -d ./cmd/crawler,./internal/server/routes/v1
+        -d ./cmd/scraper/handlers/,./cmd/executor/handlers,./pkg/server/handlers
 
 pre-commit: format format-docs gen-docs
 

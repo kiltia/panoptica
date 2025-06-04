@@ -11,10 +11,12 @@ import (
 	pubconfig "crawler/pkg/config"
 	"crawler/pkg/execution"
 	"crawler/pkg/log"
+	"crawler/pkg/middleware"
 	"crawler/pkg/server"
 
 	_ "crawler/docs/v1/executor"
 
+	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	_ "go.uber.org/automaxprocs"
 	"go.uber.org/zap"
@@ -89,7 +91,7 @@ func main() {
 			}
 		}()
 
-		eventProcessor := internal.NewEventHandler(
+		eventProcessor := internal.NewEventProcessor(
 			initStateProvider(ctx, cfg, &clients),
 			initEventProvider(ctx, cfg, channelState),
 			initPubSubProvider(ctx, cfg, &clients),
@@ -100,6 +102,7 @@ func main() {
 				Discoverer: discoverer,
 				Config:     config.C.Crawler,
 			},
+			clients.GetResty(),
 		)
 
 		appState := internal.AppState{
@@ -111,9 +114,15 @@ func main() {
 
 		eventProcessor.StartWorkers(ctx, &appState, wg)
 
+		mw := []gin.HandlerFunc{
+			gzip.Gzip(gzip.DefaultCompression),
+			middleware.ResponseHandler(sharedCfg.Server),
+			middleware.ServerLimitMiddleware(sharedCfg.Server),
+		}
+
 		e := gin.New()
 
-		g := e.Group("")
+		g := e.Group("", mw...)
 		{
 			g.GET("/parse", func(c *gin.Context) {
 				handlers.GetParse(c, &appState)

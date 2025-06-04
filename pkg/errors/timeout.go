@@ -6,6 +6,7 @@ func NewTimeoutError(
 	code ErrorCode,
 	reason string,
 	debugInfo map[string]any,
+	needHeadless bool,
 	inner ...error,
 ) *CrawlerError {
 	return New(
@@ -13,7 +14,7 @@ func NewTimeoutError(
 		code,
 		reason,
 		false,
-		false,
+		needHeadless,
 		debugInfo,
 		inner...,
 	)
@@ -29,6 +30,7 @@ func NewSimpleTimeoutError(
 		ErrorCodeSimpleTimeout,
 		reason,
 		debugInfo,
+		true,
 		inner...,
 	)
 }
@@ -43,6 +45,7 @@ func NewHeadlessTimeoutError(
 		ErrorCodeHeadlessTimeout,
 		reason,
 		debugInfo,
+		false,
 		inner...,
 	)
 }
