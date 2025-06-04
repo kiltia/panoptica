@@ -1,15 +1,13 @@
 package errors
 
-import "crawler/pkg/errors"
-
-// Base constructor for all SSL-related errors.
+// Base constructor for all SSL-related
 func NewSslError(
-	code errors.ErrorCode,
+	code ErrorCode,
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *errors.CrawlerError {
-	return errors.New(
+) *CrawlerError {
+	return New(
 		ErrorTypeSsl,
 		code,
 		reason,
@@ -20,14 +18,14 @@ func NewSslError(
 	)
 }
 
-// Constructor for all SSL certificate errors.
+// Constructor for all SSL certificate
 //
 // Basically, should be used, when a certificate is malformed.
 func NewCertificateError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *errors.CrawlerError {
+) *CrawlerError {
 	return NewSslError(
 		ErrorCodeCertificateError,
 		reason,
