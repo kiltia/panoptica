@@ -1,16 +1,14 @@
 package errors
 
-import "crawler/pkg/errors"
-
-// Constructor for timeout errors. For example, when
+// Constructor for timeout  For example, when
 // context were cancelled due to timeout.
 func NewTimeoutError(
-	code errors.ErrorCode,
+	code ErrorCode,
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *errors.CrawlerError {
-	return errors.New(
+) *CrawlerError {
+	return New(
 		ErrorTypeTimeout,
 		code,
 		reason,
@@ -21,12 +19,12 @@ func NewTimeoutError(
 	)
 }
 
-// Constructor for simple fetcher operation timeout errors.
+// Constructor for simple fetcher operation timeout
 func NewSimpleTimeoutError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *errors.CrawlerError {
+) *CrawlerError {
 	return NewTimeoutError(
 		ErrorCodeSimpleTimeout,
 		reason,
@@ -35,12 +33,12 @@ func NewSimpleTimeoutError(
 	)
 }
 
-// Constructor for headless fetcher operation timeout errors.
+// Constructor for headless fetcher operation timeout
 func NewHeadlessTimeoutError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *errors.CrawlerError {
+) *CrawlerError {
 	return NewTimeoutError(
 		ErrorCodeHeadlessTimeout,
 		reason,
