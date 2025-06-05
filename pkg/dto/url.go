@@ -2,9 +2,8 @@ package dto
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
-
-	"crawler/pkg/util"
 )
 
 type ScrapedUrl struct {
@@ -15,6 +14,22 @@ type ScrapedUrl struct {
 	AnchorText *string       `json:"anchor_text"`
 	Attributes AttributeInfo `json:"attributes"`
 	PathText   string        `json:"-"`
+}
+
+var extensionRegex = regexp.MustCompile(`\.[a-zA-Z0-9]{2,5}(?:\?.*)?(?:#.*)?$`)
+var usefulExtensions = []string{
+	"html", "htm", // Web pages
+	"pdf",         // Documents and reports
+	"txt",         // Plain text files
+	"xml",         // Structured data
+	"json",        // API data and configurations
+	"csv",         // Tabular data
+	"md",          // Markdown documentation
+	"doc", "docx", // Word documents
+	"rtf",        // Rich text format
+	"odt", "ods", // OpenDocument formats
+	"css", // May contain branding info in comments
+	"js",  // May contain metadata in comments
 }
 
 func (cu ScrapedUrl) sameDomain(hostUrl url.URL) bool {
@@ -36,16 +51,20 @@ func (cu ScrapedUrl) IsUseful(hostUrl url.URL) bool {
 	finalURL, _ := url.Parse(cu.FinalUrl)
 	hostUrl.Fragment = ""
 
-	var usefulExt bool
-	for _, ext := range util.UsefulExtensions {
-		if strings.HasSuffix(finalURL.Path, ext) {
-			usefulExt = true
-			break
+	var okExt bool
+	if extensionRegex.MatchString(finalURL.Path) {
+		for _, ext := range usefulExtensions {
+			if strings.HasSuffix(finalURL.Path, ext) {
+				okExt = true
+				break
+			}
 		}
+	} else {
+		okExt = true
 	}
 	return finalURL.Hostname() != "" && cu.sameDomain(hostUrl) &&
 		cu.Type == "href" &&
-		usefulExt && cu.FinalUrl != hostUrl.String()
+		okExt && cu.FinalUrl != hostUrl.String()
 }
 
 func (cu ScrapedUrl) AsDiscovererInput() (string, string) {
