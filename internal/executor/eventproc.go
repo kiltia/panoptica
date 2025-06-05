@@ -1,4 +1,4 @@
-package internal
+package executor
 
 import (
 	"context"
@@ -18,6 +18,8 @@ type EventProcessor struct {
 	eventProvider EventProvider
 	taskExecutor  TaskExecutor
 	httpClient    *resty.Client
+
+	runtimeConfig config.RuntimeConfig
 }
 
 func NewEventProcessor(
@@ -27,6 +29,7 @@ func NewEventProcessor(
 	storageProvider StorageProvider,
 	taskExecutor TaskExecutor,
 	httpClient *resty.Client,
+	runtimeConfig config.RuntimeConfig,
 ) *EventProcessor {
 	return &EventProcessor{
 		state:         stateProvider,
@@ -35,6 +38,7 @@ func NewEventProcessor(
 		storage:       storageProvider,
 		taskExecutor:  taskExecutor,
 		httpClient:    httpClient,
+		runtimeConfig: runtimeConfig,
 	}
 }
 
@@ -159,16 +163,14 @@ func (eh *EventProcessor) IncomingRequestProcessor(
 
 func (eh *EventProcessor) StartWorkers(
 	ctx context.Context,
-	appState *AppState,
+	channels ChannelState,
 	wg *sync.WaitGroup,
 ) {
-	cfg := appState.Config
+	cfg := eh.runtimeConfig
 
-	eventHandler := appState.EventProcessor
-
-	if cfg.Runtime.EventProvider == config.EventProviderKafka {
-		wg.Add(cfg.Runtime.KafkaConsumerWorkers)
-		for range cfg.Runtime.KafkaConsumerWorkers {
+	if cfg.EventProvider == config.EventProviderKafka {
+		wg.Add(cfg.KafkaConsumerWorkers)
+		for range cfg.KafkaConsumerWorkers {
 			go func() {
 				defer func() {
 					wg.Done()
@@ -176,7 +178,7 @@ func (eh *EventProcessor) StartWorkers(
 				}()
 				KafkaReader(
 					ctx,
-					&appState.Channels,
+					&channels,
 					eh.eventProvider.(KafkaEventProvider).Consumer,
 				)
 			}()
@@ -189,14 +191,14 @@ func (eh *EventProcessor) StartWorkers(
 				wg.Done()
 				zap.S().Debug("Incoming request processor is closed")
 			}()
-			eventHandler.IncomingRequestProcessor(
+			eh.IncomingRequestProcessor(
 				ctx,
-				appState.Channels.IncomingRequests,
+				channels.IncomingRequests,
 			)
 		}
 
-		wg.Add(cfg.Runtime.IncomingRequestWorkers)
-		for range cfg.Runtime.IncomingRequestWorkers {
+		wg.Add(cfg.IncomingRequestWorkers)
+		for range cfg.IncomingRequestWorkers {
 			go incomingRequestsProcessor()
 		}
 
@@ -205,14 +207,14 @@ func (eh *EventProcessor) StartWorkers(
 				wg.Done()
 				zap.S().Debug("Crawler request processor is closed")
 			}()
-			eventHandler.CrawlerRequestProcessor(
+			eh.CrawlerRequestProcessor(
 				ctx,
-				appState.Channels.CrawlerRequests,
+				channels.CrawlerRequests,
 			)
 		}
 
-		wg.Add(cfg.Runtime.MaxParallelRequests)
-		for range cfg.Runtime.MaxParallelRequests {
+		wg.Add(cfg.MaxParallelRequests)
+		for range cfg.MaxParallelRequests {
 			go crawlerRequestsProcessor()
 		}
 
@@ -221,14 +223,14 @@ func (eh *EventProcessor) StartWorkers(
 				wg.Done()
 				zap.S().Debug("Crawler response processor is closed")
 			}()
-			eventHandler.ScraperResponseProcessor(
+			eh.ScraperResponseProcessor(
 				ctx,
-				appState.Channels.ScraperResponses,
+				channels.ScraperResponses,
 			)
 		}
 
-		wg.Add(cfg.Runtime.ScraperResponseWorkers)
-		for range cfg.Runtime.ScraperResponseWorkers {
+		wg.Add(cfg.ScraperResponseWorkers)
+		for range cfg.ScraperResponseWorkers {
 			go crawlerResponseProcessor()
 		}
 	}

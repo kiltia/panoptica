@@ -103,16 +103,10 @@ func main() {
 				Config:     config.C.Crawler,
 			},
 			clients.GetResty(),
+			config.C.Runtime,
 		)
 
-		appState := internal.AppState{
-			WaitGroup:      wg,
-			Config:         &cfg,
-			Channels:       channelState,
-			EventProcessor: eventProcessor,
-		}
-
-		eventProcessor.StartWorkers(ctx, &appState, wg)
+		eventProcessor.StartWorkers(ctx, channelState, wg)
 
 		mw := []gin.HandlerFunc{
 			gzip.Gzip(gzip.DefaultCompression),
@@ -125,7 +119,7 @@ func main() {
 		g := e.Group("", mw...)
 		{
 			g.GET("/parse", func(c *gin.Context) {
-				handlers.GetParse(c, &appState)
+				handlers.GetParse(c, &channelState)
 			})
 		}
 

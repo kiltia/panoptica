@@ -133,7 +133,7 @@ func initEventProvider(
 		zap.S().Info(
 			"Initializing bare event provider",
 		)
-		return internal.BareEventProvider{Channels: channels}
+		return internal.BareEventProvider(channels)
 	default:
 		zap.S().Fatalw(
 			"Unknown event provider type",

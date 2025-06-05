@@ -3,34 +3,16 @@ package handlers
 import (
 	"context"
 	"net/url"
-	"regexp"
 	"strings"
 
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/dto"
 	"crawler/pkg/errors"
+	"crawler/pkg/urls"
 
 	"go.uber.org/zap"
 )
-
-var urlRegex = regexp.MustCompile(
-	`^(?:https?://)?(?:[^/.\s]+\.)*[^/.\s]+\.[^/.\s]+(?:/[^/\s]+)*/?$`,
-)
-
-func ValidateUrl(originalUrl string) error {
-	if !urlRegex.MatchString(originalUrl) {
-		msg := "URL does not pass basic validation"
-		zap.S().Warn(msg)
-		return errors.NewBadRequestError(
-			errors.ErrorCodeInvalidUrl,
-			msg,
-			nil,
-		)
-	}
-
-	return nil
-}
 
 func fetchData(
 	ctx context.Context,
@@ -40,7 +22,7 @@ func fetchData(
 	triedOptions []string,
 	err error,
 ) {
-	err = ValidateUrl(opts.Url)
+	err = urls.ValidateUrl(opts.Url)
 	if err != nil {
 		return data, triedOptions, err
 	}

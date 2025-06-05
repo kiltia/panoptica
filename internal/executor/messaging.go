@@ -1,4 +1,4 @@
-package internal
+package executor
 
 import (
 	"encoding/json"
@@ -50,14 +50,16 @@ func (r *ScraperRequestEvent) AddExternalData(
 }
 
 type BareEventProvider struct {
-	Channels ChannelState
+	IncomingRequests chan *IncomingRequestEvent
+	CrawlerRequests  chan *ScraperRequestEvent
+	ScraperResponses chan *ScraperResponseEvent
 }
 
 func (p BareEventProvider) FireScraperResponse(
 	_ *zap.SugaredLogger,
 	r *ScraperResponseEvent,
 ) error {
-	p.Channels.ScraperResponses <- r
+	p.ScraperResponses <- r
 	return nil
 }
 
@@ -65,7 +67,7 @@ func (p BareEventProvider) FireScraperRequest(
 	_ *zap.SugaredLogger,
 	r *ScraperRequestEvent,
 ) error {
-	p.Channels.CrawlerRequests <- r
+	p.CrawlerRequests <- r
 	return nil
 }
 
@@ -73,7 +75,7 @@ func (p BareEventProvider) FireIncomingRequest(
 	_ *zap.SugaredLogger,
 	r *IncomingRequestEvent,
 ) error {
-	p.Channels.IncomingRequests <- r
+	p.IncomingRequests <- r
 	return nil
 }
 

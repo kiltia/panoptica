@@ -1,7 +1,8 @@
-package internal
+package executor
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"time"
@@ -194,4 +195,16 @@ func (e RestyExecutor) PerformRequest(
 		return &resp, err
 	}
 	return parseResponse(rawResponse.Bytes())
+}
+
+func parseResponse(
+	raw []byte,
+) (*dto.ParseResponse, error) {
+	var result dto.ParseResponse
+	if err := json.Unmarshal(raw, &result); err != nil {
+		zap.S().Errorw("JSON unmarshal error", "error", err)
+		return &dto.ParseResponse{}, err
+	}
+
+	return &result, nil
 }

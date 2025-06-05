@@ -24,7 +24,7 @@ import (
 //	@success	200		{object}	dto.ParseResponse
 //
 //	@router		/parse [get]
-func GetParse(c *gin.Context, appState *internal.AppState) {
+func GetParse(c *gin.Context, channels *internal.ChannelState) {
 	var request dto.ExecutorRequest
 	err := request.FromContext(c)
 	zap.S().Debugw("Request is parsed", "request", request)
@@ -38,7 +38,7 @@ func GetParse(c *gin.Context, appState *internal.AppState) {
 
 	handlerCh := make(chan *dto.ParseResponse)
 
-	appState.Channels.IncomingRequests <- &internal.IncomingRequestEvent{
+	channels.IncomingRequests <- &internal.IncomingRequestEvent{
 		Request:   request,
 		RespCh:    handlerCh,
 		RequestId: uuid.New(),

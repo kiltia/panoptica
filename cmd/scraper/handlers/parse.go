@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"crawler/pkg/errors"
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/dto"
 	"crawler/pkg/enum"
+	"crawler/pkg/errors"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
