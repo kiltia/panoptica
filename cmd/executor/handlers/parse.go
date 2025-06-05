@@ -62,8 +62,13 @@ func GetParse(c *gin.Context, channels *internal.ChannelState) {
 		)
 		return
 	default:
+		if len(responses) == 1 {
+			c.Set("resp", responses[0])
+		} else {
+
+			c.Set("resp", responses)
+		}
 		zap.S().Debug("Request is finished successfully")
-		c.Set("resp", responses)
 	}
 
 }
