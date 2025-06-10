@@ -33,14 +33,14 @@ Here's some basic abstractions which customize crawling behavior:
     and wait for response
 - `StateProvider` - interface for maintaining state, possible options:
     - [x] `RedisStateProvider` - using Redis as state storage ensures global per-domain lock
-    - [x] `InMemoryStateProvider` (not implemented yet) - can only be used for maintaining per-domain lock
+    - [x] `InMemoryStateProvider` - can only be used for maintaining per-domain lock within single instance
     across parallel requests within single instance
 - `StorageProvider` - interface wgich request handler should use to store response, possible options:
     - [x] `RedisStorageProvider` - stores response through Redis
     - [x] `InMemoryStorageProvider` - stores response in-memory
 - `PubSubProvider` - interface which request handler should use to subscribe for response, possible options:
     - [x] `RedisPubSubProvider` - subscribes for response through Redis PubSub
-    - [x] `InMemoryPubSubProvider` (not implemented yet) - can only be used for maintaining per-domain lock
+    - [x] `InMemoryPubSubProvider` - can only be used for events within single instance
 - `RequestHandler` - programming entity which realizes request processing logic, possible options:
     - [x] Single handler - handles single request (works pretty the same as Crawler service but with per-domain lock)
     - [x] WV handler - implements Web Verification crawling logic
