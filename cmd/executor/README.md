@@ -8,15 +8,16 @@ This service is wrapper API service, which proxies incoming requests to Crawler 
 #### Functional requirements
 
 - [x] Choosing between simple and headless Crawling backend via ML algorithm (also known as "smart" mode)
-- [ ] Can maintain "polite crawling" rules:
+- [x] Can maintain "polite crawling" rules:
     - [x] only 1 request should be executed in parallel for domain
-    - [ ] waits for required amount of time between requests
+    - [x] waits for required amount of time between requests
 - [x] Can handle multiple requests for single domain if needed
 
 #### Non-functional requirements
 - [x] Logging (but requires refactoring)
 - [x] API request validation
-- [ ] Build and deploy
+- [x] Build and deploy
+- [ ] Implement cache on Executor side
 - [ ] API request authorization
 - [ ] API request rate limiting
 - [ ] Fault tolerance (there're some basic rules, but no strict guarantees)
@@ -42,14 +43,14 @@ Here's some basic abstractions which customize crawling behavior:
     - [x] `InMemoryPubSubProvider` (not implemented yet) - can only be used for maintaining per-domain lock
 - `RequestHandler` - programming entity which realizes request processing logic, possible options:
     - [x] Single handler - handles single request (works pretty the same as Crawler service but with per-domain lock)
-    - [ ] WV handler - implements Web Verification crawling logic
+    - [x] WV handler - implements Web Verification crawling logic
     - [ ] CE handler - implements Contact Extraction crawling logic
 
 
 ### Interaction with Crawler Executor service
 
 Crawler Executor service repeats API of Crawler service, so it can be used
-in backward compatibility mode sending HTTP requests.
+in backward compatibility mode by sending HTTP requests.
 
 Here's also additional `polite` query parameter for `/parse` endpoint which
 will pause crawling until response for previous request is received. It's off
