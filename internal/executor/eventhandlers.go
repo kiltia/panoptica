@@ -7,7 +7,7 @@ import (
 
 	"crawler/internal/executor/state"
 	"crawler/pkg/dto"
-	"crawler/pkg/util/urls"
+	"crawler/pkg/util"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -195,7 +195,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	)
 
 	url := event.Request.Url
-	event.Domain, err = urls.GetDomain(url)
+	event.Domain, err = util.GetDomain(url)
 	if err != nil {
 		return err
 	}

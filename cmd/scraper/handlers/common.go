@@ -9,7 +9,7 @@ import (
 	"crawler/internal/scraper/state"
 	"crawler/pkg/dto"
 	"crawler/pkg/errors"
-	"crawler/pkg/util/urls"
+	"crawler/pkg/urls"
 
 	"go.uber.org/zap"
 )

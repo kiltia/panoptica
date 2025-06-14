@@ -14,8 +14,8 @@ import (
 	"crawler/pkg/enum"
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
+	"crawler/pkg/urls"
 	"crawler/pkg/util/channels"
-	"crawler/pkg/util/urls"
 
 	"github.com/google/uuid"
 	"github.com/temoto/robotstxt"
