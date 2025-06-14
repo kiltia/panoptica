@@ -15,6 +15,7 @@ var requestBlacklist = []string{
 	"connect.facebook.net",
 	"ytimg.com",
 	"mc.yandex.ru",
+	".css",
 	".png",
 	".jpg",
 	".jpeg",
