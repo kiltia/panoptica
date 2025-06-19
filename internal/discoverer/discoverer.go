@@ -1,11 +1,12 @@
 package discoverer
 
 import (
+	"net/url"
+
 	"crawler/internal/discoverer/embedders"
 	"crawler/internal/discoverer/logreg"
 	"crawler/pkg/dto"
 	"crawler/pkg/util"
-	"net/url"
 )
 
 type Discoverer struct {

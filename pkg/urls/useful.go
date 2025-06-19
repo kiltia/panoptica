@@ -1,8 +1,9 @@
 package urls
 
 import (
-	"crawler/pkg/dto"
 	"net/url"
+
+	"crawler/pkg/dto"
 
 	"github.com/temoto/robotstxt"
 )

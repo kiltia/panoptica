@@ -3,10 +3,10 @@ package dto
 import (
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 
 	"crawler/pkg/util"
-	"slices"
 )
 
 type ScrapedUrl struct {

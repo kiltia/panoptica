@@ -2,7 +2,7 @@
 
 host := '127.0.0.1'
 port := '8012'
-url := 'https://google.com'
+url := 'https://apple.com'
 force_refresh := 'true'
 headless_browser := 'smart'
 mode := 'wv'
