@@ -2,9 +2,11 @@ package dto
 
 import (
 	"net/url"
+	"path"
 	"strings"
 
 	"crawler/pkg/util"
+	"slices"
 )
 
 type ScrapedUrl struct {
@@ -35,17 +37,12 @@ func (cu ScrapedUrl) sameDomain(hostUrl url.URL) bool {
 func (cu ScrapedUrl) IsUseful(hostUrl url.URL) bool {
 	finalURL, _ := url.Parse(cu.FinalUrl)
 	hostUrl.Fragment = ""
+	pathExt := path.Ext(finalURL.Path)
+	extOk := pathExt == "" || slices.Contains(util.UsefulExtensions, pathExt)
 
-	var usefulExt bool
-	for _, ext := range util.UsefulExtensions {
-		if strings.HasSuffix(finalURL.Path, ext) {
-			usefulExt = true
-			break
-		}
-	}
 	return finalURL.Hostname() != "" && cu.sameDomain(hostUrl) &&
 		cu.Type == "href" &&
-		usefulExt && cu.FinalUrl != hostUrl.String()
+		extOk && cu.FinalUrl != hostUrl.String()
 }
 
 func (cu ScrapedUrl) AsDiscovererInput() (string, string) {
