@@ -13,7 +13,7 @@ COPY docs docs
 COPY pkg pkg
 RUN mkdir ./bin && go build -v -o ./bin ./...
 
-FROM chromedp/headless-shell:137.0.7106.2 AS final
+FROM chromedp/headless-shell:139.0.7232.3 AS final
 
 ARG RELEASE
 ENV RELEASE=${RELEASE}
