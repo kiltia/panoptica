@@ -33,6 +33,7 @@ require (
 	github.com/KyleBanks/depth v1.2.1 // indirect
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/Nvveen/Gotty v0.0.0-20120604004816-cd527374f1e5 // indirect
+	github.com/a8m/envsubst v1.4.3 // indirect
 	github.com/alecthomas/template v0.0.0-20190718012654-fb15b899a751 // indirect
 	github.com/alecthomas/units v0.0.0-20231202071711-9a357b53e9c9 // indirect
 	github.com/andybalholm/brotli v1.1.1 // indirect
@@ -138,6 +139,7 @@ require (
 )
 
 tool (
+	github.com/a8m/envsubst/cmd/envsubst
 	github.com/segmentio/golines
 	github.com/swaggo/swag/cmd/swag
 	golang.org/x/tools/cmd/goimports

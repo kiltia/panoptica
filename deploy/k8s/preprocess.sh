@@ -3,4 +3,4 @@
 file=$1
 
 shift
-env $(cat $@ | xargs) envsubst < $file -no-unset
+env $(cat $@ | xargs) go tool envsubst < $file -no-unset
