@@ -144,7 +144,6 @@ func (ep *EventProcessor) webVerificationHandler(
 				middlewareCh <- resp
 			}
 		}
-
 	})
 	if err != nil {
 		logger.Errorw("Error while subscribing to response", "error", err)
@@ -192,8 +191,12 @@ func (ep *EventProcessor) emitRequestChecked(
 			logger.Debugw("Robots.txt allows crawling")
 		}
 
-		requestEvent.SimpleWait = robotsData.FindGroup(headers.SimpleUserAgent).CrawlDelay
-		requestEvent.HeadlessWait = robotsData.FindGroup(headers.HeadlessUserAgent).CrawlDelay
+		requestEvent.SimpleWait = robotsData.FindGroup(
+			headers.SimpleUserAgent,
+		).CrawlDelay
+		requestEvent.HeadlessWait = robotsData.FindGroup(
+			headers.HeadlessUserAgent,
+		).CrawlDelay
 	}
 
 	if err := ep.emitRequestEvent(ctx, logger, &requestEvent, ev.Request.Polite); err != nil {
@@ -250,7 +253,6 @@ func (ep *EventProcessor) emitRequests(
 	urls []string,
 	ev *IncomingRequestEvent,
 ) (<-chan *dto.ParseResponse, error) {
-
 	request := ev.Request
 	request.ExecutionMode = dto.StrategySingle
 
@@ -306,7 +308,6 @@ func (ep *EventProcessor) handlePubsubMessage(
 	msg []byte,
 	requestId uuid.UUID,
 ) (*dto.ParseResponse, error) {
-
 	resp := dto.ParseResponse{}
 
 	if err := json.Unmarshal(msg, &resp); err != nil {
@@ -341,7 +342,9 @@ func (ep *EventProcessor) getRobotsTxt(
 		domain,
 	)
 	zap.S().Debugw("Gettings robots.txt from url", "url", robotsUrl)
-	resp, err := ep.httpClient.R().SetTimeout(config.C.Crawler.RobotsTxtTimeout).Get(robotsUrl)
+	resp, err := ep.httpClient.R().
+		SetTimeout(config.C.Crawler.RobotsTxtTimeout).
+		Get(robotsUrl)
 	if err != nil {
 		return nil, err
 	}
@@ -355,7 +358,6 @@ func (ep *EventProcessor) checkRobotsTxt(
 	requestUrl string,
 	headlessStrategy enum.HeadlessStrategy,
 ) (bool, error) {
-
 	var path string
 	if link, err := url.Parse(requestUrl); err == nil {
 		if !link.IsAbs() {
@@ -379,7 +381,11 @@ func (ep *EventProcessor) checkRobotsTxt(
 	case enum.HeadlessStrategyFalse:
 		return simpleAllowed, nil
 	default:
-		logger.Fatalw("Unexpected headless strategy", "strategy", headlessStrategy)
+		logger.Fatalw(
+			"Unexpected headless strategy",
+			"strategy",
+			headlessStrategy,
+		)
 		return false, nil
 	}
 }

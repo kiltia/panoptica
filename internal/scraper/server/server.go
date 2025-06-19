@@ -3,10 +3,10 @@ package server
 import (
 	"context"
 
+	"crawler/internal/cache"
 	"crawler/internal/scraper/clickhouse"
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/fetcher"
-	"crawler/internal/cache"
 	"crawler/internal/scraper/parser"
 	"crawler/internal/scraper/state"
 

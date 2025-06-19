@@ -16,11 +16,12 @@ import (
 	"crawler/pkg/dto"
 	"crawler/pkg/errors"
 
+	"crawler/pkg/headers"
+
 	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
 	"go.uber.org/zap"
-	"crawler/pkg/headers"
 )
 
 type HeadlessFetcher struct {

@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	CrawlingPrefix             = "crawling"
+	CrawlingPrefix          = "crawling"
 	RedisPendingPostfix     = "pending"
 	RedisInProgressPostfix  = "in_progress"
 	RedisRequestBodyPostfix = "body"
@@ -125,7 +125,12 @@ func (r RedisState) TryLockDomain(
 	domain string,
 	requestId uuid.UUID,
 ) (bool, error) {
-	key := fmt.Sprintf("%s:%s:%s", CrawlingPrefix, domain, RedisInProgressPostfix)
+	key := fmt.Sprintf(
+		"%s:%s:%s",
+		CrawlingPrefix,
+		domain,
+		RedisInProgressPostfix,
+	)
 	return r.Client.SetNX(ctx, key, requestId.String(), config.C.Redis.HeartbeatTimeout).
 		Result()
 }
@@ -135,7 +140,12 @@ func (r RedisState) ReleaseLock(
 	domain string,
 	requestId uuid.UUID,
 ) error {
-	key := fmt.Sprintf("%s:%s:%s", CrawlingPrefix, domain, RedisInProgressPostfix)
+	key := fmt.Sprintf(
+		"%s:%s:%s",
+		CrawlingPrefix,
+		domain,
+		RedisInProgressPostfix,
+	)
 	return r.Client.Del(ctx, key).Err()
 }
 

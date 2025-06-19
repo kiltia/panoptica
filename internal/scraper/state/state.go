@@ -1,9 +1,9 @@
 package state
 
 import (
+	"crawler/internal/cache"
 	"crawler/internal/scraper/clickhouse"
 	"crawler/internal/scraper/fetcher"
-	"crawler/internal/cache"
 	"crawler/internal/scraper/parser"
 )
 

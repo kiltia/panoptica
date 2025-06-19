@@ -1,8 +1,9 @@
 package urls
 
 import (
-	"crawler/pkg/errors"
 	"regexp"
+
+	"crawler/pkg/errors"
 
 	"go.uber.org/zap"
 )
