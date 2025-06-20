@@ -36,6 +36,7 @@ func Start(ctx context.Context, e *gin.Engine, cfg *config.Config) {
 				handlers.LogHandler(
 					cfg,
 					c,
+					ctx,
 				)
 			},
 		)
