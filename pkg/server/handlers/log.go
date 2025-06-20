@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -26,6 +27,7 @@ import (
 func LogHandler(
 	cfg *config.Config,
 	c *gin.Context,
+	globalCtx context.Context,
 ) {
 	var request dto.LogRequest
 
@@ -52,6 +54,12 @@ func LogHandler(
 		return
 	}
 
+	zap.S().Debugw(
+		"Temporarily changing log level",
+		"level", parsed,
+		"duration", t,
+	)
+
 	for {
 		old := cfg.Log.Active.Load()
 		if old {
@@ -72,7 +80,7 @@ func LogHandler(
 		Info("Temporarily changed log level", zap.String("level", parsed.String()))
 	go func() {
 		select {
-		case <-c.Done():
+		case <-globalCtx.Done():
 			return
 		case <-time.After(t):
 			cfg.Log.Level.SetLevel(previousLevel)
