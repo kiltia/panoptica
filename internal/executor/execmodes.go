@@ -175,7 +175,7 @@ func (ep *EventProcessor) emitRequestChecked(
 
 	var requestEvent ScraperRequestEvent
 	requestEvent.AddExternalData(ev)
-	if ev.Request.Polite {
+	if !ev.Request.SkipRobotsCheck {
 		robotsData, err := ep.getRobotsTxt(ev.Domain)
 		if err != nil {
 			logger.Debugw("Error while getting robots.txt", "error", err)
@@ -191,15 +191,22 @@ func (ep *EventProcessor) emitRequestChecked(
 			logger.Debugw("Robots.txt allows crawling")
 		}
 
-		requestEvent.SimpleWait = robotsData.FindGroup(
-			headers.SimpleUserAgent,
-		).CrawlDelay
-		requestEvent.HeadlessWait = robotsData.FindGroup(
-			headers.HeadlessUserAgent,
-		).CrawlDelay
+		if ev.Request.EnableCrawlDelay {
+			requestEvent.SimpleWait = robotsData.FindGroup(
+				headers.SimpleUserAgent,
+			).CrawlDelay
+			requestEvent.HeadlessWait = robotsData.FindGroup(
+				headers.HeadlessUserAgent,
+			).CrawlDelay
+		}
 	}
 
-	if err := ep.emitRequestEvent(ctx, logger, &requestEvent, ev.Request.Polite); err != nil {
+	if err := ep.emitRequestEvent(
+		ctx,
+		logger,
+		&requestEvent,
+		!ev.Request.EnableDomainLock,
+	); err != nil {
 		logger.Errorw("Error while emitting scraper request", "error", err)
 		return false, err
 	}
@@ -211,7 +218,7 @@ func (ep *EventProcessor) emitRequestEvent(
 	ctx context.Context,
 	logger *zap.SugaredLogger,
 	ev *ScraperRequestEvent,
-	polite bool,
+	bypassLock bool,
 ) error {
 	locked, err := ep.state.TryLockDomain(
 		ctx,
@@ -228,7 +235,7 @@ func (ep *EventProcessor) emitRequestEvent(
 		logger.Debug("Domain is locked")
 	}
 
-	if locked || !polite {
+	if locked || bypassLock {
 		if err := ep.eventProvider.FireScraperRequest(logger, ev); err != nil {
 			logger.Errorw("Failed to fire crawler request", "error", err)
 			return err

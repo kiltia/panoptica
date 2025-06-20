@@ -36,6 +36,12 @@ func GetParse(c *gin.Context, channels *internal.ChannelState) {
 		return
 	}
 
+	if request.Polite {
+		request.EnableDomainLock = true
+		request.EnableCrawlDelay = true
+		request.SkipRobotsCheck = false
+	}
+
 	handlerCh := make(chan *dto.ScrapeResponse)
 
 	channels.IncomingRequests <- &internal.IncomingRequestEvent{

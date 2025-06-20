@@ -196,6 +196,8 @@ func (ep *EventProcessor) handleIncomingRequest(
 
 	url := event.Request.Url
 	event.Domain, err = util.GetDomain(url)
+	// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it here.
+	event.Request.SkipRobotsCheck = true
 	if err != nil {
 		return err
 	}
