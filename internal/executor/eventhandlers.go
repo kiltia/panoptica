@@ -103,7 +103,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		}
 	}()
 
-	var body dto.ParseRequest
+	var body dto.ScrapeRequest
 
 	rawBody, err := ep.state.GetRequestBody(ctx, event.RequestId)
 	if err != nil {

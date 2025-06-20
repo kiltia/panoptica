@@ -159,7 +159,7 @@ definitions:
           type: string
         type: array
     type: object
-  dto.ParseRequest:
+  dto.ScrapeRequest:
     properties:
       debug:
         description: Add debug information to json response.
@@ -220,7 +220,7 @@ definitions:
     required:
     - url
     type: object
-  dto.ParseResponse:
+  dto.ScrapeResponse:
     properties:
       cache:
         $ref: '#/definitions/dto.CacheEntry-dto_CachedWebpage'
@@ -249,7 +249,7 @@ definitions:
           type: string
         type: array
       request:
-        $ref: '#/definitions/dto.ParseRequest'
+        $ref: '#/definitions/dto.ScrapeRequest'
       request_headers:
         additionalProperties:
           type: string
@@ -331,17 +331,15 @@ definitions:
     - "false"
     - "true"
     - smart
-    - random
     type: string
     x-enum-varnames:
     - HeadlessStrategyFalse
     - HeadlessStrategyTrue
     - HeadlessStrategySmart
-    - HeadlessStrategyRandom
   errors.CrawlerError:
     properties:
       code:
-        type: string
+        $ref: '#/definitions/errors.ErrorCode'
       context:
         additionalProperties: {}
         description: 'NOTE(evgenymng): subject to change'
@@ -349,10 +347,80 @@ definitions:
       error_repr:
         type: string
       error_type:
-        type: string
+        $ref: '#/definitions/errors.ErrorType'
+      headless_needed:
+        type: boolean
       reason:
         type: string
+      retryable:
+        type: boolean
     type: object
+  errors.ErrorCode:
+    enum:
+    - ""
+    - unexpected
+    - decode_error
+    - invalid_byte
+    - robots_txt_parse_error
+    - disallowed
+    - bad_status_code
+    - cloudflare_ban
+    - dns_not_found
+    - network_operation_failed
+    - address_error
+    - too_many_redirects
+    - status_forbidden
+    - status_too_many_requests
+    - blocked_by_client
+    - simple_timeout
+    - headless_timeout
+    - certificate_error
+    - headless_not_enabled
+    - feature_not_implemented
+    type: string
+    x-enum-varnames:
+    - ErrorCodeNone
+    - ErrorCodeUnexpected
+    - ErrorCodeDecodeError
+    - ErrorCodeInvalidByte
+    - ErrorCodeRobotsTxtParseError
+    - ErrorCodeDisallowed
+    - ErrorCodeatus
+    - ErrorCodeCloudflareBan
+    - ErrorCodeDnsNotFound
+    - ErrorCodeNetOpFailed
+    - ErrorCodeAddressError
+    - ErrorCodeTooManyRedirects
+    - ErrorCodeStatusForbidden
+    - ErrorCodeStatusTooManyRequests
+    - ErrorCodeBlockedByClient
+    - ErrorCodeSimpleTimeout
+    - ErrorCodeHeadlessTimeout
+    - ErrorCodeCertificateError
+    - ErrorCodeHeadlessNotEnabled
+    - ErrorCodeFeatureNotImplemented
+  errors.ErrorType:
+    enum:
+    - ""
+    - unexpected
+    - feature
+    - network/transport
+    - timeout
+    - content
+    - status_code
+    - ssl
+    - bad_request
+    type: string
+    x-enum-varnames:
+    - ErrorTypeNone
+    - ErrorTypeUnexpected
+    - ErrorTypeFeature
+    - ErrorTypeNetworkTransport
+    - ErrorTypeTimeout
+    - ErrorTypeContent
+    - ErrorTypeStatusCode
+    - ErrorTypeSsl
+    - ErrorTypeBadRequest
 info:
   contact: {}
   description: Crawler Executor is an extension of the old Orb Crawler.
@@ -442,7 +510,6 @@ paths:
         - "false"
         - "true"
         - smart
-        - random
         in: query
         name: headless_browser
         type: string
@@ -450,7 +517,6 @@ paths:
         - HeadlessStrategyFalse
         - HeadlessStrategyTrue
         - HeadlessStrategySmart
-        - HeadlessStrategyRandom
       - description: Execution mode controls how and when new scraper requests are
           sent.
         enum:
@@ -506,7 +572,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/dto.ParseResponse'
+            $ref: '#/definitions/dto.ScrapeResponse'
       summary: Fetch and parse website content
       tags:
       - crawling

@@ -122,11 +122,11 @@ func (e RestyExecutor) PerformRequest(
 	state RequestStateProvider,
 	ctx context.Context,
 	r *ScraperRequestEvent,
-	body dto.ParseRequest,
-) (*dto.ParseResponse, error) {
+	body dto.ScrapeRequest,
+) (*dto.ScrapeResponse, error) {
 	requestCtx, cancel := context.WithTimeout(ctx, e.Config.RequestTimeout)
 	domain := r.Domain
-	var resp dto.ParseResponse
+	var resp dto.ScrapeResponse
 	defer func() {
 		err := state.ReleaseLock(
 			requestCtx,
@@ -199,11 +199,11 @@ func (e RestyExecutor) PerformRequest(
 
 func parseResponse(
 	raw []byte,
-) (*dto.ParseResponse, error) {
-	var result dto.ParseResponse
+) (*dto.ScrapeResponse, error) {
+	var result dto.ScrapeResponse
 	if err := json.Unmarshal(raw, &result); err != nil {
 		zap.S().Errorw("JSON unmarshal error", "error", err)
-		return &dto.ParseResponse{}, err
+		return &dto.ScrapeResponse{}, err
 	}
 
 	return &result, nil

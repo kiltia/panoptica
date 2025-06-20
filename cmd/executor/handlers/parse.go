@@ -21,7 +21,7 @@ import (
 //
 //	@param		request	query		dto.ExecutorRequest false	"Query params"
 //
-//	@success	200		{object}	dto.ParseResponse
+//	@success	200		{object}	dto.ScrapeResponse
 //
 //	@router		/parse [get]
 func GetParse(c *gin.Context, channels *internal.ChannelState) {
@@ -36,7 +36,7 @@ func GetParse(c *gin.Context, channels *internal.ChannelState) {
 		return
 	}
 
-	handlerCh := make(chan *dto.ParseResponse)
+	handlerCh := make(chan *dto.ScrapeResponse)
 
 	channels.IncomingRequests <- &internal.IncomingRequestEvent{
 		Request:   request,
@@ -45,7 +45,7 @@ func GetParse(c *gin.Context, channels *internal.ChannelState) {
 	}
 	zap.S().Debug("Request via HTTP is sent to channel")
 
-	var responses []*dto.ParseResponse
+	var responses []*dto.ScrapeResponse
 
 	for response := range handlerCh {
 		responses = append(responses, response)

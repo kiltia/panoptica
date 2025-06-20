@@ -34,7 +34,7 @@ func (ep *EventProcessor) singleHandler(
 		s.RedisResponsePostfix,
 	)
 
-	middlewareCh := make(chan *dto.ParseResponse)
+	middlewareCh := make(chan *dto.ScrapeResponse)
 
 	err := ep.pubsub.Subscribe(logger, ctx, key, func(msg []byte) {
 		defer close(middlewareCh)
@@ -56,7 +56,7 @@ func (ep *EventProcessor) singleHandler(
 		return err
 	} else if !ok {
 		zap.S().Debug("Sending disallowed error")
-		ev.RespCh <- &dto.ParseResponse{
+		ev.RespCh <- &dto.ScrapeResponse{
 			Error: errors.NewDisallowedError(nil),
 		}
 		return nil
@@ -65,7 +65,7 @@ func (ep *EventProcessor) singleHandler(
 	select {
 	case <-ctx.Done():
 		logger.Error("Response subscription is expired, returning an error")
-		ev.RespCh <- &dto.ParseResponse{
+		ev.RespCh <- &dto.ScrapeResponse{
 			Error: errors.NewHeadlessTimeoutError("aboba", nil),
 		}
 	case resp := <-middlewareCh:
@@ -88,7 +88,7 @@ func (ep *EventProcessor) webVerificationHandler(
 		s.RedisResponsePostfix,
 	)
 
-	middlewareCh := make(chan *dto.ParseResponse)
+	middlewareCh := make(chan *dto.ScrapeResponse)
 
 	err := ep.pubsub.Subscribe(logger, ctx, key, func(msg []byte) {
 		// TODO(nrydanov): Handle error
@@ -154,7 +154,7 @@ func (ep *EventProcessor) webVerificationHandler(
 		logger.Errorw("Error while emitting scraper request", "error", err)
 		return err
 	} else if !ok {
-		ev.RespCh <- &dto.ParseResponse{
+		ev.RespCh <- &dto.ScrapeResponse{
 			Error: errors.NewDisallowedError(nil),
 		}
 		return nil
@@ -252,13 +252,13 @@ func (ep *EventProcessor) emitRequests(
 	logger *zap.SugaredLogger,
 	urls []string,
 	ev *IncomingRequestEvent,
-) (<-chan *dto.ParseResponse, error) {
+) (<-chan *dto.ScrapeResponse, error) {
 	request := ev.Request
 	request.ExecutionMode = dto.StrategySingle
 
-	chs := make([]chan *dto.ParseResponse, len(urls))
+	chs := make([]chan *dto.ScrapeResponse, len(urls))
 	for i := range chs {
-		chs[i] = make(chan *dto.ParseResponse)
+		chs[i] = make(chan *dto.ScrapeResponse)
 	}
 
 	for i, url := range urls {
@@ -307,8 +307,8 @@ func (ep *EventProcessor) handlePubsubMessage(
 	logger *zap.SugaredLogger,
 	msg []byte,
 	requestId uuid.UUID,
-) (*dto.ParseResponse, error) {
-	resp := dto.ParseResponse{}
+) (*dto.ScrapeResponse, error) {
+	resp := dto.ScrapeResponse{}
 
 	if err := json.Unmarshal(msg, &resp); err != nil {
 		logger.Errorw("Error while unmarshalling message", "error", err)

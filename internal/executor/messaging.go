@@ -26,11 +26,11 @@ type ScraperResponseEvent struct {
 }
 
 type IncomingRequestEvent struct {
-	RequestId uuid.UUID               `json:"request_id"`
-	Domain    string                  `json:"-"`
-	Request   dto.ExecutorRequest     `json:"request"`
-	RespCh    chan *dto.ParseResponse `json:"-"`
-	ErrCh     chan error              `json:"-"`
+	RequestId uuid.UUID                `json:"request_id"`
+	Domain    string                   `json:"-"`
+	Request   dto.ExecutorRequest      `json:"request"`
+	RespCh    chan *dto.ScrapeResponse `json:"-"`
+	ErrCh     chan error               `json:"-"`
 }
 
 type ScraperRequestEvent struct {

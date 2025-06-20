@@ -29,7 +29,7 @@ func handleCrawlerError(c *gin.Context, cerr *errors.CrawlerError) {
 	zap.S().Debugw("Handling crawler error", "error", cerr)
 
 	switch resp := c.Value("resp").(type) {
-	case dto.ParseResponse:
+	case dto.ScrapeResponse:
 		resp.Error = cerr
 		respondWithError(c, resp, cerr)
 		return

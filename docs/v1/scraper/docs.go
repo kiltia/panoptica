@@ -142,15 +142,13 @@ const docTemplate = `{
                         "enum": [
                             "false",
                             "true",
-                            "smart",
-                            "random"
+                            "smart"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "HeadlessStrategyFalse",
                             "HeadlessStrategyTrue",
-                            "HeadlessStrategySmart",
-                            "HeadlessStrategyRandom"
+                            "HeadlessStrategySmart"
                         ],
                         "description": "Headless browser mode (false, true).",
                         "name": "headless_browser",
@@ -203,7 +201,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dto.ParseResponse"
+                            "$ref": "#/definitions/dto.ScrapeResponse"
                         }
                     }
                 }
@@ -269,15 +267,13 @@ const docTemplate = `{
                         "enum": [
                             "false",
                             "true",
-                            "smart",
-                            "random"
+                            "smart"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "HeadlessStrategyFalse",
                             "HeadlessStrategyTrue",
-                            "HeadlessStrategySmart",
-                            "HeadlessStrategyRandom"
+                            "HeadlessStrategySmart"
                         ],
                         "description": "Headless browser mode (false, true).",
                         "name": "headless_browser",
@@ -572,7 +568,36 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ParseRequest": {
+        "dto.ParsedTable": {
+            "type": "object",
+            "properties": {
+                "class_names": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "headers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "rows": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "table_html": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ScrapeRequest": {
             "type": "object",
             "required": [
                 "url"
@@ -649,7 +674,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ParseResponse": {
+        "dto.ScrapeResponse": {
             "type": "object",
             "properties": {
                 "cache": {
@@ -692,7 +717,7 @@ const docTemplate = `{
                     }
                 },
                 "request": {
-                    "$ref": "#/definitions/dto.ParseRequest"
+                    "$ref": "#/definitions/dto.ScrapeRequest"
                 },
                 "request_headers": {
                     "type": "object",
@@ -717,35 +742,6 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
-                }
-            }
-        },
-        "dto.ParsedTable": {
-            "type": "object",
-            "properties": {
-                "class_names": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "headers": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "rows": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "type": "string"
-                        }
-                    }
-                },
-                "table_html": {
-                    "type": "string"
                 }
             }
         },
@@ -958,21 +954,19 @@ const docTemplate = `{
             "enum": [
                 "false",
                 "true",
-                "smart",
-                "random"
+                "smart"
             ],
             "x-enum-varnames": [
                 "HeadlessStrategyFalse",
                 "HeadlessStrategyTrue",
-                "HeadlessStrategySmart",
-                "HeadlessStrategyRandom"
+                "HeadlessStrategySmart"
             ]
         },
         "errors.CrawlerError": {
             "type": "object",
             "properties": {
                 "code": {
-                    "type": "string"
+                    "$ref": "#/definitions/errors.ErrorCode"
                 },
                 "context": {
                     "description": "NOTE(evgenymng): subject to change",
@@ -983,12 +977,90 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "error_type": {
-                    "type": "string"
+                    "$ref": "#/definitions/errors.ErrorType"
+                },
+                "headless_needed": {
+                    "type": "boolean"
                 },
                 "reason": {
                     "type": "string"
+                },
+                "retryable": {
+                    "type": "boolean"
                 }
             }
+        },
+        "errors.ErrorCode": {
+            "type": "string",
+            "enum": [
+                "",
+                "unexpected",
+                "decode_error",
+                "invalid_byte",
+                "robots_txt_parse_error",
+                "disallowed",
+                "bad_status_code",
+                "cloudflare_ban",
+                "dns_not_found",
+                "network_operation_failed",
+                "address_error",
+                "too_many_redirects",
+                "status_forbidden",
+                "status_too_many_requests",
+                "blocked_by_client",
+                "simple_timeout",
+                "headless_timeout",
+                "certificate_error",
+                "headless_not_enabled",
+                "feature_not_implemented"
+            ],
+            "x-enum-varnames": [
+                "ErrorCodeNone",
+                "ErrorCodeUnexpected",
+                "ErrorCodeDecodeError",
+                "ErrorCodeInvalidByte",
+                "ErrorCodeRobotsTxtParseError",
+                "ErrorCodeDisallowed",
+                "ErrorCodeatus",
+                "ErrorCodeCloudflareBan",
+                "ErrorCodeDnsNotFound",
+                "ErrorCodeNetOpFailed",
+                "ErrorCodeAddressError",
+                "ErrorCodeTooManyRedirects",
+                "ErrorCodeStatusForbidden",
+                "ErrorCodeStatusTooManyRequests",
+                "ErrorCodeBlockedByClient",
+                "ErrorCodeSimpleTimeout",
+                "ErrorCodeHeadlessTimeout",
+                "ErrorCodeCertificateError",
+                "ErrorCodeHeadlessNotEnabled",
+                "ErrorCodeFeatureNotImplemented"
+            ]
+        },
+        "errors.ErrorType": {
+            "type": "string",
+            "enum": [
+                "",
+                "unexpected",
+                "feature",
+                "network/transport",
+                "timeout",
+                "content",
+                "status_code",
+                "ssl",
+                "bad_request"
+            ],
+            "x-enum-varnames": [
+                "ErrorTypeNone",
+                "ErrorTypeUnexpected",
+                "ErrorTypeFeature",
+                "ErrorTypeNetworkTransport",
+                "ErrorTypeTimeout",
+                "ErrorTypeContent",
+                "ErrorTypeStatusCode",
+                "ErrorTypeSsl",
+                "ErrorTypeBadRequest"
+            ]
         }
     },
     "securityDefinitions": {

@@ -119,6 +119,6 @@ type TaskExecutor interface {
 		state RequestStateProvider,
 		ctx context.Context,
 		r *ScraperRequestEvent,
-		body dto.ParseRequest,
-	) (*dto.ParseResponse, error)
+		body dto.ScrapeRequest,
+	) (*dto.ScrapeResponse, error)
 }
