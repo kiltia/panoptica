@@ -15,7 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type ParseRequest struct {
+type ScrapeRequest struct {
 	Url string `form:"url" binding:"required" json:"url"`
 
 	// Don't return full response, only listed fields.
@@ -56,7 +56,7 @@ type ParseRequest struct {
 	DebugSleep int `form:"debug_sleep" binding:"omitempty,min=0,max=120" json:"debug_sleep,omitzero" minimum:"0" maximum:"120"`
 }
 
-func (r *ParseRequest) FromContext(
+func (r *ScrapeRequest) FromContext(
 	c *gin.Context,
 ) (err error) {
 	if err = c.ShouldBindQuery(r); err != nil {
@@ -69,9 +69,9 @@ func (r *ParseRequest) FromContext(
 }
 
 // The Scraper response which is returned after the full parse request.
-type ParseResponse struct {
+type ScrapeResponse struct {
 	OriginalUrl      string                    `json:"original_url"`
-	Request          ParseRequest              `json:"request"`
+	Request          ScrapeRequest             `json:"request"`
 	Cache            CacheEntry[CachedWebpage] `json:"cache"`
 	Parser           enum.ContentParserType    `json:"parser"`
 	FinalUrl         string                    `json:"final_url"`
@@ -91,22 +91,22 @@ type ParseResponse struct {
 	RobotsTxt        *string                   `json:"-"`
 }
 
-func (resp *ParseResponse) AddRequestData(
-	request *ParseRequest,
+func (resp *ScrapeResponse) AddRequestData(
+	request *ScrapeRequest,
 ) {
 	resp.Request = *request
 	resp.OriginalUrl = request.Url
 	resp.Parser = request.Parser
 }
 
-func (resp *ParseResponse) AddParsedData(
+func (resp *ScrapeResponse) AddParsedData(
 	data *ParserResult,
 ) {
 	resp.Certificate = data.CertificateInfo
 	resp.Parsed = data.HtmlData
 }
 
-func (resp *ParseResponse) AddFetchedData(
+func (resp *ScrapeResponse) AddFetchedData(
 	opts []string,
 	data *FetcherResult,
 ) {
@@ -135,7 +135,7 @@ func (resp *ParseResponse) AddFetchedData(
 	}
 }
 
-func (resp ParseResponse) MarshalJSON() ([]byte, error) {
+func (resp ScrapeResponse) MarshalJSON() ([]byte, error) {
 	output := make(map[string]any)
 	fields := resp.Request.Fields
 
@@ -208,7 +208,7 @@ type SocialLinks struct {
 	TikTok    []string `json:"tiktok"`
 }
 
-func (resp ParseResponse) ToUrlMetadata() (md UrlMetadata) {
+func (resp ScrapeResponse) ToUrlMetadata() (md UrlMetadata) {
 	md.OriginalUrl = resp.OriginalUrl
 	md.FinalUrl = resp.FinalUrl
 	md.Status = resp.Status
@@ -238,7 +238,7 @@ func (resp ParseResponse) ToUrlMetadata() (md UrlMetadata) {
 	return md
 }
 
-func (resp ParseResponse) ToDomainMetadata() (md DomainMetadata) {
+func (resp ScrapeResponse) ToDomainMetadata() (md DomainMetadata) {
 	if link, err := url.Parse(resp.OriginalUrl); err == nil {
 		if !link.IsAbs() {
 			link, err = url.Parse("http://" + resp.OriginalUrl)

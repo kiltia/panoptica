@@ -18,7 +18,7 @@ const (
 )
 
 type ExecutorRequest struct {
-	ParseRequest
+	ScrapeRequest
 	// Execution mode controls how and when new scraper requests are sent.
 	ExecutionMode ExecutionMode `form:"mode"   binding:"omitempty,oneof=single wv" json:"mode,omitempty"   enums:"single,wv"`
 	// If polite is true, only one request will be sent to the scraper per domain
@@ -49,7 +49,7 @@ func (r *PartialParseBody) GetScrapedUrls() []string {
 	return urls
 }
 
-func (r ParseRequest) ToQueryParams() (map[string]string, error) {
+func (r ScrapeRequest) ToQueryParams() (map[string]string, error) {
 	data, err := json.Marshal(r)
 	if err != nil {
 		return nil, err

@@ -24,16 +24,16 @@ import (
 //
 //	@produce	json
 //
-//	@param		request	query		dto.ParseRequest false	"Query params"
+//	@param		request	query		dto.ScrapeRequest false	"Query params"
 //
-//	@success	200		{object}	dto.ParseResponse
+//	@success	200		{object}	dto.ScrapeResponse
 //
 //	@router		/parse [get]
 //
 //	@security	ApiKeyAuth
 func GetParse(c *gin.Context) {
-	var resp dto.ParseResponse
-	var req dto.ParseRequest
+	var resp dto.ScrapeResponse
+	var req dto.ScrapeRequest
 	err := req.FromContext(c)
 	if err != nil {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
