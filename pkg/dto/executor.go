@@ -20,9 +20,11 @@ const (
 type ExecutorRequest struct {
 	ScrapeRequest
 	// Execution mode controls how and when new scraper requests are sent.
-	ExecutionMode ExecutionMode `form:"mode"   binding:"omitempty,oneof=single wv" json:"mode,omitempty"   enums:"single,wv"`
+	ExecutionMode    ExecutionMode `form:"mode"               binding:"omitempty,oneof=single wv llm" json:"mode,omitempty"   enums:"single,wv,llm"`
+	EnableCrawlDelay bool          `form:"enable_crawl_delay" binding:"omitempty"                     json:"delay,omitempty"  enums:"true,false"`
+	EnableDomainLock bool          `form:"enable_domain_lock" binding:"omitempty"                     json:"lock,omitempty"   enums:"true,false"`
 	// If polite is true, only one request will be sent to the scraper per domain
-	Polite bool `form:"polite" binding:"omitempty"                 json:"polite,omitempty" enums:"true,false"`
+	Polite bool `form:"polite"             binding:"omitempty"                     json:"polite,omitempty" enums:"true,false"`
 }
 
 func (r *ExecutorRequest) FromContext(
