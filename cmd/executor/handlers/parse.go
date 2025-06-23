@@ -3,7 +3,8 @@ package handlers
 import (
 	"net/http"
 
-	internal "crawler/internal/executor"
+	ep "crawler/internal/executor/eventprocessor"
+	"crawler/internal/executor/messaging"
 	"crawler/pkg/dto"
 
 	"github.com/gin-gonic/gin"
@@ -14,22 +15,23 @@ import (
 // Parse controller.
 //
 //	@summary	Fetch and parse website content
-//	@tags		crawling
-//	@accept		plain
+//	@tags		scraping
+//	@accept		json
 //
 //	@produce	json
 //
-//	@param		request	query		dto.ExecutorRequest false	"Query params"
+//	@param		request		query		dto.ExecutorRequest		false	"Scraping parameters"
+//	@param		llm_options	body		dto.LLMExecutionOptions	false	"LLM parameters"
 //
-//	@success	200		{object}	dto.ScrapeResponse
+//	@success	200			{object}	dto.ScrapeResponse
 //
-//	@router		/parse [get]
-func GetParse(c *gin.Context, channels *internal.ChannelState) {
+//	@router		/parse [post]
+func GetParse(c *gin.Context, channels *ep.ChannelState) {
 	var request dto.ExecutorRequest
 	err := request.FromContext(c)
 	zap.S().Debugw("Request is parsed", "request", request)
 	if err != nil {
-		c.JSON(http.StatusUnprocessableEntity, map[string]any{
+		c.Set("resp", gin.H{
 			"error":      "Failed to validate input parameters",
 			"error_repr": err.Error(),
 		})
@@ -42,23 +44,19 @@ func GetParse(c *gin.Context, channels *internal.ChannelState) {
 		request.SkipRobotsCheck = false
 	}
 
-	handlerCh := make(chan *dto.ScrapeResponse)
+	handlerCh := make(chan *dto.ExecutorResponse)
 
-	channels.IncomingRequests <- &internal.IncomingRequestEvent{
-		Request:   request,
-		RespCh:    handlerCh,
-		RequestId: uuid.New(),
+	channels.IncomingRequests <- &messaging.IncomingRequestEvent{
+		Request:    request,
+		CallbackCh: handlerCh,
+		RequestId:  uuid.New(),
 	}
 	zap.S().Debug("Request via HTTP is sent to channel")
 
-	var responses []*dto.ScrapeResponse
-
-	for response := range handlerCh {
-		responses = append(responses, response)
-		zap.S().Debug("Response is recieved by HTTP handler")
-	}
-
 	select {
+	case r := <-handlerCh:
+		zap.S().Debug("Response is recieved by HTTP handler")
+		c.Set("resp", r)
 	case <-c.Done():
 		c.JSON(
 			http.StatusServiceUnavailable,
@@ -67,12 +65,5 @@ func GetParse(c *gin.Context, channels *internal.ChannelState) {
 			},
 		)
 		return
-	default:
-		if len(responses) == 1 {
-			c.Set("resp", responses[0])
-		} else {
-			c.Set("resp", responses)
-		}
-		zap.S().Debug("Request is finished successfully")
 	}
 }

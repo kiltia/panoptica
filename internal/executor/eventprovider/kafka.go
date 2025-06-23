@@ -1,83 +1,16 @@
-package executor
+package eventprovider
 
 import (
 	"encoding/json"
-	"time"
 
 	"crawler/internal/executor/config"
-	"crawler/pkg/dto"
+
+	"crawler/internal/executor/messaging"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
-
-type EventType string
-
-const (
-	EventTypeIncomingRequest EventType = "incoming_request"
-	EventTypeCrawlerRequest  EventType = "crawler_request"
-	EventTypeScraperResponse EventType = "crawler_response"
-)
-
-type ScraperResponseEvent struct {
-	RequestId uuid.UUID `json:"request_id"`
-	Domain    string    `json:"domain"`
-}
-
-type IncomingRequestEvent struct {
-	RequestId uuid.UUID                `json:"request_id"`
-	Domain    string                   `json:"-"`
-	Request   dto.ExecutorRequest      `json:"request"`
-	RespCh    chan *dto.ScrapeResponse `json:"-"`
-	ErrCh     chan error               `json:"-"`
-}
-
-type ScraperRequestEvent struct {
-	RequestId    uuid.UUID     `json:"request_id"`
-	Domain       string        `json:"domain"`
-	SimpleWait   time.Duration `json:"simple_wait"`
-	HeadlessWait time.Duration `json:"headless_wait"`
-}
-
-func (r *ScraperRequestEvent) AddExternalData(
-	external *IncomingRequestEvent,
-) {
-	*r = ScraperRequestEvent{
-		RequestId: external.RequestId,
-		Domain:    external.Domain,
-	}
-}
-
-type BareEventProvider struct {
-	IncomingRequests chan *IncomingRequestEvent
-	CrawlerRequests  chan *ScraperRequestEvent
-	ScraperResponses chan *ScraperResponseEvent
-}
-
-func (p BareEventProvider) FireScraperResponse(
-	_ *zap.SugaredLogger,
-	r *ScraperResponseEvent,
-) error {
-	p.ScraperResponses <- r
-	return nil
-}
-
-func (p BareEventProvider) FireScraperRequest(
-	_ *zap.SugaredLogger,
-	r *ScraperRequestEvent,
-) error {
-	p.CrawlerRequests <- r
-	return nil
-}
-
-func (p BareEventProvider) FireIncomingRequest(
-	_ *zap.SugaredLogger,
-	r *IncomingRequestEvent,
-) error {
-	p.IncomingRequests <- r
-	return nil
-}
 
 type KafkaEventProvider struct {
 	Producer *kafka.Producer
@@ -86,13 +19,13 @@ type KafkaEventProvider struct {
 
 func (k KafkaEventProvider) FireScraperResponse(
 	logger *zap.SugaredLogger,
-	r *ScraperResponseEvent,
+	r *messaging.ScraperResponseEvent,
 ) error {
 	logger.Debug(
 		"Firing ScraperResponseEvent",
 	)
 
-	payload, err := json.Marshal(ScraperResponseEvent{
+	payload, err := json.Marshal(messaging.ScraperResponseEvent{
 		RequestId: r.RequestId,
 		Domain:    r.Domain,
 	})
@@ -116,7 +49,7 @@ func (k KafkaEventProvider) FireScraperResponse(
 			},
 			{
 				Key:   "event_type",
-				Value: []byte(EventTypeScraperResponse),
+				Value: []byte(messaging.EventTypeScraperResponse),
 			},
 		},
 	}, nil)
@@ -130,7 +63,7 @@ func (k KafkaEventProvider) FireScraperResponse(
 
 func (k KafkaEventProvider) FireScraperRequest(
 	logger *zap.SugaredLogger,
-	r *ScraperRequestEvent,
+	r *messaging.ScraperRequestEvent,
 ) error {
 	logger.Debug(
 		"Firing CrawlerRequestEvent",
@@ -157,7 +90,7 @@ func (k KafkaEventProvider) FireScraperRequest(
 			},
 			{
 				Key:   "event_type",
-				Value: []byte(EventTypeCrawlerRequest),
+				Value: []byte(messaging.EventTypeCrawlerRequest),
 			},
 		},
 	}, nil)
@@ -173,7 +106,7 @@ func (k KafkaEventProvider) FireScraperRequest(
 
 func (k KafkaEventProvider) FireIncomingRequest(
 	logger *zap.SugaredLogger,
-	r *IncomingRequestEvent,
+	r *messaging.IncomingRequestEvent,
 ) error {
 	logger.Debug(
 		"Firing IncomingRequestEvent",
@@ -200,7 +133,7 @@ func (k KafkaEventProvider) FireIncomingRequest(
 			},
 			{
 				Key:   "event_type",
-				Value: []byte(EventTypeIncomingRequest),
+				Value: []byte(messaging.EventTypeIncomingRequest),
 			},
 		},
 	}, nil)

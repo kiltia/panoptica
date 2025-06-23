@@ -1,12 +1,16 @@
-package executor
+package eventprocessor
 
 import (
 	"context"
 
+	"crawler/internal/executor/config"
+	"crawler/internal/executor/llm"
+	"crawler/internal/executor/messaging"
 	"crawler/pkg/dto"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
+	"resty.dev/v3"
 )
 
 type StorageProvider interface {
@@ -105,20 +109,75 @@ type PubSubProvider interface {
 type EventProvider interface {
 	FireScraperResponse(
 		logger *zap.SugaredLogger,
-		e *ScraperResponseEvent,
+		e *messaging.ScraperResponseEvent,
 	) error
-	FireScraperRequest(logger *zap.SugaredLogger, e *ScraperRequestEvent) error
+	FireScraperRequest(
+		logger *zap.SugaredLogger,
+		e *messaging.ScraperRequestEvent,
+	) error
 	FireIncomingRequest(
 		logger *zap.SugaredLogger,
-		e *IncomingRequestEvent,
+		e *messaging.IncomingRequestEvent,
 	) error
+}
+
+type LLMProvider interface {
+	ExtractUsefulUrls(
+		ctx context.Context,
+		prompt string,
+		urls []dto.ScrapedUrl,
+	) ([]string, error)
+	ProcessPage(
+		ctx context.Context,
+		prompt string,
+		content string,
+	) (string, error)
+	ProcessResponse(
+		ctx context.Context,
+		prompt string,
+		content string,
+	) (string, error)
 }
 
 type TaskExecutor interface {
 	PerformRequest(
 		state RequestStateProvider,
 		ctx context.Context,
-		r *ScraperRequestEvent,
+		r *messaging.ScraperRequestEvent,
 		body dto.ScrapeRequest,
 	) (*dto.ScrapeResponse, error)
+}
+
+type EventProcessor struct {
+	state         RequestStateProvider
+	pubsub        PubSubProvider
+	storage       StorageProvider
+	eventProvider EventProvider
+	taskExecutor  TaskExecutor
+	httpClient    *resty.Client
+	llmProcessor  *llm.GeminiProcessor
+
+	runtimeConfig config.RuntimeConfig
+}
+
+func NewEventProcessor(
+	stateProvider RequestStateProvider,
+	eventProvider EventProvider,
+	pubsubProvider PubSubProvider,
+	storageProvider StorageProvider,
+	taskExecutor TaskExecutor,
+	httpClient *resty.Client,
+	llmProcessor *llm.GeminiProcessor,
+	runtimeConfig config.RuntimeConfig,
+) *EventProcessor {
+	return &EventProcessor{
+		state:         stateProvider,
+		eventProvider: eventProvider,
+		pubsub:        pubsubProvider,
+		storage:       storageProvider,
+		taskExecutor:  taskExecutor,
+		httpClient:    httpClient,
+		runtimeConfig: runtimeConfig,
+		llmProcessor:  llmProcessor,
+	}
 }

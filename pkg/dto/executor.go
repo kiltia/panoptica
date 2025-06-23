@@ -15,16 +15,40 @@ type ExecutionMode string
 const (
 	StrategySingle ExecutionMode = "single"
 	StrategyWV     ExecutionMode = "wv"
+	StrategyLLM    ExecutionMode = "llm"
 )
+
+type TaskOptions struct {
+	Prompt string `binding:"omitempty" json:"prompt"`
+}
+
+type ExecutorResponse struct {
+	Responses  []*ScrapeResponse `json:"responses"`
+	Error      error             `json:"error,omitempty"`
+	TaskResult map[string]any    `json:"task_result,omitempty"`
+}
+
+type LLMExecutionOptions struct {
+	UrlSelectionOptions     TaskOptions `binding:"omitempty" json:"url_selection_options"`
+	PageProcessingOptions   TaskOptions `binding:"omitempty" json:"page_processing_options"`
+	ResultProcessingOptions TaskOptions `binding:"omitempty" json:"result_processing_options"`
+	Model                   string      `binding:"omitempty" json:"model"`
+	MaxUsefulUrls           int         `binding:"omitempty" json:"max_useful_urls"`
+}
+
+type Aboba struct {
+	Gg string `json:"gg,omitempty"`
+}
 
 type ExecutorRequest struct {
 	ScrapeRequest
 	// Execution mode controls how and when new scraper requests are sent.
-	ExecutionMode    ExecutionMode `form:"mode"               binding:"omitempty,oneof=single wv llm" json:"mode,omitempty"   enums:"single,wv,llm"`
-	EnableCrawlDelay bool          `form:"enable_crawl_delay" binding:"omitempty"                     json:"delay,omitempty"  enums:"true,false"`
-	EnableDomainLock bool          `form:"enable_domain_lock" binding:"omitempty"                     json:"lock,omitempty"   enums:"true,false"`
+	ExecutionMode    ExecutionMode `form:"mode"               binding:"omitempty,oneof=single wv llm" enums:"single,wv,llm"`
+	EnableCrawlDelay bool          `form:"enable_crawl_delay" binding:"omitempty"                     enums:"true,false"`
+	EnableDomainLock bool          `form:"enable_domain_lock" binding:"omitempty"                     enums:"true,false"`
 	// If polite is true, only one request will be sent to the scraper per domain
-	Polite bool `form:"polite"             binding:"omitempty"                     json:"polite,omitempty" enums:"true,false"`
+	Polite     bool                `form:"polite"             binding:"omitempty"                     enums:"true,false"`
+	LLMOptions LLMExecutionOptions `                          binding:"omitempty"                                           json:"llm_options"`
 }
 
 func (r *ExecutorRequest) FromContext(
@@ -33,10 +57,13 @@ func (r *ExecutorRequest) FromContext(
 	if err = c.ShouldBindQuery(r); err != nil {
 		return err
 	}
+	if err = c.ShouldBind(&r.LLMOptions); err != nil {
+		return err
+	}
 	if r.Parser == "" {
 		r.Parser = enum.ContentParserHtml
 	}
-	return err
+	return nil
 }
 
 type PartialParsed struct {

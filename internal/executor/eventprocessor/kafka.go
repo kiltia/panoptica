@@ -1,8 +1,9 @@
-package executor
+package eventprocessor
 
 import (
 	"context"
 
+	"crawler/internal/executor/messaging"
 	k "crawler/pkg/messaging/kafka"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
@@ -32,13 +33,13 @@ func writeMessage[T any, M any](
 }
 
 func routeMessage(
-	eventType EventType,
+	eventType messaging.EventType,
 	channelState *ChannelState,
 	m *kafka.Message,
 ) {
 	switch eventType {
-	case EventTypeIncomingRequest:
-		err := writeMessage[IncomingRequestEvent, struct{}](
+	case messaging.EventTypeIncomingRequest:
+		err := writeMessage[messaging.IncomingRequestEvent, struct{}](
 			channelState.IncomingRequests,
 			m,
 		)
@@ -48,8 +49,8 @@ func routeMessage(
 				"error", err,
 			)
 		}
-	case EventTypeCrawlerRequest:
-		err := writeMessage[ScraperRequestEvent, struct{}](
+	case messaging.EventTypeCrawlerRequest:
+		err := writeMessage[messaging.ScraperRequestEvent, struct{}](
 			channelState.CrawlerRequests,
 			m,
 		)
@@ -59,8 +60,8 @@ func routeMessage(
 				"error", err,
 			)
 		}
-	case EventTypeScraperResponse:
-		err := writeMessage[ScraperResponseEvent, struct{}](
+	case messaging.EventTypeScraperResponse:
+		err := writeMessage[messaging.ScraperResponseEvent, struct{}](
 			channelState.ScraperResponses,
 			m,
 		)
@@ -109,7 +110,7 @@ func KafkaReader(
 					"Kafka message hasn't required headers, it will be ignored",
 				)
 			} else {
-				routeMessage(EventType(m.Headers[1].Value), channelState, m)
+				routeMessage(messaging.EventType(m.Headers[1].Value), channelState, m)
 			}
 		}
 	}

@@ -111,10 +111,12 @@ definitions:
     enum:
     - single
     - wv
+    - llm
     type: string
     x-enum-varnames:
     - StrategySingle
     - StrategyWV
+    - StrategyLLM
   dto.FacebookProperties:
     properties:
       description:
@@ -158,6 +160,22 @@ definitions:
         items:
           type: string
         type: array
+    type: object
+  dto.LLMExecutionOptions:
+    properties:
+      max_useful_urls:
+        type: integer
+      model:
+        type: string
+      page_processing_options:
+        $ref: '#/definitions/dto.TaskOptions'
+      result_processing_options:
+        $ref: '#/definitions/dto.TaskOptions'
+      url_selection_options:
+        $ref: '#/definitions/dto.TaskOptions'
+    type: object
+  dto.LLMResponse:
+    additionalProperties: {}
     type: object
   dto.ScrapeRequest:
     properties:
@@ -229,7 +247,7 @@ definitions:
       encoding:
         type: string
       error:
-        $ref: '#/definitions/errors.CrawlerError'
+        $ref: '#/definitions/errors.ScraperError'
       final_url:
         type: string
       headers:
@@ -262,6 +280,10 @@ definitions:
         type: number
       status:
         type: integer
+      task_result:
+        allOf:
+        - $ref: '#/definitions/dto.LLMResponse'
+        description: 'NOTE(nrydanov): Will be filled only in LLM mode'
       tried_url_options:
         items:
           type: string
@@ -313,6 +335,11 @@ definitions:
           type: string
         type: array
     type: object
+  dto.TaskOptions:
+    properties:
+      prompt:
+        type: string
+    type: object
   dto.TwitterProperties:
     properties:
       description:
@@ -336,25 +363,6 @@ definitions:
     - HeadlessStrategyFalse
     - HeadlessStrategyTrue
     - HeadlessStrategySmart
-  errors.CrawlerError:
-    properties:
-      code:
-        $ref: '#/definitions/errors.ErrorCode'
-      context:
-        additionalProperties: {}
-        description: 'NOTE(evgenymng): subject to change'
-        type: object
-      error_repr:
-        type: string
-      error_type:
-        $ref: '#/definitions/errors.ErrorType'
-      headless_needed:
-        type: boolean
-      reason:
-        type: string
-      retryable:
-        type: boolean
-    type: object
   errors.ErrorCode:
     enum:
     - ""
@@ -421,10 +429,29 @@ definitions:
     - ErrorTypeStatusCode
     - ErrorTypeSsl
     - ErrorTypeBadRequest
+  errors.ScraperError:
+    properties:
+      code:
+        $ref: '#/definitions/errors.ErrorCode'
+      context:
+        additionalProperties: {}
+        description: 'NOTE(evgenymng): subject to change'
+        type: object
+      error_repr:
+        type: string
+      error_type:
+        $ref: '#/definitions/errors.ErrorType'
+      headless_needed:
+        type: boolean
+      reason:
+        type: string
+      retryable:
+        type: boolean
+    type: object
 info:
   contact: {}
   description: Crawler Executor is an extension of the old Orb Crawler.
-  title: Crawler Executor
+  title: Scraper Executor
 paths:
   /delay:
     get:
@@ -470,9 +497,9 @@ paths:
       tags:
       - development
   /parse:
-    get:
+    post:
       consumes:
-      - text/plain
+      - application/json
       parameters:
       - description: Add debug information to json response.
         in: query
@@ -486,6 +513,18 @@ paths:
         minimum: 0
         name: debug_sleep
         type: integer
+      - enum:
+        - true
+        - false
+        in: query
+        name: enable_crawl_delay
+        type: boolean
+      - enum:
+        - true
+        - false
+        in: query
+        name: enable_domain_lock
+        type: boolean
       - description: |-
           Masquerade as a regular browser client, not as "orbbot".
           Only for headless mode, debug purposes only.
@@ -522,12 +561,14 @@ paths:
         enum:
         - single
         - wv
+        - llm
         in: query
         name: mode
         type: string
         x-enum-varnames:
         - StrategySingle
         - StrategyWV
+        - StrategyLLM
       - description: Parser type.
         enum:
         - html
@@ -566,6 +607,11 @@ paths:
         name: url
         required: true
         type: string
+      - description: LLM parameters
+        in: body
+        name: llm_options
+        schema:
+          $ref: '#/definitions/dto.LLMExecutionOptions'
       produces:
       - application/json
       responses:
@@ -575,7 +621,7 @@ paths:
             $ref: '#/definitions/dto.ScrapeResponse'
       summary: Fetch and parse website content
       tags:
-      - crawling
+      - scraping
   /ping:
     get:
       consumes:

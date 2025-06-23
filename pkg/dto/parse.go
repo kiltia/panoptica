@@ -1,16 +1,13 @@
 package dto
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/url"
-	"reflect"
 	"regexp"
 	"strings"
 
 	"crawler/pkg/enum"
 	"crawler/pkg/errors"
-	"crawler/pkg/util"
 
 	"github.com/gin-gonic/gin"
 )
@@ -86,9 +83,11 @@ type ScrapeResponse struct {
 	HeadlessUsed     bool                      `json:"headless_used"`
 	RequestUserAgent string                    `json:"request_user_agent"`
 	Parsed           HtmlData                  `json:"parsed"`
-	Error            *errors.CrawlerError      `json:"error"`
-	TriedUrlOptions  []string                  `json:"tried_url_options"`
-	RobotsTxt        *string                   `json:"-"`
+	// NOTE(nrydanov): Will be filled only in LLM mode
+	TaskResult      LLMResponse          `json:"task_result,omitzero"`
+	Error           *errors.ScraperError `json:"error"`
+	TriedUrlOptions []string             `json:"tried_url_options"`
+	RobotsTxt       *string              `json:"-"`
 }
 
 func (resp *ScrapeResponse) AddRequestData(
@@ -133,41 +132,6 @@ func (resp *ScrapeResponse) AddFetchedData(
 	for name := range data.RequestHeaders {
 		resp.RequestHeaders[name] = data.RequestHeaders.Get(name)
 	}
-}
-
-func (resp ScrapeResponse) MarshalJSON() ([]byte, error) {
-	output := make(map[string]any)
-	fields := resp.Request.Fields
-
-	val := reflect.ValueOf(resp)
-	typ := val.Type()
-	for i := range val.NumField() {
-		field := typ.Field(i)
-		jsonTag := field.Tag.Get("json")
-		if jsonTag == "-" {
-			continue
-		}
-		if jsonTag == "parsed" {
-			parsedOutput := make(map[string]any)
-			parsedVal := reflect.ValueOf(resp.Parsed)
-			parsedType := parsedVal.Type()
-			for j := range parsedVal.NumField() {
-				parsedField := parsedType.Field(j)
-				parsedJsonTag := parsedField.Tag.Get("json")
-				if parsedJsonTag == "-" ||
-					(!util.Contains(fields, parsedJsonTag) && len(fields) != 0) {
-					continue
-				}
-				parsedOutput[parsedJsonTag] = parsedVal.Field(j).Interface()
-			}
-			output[jsonTag] = parsedOutput
-			continue
-		}
-
-		output[jsonTag] = val.Field(i).Interface()
-	}
-
-	return json.Marshal(output)
 }
 
 // The data that was parsed from the page.

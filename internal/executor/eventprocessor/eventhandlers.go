@@ -1,10 +1,11 @@
-package executor
+package eventprocessor
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
 
+	"crawler/internal/executor/messaging"
 	"crawler/internal/executor/state"
 	"crawler/pkg/dto"
 	"crawler/pkg/util"
@@ -15,7 +16,7 @@ import (
 
 func (ep *EventProcessor) handleScraperResponse(
 	ctx context.Context,
-	event *ScraperResponseEvent,
+	event *messaging.ScraperResponseEvent,
 ) error {
 	logger := zap.S().With(
 		"request_id", event.RequestId.String(),
@@ -42,7 +43,7 @@ func (ep *EventProcessor) handleScraperResponse(
 	if requestId != uuid.Nil {
 		logger.Debug("Extracted next request ID")
 		err := ep.eventProvider.FireScraperRequest(logger,
-			&ScraperRequestEvent{
+			&messaging.ScraperRequestEvent{
 				RequestId: requestId,
 				Domain:    event.Domain,
 			},
@@ -61,7 +62,7 @@ func (ep *EventProcessor) handleScraperResponse(
 
 func (ep *EventProcessor) handleScraperRequest(
 	ctx context.Context,
-	event *ScraperRequestEvent,
+	event *messaging.ScraperRequestEvent,
 ) error {
 	logger := zap.S().With(
 		"request_id", event.RequestId.String(),
@@ -164,10 +165,13 @@ func (ep *EventProcessor) handleScraperRequest(
 		logger.Debug("Response is saved")
 	}
 
-	err = ep.eventProvider.FireScraperResponse(logger, &ScraperResponseEvent{
-		RequestId: event.RequestId,
-		Domain:    event.Domain,
-	})
+	err = ep.eventProvider.FireScraperResponse(
+		logger,
+		&messaging.ScraperResponseEvent{
+			RequestId: event.RequestId,
+			Domain:    event.Domain,
+		},
+	)
 	if err != nil {
 		logger.Errorw(
 			"Error while firing crawler response event",
@@ -181,40 +185,39 @@ func (ep *EventProcessor) handleScraperRequest(
 
 func (ep *EventProcessor) handleIncomingRequest(
 	ctx context.Context,
-	event *IncomingRequestEvent,
+	event *messaging.IncomingRequestEvent,
+	logger *zap.SugaredLogger,
 	handlerFunc ExecutionHandler,
-) (err error) {
-	defer close(event.RespCh)
-	logger := zap.S().With(
-		"request_id", event.RequestId.String(),
-		"domain", event.Domain,
-		"event", event,
-	)
+) (*dto.ExecutorResponse, error) {
+	var err error
 	logger.Debug(
 		"Handling incoming request",
 	)
 
 	url := event.Request.Url
-	event.Domain, err = util.GetDomain(url)
-	// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it here.
-	event.Request.SkipRobotsCheck = true
-	if err != nil {
-		return err
+	// NOTE(nrydanov): Request patch actions
+	{
+		event.Domain, err = util.GetDomain(url)
+		if err != nil {
+			return nil, err
+		}
+		// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it here.
+		event.Request.SkipRobotsCheck = true
 	}
 
 	serialized, err := json.Marshal(event.Request)
+	if err != nil {
+		return nil, err
+	}
 
 	if err := ep.state.SaveRequestBody(
 		ctx, event.RequestId, serialized, event.Domain,
 	); err != nil {
 		logger.Errorw("Failed to save request body", "error", err)
-		return err
+		return nil, err
 	} else {
 		logger.Debug("Request body is saved")
 	}
-
-	var ev ScraperRequestEvent
-	ev.AddExternalData(event)
 
 	return handlerFunc(
 		logger,

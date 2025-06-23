@@ -1,4 +1,4 @@
-package executor
+package eventprocessor
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 
 	"crawler/internal/discoverer"
 	"crawler/internal/executor/config"
+	"crawler/internal/executor/messaging"
 	s "crawler/internal/executor/state"
 	"crawler/pkg/dto"
 	"crawler/pkg/enum"
@@ -19,7 +20,7 @@ import (
 
 type RestyExecutor struct {
 	Client     *resty.Client
-	Config     config.CrawlerConfig
+	Config     config.ExecutorConfig
 	Discoverer *discoverer.Discoverer
 }
 
@@ -121,7 +122,7 @@ func (e RestyExecutor) testHeadless(
 func (e RestyExecutor) PerformRequest(
 	state RequestStateProvider,
 	ctx context.Context,
-	r *ScraperRequestEvent,
+	r *messaging.ScraperRequestEvent,
 	body dto.ScrapeRequest,
 ) (*dto.ScrapeResponse, error) {
 	requestCtx, cancel := context.WithTimeout(ctx, e.Config.RequestTimeout)

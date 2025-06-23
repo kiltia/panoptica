@@ -8,10 +8,13 @@ import (
 	"crawler/internal/executor/config"
 	"crawler/pkg/log"
 
+	"github.com/openai/openai-go"
+	"github.com/openai/openai-go/option"
 	"github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"go.uber.org/zap"
+	"google.golang.org/genai"
 	"resty.dev/v3"
 )
 
@@ -21,9 +24,11 @@ type ClientWrapper[T any] struct {
 }
 
 type ClientContainer struct {
-	Resty ClientWrapper[resty.Client]
-	Redis ClientWrapper[redis.Client]
-	Mongo ClientWrapper[mongo.Client]
+	Resty  ClientWrapper[resty.Client]
+	Redis  ClientWrapper[redis.Client]
+	Mongo  ClientWrapper[mongo.Client]
+	OpenAI ClientWrapper[openai.Client]
+	Gemini ClientWrapper[genai.Client]
 
 	Cfg config.Config
 }
@@ -58,6 +63,53 @@ func (c *ClientContainer) InitRedisClient(ctx context.Context) {
 	})
 }
 
+func (c *ClientContainer) InitOpenAIClient() {
+	c.OpenAI.init.Do(func() {
+		zap.S().Info(
+			"Initializing OpenAI client",
+		)
+		client := openai.NewClient(
+			option.WithAPIKey(config.C.OpenAI.ApiKey),
+			option.WithBaseURL(config.C.OpenAI.BaseUrl),
+		)
+		_, err := client.Chat.Completions.New(
+			context.TODO(),
+			openai.ChatCompletionNewParams{
+				Messages: []openai.ChatCompletionMessageParamUnion{
+					openai.UserMessage("Say this is a test"),
+				},
+				Model: "gemini-2.5-flash",
+			},
+		)
+		if err != nil {
+			zap.S().Fatalw(
+				"Error while initializing OpenAI client",
+				"error", err,
+			)
+		}
+		c.OpenAI.Client = &client
+	})
+}
+
+func (c *ClientContainer) initGeminiClient() {
+	c.Gemini.init.Do(func() {
+		zap.S().Info(
+			"Initializing Gemini client",
+		)
+		client, err := genai.NewClient(context.TODO(), &genai.ClientConfig{
+			APIKey:  config.C.Gemini.ApiKey,
+			Backend: genai.BackendGeminiAPI,
+		})
+		if err != nil {
+			zap.S().Fatalw(
+				"Error while initializing Gemini client",
+				"error", err,
+			)
+		}
+		c.Gemini.Client = client
+	})
+}
+
 func (c *ClientContainer) GetRedis(ctx context.Context) *redis.Client {
 	c.InitRedisClient(ctx)
 	return c.Redis.Client
@@ -71,6 +123,18 @@ func (c *ClientContainer) GetMongo(ctx context.Context) *mongo.Client {
 func (c *ClientContainer) GetResty() *resty.Client {
 	c.InitRestyClient()
 	return c.Resty.Client
+}
+
+func (c *ClientContainer) GetOpenAI() *openai.Client {
+	c.InitOpenAIClient()
+	return c.OpenAI.Client
+}
+
+func (c *ClientContainer) GetGemini() *genai.Client {
+	if c.Cfg.Runtime.EnableLLM {
+		c.initGeminiClient()
+	}
+	return c.Gemini.Client
 }
 
 func (c *ClientContainer) InitMongoClient(

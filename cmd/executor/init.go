@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 
-	internal "crawler/internal/executor"
+	"crawler/internal/executor"
 	"crawler/internal/executor/config"
+	ep "crawler/internal/executor/eventprocessor"
+	eprovider "crawler/internal/executor/eventprovider"
 	"crawler/internal/executor/pubsub"
 	"crawler/internal/executor/state"
 	"crawler/internal/executor/storage"
@@ -111,8 +113,8 @@ func initConsumer(
 func initEventProvider(
 	ctx context.Context,
 	cfg config.Config,
-	channels internal.ChannelState,
-) internal.EventProvider {
+	channels ep.ChannelState,
+) ep.EventProvider {
 	switch cfg.Runtime.EventProvider {
 	case config.EventProviderKafka:
 		zap.S().Info(
@@ -126,14 +128,14 @@ func initEventProvider(
 			},
 		)
 		producer := initProducer(cfg)
-		return internal.KafkaEventProvider{
+		return eprovider.KafkaEventProvider{
 			Producer: producer, Consumer: consumer,
 		}
 	case config.EventProviderBare:
 		zap.S().Info(
 			"Initializing bare event provider",
 		)
-		return internal.BareEventProvider(channels)
+		return eprovider.BareEventProvider(channels)
 	default:
 		zap.S().Fatalw(
 			"Unknown event provider type",
@@ -146,8 +148,8 @@ func initEventProvider(
 func initStorageProvider(
 	ctx context.Context,
 	cfg config.Config,
-	clients *internal.ClientContainer,
-) internal.StorageProvider {
+	clients *executor.ClientContainer,
+) ep.StorageProvider {
 	zap.S().Info("Initializing storage provider")
 	switch cfg.Runtime.StorageProvider {
 	case config.StorageProviderMongo:
@@ -168,8 +170,8 @@ func initStorageProvider(
 func initStateProvider(
 	ctx context.Context,
 	cfg config.Config,
-	clients *internal.ClientContainer,
-) internal.RequestStateProvider {
+	clients *executor.ClientContainer,
+) ep.RequestStateProvider {
 	switch cfg.Runtime.StateProvider {
 	case config.StateProviderRedis:
 		return state.RedisState{
@@ -189,8 +191,8 @@ func initStateProvider(
 func initPubSubProvider(
 	ctx context.Context,
 	cfg config.Config,
-	clients *internal.ClientContainer,
-) internal.PubSubProvider {
+	clients *executor.ClientContainer,
+) ep.PubSubProvider {
 	switch cfg.Runtime.PubSubProvider {
 	case config.PubSubProviderRedis:
 		return pubsub.NewRedisPubSub(ctx, clients.GetRedis(ctx))

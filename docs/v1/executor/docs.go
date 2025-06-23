@@ -85,15 +85,15 @@ const docTemplate = `{
             }
         },
         "/parse": {
-            "get": {
+            "post": {
                 "consumes": [
-                    "text/plain"
+                    "application/json"
                 ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "crawling"
+                    "scraping"
                 ],
                 "summary": "Fetch and parse website content",
                 "parameters": [
@@ -109,6 +109,24 @@ const docTemplate = `{
                         "type": "integer",
                         "description": "Sleep for a given amount of seconds before returning the response.\nUseful for debugging.",
                         "name": "debug_sleep",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            true,
+                            false
+                        ],
+                        "type": "boolean",
+                        "name": "enable_crawl_delay",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            true,
+                            false
+                        ],
+                        "type": "boolean",
+                        "name": "enable_domain_lock",
                         "in": "query"
                     },
                     {
@@ -152,12 +170,14 @@ const docTemplate = `{
                     {
                         "enum": [
                             "single",
-                            "wv"
+                            "wv",
+                            "llm"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "StrategySingle",
-                            "StrategyWV"
+                            "StrategyWV",
+                            "StrategyLLM"
                         ],
                         "description": "Execution mode controls how and when new scraper requests are sent.",
                         "name": "mode",
@@ -214,6 +234,14 @@ const docTemplate = `{
                         "name": "url",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "description": "LLM parameters",
+                        "name": "llm_options",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/dto.LLMExecutionOptions"
+                        }
                     }
                 ],
                 "responses": {
@@ -433,11 +461,13 @@ const docTemplate = `{
             "type": "string",
             "enum": [
                 "single",
-                "wv"
+                "wv",
+                "llm"
             ],
             "x-enum-varnames": [
                 "StrategySingle",
-                "StrategyWV"
+                "StrategyWV",
+                "StrategyLLM"
             ]
         },
         "dto.FacebookProperties": {
@@ -506,6 +536,30 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "dto.LLMExecutionOptions": {
+            "type": "object",
+            "properties": {
+                "max_useful_urls": {
+                    "type": "integer"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "page_processing_options": {
+                    "$ref": "#/definitions/dto.TaskOptions"
+                },
+                "result_processing_options": {
+                    "$ref": "#/definitions/dto.TaskOptions"
+                },
+                "url_selection_options": {
+                    "$ref": "#/definitions/dto.TaskOptions"
+                }
+            }
+        },
+        "dto.LLMResponse": {
+            "type": "object",
+            "additionalProperties": {}
         },
         "dto.ScrapeRequest": {
             "type": "object",
@@ -597,7 +651,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "error": {
-                    "$ref": "#/definitions/errors.CrawlerError"
+                    "$ref": "#/definitions/errors.ScraperError"
                 },
                 "final_url": {
                     "type": "string"
@@ -646,6 +700,14 @@ const docTemplate = `{
                 },
                 "status": {
                     "type": "integer"
+                },
+                "task_result": {
+                    "description": "NOTE(nrydanov): Will be filled only in LLM mode",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.LLMResponse"
+                        }
+                    ]
                 },
                 "tried_url_options": {
                     "type": "array",
@@ -725,6 +787,14 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.TaskOptions": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.TwitterProperties": {
             "type": "object",
             "properties": {
@@ -757,34 +827,6 @@ const docTemplate = `{
                 "HeadlessStrategyTrue",
                 "HeadlessStrategySmart"
             ]
-        },
-        "errors.CrawlerError": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "$ref": "#/definitions/errors.ErrorCode"
-                },
-                "context": {
-                    "description": "NOTE(evgenymng): subject to change",
-                    "type": "object",
-                    "additionalProperties": {}
-                },
-                "error_repr": {
-                    "type": "string"
-                },
-                "error_type": {
-                    "$ref": "#/definitions/errors.ErrorType"
-                },
-                "headless_needed": {
-                    "type": "boolean"
-                },
-                "reason": {
-                    "type": "string"
-                },
-                "retryable": {
-                    "type": "boolean"
-                }
-            }
         },
         "errors.ErrorCode": {
             "type": "string",
@@ -857,6 +899,34 @@ const docTemplate = `{
                 "ErrorTypeSsl",
                 "ErrorTypeBadRequest"
             ]
+        },
+        "errors.ScraperError": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "$ref": "#/definitions/errors.ErrorCode"
+                },
+                "context": {
+                    "description": "NOTE(evgenymng): subject to change",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "error_repr": {
+                    "type": "string"
+                },
+                "error_type": {
+                    "$ref": "#/definitions/errors.ErrorType"
+                },
+                "headless_needed": {
+                    "type": "boolean"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "retryable": {
+                    "type": "boolean"
+                }
+            }
         }
     },
     "securityDefinitions": {
@@ -874,7 +944,7 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "",
 	BasePath:         "",
 	Schemes:          []string{},
-	Title:            "Crawler Executor",
+	Title:            "Scraper Executor",
 	Description:      "Crawler Executor is an extension of the old Orb Crawler.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,

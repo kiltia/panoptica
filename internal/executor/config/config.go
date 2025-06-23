@@ -51,14 +51,15 @@ const (
 // TODO(nrydanov): tune these values based on real calculations
 type RuntimeConfig struct {
 	KafkaConsumerWorkers   int                 `env:"KAFKA_CONSUMER_WORKERS, default=1"`
-	IncomingRequestWorkers int                 `env:"INCOMING_REQUEST_WORKERS, default=500"`
-	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=500"`
-	ScraperResponseWorkers int                 `env:"CRAWLER_RESPONSE_WORKERS, default=200"`
+	IncomingRequestWorkers int                 `env:"INCOMING_REQUEST_WORKERS, default=1"`
+	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=20"`
+	ScraperResponseWorkers int                 `env:"SCRAPER_RESPONSE_WORKERS, default=1"`
 	EventProvider          EventProviderType   `env:"EVENT_PROVIDER, default=inmemory"`
 	TaskExecutor           TaskExecutorType    `env:"TASK_EXECUTOR, default=resty"`
 	PubSubProvider         PubSubProviderType  `env:"PUBSUB_PROVIDER, default=inmemory"`
 	StateProvider          StateProviderType   `env:"STATE_PROVIDER, default=inmemory"`
 	StorageProvider        StorageProviderType `env:"STORAGE_PROVIDER, default=inmemory"`
+	EnableLLM              bool                `env:"ENABLE_LLM, default=true"`
 	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=300s"`
 }
 
@@ -76,7 +77,7 @@ func (c RedisConfig) GetAddr() string {
 	return fmt.Sprintf("%s:%s", c.Host, c.Port)
 }
 
-type CrawlerConfig struct {
+type ExecutorConfig struct {
 	SimpleHost       string        `env:"SCRAPER_SIMPLE_SERVICE_HOST, default=127.0.0.1"`
 	SimplePort       string        `env:"SCRAPER_SIMPLE_SERVICE_PORT, default=8080"`
 	HeadlessHost     string        `env:"SCRAPER_HEADLESS_SERVICE_HOST, default=127.0.0.1"`
@@ -89,11 +90,11 @@ type CrawlerConfig struct {
 	StableUsefulUrls bool          `env:"STABLE_USEFUL_URLS, default=false"`
 }
 
-func (c CrawlerConfig) GetSimpleAddress() string {
+func (c ExecutorConfig) GetSimpleAddress() string {
 	return fmt.Sprintf("http://%s:%s/parse", c.SimpleHost, c.SimplePort)
 }
 
-func (c CrawlerConfig) GetHeadlessAddress() string {
+func (c ExecutorConfig) GetHeadlessAddress() string {
 	return fmt.Sprintf("http://%s:%s/parse", c.HeadlessHost, c.HeadlessPort)
 }
 
@@ -112,13 +113,24 @@ type DiscovererConfig struct {
 	UsefulLinkThreshold      int     `env:"USEFUL_LINK_THRESHOLD, default=1"`
 }
 
+type OpenAIConfig struct {
+	ApiKey  string `env:"API_KEY"`
+	BaseUrl string `env:"BASE_URL"`
+}
+
+type GeminiConfig struct {
+	ApiKey string `env:"API_KEY"`
+}
+
 type Config struct {
 	Kafka      KafkaConfig      `env:", prefix=KAFKA_"`
 	Discoverer DiscovererConfig `env:", prefix=DISCOVERER_"`
 	Runtime    RuntimeConfig    `env:", prefix=RUNTIME_"`
 	Redis      RedisConfig      `env:", prefix=REDIS_"`
 	Mongo      MongoConfig      `env:", prefix=MONGODB_"`
-	Crawler    CrawlerConfig    `env:", prefix=CRAWLER_"`
+	Executor   ExecutorConfig   `env:", prefix=EXECUTOR_"`
+	OpenAI     OpenAIConfig     `env:", prefix=OPENAI_"`
+	Gemini     GeminiConfig     `env:", prefix=GEMINI_"`
 }
 
 func (c MongoConfig) GetAddr() string {

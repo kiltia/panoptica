@@ -6,8 +6,11 @@ import (
 
 	"crawler/cmd/executor/handlers"
 	"crawler/internal/discoverer"
-	internal "crawler/internal/executor"
+	"crawler/internal/executor"
 	"crawler/internal/executor/config"
+	ep "crawler/internal/executor/eventprocessor"
+	"crawler/internal/executor/llm"
+	"crawler/internal/executor/messaging"
 	pubconfig "crawler/pkg/config"
 	"crawler/pkg/execution"
 	"crawler/pkg/log"
@@ -22,7 +25,7 @@ import (
 	"go.uber.org/zap"
 )
 
-//	@title Crawler Executor
+//	@title Scraper Executor
 //	@description Crawler Executor is an extension of the old Orb Crawler.
 //  You can use it to perform polite crawling and use some strategies of
 //  crawling.
@@ -44,7 +47,7 @@ func main() {
 
 		// NOTE(nrydanov): Container can panic later if some of the clients
 		// can't be initialized. It's okay.
-		clients := internal.ClientContainer{Cfg: cfg}
+		clients := executor.ClientContainer{Cfg: cfg}
 
 		zap.S().Debug("Initializing discoverer")
 		discoverer, err := discoverer.NewFromFile(
@@ -63,15 +66,15 @@ func main() {
 			zap.S().Info("Discoverer initialized")
 		}
 
-		channelState := internal.ChannelState{
+		channelState := ep.ChannelState{
 			IncomingRequests: make(
-				chan *internal.IncomingRequestEvent,
+				chan *messaging.IncomingRequestEvent,
 			),
 			CrawlerRequests: make(
-				chan *internal.ScraperRequestEvent,
+				chan *messaging.ScraperRequestEvent,
 			),
 			ScraperResponses: make(
-				chan *internal.ScraperResponseEvent,
+				chan *messaging.ScraperResponseEvent,
 			),
 		}
 
@@ -91,18 +94,21 @@ func main() {
 			}
 		}()
 
-		eventProcessor := internal.NewEventProcessor(
+		llmProcessor := llm.NewGeminiProcessor(clients.GetGemini())
+
+		eventProcessor := ep.NewEventProcessor(
 			initStateProvider(ctx, cfg, &clients),
 			initEventProvider(ctx, cfg, channelState),
 			initPubSubProvider(ctx, cfg, &clients),
 			storageProvider,
-			internal.RestyExecutor{
+			ep.RestyExecutor{
 				// TODO(nrydanov): Adjust client settings here (see https://github.com/kiltia/crawler/issues/143)
 				Client:     clients.GetResty(),
 				Discoverer: discoverer,
-				Config:     config.C.Crawler,
+				Config:     config.C.Executor,
 			},
 			clients.GetResty(),
+			llmProcessor,
 			config.C.Runtime,
 		)
 
@@ -118,7 +124,7 @@ func main() {
 
 		g := e.Group("", mw...)
 		{
-			g.GET("/parse", func(c *gin.Context) {
+			g.POST("/parse", func(c *gin.Context) {
 				handlers.GetParse(c, &channelState)
 			})
 		}

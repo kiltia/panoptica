@@ -1,4 +1,4 @@
-package util
+package functools
 
 func Map[T, V comparable](ts []T, fn func(T) V) []V {
 	result := make([]V, len(ts))
