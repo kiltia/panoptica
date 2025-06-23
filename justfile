@@ -10,14 +10,13 @@ polite := 'false'
 
 
 parse-test:
-    http {{host}}:{{port}}/parse \
+    http POST {{host}}:{{port}}/parse \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='{{url}}' \
         headless_browser=={{headless_browser}} \
         force_refresh=={{force_refresh}} \
         mode=={{mode}} \
-        polite=={{polite}} \
-        skip_robots_check==true
+        polite=={{polite}}
 
 table-test:
     http :8010/table \

@@ -6,7 +6,7 @@ func NewContentError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return New(
 		ErrorTypeContent,
 		code,
@@ -22,7 +22,7 @@ func NewContentError(
 func NewContentDecodeError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return NewContentError(
 		ErrorCodeDecodeError,
 		"Could not decode site contents",
@@ -36,7 +36,7 @@ func NewInvalidByteError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return NewContentError(
 		ErrorCodeInvalidByte,
 		reason,
@@ -49,7 +49,7 @@ func NewInvalidByteError(
 func NewRobotsTxtParseError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return NewContentError(
 		ErrorCodeRobotsTxtParseError,
 		"failed to parse robots.txt (maybe the file is malformed, "+
@@ -64,7 +64,7 @@ func NewRobotsTxtParseError(
 func NewDisallowedError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return NewContentError(
 		ErrorCodeDisallowed,
 		"URI is disallowed in robots.txt",
@@ -77,7 +77,7 @@ func NewDisallowedError(
 func NewCloudflareBanError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return NewContentError(
 		ErrorCodeCloudflareBan,
 		"Client has been banned by Cloudflare",

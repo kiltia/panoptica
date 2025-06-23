@@ -568,6 +568,10 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.LLMResponse": {
+            "type": "object",
+            "additionalProperties": {}
+        },
         "dto.ParsedTable": {
             "type": "object",
             "properties": {
@@ -687,7 +691,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "error": {
-                    "$ref": "#/definitions/errors.CrawlerError"
+                    "$ref": "#/definitions/errors.ScraperError"
                 },
                 "final_url": {
                     "type": "string"
@@ -736,6 +740,14 @@ const docTemplate = `{
                 },
                 "status": {
                     "type": "integer"
+                },
+                "task_result": {
+                    "description": "NOTE(nrydanov): Will be filled only in LLM mode",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.LLMResponse"
+                        }
+                    ]
                 },
                 "tried_url_options": {
                     "type": "array",
@@ -871,7 +883,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "error": {
-                    "$ref": "#/definitions/errors.CrawlerError"
+                    "$ref": "#/definitions/errors.ScraperError"
                 },
                 "final_url": {
                     "type": "string"
@@ -962,34 +974,6 @@ const docTemplate = `{
                 "HeadlessStrategySmart"
             ]
         },
-        "errors.CrawlerError": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "$ref": "#/definitions/errors.ErrorCode"
-                },
-                "context": {
-                    "description": "NOTE(evgenymng): subject to change",
-                    "type": "object",
-                    "additionalProperties": {}
-                },
-                "error_repr": {
-                    "type": "string"
-                },
-                "error_type": {
-                    "$ref": "#/definitions/errors.ErrorType"
-                },
-                "headless_needed": {
-                    "type": "boolean"
-                },
-                "reason": {
-                    "type": "string"
-                },
-                "retryable": {
-                    "type": "boolean"
-                }
-            }
-        },
         "errors.ErrorCode": {
             "type": "string",
             "enum": [
@@ -1061,6 +1045,34 @@ const docTemplate = `{
                 "ErrorTypeSsl",
                 "ErrorTypeBadRequest"
             ]
+        },
+        "errors.ScraperError": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "$ref": "#/definitions/errors.ErrorCode"
+                },
+                "context": {
+                    "description": "NOTE(evgenymng): subject to change",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "error_repr": {
+                    "type": "string"
+                },
+                "error_type": {
+                    "$ref": "#/definitions/errors.ErrorType"
+                },
+                "headless_needed": {
+                    "type": "boolean"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "retryable": {
+                    "type": "boolean"
+                }
+            }
         }
     },
     "securityDefinitions": {
@@ -1078,7 +1090,7 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "",
 	BasePath:         "",
 	Schemes:          []string{},
-	Title:            "Web Crawler",
+	Title:            "Web Scraper",
 	Description:      "",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,

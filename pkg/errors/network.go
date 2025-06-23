@@ -12,7 +12,7 @@ func NewNetworkError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return New(
 		ErrorTypeNetworkTransport,
 		code,
@@ -29,7 +29,7 @@ func NewAddressError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return NewNetworkError(
 		ErrorCodeAddressError,
 		reason,
@@ -43,7 +43,7 @@ func NewNetworkOperationError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return NewNetworkError(
 		ErrorCodeNetOpFailed,
 		reason,
@@ -56,7 +56,7 @@ func NewNetworkOperationError(
 func NewDnsError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return NewNetworkError(
 		ErrorCodeDnsNotFound,
 		"DNS name not found",
@@ -69,7 +69,7 @@ func NewDnsError(
 func NewTooManyRedirectsError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	reason := fmt.Sprintf(
 		"Max redirects limit of %d was reached",
 		config.C.Headless.MaxRedirects,
@@ -89,7 +89,7 @@ func NewTooManyRedirectsError(
 func NewBlackListRedirectError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return NewNetworkError(
 		ErrorCodeTooManyRedirects,
 		"Cite redirect on domain from blacklist",
@@ -101,7 +101,7 @@ func NewBlackListRedirectError(
 func NewBlockedByClientError(
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	return NewNetworkError(
 		ErrorCodeBlockedByClient,
 		"Blocked by headless client",

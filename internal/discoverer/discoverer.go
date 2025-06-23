@@ -7,6 +7,7 @@ import (
 	"crawler/internal/discoverer/logreg"
 	"crawler/pkg/dto"
 	"crawler/pkg/util"
+	ft "crawler/pkg/util/functools"
 )
 
 type Discoverer struct {
@@ -105,7 +106,7 @@ func (d *Discoverer) IsHeadlessNeeded(
 		return false, nil
 	}
 
-	usefulLinksNum := util.Sum(preds)
+	usefulLinksNum := ft.Sum(preds)
 	if usefulLinksNum <= d.usefulLinkThreshold {
 		return true, nil
 	}

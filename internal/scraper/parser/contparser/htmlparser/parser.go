@@ -8,7 +8,7 @@ import (
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
 	"crawler/pkg/dto"
-	"crawler/pkg/util"
+	ft "crawler/pkg/util/functools"
 
 	htmltomarkdown "github.com/JohannesKaufmann/html-to-markdown/v2"
 	"github.com/JohannesKaufmann/html-to-markdown/v2/converter"
@@ -51,7 +51,7 @@ func (hp *HtmlParser) Parse(
 		return dto.HtmlData{}, err
 	}
 
-	strUrls := util.Map(parsedUrls, func(cu dto.ScrapedUrl) string {
+	strUrls := ft.Map(parsedUrls, func(cu dto.ScrapedUrl) string {
 		return cu.FinalUrl
 	})
 
@@ -102,7 +102,7 @@ func (hp *HtmlParser) Parse(
 				"\n",
 			),
 		},
-		Warnings: util.Map(
+		Warnings: ft.Map(
 			warnings,
 			func(w error) string { return w.Error() },
 		),
@@ -154,12 +154,12 @@ func (hp *HtmlParser) ExtractUrls(
 						TagName:    n.Data,
 						AnchorText: anchorText,
 						Attributes: dto.AttributeInfo{
-							Rel:      util.GetOrNil(attrsMap, "rel"),
-							HrefLang: util.GetOrNil(attrsMap, "hreflang"),
-							Title:    util.GetOrNil(attrsMap, "title"),
-							Type:     util.GetOrNil(attrsMap, "type"),
-							Alt:      util.GetOrNil(attrsMap, "alt"),
-							Sizes:    util.GetOrNil(attrsMap, "sizes"),
+							Rel:      ft.GetOrNil(attrsMap, "rel"),
+							HrefLang: ft.GetOrNil(attrsMap, "hreflang"),
+							Title:    ft.GetOrNil(attrsMap, "title"),
+							Type:     ft.GetOrNil(attrsMap, "type"),
+							Alt:      ft.GetOrNil(attrsMap, "alt"),
+							Sizes:    ft.GetOrNil(attrsMap, "sizes"),
 						},
 					}
 					urls = append(urls, url)
@@ -208,5 +208,5 @@ func (hp *HtmlParser) extractEmails(node *html.Node) []string {
 	}
 
 	traverse(node)
-	return util.Keys(emailsSet)
+	return ft.Keys(emailsSet)
 }

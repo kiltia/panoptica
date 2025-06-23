@@ -38,7 +38,7 @@ func LogHandler(
 		return
 	}
 	previousLevel := cfg.Log.Level.Level()
-	parsed, err := zapcore.ParseLevel(request.Level)
+	parsedLevel, err := zapcore.ParseLevel(request.Level)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": err.Error(),
@@ -54,10 +54,13 @@ func LogHandler(
 		return
 	}
 
-	zap.S().Debugw(
-		"Temporarily changing log level",
-		"level", parsed,
+	logger := zap.S().With(
+		"level", parsedLevel,
 		"duration", t,
+	)
+
+	logger.Debugw(
+		"Temporarily changing log level",
 	)
 
 	for {
@@ -74,10 +77,9 @@ func LogHandler(
 		}
 	}
 
-	cfg.Log.Level.SetLevel(parsed)
+	cfg.Log.Level.SetLevel(parsedLevel)
 	cfg.Log.Active.Store(true)
-	zap.L().
-		Info("Temporarily changed log level", zap.String("level", parsed.String()))
+	logger.Infow("Temporarily changed log level")
 	go func() {
 		select {
 		case <-globalCtx.Done():
@@ -87,5 +89,5 @@ func LogHandler(
 			cfg.Log.Active.Store(false)
 		}
 	}()
-	c.JSON(http.StatusOK, gin.H{})
+	c.JSON(http.StatusOK, nil)
 }

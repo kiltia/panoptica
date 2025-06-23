@@ -397,7 +397,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 		chromedp.ActionFunc(func(ctx context.Context) error {
 			err := chromedp.Navigate(requestUrl).Do(ctx)
 			if err != nil {
-				logger.Debug("Error on navigating to the page", zap.Error(err))
+				logger.Debugw("Error on navigating to the page", "error", err)
 				return err
 			}
 
@@ -483,8 +483,8 @@ func (f *HeadlessFetcher) headlessNavigate(
 func (f *HeadlessFetcher) handleError(
 	err error,
 	debugInfo map[string]any,
-) *errors.CrawlerError {
-	if cerr, ok := err.(*errors.CrawlerError); ok {
+) *errors.ScraperError {
+	if cerr, ok := err.(*errors.ScraperError); ok {
 		return cerr
 	}
 

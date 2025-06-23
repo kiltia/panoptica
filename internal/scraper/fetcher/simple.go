@@ -16,6 +16,7 @@ import (
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/util"
+	ft "crawler/pkg/util/functools"
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
@@ -319,7 +320,7 @@ func (f *SimpleFetcher) Do(
 					return
 				}
 
-				if util.Contains(redirectBlacklist, currUrl.Host) {
+				if ft.Contains(redirectBlacklist, currUrl.Host) {
 					err = errors.NewBlackListRedirectError(debugInfo)
 					zap.S().Debug("Got redirect on domain from blacklist")
 					errCh <- err
@@ -377,8 +378,8 @@ func (f *SimpleFetcher) parseResponseBody(
 func (f *SimpleFetcher) handleError(
 	err error,
 	debugInfo map[string]any,
-) *errors.CrawlerError {
-	if cerr, ok := err.(*errors.CrawlerError); ok {
+) *errors.ScraperError {
+	if cerr, ok := err.(*errors.ScraperError); ok {
 		return cerr
 	}
 

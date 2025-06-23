@@ -61,7 +61,7 @@ type TableResponse struct {
 	HeadlessUsed     bool                      `json:"headless_used"`
 	RequestUserAgent string                    `json:"request_user_agent"`
 	Parsed           []ParsedTable             `json:"parsed"`
-	Error            *errors.CrawlerError      `json:"error"`
+	Error            *errors.ScraperError      `json:"error"`
 	TriedUrlOptions  []string                  `json:"tried_url_options"`
 }
 

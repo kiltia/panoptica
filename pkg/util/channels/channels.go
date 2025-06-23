@@ -44,3 +44,52 @@ func FanIn[T any](
 
 	return out
 }
+
+func Map[T any, U any](
+	ctx context.Context,
+	ch <-chan T,
+	parallelism int,
+	fn func(T) U,
+) <-chan U {
+	wg := sync.WaitGroup{}
+	wg.Add(parallelism)
+	out := make(chan U)
+	for range parallelism {
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case v, ok := <-ch:
+					if !ok {
+						return
+					}
+					r := fn(v)
+					out <- r
+				}
+			}
+		}()
+	}
+
+	go func() {
+		wg.Wait()
+		close(out)
+	}()
+	return out
+}
+
+func Stream[T any](
+	ctx context.Context,
+	data []T,
+) <-chan T {
+	ch := make(chan T)
+	go func() {
+		defer close(ch)
+		for _, v := range data {
+			ch <- v
+		}
+	}()
+
+	return ch
+}

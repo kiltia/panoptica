@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"crawler/pkg/util"
+	ft "crawler/pkg/util/functools"
 )
 
 var (
@@ -63,10 +63,10 @@ func urlFilter(
 	skipRe *regexp.Regexp,
 ) func([]string) []string {
 	return func(urls []string) []string {
-		return util.Unique(
-			util.Filter(
-				util.Map(
-					util.Filter(
+		return ft.Unique(
+			ft.Filter(
+				ft.Map(
+					ft.Filter(
 						urls,
 						func(s string) bool {
 							if skipRe != nil {

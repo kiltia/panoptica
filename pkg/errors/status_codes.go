@@ -9,7 +9,7 @@ func NewSiteErrorStatusError(
 	statusCode int16,
 	debugInfo map[string]any,
 	inner ...error,
-) *CrawlerError {
+) *ScraperError {
 	reason := fmt.Sprintf(
 		"Got %d status code",
 		statusCode,

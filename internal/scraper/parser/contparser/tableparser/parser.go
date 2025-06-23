@@ -8,7 +8,7 @@ import (
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
 	"crawler/pkg/dto"
-	"crawler/pkg/util"
+	ft "crawler/pkg/util/functools"
 
 	"golang.org/x/net/html"
 )
@@ -55,15 +55,15 @@ func (tp *TableParser) Parse(
 		return data, err
 	}
 
-	classesSet := util.SliceToSet(classNames)
+	classesSet := ft.SliceToSet(classNames)
 
 	// get all tables on the page
 	tables := htmlutil.GetElementsByTagName(doc, "table")
 	if len(classesSet) > 0 {
 		// find tables that match the class names
-		tables = util.Filter(tables, func(t *html.Node) bool {
-			elemClasses := util.SliceToSet(htmlutil.GetElementClassNames(t))
-			intersection := util.Intersect(elemClasses, classesSet)
+		tables = ft.Filter(tables, func(t *html.Node) bool {
+			elemClasses := ft.SliceToSet(htmlutil.GetElementClassNames(t))
+			intersection := ft.Intersect(elemClasses, classesSet)
 			return len(intersection) == len(classesSet)
 		})
 	}
@@ -260,9 +260,9 @@ func (tp *TableParser) extractCellData(
 			text = n.Data
 		case html.ElementNode:
 			switch d := n.Data; {
-			case util.Contains(tp.ignoreTableTags, d):
+			case ft.Contains(tp.ignoreTableTags, d):
 				return ""
-			case util.Contains(tp.lineBrTags, d):
+			case ft.Contains(tp.lineBrTags, d):
 				return " "
 			}
 			if unwrapLinks {
@@ -293,7 +293,7 @@ func (tp *TableParser) unwrapUrls(
 	node *html.Node,
 ) {
 	for _, a := range node.Attr {
-		if linkUrl := a.Val; util.Contains(tp.attrsWithUrls, a.Key) {
+		if linkUrl := a.Val; ft.Contains(tp.attrsWithUrls, a.Key) {
 			// replace link node with the div
 			node.Data = "div"
 			node.Attr = []html.Attribute{}

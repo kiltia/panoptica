@@ -4,7 +4,7 @@ import (
 	"crypto/x509/pkix"
 
 	"crawler/pkg/dto"
-	"crawler/pkg/util"
+	ft "crawler/pkg/util/functools"
 )
 
 func (cparser *CertificateParser) parseSubjectNames(
@@ -39,76 +39,76 @@ func (cparser *CertificateParser) parseSubject(
 		subj.Names,
 	)
 	return &dto.CertificateSubject{
-		CommonName: util.GetOrNil(knownFields,
+		CommonName: ft.GetOrNil(knownFields,
 			"commonName",
 		),
-		SerialNumber: util.GetOrNil(
+		SerialNumber: ft.GetOrNil(
 			knownFields,
 			"serialNumber",
 		),
-		LocalityName: util.GetOrNil(
+		LocalityName: ft.GetOrNil(
 			knownFields,
 			"localityName",
 		),
-		StateOrProvinceName: util.GetOrNil(
+		StateOrProvinceName: ft.GetOrNil(
 			knownFields,
 			"stateOrProvinceName",
 		),
-		OrganizationName: util.GetOrNil(
+		OrganizationName: ft.GetOrNil(
 			knownFields,
 			"organizationName",
 		),
-		OrganizationUnitName: util.GetOrNil(
+		OrganizationUnitName: ft.GetOrNil(
 			knownFields,
 			"organizationUnitName",
 		),
-		CountryName: util.GetOrNil(
+		CountryName: ft.GetOrNil(
 			knownFields,
 			"countryName",
 		),
-		BusinessCategory: util.GetOrNil(
+		BusinessCategory: ft.GetOrNil(
 			knownFields,
 			"businessCategory",
 		),
-		StreetAddress: util.GetOrNil(
+		StreetAddress: ft.GetOrNil(
 			knownFields,
 			"streetAddress",
 		),
-		PostalCode: util.GetOrNil(
+		PostalCode: ft.GetOrNil(
 			knownFields,
 			"postalCode",
 		),
-		JurisdictionCountryName: util.GetOrNil(
+		JurisdictionCountryName: ft.GetOrNil(
 			knownFields,
 			"jurisdictionCountryName",
 		),
-		JurisdictionStateOrProvinceName: util.GetOrNil(
+		JurisdictionStateOrProvinceName: ft.GetOrNil(
 			knownFields,
 			"jurisdictionStateOrProvinceName",
 		),
-		EmailAddress: util.GetOrNil(
+		EmailAddress: ft.GetOrNil(
 			knownFields,
 			"emailAddress",
 		),
-		DomainComponent: util.GetOrNil(
+		DomainComponent: ft.GetOrNil(
 			knownFields,
 			"domainComponent",
 		),
-		Title: util.GetOrNil(knownFields, "title"),
-		GenerationQualifier: util.GetOrNil(
+		Title: ft.GetOrNil(knownFields, "title"),
+		GenerationQualifier: ft.GetOrNil(
 			knownFields,
 			"generationQualifier",
 		),
-		Name: util.GetOrNil(knownFields, "name"),
-		Surname: util.GetOrNil(
+		Name: ft.GetOrNil(knownFields, "name"),
+		Surname: ft.GetOrNil(
 			knownFields,
 			"surname",
 		),
-		GivenName: util.GetOrNil(
+		GivenName: ft.GetOrNil(
 			knownFields,
 			"givenName",
 		),
-		Initials: util.GetOrNil(
+		Initials: ft.GetOrNil(
 			knownFields,
 			"initials",
 		),

@@ -21,7 +21,7 @@ import (
 	"go.uber.org/zap"
 )
 
-//	@title	Web Crawler
+//	@title	Web Scraper
 //	@version
 
 //	@securityDefinitions.apikey	ApiKeyAuth
