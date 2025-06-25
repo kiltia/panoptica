@@ -188,7 +188,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	event *messaging.IncomingRequestEvent,
 	logger *zap.SugaredLogger,
 	handlerFunc ExecutionHandler,
-) (*dto.ExecutorResponse, error) {
+) (dto.ExecutorResponse, error) {
 	var err error
 	logger.Debug(
 		"Handling incoming request",
@@ -199,7 +199,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	{
 		event.Domain, err = util.GetDomain(url)
 		if err != nil {
-			return nil, err
+			return dto.ExecutorResponse{}, err
 		}
 		// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it here.
 		event.Request.SkipRobotsCheck = true
@@ -207,14 +207,14 @@ func (ep *EventProcessor) handleIncomingRequest(
 
 	serialized, err := json.Marshal(event.Request)
 	if err != nil {
-		return nil, err
+		return dto.ExecutorResponse{}, err
 	}
 
 	if err := ep.state.SaveRequestBody(
 		ctx, event.RequestId, serialized, event.Domain,
 	); err != nil {
 		logger.Errorw("Failed to save request body", "error", err)
-		return nil, err
+		return dto.ExecutorResponse{}, err
 	} else {
 		logger.Debug("Request body is saved")
 	}

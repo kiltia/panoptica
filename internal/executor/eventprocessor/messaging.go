@@ -118,13 +118,13 @@ func (ep *EventProcessor) emitRequests(
 	logger *zap.SugaredLogger,
 	urls []string,
 	ev *messaging.IncomingRequestEvent,
-) (<-chan *dto.ExecutorResponse, error) {
+) (<-chan dto.ExecutorResponse, error) {
 	request := ev.Request
 	request.ExecutionMode = dto.StrategySingle
 
-	chs := make([]chan *dto.ExecutorResponse, len(urls))
+	chs := make([]chan dto.ExecutorResponse, len(urls))
 	for i := range chs {
-		chs[i] = make(chan *dto.ExecutorResponse)
+		chs[i] = make(chan dto.ExecutorResponse)
 	}
 
 	for i, url := range urls {

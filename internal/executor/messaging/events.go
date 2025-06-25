@@ -22,10 +22,10 @@ type ScraperResponseEvent struct {
 }
 
 type IncomingRequestEvent struct {
-	RequestId  uuid.UUID                  `json:"request_id"`
-	Domain     string                     `json:"-"`
-	Request    dto.ExecutorRequest        `json:"request"`
-	CallbackCh chan *dto.ExecutorResponse `json:"-"`
+	RequestId  uuid.UUID                 `json:"request_id"`
+	Domain     string                    `json:"-"`
+	Request    dto.ExecutorRequest       `json:"request"`
+	CallbackCh chan dto.ExecutorResponse `json:"-"`
 }
 
 type ScraperRequestEvent struct {

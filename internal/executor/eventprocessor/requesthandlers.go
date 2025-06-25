@@ -22,7 +22,7 @@ type ExecutionHandler func(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	ev *messaging.IncomingRequestEvent,
-) (*dto.ExecutorResponse, error)
+) (dto.ExecutorResponse, error)
 
 func (eh *EventProcessor) GetHandler(
 	mode dto.ExecutionMode,
@@ -44,7 +44,7 @@ func (ep *EventProcessor) singleHandler(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	ev *messaging.IncomingRequestEvent,
-) (*dto.ExecutorResponse, error) {
+) (dto.ExecutorResponse, error) {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
 		s.CrawlingPrefix,
@@ -52,7 +52,7 @@ func (ep *EventProcessor) singleHandler(
 		s.RedisResponsePostfix,
 	)
 
-	middlewareCh := make(chan *dto.ExecutorResponse)
+	middlewareCh := make(chan dto.ExecutorResponse)
 
 	err := ep.pubsub.Subscribe(logger, ctx, key, func(msg []byte) {
 		defer close(middlewareCh)
@@ -62,22 +62,22 @@ func (ep *EventProcessor) singleHandler(
 			return
 		}
 
-		middlewareCh <- &dto.ExecutorResponse{
-			Responses: []*dto.ScrapeResponse{resp},
+		middlewareCh <- dto.ExecutorResponse{
+			Responses: []dto.ScrapeResponse{*resp},
 		}
 	})
 	if err != nil {
 		logger.Errorw("Error while subscribing to response", "error", err)
-		return nil, err
+		return dto.ExecutorResponse{}, err
 	}
 
 	if ok, err := ep.emitRequestChecked(ctx, logger, ev); err != nil {
 		logger.Debugw("Error while submitting request", "error", err)
-		return nil, err
+		return dto.ExecutorResponse{}, err
 	} else if !ok {
 		zap.S().Debug("Request is disallowed, sending response with error")
-		return &dto.ExecutorResponse{
-			Responses: []*dto.ScrapeResponse{
+		return dto.ExecutorResponse{
+			Responses: []dto.ScrapeResponse{
 				{
 					Error: errors.NewDisallowedError(nil),
 				},
@@ -88,7 +88,7 @@ func (ep *EventProcessor) singleHandler(
 	select {
 	case <-ctx.Done():
 		logger.Error("Response subscription is expired, returning an error")
-		return nil, errors.NewHeadlessTimeoutError(
+		return dto.ExecutorResponse{}, errors.NewHeadlessTimeoutError(
 			"Response subscription is expired",
 			nil,
 		)
@@ -102,7 +102,7 @@ func (ep *EventProcessor) webVerificationHandler(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	ev *messaging.IncomingRequestEvent,
-) (*dto.ExecutorResponse, error) {
+) (dto.ExecutorResponse, error) {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
 		s.CrawlingPrefix,
@@ -110,7 +110,7 @@ func (ep *EventProcessor) webVerificationHandler(
 		s.RedisResponsePostfix,
 	)
 
-	middlewareCh := make(chan *dto.ExecutorResponse)
+	middlewareCh := make(chan dto.ExecutorResponse)
 
 	err := ep.pubsub.Subscribe(logger, ctx, key, func(msg []byte) {
 		defer close(middlewareCh)
@@ -121,8 +121,8 @@ func (ep *EventProcessor) webVerificationHandler(
 			return
 		}
 
-		middlewareCh <- &dto.ExecutorResponse{
-			Responses: []*dto.ScrapeResponse{resp},
+		middlewareCh <- dto.ExecutorResponse{
+			Responses: []dto.ScrapeResponse{*resp},
 		}
 
 		parsedUrl, err := url.Parse(resp.FinalUrl)
@@ -170,24 +170,24 @@ func (ep *EventProcessor) webVerificationHandler(
 	})
 	if err != nil {
 		logger.Errorw("Error while subscribing to response", "error", err)
-		return nil, err
+		return dto.ExecutorResponse{}, err
 	}
 
 	if ok, err := ep.emitRequestChecked(ctx, logger, ev); err != nil {
 		logger.Errorw("Error while emitting scraper request", "error", err)
-		return nil, err
+		return dto.ExecutorResponse{}, err
 	} else if !ok {
-		return &dto.ExecutorResponse{
+		return dto.ExecutorResponse{
 			Error: errors.NewDisallowedError(nil),
 		}, nil
 	}
 
-	var responses []*dto.ScrapeResponse
+	var responses []dto.ScrapeResponse
 	for cr := range middlewareCh {
 		responses = append(responses, cr.Responses...)
 	}
 
-	return &dto.ExecutorResponse{
+	return dto.ExecutorResponse{
 		Responses: responses,
 	}, nil
 }
@@ -196,7 +196,7 @@ func (ep *EventProcessor) llmHandler(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	ev *messaging.IncomingRequestEvent,
-) (*dto.ExecutorResponse, error) {
+) (dto.ExecutorResponse, error) {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
 		s.CrawlingPrefix,
@@ -205,7 +205,7 @@ func (ep *EventProcessor) llmHandler(
 	)
 
 	if !ep.llmProcessor.Available() {
-		return &dto.ExecutorResponse{
+		return dto.ExecutorResponse{
 			Error: errors.NewBadRequestError(
 				"unexpected",
 				"LLM processor is disabled at startup",
@@ -214,7 +214,7 @@ func (ep *EventProcessor) llmHandler(
 		}, nil
 	}
 
-	middlewareCh := make(chan *dto.ExecutorResponse)
+	middlewareCh := make(chan dto.ExecutorResponse)
 
 	err := ep.pubsub.Subscribe(logger, ctx, key, func(msg []byte) {
 		defer close(middlewareCh)
@@ -225,8 +225,8 @@ func (ep *EventProcessor) llmHandler(
 			return
 		}
 
-		middlewareCh <- &dto.ExecutorResponse{
-			Responses: []*dto.ScrapeResponse{resp},
+		middlewareCh <- dto.ExecutorResponse{
+			Responses: []dto.ScrapeResponse{*resp},
 		}
 
 		filteredUrls, err := ep.llmProcessor.ExtractUsefulUrls(
@@ -276,45 +276,41 @@ func (ep *EventProcessor) llmHandler(
 	})
 	if err != nil {
 		logger.Errorw("Error while subscribing to response", "error", err)
-		return nil, err
+		return dto.ExecutorResponse{}, err
 	}
 
 	if ok, err := ep.emitRequestChecked(ctx, logger, ev); err != nil {
 		logger.Errorw("Error while emitting scraper request", "error", err)
-		return nil, err
+		return dto.ExecutorResponse{}, err
 	} else if !ok {
-		return &dto.ExecutorResponse{
+		return dto.ExecutorResponse{
 			Error: errors.NewDisallowedError(nil),
 		}, nil
 	}
 
-	var responses []*dto.ScrapeResponse
-	for cr := range middlewareCh {
-		responses = append(responses, cr.Responses...)
-	}
-
-	responseStream := channels.Stream(ctx, responses)
-
 	// NOTE(nrydanov): As pointers are passed, we don't need output stream
 	// and can use responses slice instead.
-	_ = channels.Map(
+	mapped := channels.Map(
 		ctx,
-		responseStream,
-		len(responses),
-		func(r *dto.ScrapeResponse) *dto.ScrapeResponse {
-			r.TaskResult, _ = ep.llmProcessor.MapPage(
+		middlewareCh,
+		1,
+		func(r dto.ExecutorResponse) dto.ScrapeResponse {
+			resp := r.Responses[0]
+			resp.TaskResult, _ = ep.llmProcessor.MapPage(
 				ctx,
 				ev.Request.LLMOptions.PageProcessingOptions.Prompt,
 				ev.Request.LLMOptions.Model,
-				r.Parsed.FullText,
+				resp.Parsed.FullText,
 				nil,
 			)
-			return r
+			return resp
 		},
 	)
 
-	var taskResults []dto.LLMResponse
-	for _, r := range responses {
+	var responses []dto.ScrapeResponse
+	var taskResults []map[string]any
+	for r := range mapped {
+		responses = append(responses, r)
 		taskResults = append(taskResults, r.TaskResult)
 	}
 
@@ -326,10 +322,10 @@ func (ep *EventProcessor) llmHandler(
 		taskResults,
 	)
 	if err != nil {
-		return nil, err
+		return dto.ExecutorResponse{}, err
 	}
 
-	return &dto.ExecutorResponse{
+	return dto.ExecutorResponse{
 		Responses:  responses,
 		TaskResult: analysis,
 	}, nil

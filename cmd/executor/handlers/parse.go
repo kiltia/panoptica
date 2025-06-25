@@ -44,7 +44,7 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 		request.SkipRobotsCheck = false
 	}
 
-	handlerCh := make(chan *dto.ExecutorResponse)
+	handlerCh := make(chan dto.ExecutorResponse)
 
 	channels.IncomingRequests <- &messaging.IncomingRequestEvent{
 		Request:    request,

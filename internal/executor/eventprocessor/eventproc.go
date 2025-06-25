@@ -117,7 +117,7 @@ func (eh *EventProcessor) IncomingRequestProcessor(
 						"Error while handling incoming request",
 						"error", err,
 					)
-					ev.CallbackCh <- &dto.ExecutorResponse{
+					ev.CallbackCh <- dto.ExecutorResponse{
 						Error: errors.NewUnexpectedError(err.Error(), nil, err),
 					}
 				} else {
