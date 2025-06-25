@@ -23,9 +23,9 @@ type TaskOptions struct {
 }
 
 type ExecutorResponse struct {
-	Responses  []*ScrapeResponse `json:"responses"`
-	Error      error             `json:"error,omitempty"`
-	TaskResult map[string]any    `json:"task_result,omitempty"`
+	Responses  []ScrapeResponse `json:"responses"`
+	Error      error            `json:"error,omitempty"`
+	TaskResult map[string]any   `json:"task_result,omitempty"`
 }
 
 type LLMExecutionOptions struct {
