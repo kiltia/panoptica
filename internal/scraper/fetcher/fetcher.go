@@ -12,7 +12,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// The [Fetcher] component of the Web Crawler.
+// The [Fetcher] component of the Web Scraper.
 //
 // Its goal is to perform HTTP requests to remote websites
 // and try to successfully retrieve pages' content.

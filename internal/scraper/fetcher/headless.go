@@ -475,7 +475,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 }
 
 // This function tries to convert a generic [error] to
-// the corresponding [CrawlerError] using error itself
+// the corresponding [ScraperError] using error itself
 // and a context.
 //
 // If it fails to convert the error, it simply logs it

@@ -5,8 +5,8 @@ port := '8012'
 url := 'https://apple.com'
 force_refresh := 'true'
 headless_browser := 'smart'
-mode := 'wv'
-polite := 'false'
+mode := 'llm'
+polite := 'true'
 
 
 parse-test:

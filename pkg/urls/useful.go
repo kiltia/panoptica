@@ -4,36 +4,20 @@ import (
 	"net/url"
 
 	"crawler/pkg/dto"
-
-	"github.com/temoto/robotstxt"
 )
 
-func ExtractUsefulUrls(originUrl *url.URL, urls []dto.ScrapedUrl) []string {
-	filtered := make(map[string]struct{}, len(urls))
+// Extracts unique useful URLs from a list of URLs.
+func ExtractUsefulUrls(originUrl *url.URL, urls []dto.ScrapedUrl) []dto.ScrapedUrl {
+	filtered := make(map[string]dto.ScrapedUrl, len(urls))
 	for _, url := range urls {
 		if url.IsUseful(*originUrl) {
-			filtered[url.FinalUrl] = struct{}{}
+			filtered[url.FinalUrl] = url
 		}
 	}
 
-	result := make([]string, 0, len(filtered))
-	for key := range filtered {
-		result = append(result, key)
-	}
-	return result
-}
-
-func RemoveUnallowedUrls(urls []string, g *robotstxt.Group) []string {
-	filtered := make(map[string]struct{}, len(urls))
-	for _, url := range urls {
-		if g.Test(url) {
-			filtered[url] = struct{}{}
-		}
-	}
-
-	result := make([]string, 0, len(filtered))
-	for key := range filtered {
-		result = append(result, key)
+	result := make([]dto.ScrapedUrl, 0, len(filtered))
+	for _, value := range filtered {
+		result = append(result, value)
 	}
 	return result
 }

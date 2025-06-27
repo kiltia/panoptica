@@ -103,10 +103,6 @@ func Start(ctx context.Context, e *gin.Engine, cfg *config.Config) {
 	}
 }
 
-type CrawlerRequest struct {
-	Url string `json:"url"`
-}
-
 type MessageMetadata struct {
 	Domain string `json:"domain"`
 }

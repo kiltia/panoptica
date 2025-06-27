@@ -1,3 +1,5 @@
 package dto
 
-type LLMResponse = map[string]any
+import "encoding/json"
+
+type LLMResponse = json.RawMessage
