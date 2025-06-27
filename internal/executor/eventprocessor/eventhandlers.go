@@ -16,12 +16,11 @@ import (
 
 func (ep *EventProcessor) handleScraperResponse(
 	ctx context.Context,
-	event *messaging.ScraperResponseEvent,
+	event messaging.ScraperResponseEvent,
 ) error {
 	logger := zap.S().With(
 		"request_id", event.RequestId.String(),
 		"domain", event.Domain,
-		"event", event,
 	)
 	logger.Debug("Handling crawler response")
 
@@ -43,7 +42,7 @@ func (ep *EventProcessor) handleScraperResponse(
 	if requestId != uuid.Nil {
 		logger.Debug("Extracted next request ID")
 		err := ep.eventProvider.FireScraperRequest(logger,
-			&messaging.ScraperRequestEvent{
+			messaging.ScraperRequestEvent{
 				RequestId: requestId,
 				Domain:    event.Domain,
 			},
@@ -62,12 +61,11 @@ func (ep *EventProcessor) handleScraperResponse(
 
 func (ep *EventProcessor) handleScraperRequest(
 	ctx context.Context,
-	event *messaging.ScraperRequestEvent,
+	event messaging.ScraperRequestEvent,
 ) error {
 	logger := zap.S().With(
 		"request_id", event.RequestId.String(),
 		"domain", event.Domain,
-		"event", event,
 	)
 	logger.Debug(
 		"Handling crawler request",
@@ -167,7 +165,7 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	err = ep.eventProvider.FireScraperResponse(
 		logger,
-		&messaging.ScraperResponseEvent{
+		messaging.ScraperResponseEvent{
 			RequestId: event.RequestId,
 			Domain:    event.Domain,
 		},
@@ -185,10 +183,10 @@ func (ep *EventProcessor) handleScraperRequest(
 
 func (ep *EventProcessor) handleIncomingRequest(
 	ctx context.Context,
-	event *messaging.IncomingRequestEvent,
+	event messaging.IncomingRequestEvent,
 	logger *zap.SugaredLogger,
 	handlerFunc ExecutionHandler,
-) (dto.ExecutorResponse, error) {
+) dto.ExecutorResponse {
 	var err error
 	logger.Debug(
 		"Handling incoming request",
@@ -199,7 +197,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	{
 		event.Domain, err = util.GetDomain(url)
 		if err != nil {
-			return dto.ExecutorResponse{}, err
+			return dto.ExecutorResponse{Error: err}
 		}
 		// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it here.
 		event.Request.SkipRobotsCheck = true
@@ -207,14 +205,14 @@ func (ep *EventProcessor) handleIncomingRequest(
 
 	serialized, err := json.Marshal(event.Request)
 	if err != nil {
-		return dto.ExecutorResponse{}, err
+		return dto.ExecutorResponse{Error: err}
 	}
 
 	if err := ep.state.SaveRequestBody(
 		ctx, event.RequestId, serialized, event.Domain,
 	); err != nil {
 		logger.Errorw("Failed to save request body", "error", err)
-		return dto.ExecutorResponse{}, err
+		return dto.ExecutorResponse{Error: err}
 	} else {
 		logger.Debug("Request body is saved")
 	}

@@ -12,7 +12,7 @@ type EventType string
 
 const (
 	EventTypeIncomingRequest EventType = "incoming_request"
-	EventTypeCrawlerRequest  EventType = "crawler_request"
+	EventTypeScraperRequest  EventType = "crawler_request"
 	EventTypeScraperResponse EventType = "crawler_response"
 )
 
@@ -36,7 +36,7 @@ type ScraperRequestEvent struct {
 }
 
 func (r *ScraperRequestEvent) AddExternalData(
-	external *IncomingRequestEvent,
+	external IncomingRequestEvent,
 ) {
 	*r = ScraperRequestEvent{
 		RequestId: external.RequestId,

@@ -175,31 +175,12 @@ definitions:
     type: object
   dto.ScrapeRequest:
     properties:
-      debug:
-        description: Add debug information to json response.
-        type: boolean
-      debug_sleep:
-        description: |-
-          Sleep for a given amount of seconds before returning the response.
-          Useful for debugging.
-        maximum: 120
-        minimum: 0
-        type: integer
-      fake_user_agent:
-        description: |-
-          Masquerade as a regular browser client, not as "orbbot".
-          Only for headless mode, debug purposes only.
-        type: boolean
-      field:
-        description: Don't return full response, only listed fields.
-        items:
-          type: string
-        type: array
       force_refresh:
         description: |-
           Refresh cached version; works with tag (rewrites cached version with
           the one got from the ms).
         type: boolean
+        x-order: "3"
       headless_browser:
         allOf:
         - $ref: '#/definitions/enum.HeadlessStrategy'
@@ -208,29 +189,14 @@ definitions:
         - "false"
         - "true"
         - smart
-        - random
-      parser:
-        allOf:
-        - $ref: '#/definitions/enum.ContentParserType'
-        description: Parser type.
-        enum:
-        - html
-      read_only:
-        description: Don't try to download page if it's not already in the cache.
-        type: boolean
+        x-order: "2"
       skip_robots_check:
         description: Force skip robots.txt check.
         type: boolean
-      smart_retries:
-        description: Retry timeouts (with headless, then with fake user-agent).
-        type: boolean
-      tag:
-        description: |-
-          NOTE(evgenymng): This is for the backwards compatibility with
-          the Contact Extractor.
-        type: string
+        x-order: "8"
       url:
         type: string
+        x-order: "1"
     required:
     - url
     type: object
@@ -576,37 +542,11 @@ paths:
       consumes:
       - text/plain
       parameters:
-      - description: Add debug information to json response.
-        in: query
-        name: debug
-        type: boolean
-      - description: |-
-          Sleep for a given amount of seconds before returning the response.
-          Useful for debugging.
-        in: query
-        maximum: 120
-        minimum: 0
-        name: debug_sleep
-        type: integer
-      - description: |-
-          Masquerade as a regular browser client, not as "orbbot".
-          Only for headless mode, debug purposes only.
-        in: query
-        name: fake_user_agent
-        type: boolean
-      - collectionFormat: csv
-        description: Don't return full response, only listed fields.
-        in: query
-        items:
-          type: string
-        name: field
-        type: array
-      - description: |-
-          Refresh cached version; works with tag (rewrites cached version with
-          the one got from the ms).
-        in: query
-        name: force_refresh
-        type: boolean
+      - in: query
+        name: url
+        required: true
+        type: string
+        x-order: "1"
       - description: Headless browser mode (false, true).
         enum:
         - "false"
@@ -619,36 +559,18 @@ paths:
         - HeadlessStrategyFalse
         - HeadlessStrategyTrue
         - HeadlessStrategySmart
-      - description: Parser type.
-        enum:
-        - html
+      - description: |-
+          Refresh cached version; works with tag (rewrites cached version with
+          the one got from the ms).
         in: query
-        name: parser
-        type: string
-        x-enum-varnames:
-        - ContentParserHtml
-      - description: Don't try to download page if it's not already in the cache.
-        in: query
-        name: read_only
+        name: force_refresh
         type: boolean
+        x-order: "3"
       - description: Force skip robots.txt check.
         in: query
         name: skip_robots_check
         type: boolean
-      - description: Retry timeouts (with headless, then with fake user-agent).
-        in: query
-        name: smart_retries
-        type: boolean
-      - description: |-
-          NOTE(evgenymng): This is for the backwards compatibility with
-          the Contact Extractor.
-        in: query
-        name: '-'
-        type: string
-      - in: query
-        name: url
-        required: true
-        type: string
+        x-order: "8"
       produces:
       - application/json
       responses:

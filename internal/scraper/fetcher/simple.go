@@ -370,7 +370,7 @@ func (f *SimpleFetcher) parseResponseBody(
 }
 
 // This function tries to convert generic [error] to
-// the corresponding [CrawlerError] using error itself
+// the corresponding [ScraperError] using error itself
 // and optionally a context.
 //
 // If it fails to convert the error, it simply logs it

@@ -2,6 +2,7 @@ package eventprocessor
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"math/rand/v2"
 	"net/url"
@@ -14,15 +15,17 @@ import (
 	"crawler/pkg/errors"
 	"crawler/pkg/urls"
 	"crawler/pkg/util/channels"
+	"crawler/pkg/util/functools"
 
+	"github.com/temoto/robotstxt"
 	"go.uber.org/zap"
 )
 
 type ExecutionHandler func(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
-	ev *messaging.IncomingRequestEvent,
-) (dto.ExecutorResponse, error)
+	ev messaging.IncomingRequestEvent,
+) dto.ExecutorResponse
 
 func (eh *EventProcessor) GetHandler(
 	mode dto.ExecutionMode,
@@ -43,8 +46,9 @@ func (eh *EventProcessor) GetHandler(
 func (ep *EventProcessor) singleHandler(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
-	ev *messaging.IncomingRequestEvent,
-) (dto.ExecutorResponse, error) {
+	ev messaging.IncomingRequestEvent,
+) dto.ExecutorResponse {
+	var err error
 	key := fmt.Sprintf(
 		"%s:%s:%s",
 		s.CrawlingPrefix,
@@ -52,9 +56,20 @@ func (ep *EventProcessor) singleHandler(
 		s.RedisResponsePostfix,
 	)
 
+	var robots *robotstxt.RobotsData
+	if ev.Request.SkipRobotsCheck {
+		robots = &robotstxt.RobotsData{}
+	} else {
+		robots, err = ep.getRobotsTxt(ev.Domain)
+		if err != nil {
+			logger.Debugw("Error while getting robots.txt", "error", err)
+			robots = &robotstxt.RobotsData{}
+		}
+	}
+
 	middlewareCh := make(chan dto.ExecutorResponse)
 
-	err := ep.pubsub.Subscribe(logger, ctx, key, func(msg []byte) {
+	err = ep.pubsub.Subscribe(logger, ctx, key, func(msg []byte) {
 		defer close(middlewareCh)
 		resp, err := ep.handlePubsubMessage(ctx, logger, msg, ev.RequestId)
 		if err != nil {
@@ -68,12 +83,12 @@ func (ep *EventProcessor) singleHandler(
 	})
 	if err != nil {
 		logger.Errorw("Error while subscribing to response", "error", err)
-		return dto.ExecutorResponse{}, err
+		return dto.ExecutorResponse{}
 	}
 
-	if ok, err := ep.emitRequestChecked(ctx, logger, ev); err != nil {
+	if ok, err := ep.emitScraperRequest(ctx, logger, ev, robots); err != nil {
 		logger.Debugw("Error while submitting request", "error", err)
-		return dto.ExecutorResponse{}, err
+		return dto.ExecutorResponse{}
 	} else if !ok {
 		zap.S().Debug("Request is disallowed, sending response with error")
 		return dto.ExecutorResponse{
@@ -82,128 +97,149 @@ func (ep *EventProcessor) singleHandler(
 					Error: errors.NewDisallowedError(nil),
 				},
 			},
-		}, nil
+		}
 	}
 
 	select {
 	case <-ctx.Done():
 		logger.Error("Response subscription is expired, returning an error")
-		return dto.ExecutorResponse{}, errors.NewHeadlessTimeoutError(
-			"Response subscription is expired",
-			nil,
-		)
+		return dto.ExecutorResponse{Error: errors.NewHeadlessTimeoutError(
+			"Response subscription is expired", nil)}
 	case resp := <-middlewareCh:
 		logger.Debug("Handler got response from subscription")
-		return resp, nil
+		return resp
 	}
 }
 
 func (ep *EventProcessor) webVerificationHandler(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
-	ev *messaging.IncomingRequestEvent,
-) (dto.ExecutorResponse, error) {
-	key := fmt.Sprintf(
-		"%s:%s:%s",
-		s.CrawlingPrefix,
-		ev.RequestId,
-		s.RedisResponsePostfix,
-	)
+	ev messaging.IncomingRequestEvent,
+) dto.ExecutorResponse {
+	var err error
 
-	middlewareCh := make(chan dto.ExecutorResponse)
-
-	err := ep.pubsub.Subscribe(logger, ctx, key, func(msg []byte) {
-		defer close(middlewareCh)
-
-		resp, err := ep.handlePubsubMessage(ctx, logger, msg, ev.RequestId)
+	var robots *robotstxt.RobotsData
+	if ev.Request.SkipRobotsCheck {
+		robots = &robotstxt.RobotsData{}
+	} else {
+		robots, err = ep.getRobotsTxt(ev.Domain)
 		if err != nil {
-			logger.Errorw("Error while handling pubsub message", "error", err)
-			return
+			logger.Debugw("Error while getting robots.txt", "error", err)
+			robots = &robotstxt.RobotsData{}
 		}
+	}
 
-		middlewareCh <- dto.ExecutorResponse{
-			Responses: []dto.ScrapeResponse{*resp},
+	parsedUrls := []dto.ScrapedUrl{{FinalUrl: ev.Domain}}
+
+	processedUrls := make(map[string]struct{})
+	var responses []dto.ScrapeResponse
+	for {
+		zap.S().
+			Debugw("Started new stage of scraping", "n_responses", len(responses))
+		var filteredUrls []dto.ScrapedUrl
+		if len(responses) == 0 {
+			filteredUrls = parsedUrls
+		} else {
+			url, err := url.Parse(responses[0].FinalUrl)
+			if err != nil {
+				logger.Errorw("Error while parsing url", "error", err)
+				return dto.ExecutorResponse{
+					Responses: responses,
+					Error:     err,
+				}
+
+			}
+			filteredUrls = urls.ExtractUsefulUrls(
+				url,
+				parsedUrls,
+			)
+			zap.S().Debugw("The number of URLs after useful URLs extraction", "count", len(filteredUrls))
+
+			if err != nil {
+				logger.Errorw("Error while extracting useful urls", "error", err)
+				return dto.ExecutorResponse{
+					Responses: responses,
+					Error:     err,
+				}
+			}
 		}
-
-		parsedUrl, err := url.Parse(resp.FinalUrl)
-		if err != nil {
-			logger.Errorw("Error while parsing url", "error", err)
-			return
-		}
-
-		filteredUrls := urls.ExtractUsefulUrls(
-			parsedUrl,
-			resp.Parsed.Urls,
-		)
+		filteredUrls = functools.Filter(filteredUrls, func(url dto.ScrapedUrl) bool {
+			ok, err := ep.checkRobotsTxt(
+				logger,
+				*robots,
+				url.FinalUrl,
+				ev.Request.HeadlessStrategy,
+			)
+			return ok && err == nil
+		})
+		zap.S().Debugw("The number of URLs after checking robots.txt restrictions", "count", len(filteredUrls))
+		filteredUrls = functools.Filter(filteredUrls, func(url dto.ScrapedUrl) bool {
+			_, ok := processedUrls[url.FinalUrl]
+			return !ok
+		})
+		zap.S().Debugw("The number of URLs after removing already processed URLs", "count", len(filteredUrls))
 
 		if !config.C.Executor.StableUsefulUrls {
 			rand.Shuffle(len(filteredUrls), func(i, j int) {
 				filteredUrls[i], filteredUrls[j] = filteredUrls[j], filteredUrls[i]
 			})
 		} else {
-			slices.SortFunc(filteredUrls, func(a, b string) int {
-				return len(a) - len(b)
+			slices.SortFunc(filteredUrls, func(a, b dto.ScrapedUrl) int {
+				return len(a.FinalUrl) - len(b.FinalUrl)
 			})
 		}
 
-		filteredUrls = filteredUrls[:min(config.C.Executor.MaxUsefulUrls, len(filteredUrls))]
-
-		zap.S().Debugw("Filtered urls", "count", len(filteredUrls))
-
-		fanIn, err := ep.emitRequests(ctx, logger, filteredUrls, ev)
+		filteredUrls = filteredUrls[:min(ev.Request.MaxUsefulUrls-len(processedUrls), len(filteredUrls))]
+		zap.S().Debugw("The number of URLs after max useful URLs limit", "count", len(filteredUrls))
+		if len(filteredUrls) == 0 {
+			zap.S().Debugw("No more useful urls found or its number reached the limit.")
+			break
+		}
+		zap.S().
+			Debugw("Extracted useful urls", "count", len(filteredUrls), "urls", filteredUrls)
+		scraped, err := ep.emitIncomingRequests(ctx, logger, functools.Map(
+			filteredUrls,
+			func(u dto.ScrapedUrl) string { return u.FinalUrl },
+		), ev)
 		if err != nil {
 			logger.Errorw("Error while emitting requests", "error", err)
-			return
-		}
-
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case resp, opened := <-fanIn:
-				if !opened {
-					return
-				}
-				middlewareCh <- resp
+			return dto.ExecutorResponse{
+				Responses: responses,
+				Error:     err,
 			}
 		}
-	})
+		processed := channels.Map(
+			ctx, scraped, 8, func(r dto.ExecutorResponse) dto.ScrapeResponse {
+				return r.Responses[0]
+			},
+		)
+
+		parsedUrls = []dto.ScrapedUrl{}
+		for r := range processed {
+			responses = append(responses, r)
+			parsedUrls = append(
+				parsedUrls,
+				r.Parsed.Urls...)
+			processedUrls[r.FinalUrl] = struct{}{}
+		}
+
+	}
+
 	if err != nil {
-		logger.Errorw("Error while subscribing to response", "error", err)
-		return dto.ExecutorResponse{}, err
-	}
-
-	if ok, err := ep.emitRequestChecked(ctx, logger, ev); err != nil {
-		logger.Errorw("Error while emitting scraper request", "error", err)
-		return dto.ExecutorResponse{}, err
-	} else if !ok {
-		return dto.ExecutorResponse{
-			Error: errors.NewDisallowedError(nil),
-		}, nil
-	}
-
-	var responses []dto.ScrapeResponse
-	for cr := range middlewareCh {
-		responses = append(responses, cr.Responses...)
+		return dto.ExecutorResponse{Error: err}
 	}
 
 	return dto.ExecutorResponse{
 		Responses: responses,
-	}, nil
+	}
 }
 
 func (ep *EventProcessor) llmHandler(
 	logger *zap.SugaredLogger,
 	ctx context.Context,
-	ev *messaging.IncomingRequestEvent,
-) (dto.ExecutorResponse, error) {
-	key := fmt.Sprintf(
-		"%s:%s:%s",
-		s.CrawlingPrefix,
-		ev.RequestId,
-		s.RedisResponsePostfix,
-	)
-
+	ev messaging.IncomingRequestEvent,
+) dto.ExecutorResponse {
+	// Preconditions
 	if !ep.llmProcessor.Available() {
 		return dto.ExecutorResponse{
 			Error: errors.NewBadRequestError(
@@ -211,34 +247,65 @@ func (ep *EventProcessor) llmHandler(
 				"LLM processor is disabled at startup",
 				nil,
 			),
-		}, nil
+		}
+	}
+	var model string
+	var err error
+	if ev.Request.LLMOptions.Model != "" {
+		model = ev.Request.LLMOptions.Model
+	} else {
+		model = "gemini-2.0-flash"
 	}
 
-	middlewareCh := make(chan dto.ExecutorResponse)
-
-	err := ep.pubsub.Subscribe(logger, ctx, key, func(msg []byte) {
-		defer close(middlewareCh)
-
-		resp, err := ep.handlePubsubMessage(ctx, logger, msg, ev.RequestId)
+	var robots *robotstxt.RobotsData
+	if ev.Request.SkipRobotsCheck {
+		robots = &robotstxt.RobotsData{}
+	} else {
+		robots, err = ep.getRobotsTxt(ev.Domain)
 		if err != nil {
-			logger.Errorw("Error while handling pubsub message", "error", err)
-			return
+			logger.Debugw("Error while getting robots.txt", "error", err)
+			robots = &robotstxt.RobotsData{}
 		}
+	}
 
-		middlewareCh <- dto.ExecutorResponse{
-			Responses: []dto.ScrapeResponse{*resp},
+	parsedUrls := []string{ev.Domain}
+	processedUrls := make(map[string]struct{})
+	var responses []dto.ScrapeResponse
+	for {
+		zap.S().
+			Debugw("Started new stage of scraping", "n_responses", len(responses))
+		var filteredUrls []string
+		if len(responses) == 0 {
+			filteredUrls = parsedUrls
+		} else {
+			filteredUrls, err = ep.llmProcessor.ExtractUsefulUrls(
+				ctx,
+				ev.Request.LLMOptions.UrlSelectionOptions.Prompt,
+				model,
+				ev.Request.LLMOptions.UrlSelectionOptions.Schema,
+				parsedUrls,
+			)
+			if err != nil {
+				logger.Errorw("Error while extracting useful urls", "error", err)
+				return dto.ExecutorResponse{
+					Responses: responses,
+					Error:     err,
+				}
+			}
 		}
-
-		filteredUrls, err := ep.llmProcessor.ExtractUsefulUrls(
-			ctx,
-			ev.Request.LLMOptions.UrlSelectionOptions.Prompt,
-			ev.Request.LLMOptions.Model,
-			resp.Parsed.Urls,
-		)
-		if err != nil {
-			logger.Errorw("Error while extracting useful urls", "error", err)
-			return
-		}
+		filteredUrls = functools.Filter(filteredUrls, func(url string) bool {
+			ok, err := ep.checkRobotsTxt(
+				logger,
+				*robots,
+				url,
+				ev.Request.HeadlessStrategy,
+			)
+			return ok && err == nil
+		})
+		filteredUrls = functools.Filter(filteredUrls, func(url string) bool {
+			_, ok := processedUrls[url]
+			return !ok
+		})
 
 		if !config.C.Executor.StableUsefulUrls {
 			rand.Shuffle(len(filteredUrls), func(i, j int) {
@@ -250,83 +317,62 @@ func (ep *EventProcessor) llmHandler(
 			})
 		}
 
-		filteredUrls = filteredUrls[:min(config.C.Executor.MaxUsefulUrls, len(filteredUrls))]
+		filteredUrls = filteredUrls[:min(ev.Request.MaxUsefulUrls-len(processedUrls), len(filteredUrls))]
+		if len(filteredUrls) == 0 {
+			break
+		}
+		zap.S().
+			Debugw("Extracted useful urls", "count", len(filteredUrls), "urls", filteredUrls)
+		scraped, _ := ep.emitIncomingRequests(ctx, logger, filteredUrls, ev)
+		processed := channels.Map(
+			ctx, scraped, 8, func(r dto.ExecutorResponse) dto.ScrapeResponse {
+				resp, _ := ep.llmProcessor.MapPage(
+					ctx,
+					ev.Request.LLMOptions.PageProcessingOptions.Prompt,
+					model,
+					ev.Request.LLMOptions.PageProcessingOptions.Schema,
+					r.Responses[0].Parsed.FullText,
+				)
+				r.Responses[0].TaskResult = resp
+				return r.Responses[0]
+			},
+		)
 
-		zap.S().Debugw("Filtered urls", "count", len(filteredUrls))
-
-		fanIn, err := ep.emitRequests(ctx, logger, filteredUrls, ev)
-		if err != nil {
-			logger.Errorw("Error while emitting requests", "error", err)
-			return
-		} else {
-			logger.Debugw("Requests emitted", "count", len(filteredUrls))
+		parsedUrls = []string{}
+		for r := range processed {
+			responses = append(responses, r)
+			parsedUrls = append(
+				parsedUrls,
+				functools.Map(
+					r.Parsed.Urls,
+					func(u dto.ScrapedUrl) string {
+						return u.FinalUrl
+					})...)
+			processedUrls[r.FinalUrl] = struct{}{}
 		}
 
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case resp, opened := <-fanIn:
-				if !opened {
-					return
-				}
-				middlewareCh <- resp
-			}
-		}
-	})
-	if err != nil {
-		logger.Errorw("Error while subscribing to response", "error", err)
-		return dto.ExecutorResponse{}, err
 	}
 
-	if ok, err := ep.emitRequestChecked(ctx, logger, ev); err != nil {
-		logger.Errorw("Error while emitting scraper request", "error", err)
-		return dto.ExecutorResponse{}, err
-	} else if !ok {
-		return dto.ExecutorResponse{
-			Error: errors.NewDisallowedError(nil),
-		}, nil
-	}
-
-	// NOTE(nrydanov): As pointers are passed, we don't need output stream
-	// and can use responses slice instead.
-	mapped := channels.Map(
-		ctx,
-		middlewareCh,
-		1,
-		func(r dto.ExecutorResponse) dto.ScrapeResponse {
-			resp := r.Responses[0]
-			resp.TaskResult, _ = ep.llmProcessor.MapPage(
-				ctx,
-				ev.Request.LLMOptions.PageProcessingOptions.Prompt,
-				ev.Request.LLMOptions.Model,
-				resp.Parsed.FullText,
-				nil,
-			)
-			return resp
+	taskResults := functools.Map(
+		responses,
+		func(r dto.ScrapeResponse) json.RawMessage {
+			return r.TaskResult
 		},
 	)
-
-	var responses []dto.ScrapeResponse
-	var taskResults []map[string]any
-	for r := range mapped {
-		responses = append(responses, r)
-		taskResults = append(taskResults, r.TaskResult)
-	}
 
 	analysis, err := ep.llmProcessor.ReduceTaskResults(
 		ctx,
 		ev.Request.LLMOptions.ResultProcessingOptions.Prompt,
-		ev.Request.LLMOptions.Model,
-		nil,
+		model,
+		ev.Request.LLMOptions.ResultProcessingOptions.Schema,
 		taskResults,
 	)
 	if err != nil {
-		return dto.ExecutorResponse{}, err
+		return dto.ExecutorResponse{Error: err}
 	}
 
 	return dto.ExecutorResponse{
 		Responses:  responses,
 		TaskResult: analysis,
-	}, nil
+	}
 }

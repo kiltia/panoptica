@@ -7,14 +7,14 @@ import (
 )
 
 type BareEventProvider struct {
-	IncomingRequests chan *messaging.IncomingRequestEvent
-	CrawlerRequests  chan *messaging.ScraperRequestEvent
-	ScraperResponses chan *messaging.ScraperResponseEvent
+	IncomingRequests chan messaging.IncomingRequestEvent
+	ScraperRequests  chan messaging.ScraperRequestEvent
+	ScraperResponses chan messaging.ScraperResponseEvent
 }
 
 func (p BareEventProvider) FireScraperResponse(
 	_ *zap.SugaredLogger,
-	r *messaging.ScraperResponseEvent,
+	r messaging.ScraperResponseEvent,
 ) error {
 	p.ScraperResponses <- r
 	return nil
@@ -22,15 +22,15 @@ func (p BareEventProvider) FireScraperResponse(
 
 func (p BareEventProvider) FireScraperRequest(
 	_ *zap.SugaredLogger,
-	r *messaging.ScraperRequestEvent,
+	r messaging.ScraperRequestEvent,
 ) error {
-	p.CrawlerRequests <- r
+	p.ScraperRequests <- r
 	return nil
 }
 
 func (p BareEventProvider) FireIncomingRequest(
 	_ *zap.SugaredLogger,
-	r *messaging.IncomingRequestEvent,
+	r messaging.IncomingRequestEvent,
 ) error {
 	p.IncomingRequests <- r
 	return nil

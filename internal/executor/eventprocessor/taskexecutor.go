@@ -26,29 +26,29 @@ type RestyExecutor struct {
 
 func (e RestyExecutor) sendRequest(
 	ctx context.Context,
-	requestUrl string,
+	requestURL string,
 	params map[string]string,
 ) (*resty.Response, error) {
 	zap.S().Debugw(
 		"Sending request through Resty executor",
-		"request_url", requestUrl,
+		"request_url", requestURL,
 		"params", params,
 	)
 	response, err := e.Client.R().
 		SetHeader("Content-Type", "application/json").
 		WithContext(ctx).
 		SetQueryParams(params).
-		Get(requestUrl)
+		Get(requestURL)
 	if err != nil {
 		zap.S().Errorw(
-			"Error while sending request to Crawler via Resty executor",
+			"Error while sending request to Scraper via Resty executor",
 			"error", err,
 		)
 		return nil, err
 	}
 
 	zap.S().Debug(
-		"Got response from Crawler via Resty executor",
+		"Got response from Scraper via Resty executor",
 	)
 
 	return response, nil
@@ -122,7 +122,7 @@ func (e RestyExecutor) testHeadless(
 func (e RestyExecutor) PerformRequest(
 	state RequestStateProvider,
 	ctx context.Context,
-	r *messaging.ScraperRequestEvent,
+	r messaging.ScraperRequestEvent,
 	body dto.ScrapeRequest,
 ) (*dto.ScrapeResponse, error) {
 	requestCtx, cancel := context.WithTimeout(ctx, e.Config.RequestTimeout)

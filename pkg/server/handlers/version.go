@@ -6,9 +6,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Crawler version controller.
+// Version controller.
 //
-//	@summary	Get Crawler version
+//	@summary	Get version
 //	@tags		development
 //	@accept		plain
 //

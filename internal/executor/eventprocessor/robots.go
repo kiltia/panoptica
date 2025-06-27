@@ -32,7 +32,7 @@ func (ep *EventProcessor) getRobotsTxt(
 
 func (ep *EventProcessor) checkRobotsTxt(
 	logger *zap.SugaredLogger,
-	robotsData *robotstxt.RobotsData,
+	robotsData robotstxt.RobotsData,
 	requestUrl string,
 	headlessStrategy enum.HeadlessStrategy,
 ) (bool, error) {

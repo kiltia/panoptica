@@ -46,7 +46,7 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 
 	handlerCh := make(chan dto.ExecutorResponse)
 
-	channels.IncomingRequests <- &messaging.IncomingRequestEvent{
+	channels.IncomingRequests <- messaging.IncomingRequestEvent{
 		Request:    request,
 		CallbackCh: handlerCh,
 		RequestId:  uuid.New(),
@@ -56,7 +56,12 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 	select {
 	case r := <-handlerCh:
 		zap.S().Debug("Response is recieved by HTTP handler")
-		c.Set("resp", r)
+		if r.Error != nil {
+			c.Set("status", http.StatusInternalServerError)
+			c.Set("resp", r.Error)
+		} else {
+			c.Set("resp", r)
+		}
 	case <-c.Done():
 		c.JSON(
 			http.StatusServiceUnavailable,

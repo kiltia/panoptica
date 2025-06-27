@@ -19,36 +19,41 @@ const (
 )
 
 type TaskOptions struct {
-	Prompt string `binding:"omitempty" json:"prompt"`
+	Prompt string          `binding:"omitempty" json:"prompt"`
+	Schema json.RawMessage `binding:"omitempty" json:"schema"`
 }
 
 type ExecutorResponse struct {
 	Responses  []ScrapeResponse `json:"responses"`
 	Error      error            `json:"error,omitempty"`
-	TaskResult map[string]any   `json:"task_result,omitempty"`
+	TaskResult json.RawMessage  `json:"task_result,omitempty"`
 }
 
 type LLMExecutionOptions struct {
-	UrlSelectionOptions     TaskOptions `binding:"omitempty" json:"url_selection_options"`
-	PageProcessingOptions   TaskOptions `binding:"omitempty" json:"page_processing_options"`
+	// These options control URL selection behaviour
+	UrlSelectionOptions TaskOptions `binding:"omitempty" json:"url_selection_options"`
+	// These options control how single page is processed
+	PageProcessingOptions TaskOptions `binding:"omitempty" json:"page_processing_options"`
+	// These options control how results of page processing are aggregated in a final result
 	ResultProcessingOptions TaskOptions `binding:"omitempty" json:"result_processing_options"`
-	Model                   string      `binding:"omitempty" json:"model"`
-	MaxUsefulUrls           int         `binding:"omitempty" json:"max_useful_urls"`
-}
-
-type Aboba struct {
-	Gg string `json:"gg,omitempty"`
+	// A model to use for LLM processing
+	Model string `binding:"omitempty" json:"model"`
 }
 
 type ExecutorRequest struct {
 	ScrapeRequest
 	// Execution mode controls how and when new scraper requests are sent.
-	ExecutionMode    ExecutionMode `form:"mode"               binding:"omitempty,oneof=single wv llm" enums:"single,wv,llm"`
-	EnableCrawlDelay bool          `form:"enable_crawl_delay" binding:"omitempty"                     enums:"true,false"`
-	EnableDomainLock bool          `form:"enable_domain_lock" binding:"omitempty"                     enums:"true,false"`
-	// If polite is true, only one request will be sent to the scraper per domain
-	Polite     bool                `form:"polite"             binding:"omitempty"                     enums:"true,false"`
-	LLMOptions LLMExecutionOptions `                          binding:"omitempty"                                           json:"llm_options"`
+	ExecutionMode ExecutionMode `form:"mode"               binding:"omitempty,oneof=single wv llm" enums:"single,wv,llm" extensions:"x-order=4"`
+	// There will be delay between request according to robots.txt
+	EnableCrawlDelay bool `form:"enable_crawl_delay" binding:"omitempty"                     enums:"true,false"    extensions:"x-order=6"`
+	// Only 1 request per domain can be sent simultaneously.
+	EnableDomainLock bool `form:"enable_domain_lock" binding:"omitempty"                     enums:"true,false"    extensions:"x-order=7"`
+	// Selects max number of URLs will be scraped from domain
+	MaxUsefulUrls int `form:"max_useful_urls"    binding:"omitempty"`
+	// Shortcut for EnableCrawlDelay=true, EnableDomainLock=true and SkipRobotsCheck=false
+	Polite bool `form:"polite"             binding:"omitempty"                     enums:"true,false"    extensions:"x-order=5"`
+	// These options controls LLM mode behaviour
+	LLMOptions LLMExecutionOptions `                          binding:"omitempty"                                                                  json:"llm_options"`
 }
 
 func (r *ExecutorRequest) FromContext(

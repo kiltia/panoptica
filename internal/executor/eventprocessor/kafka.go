@@ -11,7 +11,7 @@ import (
 )
 
 func writeMessage[T any, M any](
-	channel chan *T,
+	channel chan T,
 	m *kafka.Message,
 ) error {
 	event, _, err := k.DeserializeMessage[T, struct{}](
@@ -25,7 +25,7 @@ func writeMessage[T any, M any](
 		return err
 	}
 
-	channel <- &event
+	channel <- event
 	zap.S().Debug(
 		"Kafka message sent to channel",
 	)
@@ -49,9 +49,9 @@ func routeMessage(
 				"error", err,
 			)
 		}
-	case messaging.EventTypeCrawlerRequest:
+	case messaging.EventTypeScraperRequest:
 		err := writeMessage[messaging.ScraperRequestEvent, struct{}](
-			channelState.CrawlerRequests,
+			channelState.ScraperRequests,
 			m,
 		)
 		if err != nil {

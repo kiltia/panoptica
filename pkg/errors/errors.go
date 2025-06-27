@@ -9,7 +9,7 @@ type ErrorType string
 type ErrorCode string
 
 // A struct, which holds information about any error
-// this crawler might potentially produce.
+// scraper might potentially produce.
 type ScraperError struct {
 	Type           ErrorType      `json:"error_type"`
 	Code           ErrorCode      `json:"code"`
@@ -64,7 +64,7 @@ func (e *ScraperError) Unwrap() []error {
 	return e.Inner
 }
 
-// Constructor of the CrawlerError type.
+// Constructor of the ScraperError type.
 //
 // It is recommended that you use one of the already
 // defined constructors for your specific scenario,

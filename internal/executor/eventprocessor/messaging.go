@@ -15,55 +15,35 @@ import (
 )
 
 type ChannelState struct {
-	IncomingRequests chan *messaging.IncomingRequestEvent
-	CrawlerRequests  chan *messaging.ScraperRequestEvent
-	ScraperResponses chan *messaging.ScraperResponseEvent
+	IncomingRequests chan messaging.IncomingRequestEvent
+	ScraperRequests  chan messaging.ScraperRequestEvent
+	ScraperResponses chan messaging.ScraperResponseEvent
 }
 
-func (ep *EventProcessor) emitRequestChecked(
+func (ep *EventProcessor) emitScraperRequest(
 	ctx context.Context,
 	logger *zap.SugaredLogger,
-	ev *messaging.IncomingRequestEvent,
+	ev messaging.IncomingRequestEvent,
+	robotsData *robotstxt.RobotsData,
 ) (bool, error) {
 	logger.Debug("Emitting request")
 
 	var requestEvent messaging.ScraperRequestEvent
 	requestEvent.AddExternalData(ev)
-	if !ev.Request.SkipRobotsCheck {
-		robotsData, err := ep.getRobotsTxt(ev.Domain)
-		if err != nil {
-			logger.Debugw("Error while getting robots.txt", "error", err)
-			robotsData = &robotstxt.RobotsData{}
-		}
-		if ok, err := ep.checkRobotsTxt(
-			logger,
-			robotsData,
-			ev.Request.Url,
-			ev.Request.HeadlessStrategy,
-		); !ok {
-			logger.Debug("Robots.txt doesn't allow crawling")
-			return false, nil
-		} else if err != nil {
-			logger.Errorw("Error while checking robots.txt", "error", err)
-			return false, err
-		} else {
-			logger.Debugw("Robots.txt allows crawling")
-		}
 
-		if ev.Request.EnableCrawlDelay {
-			requestEvent.SimpleWait = robotsData.FindGroup(
-				headers.SimpleUserAgent,
-			).CrawlDelay
-			requestEvent.HeadlessWait = robotsData.FindGroup(
-				headers.HeadlessUserAgent,
-			).CrawlDelay
-		}
+	if ev.Request.EnableCrawlDelay {
+		requestEvent.SimpleWait = robotsData.FindGroup(
+			headers.SimpleUserAgent,
+		).CrawlDelay
+		requestEvent.HeadlessWait = robotsData.FindGroup(
+			headers.HeadlessUserAgent,
+		).CrawlDelay
 	}
 
-	if err := ep.submitRequest(
+	if err := ep.fireAndForget(
 		ctx,
 		logger,
-		&requestEvent,
+		requestEvent,
 		!ev.Request.EnableDomainLock,
 	); err != nil {
 		logger.Errorw("Error while emitting scraper request", "error", err)
@@ -73,10 +53,10 @@ func (ep *EventProcessor) emitRequestChecked(
 	return true, nil
 }
 
-func (ep *EventProcessor) submitRequest(
+func (ep *EventProcessor) fireAndForget(
 	ctx context.Context,
 	logger *zap.SugaredLogger,
-	ev *messaging.ScraperRequestEvent,
+	ev messaging.ScraperRequestEvent,
 	bypassLock bool,
 ) error {
 	locked, err := ep.state.TryLockDomain(
@@ -113,14 +93,15 @@ func (ep *EventProcessor) submitRequest(
 	return nil
 }
 
-func (ep *EventProcessor) emitRequests(
+func (ep *EventProcessor) emitIncomingRequests(
 	ctx context.Context,
 	logger *zap.SugaredLogger,
 	urls []string,
-	ev *messaging.IncomingRequestEvent,
+	ev messaging.IncomingRequestEvent,
 ) (<-chan dto.ExecutorResponse, error) {
 	request := ev.Request
 	request.ExecutionMode = dto.StrategySingle
+	request.SkipRobotsCheck = true
 
 	chs := make([]chan dto.ExecutorResponse, len(urls))
 	for i := range chs {
@@ -151,7 +132,7 @@ func (ep *EventProcessor) emitRequests(
 		}
 
 		err = ep.eventProvider.FireIncomingRequest(zap.S(),
-			&messaging.IncomingRequestEvent{
+			messaging.IncomingRequestEvent{
 				RequestId:  uuid.New(),
 				Domain:     ev.Domain,
 				Request:    request,

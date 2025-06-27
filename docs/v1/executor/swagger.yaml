@@ -163,47 +163,34 @@ definitions:
     type: object
   dto.LLMExecutionOptions:
     properties:
-      max_useful_urls:
-        type: integer
       model:
+        description: A model to use for LLM processing
         type: string
       page_processing_options:
-        $ref: '#/definitions/dto.TaskOptions'
+        allOf:
+        - $ref: '#/definitions/dto.TaskOptions'
+        description: These options control how single page is processed
       result_processing_options:
-        $ref: '#/definitions/dto.TaskOptions'
+        allOf:
+        - $ref: '#/definitions/dto.TaskOptions'
+        description: These options control how results of page processing are aggregated
+          in a final result
       url_selection_options:
-        $ref: '#/definitions/dto.TaskOptions'
+        allOf:
+        - $ref: '#/definitions/dto.TaskOptions'
+        description: These options control URL selection behaviour
     type: object
   dto.LLMResponse:
     additionalProperties: {}
     type: object
   dto.ScrapeRequest:
     properties:
-      debug:
-        description: Add debug information to json response.
-        type: boolean
-      debug_sleep:
-        description: |-
-          Sleep for a given amount of seconds before returning the response.
-          Useful for debugging.
-        maximum: 120
-        minimum: 0
-        type: integer
-      fake_user_agent:
-        description: |-
-          Masquerade as a regular browser client, not as "orbbot".
-          Only for headless mode, debug purposes only.
-        type: boolean
-      field:
-        description: Don't return full response, only listed fields.
-        items:
-          type: string
-        type: array
       force_refresh:
         description: |-
           Refresh cached version; works with tag (rewrites cached version with
           the one got from the ms).
         type: boolean
+        x-order: "3"
       headless_browser:
         allOf:
         - $ref: '#/definitions/enum.HeadlessStrategy'
@@ -212,29 +199,14 @@ definitions:
         - "false"
         - "true"
         - smart
-        - random
-      parser:
-        allOf:
-        - $ref: '#/definitions/enum.ContentParserType'
-        description: Parser type.
-        enum:
-        - html
-      read_only:
-        description: Don't try to download page if it's not already in the cache.
-        type: boolean
+        x-order: "2"
       skip_robots_check:
         description: Force skip robots.txt check.
         type: boolean
-      smart_retries:
-        description: Retry timeouts (with headless, then with fake user-agent).
-        type: boolean
-      tag:
-        description: |-
-          NOTE(evgenymng): This is for the backwards compatibility with
-          the Contact Extractor.
-        type: string
+        x-order: "8"
       url:
         type: string
+        x-order: "1"
     required:
     - url
     type: object
@@ -339,6 +311,9 @@ definitions:
     properties:
       prompt:
         type: string
+      schema:
+        additionalProperties: {}
+        type: object
     type: object
   dto.TwitterProperties:
     properties:
@@ -501,49 +476,11 @@ paths:
       consumes:
       - application/json
       parameters:
-      - description: Add debug information to json response.
-        in: query
-        name: debug
-        type: boolean
-      - description: |-
-          Sleep for a given amount of seconds before returning the response.
-          Useful for debugging.
-        in: query
-        maximum: 120
-        minimum: 0
-        name: debug_sleep
-        type: integer
-      - enum:
-        - true
-        - false
-        in: query
-        name: enable_crawl_delay
-        type: boolean
-      - enum:
-        - true
-        - false
-        in: query
-        name: enable_domain_lock
-        type: boolean
-      - description: |-
-          Masquerade as a regular browser client, not as "orbbot".
-          Only for headless mode, debug purposes only.
-        in: query
-        name: fake_user_agent
-        type: boolean
-      - collectionFormat: csv
-        description: Don't return full response, only listed fields.
-        in: query
-        items:
-          type: string
-        name: field
-        type: array
-      - description: |-
-          Refresh cached version; works with tag (rewrites cached version with
-          the one got from the ms).
-        in: query
-        name: force_refresh
-        type: boolean
+      - in: query
+        name: url
+        required: true
+        type: string
+        x-order: "1"
       - description: Headless browser mode (false, true).
         enum:
         - "false"
@@ -556,6 +493,13 @@ paths:
         - HeadlessStrategyFalse
         - HeadlessStrategyTrue
         - HeadlessStrategySmart
+      - description: |-
+          Refresh cached version; works with tag (rewrites cached version with
+          the one got from the ms).
+        in: query
+        name: force_refresh
+        type: boolean
+        x-order: "3"
       - description: Execution mode controls how and when new scraper requests are
           sent.
         enum:
@@ -569,44 +513,40 @@ paths:
         - StrategySingle
         - StrategyWV
         - StrategyLLM
-      - description: Parser type.
-        enum:
-        - html
-        in: query
-        name: parser
-        type: string
-        x-enum-varnames:
-        - ContentParserHtml
-      - description: If polite is true, only one request will be sent to the scraper
-          per domain
+      - description: Shortcut for EnableCrawlDelay=true, EnableDomainLock=true and
+          SkipRobotsCheck=false
         enum:
         - true
         - false
         in: query
         name: polite
         type: boolean
-      - description: Don't try to download page if it's not already in the cache.
+        x-order: "5"
+      - description: There will be delay between request according to robots.txt
+        enum:
+        - true
+        - false
         in: query
-        name: read_only
+        name: enable_crawl_delay
         type: boolean
+        x-order: "6"
+      - description: Only 1 request per domain can be sent simultaneously.
+        enum:
+        - true
+        - false
+        in: query
+        name: enable_domain_lock
+        type: boolean
+        x-order: "7"
       - description: Force skip robots.txt check.
         in: query
         name: skip_robots_check
         type: boolean
-      - description: Retry timeouts (with headless, then with fake user-agent).
+        x-order: "8"
+      - description: Selects max number of URLs will be scraped from domain
         in: query
-        name: smart_retries
-        type: boolean
-      - description: |-
-          NOTE(evgenymng): This is for the backwards compatibility with
-          the Contact Extractor.
-        in: query
-        name: '-'
-        type: string
-      - in: query
-        name: url
-        required: true
-        type: string
+        name: max_useful_urls
+        type: integer
       - description: LLM parameters
         in: body
         name: llm_options

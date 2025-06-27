@@ -25,7 +25,7 @@ import (
 // Use [gin.Context.Error] to register a new error during
 // the request processing.
 
-func handleCrawlerError(c *gin.Context, cerr *errors.ScraperError) {
+func handleScraperError(c *gin.Context, cerr *errors.ScraperError) {
 	zap.S().Debugw("Handling crawler error", "error", cerr)
 
 	switch resp := c.Value("resp").(type) {
@@ -93,7 +93,7 @@ func handleError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
 	}
 
 	if cerr, ok := err.Err.(*errors.ScraperError); ok {
-		handleCrawlerError(c, cerr)
+		handleScraperError(c, cerr)
 		return
 	}
 

@@ -55,6 +55,8 @@ require (
 	github.com/docker/cli-docs-tool v0.9.0 // indirect
 	github.com/docker/go-connections v0.5.0 // indirect
 	github.com/docker/go-units v0.5.0 // indirect
+	github.com/fatih/camelcase v1.0.0 // indirect
+	github.com/fatih/gomodifytags v1.17.0 // indirect
 	github.com/fatih/structtag v1.2.0 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.9 // indirect
 	github.com/gin-contrib/sse v1.1.0 // indirect
@@ -156,6 +158,7 @@ require (
 
 tool (
 	github.com/a8m/envsubst/cmd/envsubst
+	github.com/fatih/gomodifytags
 	github.com/segmentio/golines
 	github.com/swaggo/swag/cmd/swag
 	golang.org/x/tools/cmd/goimports

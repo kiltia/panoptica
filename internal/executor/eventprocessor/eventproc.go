@@ -8,27 +8,26 @@ import (
 	ep "crawler/internal/executor/eventprovider"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/dto"
-	"crawler/pkg/errors"
 
 	"go.uber.org/zap"
 )
 
 func (eh *EventProcessor) ScraperResponseProcessor(
 	ctx context.Context,
-	inputCh <-chan *messaging.ScraperResponseEvent,
+	inputCh <-chan messaging.ScraperResponseEvent,
 ) {
 	for {
 		select {
 		case <-ctx.Done():
 			zap.S().Debug(
-				"Crawler response processor will be closed",
+				"Scraper response processor will be closed",
 			)
 			return
 		case ev, ok := <-inputCh:
-			zap.S().Debug("Crawler response processor is ready for new event")
+			zap.S().Debug("Scraper response processor is ready for new event")
 			if !ok {
 				zap.S().Debug(
-					"Crawler response channel is closed, processor is closed",
+					"Scraper response channel is closed, processor is closed",
 				)
 				return
 			}
@@ -49,15 +48,15 @@ func (eh *EventProcessor) ScraperResponseProcessor(
 
 func (eh *EventProcessor) ScraperRequestProcessor(
 	ctx context.Context,
-	inputCh <-chan *messaging.ScraperRequestEvent,
+	inputCh <-chan messaging.ScraperRequestEvent,
 ) {
 	for {
 		select {
 		case <-ctx.Done():
-			zap.S().Debug("Crawler request processor will be closed")
+			zap.S().Debug("Scraper request processor will be closed")
 			return
 		case ev, ok := <-inputCh:
-			zap.S().Debug("Crawler request processor recieved new event")
+			zap.S().Debug("Scraper request processor recieved new event")
 			if !ok {
 				zap.S().Debug(
 					"Incoming request channel is closed, processor is closed",
@@ -70,7 +69,7 @@ func (eh *EventProcessor) ScraperRequestProcessor(
 			)
 			if err != nil {
 				zap.S().Errorw(
-					"Error while handling crawler request",
+					"Error while handling Scraper request",
 					"error", err,
 				)
 			}
@@ -80,24 +79,28 @@ func (eh *EventProcessor) ScraperRequestProcessor(
 
 func (eh *EventProcessor) IncomingRequestProcessor(
 	ctx context.Context,
-	inputCh <-chan *messaging.IncomingRequestEvent,
+	inputCh <-chan messaging.IncomingRequestEvent,
 ) {
 	for {
 		select {
 		case <-ctx.Done():
-			zap.S().Debug("Crawler request processor will be closed")
+			zap.S().Debug("Incoming request processor will be closed")
 			return
 		case ev, ok := <-inputCh:
 			logger := zap.S().With(
 				"request_id", ev.RequestId.String(),
 				"domain", ev.Domain,
-				"event", ev,
+				"url", ev.Request.Url,
 			)
 			if !ok {
 				return
 			}
 			go func() {
+				var r dto.ExecutorResponse
 				defer close(ev.CallbackCh)
+				defer func() {
+					ev.CallbackCh <- r
+				}()
 				handlerFunc, err := eh.GetHandler(ev.Request.ExecutionMode)
 				if err != nil {
 					logger.Errorw(
@@ -106,23 +109,12 @@ func (eh *EventProcessor) IncomingRequestProcessor(
 					)
 					return
 				}
-				r, err := eh.handleIncomingRequest(
+				r = eh.handleIncomingRequest(
 					ctx,
 					ev,
 					logger,
 					handlerFunc,
 				)
-				if err != nil {
-					zap.S().Errorw(
-						"Error while handling incoming request",
-						"error", err,
-					)
-					ev.CallbackCh <- dto.ExecutorResponse{
-						Error: errors.NewUnexpectedError(err.Error(), nil, err),
-					}
-				} else {
-					ev.CallbackCh <- r
-				}
 			}()
 		}
 	}
@@ -172,11 +164,11 @@ func (eh *EventProcessor) StartWorkers(
 		scraperRequestsProcessor := func() {
 			defer func() {
 				wg.Done()
-				zap.S().Debug("Crawler request processor is closed")
+				zap.S().Debug("Scraper request processor is closed")
 			}()
 			eh.ScraperRequestProcessor(
 				ctx,
-				channels.CrawlerRequests,
+				channels.ScraperRequests,
 			)
 		}
 
@@ -188,7 +180,7 @@ func (eh *EventProcessor) StartWorkers(
 		scraperResponseProcessor := func() {
 			defer func() {
 				wg.Done()
-				zap.S().Debug("Crawler response processor is closed")
+				zap.S().Debug("Scraper response processor is closed")
 			}()
 			eh.ScraperResponseProcessor(
 				ctx,

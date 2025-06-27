@@ -98,58 +98,11 @@ const docTemplate = `{
                 "summary": "Fetch and parse website content",
                 "parameters": [
                     {
-                        "type": "boolean",
-                        "description": "Add debug information to json response.",
-                        "name": "debug",
-                        "in": "query"
-                    },
-                    {
-                        "maximum": 120,
-                        "minimum": 0,
-                        "type": "integer",
-                        "description": "Sleep for a given amount of seconds before returning the response.\nUseful for debugging.",
-                        "name": "debug_sleep",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            true,
-                            false
-                        ],
-                        "type": "boolean",
-                        "name": "enable_crawl_delay",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            true,
-                            false
-                        ],
-                        "type": "boolean",
-                        "name": "enable_domain_lock",
-                        "in": "query"
-                    },
-                    {
-                        "type": "boolean",
-                        "description": "Masquerade as a regular browser client, not as \"orbbot\".\nOnly for headless mode, debug purposes only.",
-                        "name": "fake_user_agent",
-                        "in": "query"
-                    },
-                    {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "description": "Don't return full response, only listed fields.",
-                        "name": "field",
-                        "in": "query"
-                    },
-                    {
-                        "type": "boolean",
-                        "description": "Refresh cached version; works with tag (rewrites cached version with\nthe one got from the ms).",
-                        "name": "force_refresh",
-                        "in": "query"
+                        "type": "string",
+                        "x-order": "1",
+                        "name": "url",
+                        "in": "query",
+                        "required": true
                     },
                     {
                         "enum": [
@@ -165,6 +118,13 @@ const docTemplate = `{
                         ],
                         "description": "Headless browser mode (false, true).",
                         "name": "headless_browser",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "x-order": "3",
+                        "description": "Refresh cached version; works with tag (rewrites cached version with\nthe one got from the ms).",
+                        "name": "force_refresh",
                         "in": "query"
                     },
                     {
@@ -185,14 +145,13 @@ const docTemplate = `{
                     },
                     {
                         "enum": [
-                            "html"
+                            true,
+                            false
                         ],
-                        "type": "string",
-                        "x-enum-varnames": [
-                            "ContentParserHtml"
-                        ],
-                        "description": "Parser type.",
-                        "name": "parser",
+                        "type": "boolean",
+                        "x-order": "5",
+                        "description": "Shortcut for EnableCrawlDelay=true, EnableDomainLock=true and SkipRobotsCheck=false",
+                        "name": "polite",
                         "in": "query"
                     },
                     {
@@ -201,39 +160,34 @@ const docTemplate = `{
                             false
                         ],
                         "type": "boolean",
-                        "description": "If polite is true, only one request will be sent to the scraper per domain",
-                        "name": "polite",
+                        "x-order": "6",
+                        "description": "There will be delay between request according to robots.txt",
+                        "name": "enable_crawl_delay",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            true,
+                            false
+                        ],
+                        "type": "boolean",
+                        "x-order": "7",
+                        "description": "Only 1 request per domain can be sent simultaneously.",
+                        "name": "enable_domain_lock",
                         "in": "query"
                     },
                     {
                         "type": "boolean",
-                        "description": "Don't try to download page if it's not already in the cache.",
-                        "name": "read_only",
-                        "in": "query"
-                    },
-                    {
-                        "type": "boolean",
+                        "x-order": "8",
                         "description": "Force skip robots.txt check.",
                         "name": "skip_robots_check",
                         "in": "query"
                     },
                     {
-                        "type": "boolean",
-                        "description": "Retry timeouts (with headless, then with fake user-agent).",
-                        "name": "smart_retries",
+                        "type": "integer",
+                        "description": "Selects max number of URLs will be scraped from domain",
+                        "name": "max_useful_urls",
                         "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "NOTE(evgenymng): This is for the backwards compatibility with\nthe Contact Extractor.",
-                        "name": "-",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "name": "url",
-                        "in": "query",
-                        "required": true
                     },
                     {
                         "description": "LLM parameters",
@@ -540,20 +494,33 @@ const docTemplate = `{
         "dto.LLMExecutionOptions": {
             "type": "object",
             "properties": {
-                "max_useful_urls": {
-                    "type": "integer"
-                },
                 "model": {
+                    "description": "A model to use for LLM processing",
                     "type": "string"
                 },
                 "page_processing_options": {
-                    "$ref": "#/definitions/dto.TaskOptions"
+                    "description": "These options control how single page is processed",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.TaskOptions"
+                        }
+                    ]
                 },
                 "result_processing_options": {
-                    "$ref": "#/definitions/dto.TaskOptions"
+                    "description": "These options control how results of page processing are aggregated in a final result",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.TaskOptions"
+                        }
+                    ]
                 },
                 "url_selection_options": {
-                    "$ref": "#/definitions/dto.TaskOptions"
+                    "description": "These options control URL selection behaviour",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.TaskOptions"
+                        }
+                    ]
                 }
             }
         },
@@ -567,74 +534,33 @@ const docTemplate = `{
                 "url"
             ],
             "properties": {
-                "debug": {
-                    "description": "Add debug information to json response.",
-                    "type": "boolean"
-                },
-                "debug_sleep": {
-                    "description": "Sleep for a given amount of seconds before returning the response.\nUseful for debugging.",
-                    "type": "integer",
-                    "maximum": 120,
-                    "minimum": 0
-                },
-                "fake_user_agent": {
-                    "description": "Masquerade as a regular browser client, not as \"orbbot\".\nOnly for headless mode, debug purposes only.",
-                    "type": "boolean"
-                },
-                "field": {
-                    "description": "Don't return full response, only listed fields.",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "force_refresh": {
-                    "description": "Refresh cached version; works with tag (rewrites cached version with\nthe one got from the ms).",
-                    "type": "boolean"
+                "url": {
+                    "type": "string",
+                    "x-order": "1"
                 },
                 "headless_browser": {
                     "description": "Headless browser mode (false, true).",
                     "enum": [
                         "false",
                         "true",
-                        "smart",
-                        "random"
+                        "smart"
                     ],
                     "allOf": [
                         {
                             "$ref": "#/definitions/enum.HeadlessStrategy"
                         }
-                    ]
-                },
-                "parser": {
-                    "description": "Parser type.",
-                    "enum": [
-                        "html"
                     ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/enum.ContentParserType"
-                        }
-                    ]
+                    "x-order": "2"
                 },
-                "read_only": {
-                    "description": "Don't try to download page if it's not already in the cache.",
-                    "type": "boolean"
+                "force_refresh": {
+                    "description": "Refresh cached version; works with tag (rewrites cached version with\nthe one got from the ms).",
+                    "type": "boolean",
+                    "x-order": "3"
                 },
                 "skip_robots_check": {
                     "description": "Force skip robots.txt check.",
-                    "type": "boolean"
-                },
-                "smart_retries": {
-                    "description": "Retry timeouts (with headless, then with fake user-agent).",
-                    "type": "boolean"
-                },
-                "tag": {
-                    "description": "NOTE(evgenymng): This is for the backwards compatibility with\nthe Contact Extractor.",
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
+                    "type": "boolean",
+                    "x-order": "8"
                 }
             }
         },
@@ -792,6 +718,10 @@ const docTemplate = `{
             "properties": {
                 "prompt": {
                     "type": "string"
+                },
+                "schema": {
+                    "type": "object",
+                    "additionalProperties": {}
                 }
             }
         },

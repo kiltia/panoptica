@@ -26,9 +26,9 @@ import (
 )
 
 //	@title Scraper Executor
-//	@description Crawler Executor is an extension of the old Orb Crawler.
-//  You can use it to perform polite crawling and use some strategies of
-//  crawling.
+//	@description Scraper Executor is an extension of the old Orb Scraper.
+//  You can use it to perform polite scraping and use some advanced strategies
+//  of scraping.
 //	@version
 
 // @securityDefinitions.apikey	ApiKeyAuth
@@ -68,13 +68,13 @@ func main() {
 
 		channelState := ep.ChannelState{
 			IncomingRequests: make(
-				chan *messaging.IncomingRequestEvent,
+				chan messaging.IncomingRequestEvent,
 			),
-			CrawlerRequests: make(
-				chan *messaging.ScraperRequestEvent,
+			ScraperRequests: make(
+				chan messaging.ScraperRequestEvent,
 			),
 			ScraperResponses: make(
-				chan *messaging.ScraperResponseEvent,
+				chan messaging.ScraperResponseEvent,
 			),
 		}
 

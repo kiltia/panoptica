@@ -79,6 +79,40 @@ func Map[T any, U any](
 	return out
 }
 
+func Filter[T any](
+	ctx context.Context,
+	ch <-chan T,
+	parallelism int,
+	fn func(T) bool,
+) <-chan T {
+	wg := sync.WaitGroup{}
+	wg.Add(parallelism)
+	out := make(chan T)
+	for range parallelism {
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case v, ok := <-ch:
+					if !ok {
+						return
+					}
+					if fn(v) {
+						out <- v
+					}
+				}
+			}
+		}()
+	}
+	go func() {
+		defer close(out)
+		wg.Wait()
+	}()
+	return out
+}
+
 func Stream[T any](
 	ctx context.Context,
 	data []T,

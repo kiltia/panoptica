@@ -14,7 +14,7 @@ import (
 )
 
 type StorageProvider interface {
-	// This function saves state of Crawler response. It's used later
+	// This function saves state of Scraper response. It's used later
 	// when ScraperResponseEvent is processing.
 	SaveResponse(
 		ctx context.Context,
@@ -109,15 +109,15 @@ type PubSubProvider interface {
 type EventProvider interface {
 	FireScraperResponse(
 		logger *zap.SugaredLogger,
-		e *messaging.ScraperResponseEvent,
+		e messaging.ScraperResponseEvent,
 	) error
 	FireScraperRequest(
 		logger *zap.SugaredLogger,
-		e *messaging.ScraperRequestEvent,
+		e messaging.ScraperRequestEvent,
 	) error
 	FireIncomingRequest(
 		logger *zap.SugaredLogger,
-		e *messaging.IncomingRequestEvent,
+		e messaging.IncomingRequestEvent,
 	) error
 }
 
@@ -143,7 +143,7 @@ type TaskExecutor interface {
 	PerformRequest(
 		state RequestStateProvider,
 		ctx context.Context,
-		r *messaging.ScraperRequestEvent,
+		r messaging.ScraperRequestEvent,
 		body dto.ScrapeRequest,
 	) (*dto.ScrapeResponse, error)
 }

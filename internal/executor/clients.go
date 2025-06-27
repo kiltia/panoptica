@@ -97,8 +97,7 @@ func (c *ClientContainer) initGeminiClient() {
 			"Initializing Gemini client",
 		)
 		client, err := genai.NewClient(context.TODO(), &genai.ClientConfig{
-			APIKey:  config.C.Gemini.ApiKey,
-			Backend: genai.BackendGeminiAPI,
+			APIKey: config.C.Gemini.ApiKey,
 		})
 		if err != nil {
 			zap.S().Fatalw(

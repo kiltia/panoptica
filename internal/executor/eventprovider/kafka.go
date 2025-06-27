@@ -19,7 +19,7 @@ type KafkaEventProvider struct {
 
 func (k KafkaEventProvider) FireScraperResponse(
 	logger *zap.SugaredLogger,
-	r *messaging.ScraperResponseEvent,
+	r messaging.ScraperResponseEvent,
 ) error {
 	logger.Debug(
 		"Firing ScraperResponseEvent",
@@ -63,15 +63,15 @@ func (k KafkaEventProvider) FireScraperResponse(
 
 func (k KafkaEventProvider) FireScraperRequest(
 	logger *zap.SugaredLogger,
-	r *messaging.ScraperRequestEvent,
+	r messaging.ScraperRequestEvent,
 ) error {
 	logger.Debug(
-		"Firing CrawlerRequestEvent",
+		"Firing ScraperRequestEvent",
 	)
 	payload, err := json.Marshal(r)
 	if err != nil {
 		logger.Error(
-			"Error while marshalling CrawlerRequestEvent",
+			"Error while marshalling ScraperRequestEvent",
 			err,
 		)
 		return err
@@ -90,7 +90,7 @@ func (k KafkaEventProvider) FireScraperRequest(
 			},
 			{
 				Key:   "event_type",
-				Value: []byte(messaging.EventTypeCrawlerRequest),
+				Value: []byte(messaging.EventTypeScraperRequest),
 			},
 		},
 	}, nil)
@@ -106,7 +106,7 @@ func (k KafkaEventProvider) FireScraperRequest(
 
 func (k KafkaEventProvider) FireIncomingRequest(
 	logger *zap.SugaredLogger,
-	r *messaging.IncomingRequestEvent,
+	r messaging.IncomingRequestEvent,
 ) error {
 	logger.Debug(
 		"Firing IncomingRequestEvent",
