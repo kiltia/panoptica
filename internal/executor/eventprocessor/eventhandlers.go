@@ -11,6 +11,7 @@ import (
 	"crawler/pkg/util"
 
 	"github.com/google/uuid"
+	"github.com/temoto/robotstxt"
 	"go.uber.org/zap"
 )
 
@@ -199,7 +200,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 		if err != nil {
 			return dto.ExecutorResponse{Error: err}
 		}
-		// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it here.
+		// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it in request.
 		event.Request.SkipRobotsCheck = true
 	}
 
@@ -217,10 +218,22 @@ func (ep *EventProcessor) handleIncomingRequest(
 		logger.Debug("Request body is saved")
 	}
 
+	var robots *robotstxt.RobotsData
+	if event.Request.SkipRobotsCheck {
+		robots = &robotstxt.RobotsData{}
+	} else {
+		robots, err = ep.getRobotsTxt(event.Domain)
+		if err != nil {
+			logger.Debugw("Error while getting robots.txt", "error", err)
+			robots = &robotstxt.RobotsData{}
+		}
+	}
+
 	return handlerFunc(
 		ep,
 		logger,
 		ctx,
 		event,
+		robots,
 	)
 }

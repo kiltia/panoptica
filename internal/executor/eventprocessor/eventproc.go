@@ -87,14 +87,17 @@ func (ep *EventProcessor) IncomingRequestProcessor(
 			zap.S().Debug("Incoming request processor will be closed")
 			return
 		case ev, ok := <-inputCh:
+			if !ok {
+				return
+			}
 			logger := zap.S().With(
 				"request_id", ev.RequestId.String(),
 				"domain", ev.Domain,
 				"url", ev.Request.Url,
 			)
-			if !ok {
-				return
-			}
+			// NOTE(nrydanov): This is required as handling incoming request
+			// is blocking, so we can reach the limit of processors
+			// This shpuld be fixed using rate limiter + dynamic processor pool
 			go func() {
 				var r dto.ExecutorResponse
 				defer close(ev.CallbackCh)

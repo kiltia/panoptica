@@ -45,7 +45,7 @@ func main() {
 		gin.SetMode(sharedCfg.Server.Mode)
 
 		// NOTE(nrydanov): Container can panic later if some of the clients
-		// can't be initialized. It's okay.
+		// can't be initialized. Maybe we need to reconsider this behaviour.
 		clients := executor.ClientContainer{Cfg: cfg}
 
 		zap.S().Debug("Initializing discoverer")

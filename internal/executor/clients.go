@@ -105,6 +105,7 @@ func (c *ClientContainer) initGeminiClient() {
 				"error", err,
 			)
 		}
+		zap.S().Infof("Using Gemini backend: %s", client.ClientConfig().Backend)
 		c.Gemini.Client = client
 	})
 }

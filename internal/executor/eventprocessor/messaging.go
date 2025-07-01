@@ -6,6 +6,7 @@ import (
 
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/dto"
+	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/util/channels"
 
@@ -25,7 +26,7 @@ func (ep *EventProcessor) emitScraperRequest(
 	logger *zap.SugaredLogger,
 	ev messaging.IncomingRequestEvent,
 	robotsData *robotstxt.RobotsData,
-) (bool, error) {
+) error {
 	logger.Debug("Emitting request")
 
 	var requestEvent messaging.ScraperRequestEvent
@@ -47,10 +48,10 @@ func (ep *EventProcessor) emitScraperRequest(
 		!ev.Request.EnableDomainLock,
 	); err != nil {
 		logger.Errorw("Error while emitting scraper request", "error", err)
-		return false, err
+		return err
 	}
 
-	return true, nil
+	return nil
 }
 
 func (ep *EventProcessor) fireAndForget(
@@ -69,22 +70,30 @@ func (ep *EventProcessor) fireAndForget(
 			"Got an error while trying to lock domain",
 			"error", err,
 		)
-		return err
+		return errors.NewUnexpectedError(
+			"Got an error while trying to lock domain",
+			nil,
+			err,
+		)
 	} else {
-		logger.Debug("Domain is locked")
+		logger.Debug("Tried to lock domain")
 	}
 
 	if locked || bypassLock {
 		if err := ep.eventProvider.FireScraperRequest(logger, ev); err != nil {
 			logger.Errorw("Failed to fire crawler request", "error", err)
-			return err
+			return errors.NewUnexpectedError(
+				"Failed to fire crawler request",
+				nil,
+				err,
+			)
 		} else {
 			logger.Debug("Fired new crawler request")
 		}
 	} else {
 		if err := ep.state.AddPendingRequests(ctx, []uuid.UUID{ev.RequestId}, ev.Domain); err != nil {
-			logger.Errorw("Failed to add pending requests", "error", err)
-			return err
+			logger.Errorw("Failed to add pending request", "error", err)
+			return errors.NewUnexpectedError("Failed to add pending request", nil, err)
 		} else {
 			logger.Debug("Added URL to list of pending URLs for domain")
 		}

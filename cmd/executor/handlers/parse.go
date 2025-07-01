@@ -7,11 +7,31 @@ import (
 	ep "crawler/internal/executor/eventprocessor"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/dto"
+	"crawler/pkg/errors"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
+
+func filterOutputFields(fields []string, resp dto.ExecutorResponse) (map[string]any, error) {
+
+	marshalled, err := json.Marshal(resp)
+	if err != nil {
+		return nil, err
+	}
+	var fullMap map[string]any
+	if err := json.Unmarshal(marshalled, &fullMap); err != nil {
+		return nil, err
+	}
+	mapResp := make(map[string]any)
+	for _, field := range fields {
+		if v, ok := fullMap[field]; ok {
+			mapResp[field] = v
+		}
+	}
+	return mapResp, nil
+}
 
 // Parse controller.
 //
@@ -28,6 +48,7 @@ import (
 //
 //	@router		/parse [post]
 func GetParse(c *gin.Context, channels *ep.ChannelState) {
+	zap.S().Info("Handling new parse request")
 	var request dto.ExecutorRequest
 	err := request.FromContext(c)
 	zap.S().Debugw("Request is parsed", "request", request)
@@ -36,6 +57,7 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 			"error":      "Failed to validate input parameters",
 			"error_repr": err.Error(),
 		})
+		c.Set("status", http.StatusUnprocessableEntity)
 		return
 	}
 
@@ -62,36 +84,20 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 			c.Set("resp", r.Error)
 		} else {
 			if request.Fields != nil {
-				marshalled, err := json.Marshal(r)
+				respMap, err := filterOutputFields(request.Fields, r)
 				if err != nil {
 					c.Set("status", http.StatusInternalServerError)
 					c.Set("resp", err)
-					return
+				} else {
+					c.Set("resp", respMap)
 				}
-				var fullMap map[string]any
-				if err := json.Unmarshal(marshalled, &fullMap); err != nil {
-					c.Set("status", http.StatusInternalServerError)
-					c.Set("resp", err)
-					return
-				}
-				mapResp := make(map[string]any)
-				for _, field := range request.Fields {
-					if v, ok := fullMap[field]; ok {
-						mapResp[field] = v
-					}
-				}
-				c.Set("resp", mapResp)
 			} else {
 				c.Set("resp", r)
 			}
 		}
 	case <-c.Done():
-		c.JSON(
-			http.StatusServiceUnavailable,
-			map[string]string{
-				"error": "Crawler executor request is timed out",
-			},
-		)
+		c.Set("resp", errors.NewExecutorTimeoutError("Handler context is done, request is timed out", nil))
+		c.Set("status", http.StatusServiceUnavailable)
 		return
 	}
 }
