@@ -49,3 +49,18 @@ func NewHeadlessTimeoutError(
 		inner...,
 	)
 }
+
+// Constructor for headless fetcher operation timeout
+func NewExecutorTimeoutError(
+	reason string,
+	debugInfo map[string]any,
+	inner ...error,
+) *ScraperError {
+	return NewTimeoutError(
+		ErrorCodeHeadlessTimeout,
+		reason,
+		debugInfo,
+		false,
+		inner...,
+	)
+}

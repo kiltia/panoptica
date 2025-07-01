@@ -25,6 +25,7 @@ const (
 	// type: Timeout
 	ErrorCodeSimpleTimeout   ErrorCode = "simple_timeout"
 	ErrorCodeHeadlessTimeout ErrorCode = "headless_timeout"
+	ErrorCodeExecutorTimeout ErrorCode = "executor_timeout"
 
 	// type: SSL
 	ErrorCodeCertificateError ErrorCode = "certificate_error"

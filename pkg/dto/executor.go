@@ -82,6 +82,7 @@ func (r *ExecutorRequest) FromContext(
 	if r.Parser == "" {
 		r.Parser = enum.ContentParserHtml
 	}
+	// TODO(nrydanov): Add per-mode validation here (see https://github.com/kiltia/crawler/issues/174)
 	return nil
 }
 
