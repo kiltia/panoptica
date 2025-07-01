@@ -28,7 +28,6 @@ import (
 //	@title Scraper Executor
 //	@description Scraper Executor is an extension of the old Orb Scraper.
 //  You can use it to perform polite scraping and use some advanced strategies
-//  of scraping.
 //	@version
 
 // @securityDefinitions.apikey	ApiKeyAuth

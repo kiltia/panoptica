@@ -69,7 +69,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	}
 
 	var result bytes.Buffer
-	if err = tmpl.Execute(&result, data{Urls: urls}); err != nil {
+	if err = tmpl.Execute(&result, data{Urls: urls[:min(len(urls), 1000)]}); err != nil {
 		zap.S().Errorw("Error while executing Go template", "err", err)
 		return nil, err
 	}
@@ -93,15 +93,19 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 		return nil, err
 	}
 
-	text := r.Candidates[0].Content.Parts[0].Text
+	var text []byte
+	for _, parts := range r.Candidates[0].Content.Parts {
+		text = append(text, parts.Text...)
+	}
 
 	var response []string
-	if err = json.Unmarshal([]byte(text), &response); err != nil {
-		zap.S().Errorw(
-			"Error while unmarshalling response",
+	// TODO(nrydanov): Handle this situation better
+	if err = json.Unmarshal(text, &response); err != nil {
+		zap.S().Warnw(
+			"Error while unmarshalling response, no URLs will be returned",
 			"error", err,
 		)
-		return nil, err
+		return []string{}, nil
 	}
 
 	return response, nil
@@ -139,8 +143,7 @@ func (gp *GeminiProcessor) Process(
 		return dto.LLMResponse{}, err
 	}
 	processed := result.String()
-
-	zap.S().Debugw("LLM request", "request", processed)
+	zap.S().Debugw("Sending request to LLM", "request", processed)
 
 	r, err := gp.client.Models.GenerateContent(
 		ctx,

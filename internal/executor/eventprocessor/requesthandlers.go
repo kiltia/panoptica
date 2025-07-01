@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"crawler/internal/executor/config"
+	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
 	s "crawler/internal/executor/state"
 	"crawler/pkg/dto"
@@ -338,21 +339,50 @@ func llmHandler(
 		}
 		zap.S().
 			Debugw("Extracted useful urls", "count", len(filteredUrls), "urls", filteredUrls)
-		scraped, _ := ep.emitIncomingRequests(ctx, logger, filteredUrls, ev)
-		processed := channels.Map(
-			ctx, scraped, 8, func(r dto.ExecutorResponse) dto.ScrapeResponse {
-				resp, _ := ep.llmProcessor.Process(
-					ctx,
-					ev.Request.LLMOptions.PageProcessingOptions.Prompt,
-					model,
-					ev.Request.LLMOptions.PageProcessingOptions.Schema,
-					r.Responses[0].Parsed.FullText,
-				)
-				r.Responses[0].TaskResult = resp
-				return r.Responses[0]
-			},
-		)
+		scraped, err := ep.emitIncomingRequests(ctx, logger, filteredUrls, ev)
+		if err != nil {
+			logger.Errorw("Error while emitting requests", "error", err)
+			return dto.ExecutorResponse{
+				Responses: responses,
+				Error:     err,
+			}
+		}
+		// TODO(nrydanov): Remove control flow from here as it's awful
+		var processed <-chan dto.ScrapeResponse
+		switch ev.Request.LLMOptions.ReductionStrategy {
+		case dto.ReductionStrategyPage:
+			processed = channels.Map(
+				ctx,
+				scraped,
+				8,
+				func(r dto.ExecutorResponse) dto.ScrapeResponse {
+					resp, err := ep.llmProcessor.Process(
+						ctx,
+						ev.Request.LLMOptions.PageProcessingOptions.Prompt,
+						model,
+						ev.Request.LLMOptions.PageProcessingOptions.Schema,
+						r.Responses[0].Parsed.FullText,
+					)
+					if err != nil {
+						r.Responses[0].TaskResult = []byte(err.Error())
+					} else {
+						r.Responses[0].TaskResult = resp
+					}
+					return r.Responses[0]
+				},
+			)
 
+		case dto.ReductionStrategyChunk:
+			processed = channels.Map(
+				ctx,
+				scraped,
+				8,
+				func(r dto.ExecutorResponse) dto.ScrapeResponse {
+					return r.Responses[0]
+				},
+			)
+		}
+		// TODO(nrydanov): Replace a magic number with some configurable value
 		parsedUrls = []string{}
 		for r := range processed {
 			responses = append(responses, r)
@@ -368,28 +398,73 @@ func llmHandler(
 
 	}
 
-	taskResults := functools.Map(
-		responses,
-		func(r dto.ScrapeResponse) json.RawMessage {
-			return r.TaskResult
-		},
-	)
-
-	analysis, err := ep.llmProcessor.Process(
-		ctx,
-		ev.Request.LLMOptions.ResultProcessingOptions.Prompt,
-		model,
-		ev.Request.LLMOptions.ResultProcessingOptions.Schema,
-		strings.Join(functools.Map(taskResults, func(r json.RawMessage) string {
-			return string(r)
-		}), "\n"),
-	)
-	if err != nil {
-		return dto.ExecutorResponse{Error: err}
+	// TODO(nrydanov): Remove control flow from here as it's awful
+	var analysis dto.LLMResponse
+	switch ev.Request.LLMOptions.ReductionStrategy {
+	case dto.ReductionStrategyPage:
+		zap.S().Debugw("Using page reduction strategy")
+		taskResults := functools.Map(
+			responses,
+			func(r dto.ScrapeResponse) json.RawMessage {
+				return r.TaskResult
+			},
+		)
+		analysis, err = ep.llmProcessor.Process(
+			ctx,
+			ev.Request.LLMOptions.ResultProcessingOptions.Prompt,
+			model,
+			ev.Request.LLMOptions.ResultProcessingOptions.Schema,
+			strings.Join(
+				functools.Map(taskResults, func(r json.RawMessage) string {
+					return string(r)
+				}),
+				"\n",
+			),
+		)
+	case dto.ReductionStrategyChunk:
+		zap.S().Debugw("Using chunk reduction strategy")
+		chunks := llm.CreateChunkStream(
+			ctx,
+			responses,
+			ev.Request.LLMOptions.ChunkSize,
+		)
+		resultStream := channels.Map(
+			ctx, chunks, 8, func(chunk string) dto.LLMResponse {
+				zap.S().Debugw("Sending chunk to LLM", "chunk", chunk[:10])
+				response, _ := ep.llmProcessor.Process(
+					ctx,
+					ev.Request.LLMOptions.PageProcessingOptions.Prompt,
+					model,
+					ev.Request.LLMOptions.PageProcessingOptions.Schema,
+					chunk,
+				)
+				return response
+			},
+		)
+		var taskResults []dto.LLMResponse
+		for r := range resultStream {
+			taskResults = append(taskResults, r)
+		}
+		analysis, err = ep.llmProcessor.Process(
+			ctx,
+			ev.Request.LLMOptions.ResultProcessingOptions.Prompt,
+			model,
+			ev.Request.LLMOptions.ResultProcessingOptions.Schema,
+			strings.Join(
+				functools.Map(taskResults, func(r dto.LLMResponse) string {
+					return string(r)
+				}),
+				"\n",
+			),
+		)
+		if err != nil {
+			zap.S().Errorw("Error while processing LLM results", "error", err)
+		}
 	}
 
 	return dto.ExecutorResponse{
 		Responses:  responses,
 		TaskResult: analysis,
+		Error:      err,
 	}
 }

@@ -9,13 +9,21 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type ExecutionMode string
+type (
+	ExecutionMode     string
+	ReductionStrategy string
+)
 
 // enum strategy
 const (
 	StrategySingle ExecutionMode = "single"
 	StrategyWV     ExecutionMode = "wv"
 	StrategyLLM    ExecutionMode = "llm"
+)
+
+const (
+	ReductionStrategyPage  ReductionStrategy = "page"
+	ReductionStrategyChunk ReductionStrategy = "chunk"
 )
 
 type TaskOptions struct {
@@ -37,7 +45,9 @@ type LLMExecutionOptions struct {
 	// These options control how results of page processing are aggregated in a final result
 	ResultProcessingOptions TaskOptions `binding:"omitempty" json:"result_processing_options"`
 	// A model to use for LLM processing
-	Model string `binding:"omitempty" json:"model"`
+	Model             string            `binding:"omitempty" json:"model"`
+	ReductionStrategy ReductionStrategy `binding:"omitempty" json:"reduction_strategy"`
+	ChunkSize         int               `binding:"omitempty" json:"chunk_size"`
 }
 
 type ExecutorRequest struct {

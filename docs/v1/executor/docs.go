@@ -522,6 +522,9 @@ const docTemplate = `{
         "dto.LLMExecutionOptions": {
             "type": "object",
             "properties": {
+                "chunk_size": {
+                    "type": "integer"
+                },
                 "model": {
                     "description": "A model to use for LLM processing",
                     "type": "string"
@@ -533,6 +536,9 @@ const docTemplate = `{
                             "$ref": "#/definitions/dto.TaskOptions"
                         }
                     ]
+                },
+                "reduction_strategy": {
+                    "$ref": "#/definitions/dto.ReductionStrategy"
                 },
                 "result_processing_options": {
                     "description": "These options control how results of page processing are aggregated in a final result",
@@ -551,6 +557,17 @@ const docTemplate = `{
                     ]
                 }
             }
+        },
+        "dto.ReductionStrategy": {
+            "type": "string",
+            "enum": [
+                "page",
+                "chunk"
+            ],
+            "x-enum-varnames": [
+                "ReductionStrategyPage",
+                "ReductionStrategyChunk"
+            ]
         },
         "dto.ScrapeRequest": {
             "type": "object",
