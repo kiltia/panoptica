@@ -16,7 +16,7 @@ type ScrapeRequest struct {
 	Url string `form:"url" binding:"required" json:"url" extensions:"x-order=1"`
 
 	// Don't return full response, only listed fields.
-	Fields []string `form:"field" json:"field,omitempty" swaggerignore:"true"`
+	Fields []string `form:"field" json:"fields,omitempty"`
 
 	// Parser type.
 	Parser enum.ContentParserType `form:"parser" json:"parser,omitzero" enums:"html" swaggerignore:"true"`

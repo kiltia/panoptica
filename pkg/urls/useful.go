@@ -7,7 +7,10 @@ import (
 )
 
 // Extracts unique useful URLs from a list of URLs.
-func ExtractUsefulUrls(originUrl *url.URL, urls []dto.ScrapedUrl) []dto.ScrapedUrl {
+func ExtractUsefulUrls(
+	originUrl *url.URL,
+	urls []dto.ScrapedUrl,
+) []dto.ScrapedUrl {
 	filtered := make(map[string]dto.ScrapedUrl, len(urls))
 	for _, url := range urls {
 		if url.IsUseful(*originUrl) {

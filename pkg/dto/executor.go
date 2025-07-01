@@ -31,7 +31,7 @@ type ExecutorResponse struct {
 
 type LLMExecutionOptions struct {
 	// These options control URL selection behaviour
-	UrlSelectionOptions TaskOptions `binding:"omitempty" json:"url_selection_options"`
+	URLSelectionOptions TaskOptions `binding:"omitempty" json:"url_selection_options"`
 	// These options control how single page is processed
 	PageProcessingOptions TaskOptions `binding:"omitempty" json:"page_processing_options"`
 	// These options control how results of page processing are aggregated in a final result
@@ -48,12 +48,16 @@ type ExecutorRequest struct {
 	EnableCrawlDelay bool `form:"enable_crawl_delay" binding:"omitempty"                     enums:"true,false"    extensions:"x-order=6"`
 	// Only 1 request per domain can be sent simultaneously.
 	EnableDomainLock bool `form:"enable_domain_lock" binding:"omitempty"                     enums:"true,false"    extensions:"x-order=7"`
-	// Selects max number of URLs will be scraped from domain
-	MaxUsefulUrls int `form:"max_useful_urls"    binding:"omitempty"`
 	// Shortcut for EnableCrawlDelay=true, EnableDomainLock=true and SkipRobotsCheck=false
 	Polite bool `form:"polite"             binding:"omitempty"                     enums:"true,false"    extensions:"x-order=5"`
+
+	/* Both LLM and WV modes */
+	// Selects max number of URLs will be scraped from domain
+	MaxUsefulUrls int `form:"max_useful_urls" binding:"omitempty"`
+
+	/* LLM Mode */
 	// These options controls LLM mode behaviour
-	LLMOptions LLMExecutionOptions `                          binding:"omitempty"                                                                  json:"llm_options"`
+	LLMOptions LLMExecutionOptions `binding:"omitempty" json:"llm_options"`
 }
 
 func (r *ExecutorRequest) FromContext(

@@ -47,15 +47,17 @@ lint:
 
 gen-docs:
     swag init \
-        -d ./cmd/scraper,./pkg/ \
+        -d ./cmd/scraper,./pkg/  --parseInternal \
         -o ./docs/v1/scraper \
         --packageName scraperdocs \
-        --parseDependency
+        --parseDependency \
+        --parseInternal
     swag init \
         -d ./cmd/executor,./pkg/ \
         -o ./docs/v1/executor \
         --packageName executordocs \
-        --parseDependency
+        --parseDependency \
+        --parseInternal
 
 format-docs:
     swag fmt \
