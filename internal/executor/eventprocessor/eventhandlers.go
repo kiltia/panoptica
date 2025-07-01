@@ -218,6 +218,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	}
 
 	return handlerFunc(
+		ep,
 		logger,
 		ctx,
 		event,

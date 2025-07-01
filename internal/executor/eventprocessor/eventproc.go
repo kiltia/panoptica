@@ -12,7 +12,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (eh *EventProcessor) ScraperResponseProcessor(
+func (ep *EventProcessor) ScraperResponseProcessor(
 	ctx context.Context,
 	inputCh <-chan messaging.ScraperResponseEvent,
 ) {
@@ -32,7 +32,7 @@ func (eh *EventProcessor) ScraperResponseProcessor(
 				return
 			}
 
-			err := eh.handleScraperResponse(
+			err := ep.handleScraperResponse(
 				ctx,
 				ev,
 			)
@@ -46,7 +46,7 @@ func (eh *EventProcessor) ScraperResponseProcessor(
 	}
 }
 
-func (eh *EventProcessor) ScraperRequestProcessor(
+func (ep *EventProcessor) ScraperRequestProcessor(
 	ctx context.Context,
 	inputCh <-chan messaging.ScraperRequestEvent,
 ) {
@@ -63,7 +63,7 @@ func (eh *EventProcessor) ScraperRequestProcessor(
 				)
 				return
 			}
-			err := eh.handleScraperRequest(
+			err := ep.handleScraperRequest(
 				ctx,
 				ev,
 			)
@@ -77,7 +77,7 @@ func (eh *EventProcessor) ScraperRequestProcessor(
 	}
 }
 
-func (eh *EventProcessor) IncomingRequestProcessor(
+func (ep *EventProcessor) IncomingRequestProcessor(
 	ctx context.Context,
 	inputCh <-chan messaging.IncomingRequestEvent,
 ) {
@@ -101,7 +101,7 @@ func (eh *EventProcessor) IncomingRequestProcessor(
 				defer func() {
 					ev.CallbackCh <- r
 				}()
-				handlerFunc, err := eh.GetHandler(ev.Request.ExecutionMode)
+				handlerFunc, err := GetHandler(ev.Request.ExecutionMode)
 				if err != nil {
 					logger.Errorw(
 						"Error while getting handler",
@@ -109,7 +109,7 @@ func (eh *EventProcessor) IncomingRequestProcessor(
 					)
 					return
 				}
-				r = eh.handleIncomingRequest(
+				r = ep.handleIncomingRequest(
 					ctx,
 					ev,
 					logger,

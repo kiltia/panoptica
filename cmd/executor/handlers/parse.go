@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 
 	ep "crawler/internal/executor/eventprocessor"
@@ -23,7 +24,7 @@ import (
 //	@param		request		query		dto.ExecutorRequest		false	"Scraping parameters"
 //	@param		llm_options	body		dto.LLMExecutionOptions	false	"LLM parameters"
 //
-//	@success	200			{object}	dto.ScrapeResponse
+//	@success	200			{object}	dto.ExecutorResponse
 //
 //	@router		/parse [post]
 func GetParse(c *gin.Context, channels *ep.ChannelState) {
@@ -60,7 +61,29 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 			c.Set("status", http.StatusInternalServerError)
 			c.Set("resp", r.Error)
 		} else {
-			c.Set("resp", r)
+			if request.Fields != nil {
+				marshalled, err := json.Marshal(r)
+				if err != nil {
+					c.Set("status", http.StatusInternalServerError)
+					c.Set("resp", err)
+					return
+				}
+				var fullMap map[string]any
+				if err := json.Unmarshal(marshalled, &fullMap); err != nil {
+					c.Set("status", http.StatusInternalServerError)
+					c.Set("resp", err)
+					return
+				}
+				mapResp := make(map[string]any)
+				for _, field := range request.Fields {
+					if v, ok := fullMap[field]; ok {
+						mapResp[field] = v
+					}
+				}
+				c.Set("resp", mapResp)
+			} else {
+				c.Set("resp", r)
+			}
 		}
 	case <-c.Done():
 		c.JSON(

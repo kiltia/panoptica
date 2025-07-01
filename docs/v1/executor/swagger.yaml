@@ -117,6 +117,18 @@ definitions:
     - StrategySingle
     - StrategyWV
     - StrategyLLM
+  dto.ExecutorResponse:
+    properties:
+      error: {}
+      responses:
+        items:
+          $ref: '#/definitions/dto.ScrapeResponse'
+        type: array
+      task_result:
+        items:
+          type: integer
+        type: array
+    type: object
   dto.FacebookProperties:
     properties:
       description:
@@ -180,11 +192,13 @@ definitions:
         - $ref: '#/definitions/dto.TaskOptions'
         description: These options control URL selection behaviour
     type: object
-  dto.LLMResponse:
-    additionalProperties: {}
-    type: object
   dto.ScrapeRequest:
     properties:
+      fields:
+        description: Don't return full response, only listed fields.
+        items:
+          type: string
+        type: array
       force_refresh:
         description: |-
           Refresh cached version; works with tag (rewrites cached version with
@@ -253,9 +267,10 @@ definitions:
       status:
         type: integer
       task_result:
-        allOf:
-        - $ref: '#/definitions/dto.LLMResponse'
         description: 'NOTE(nrydanov): Will be filled only in LLM mode'
+        items:
+          type: integer
+        type: array
       tried_url_options:
         items:
           type: string
@@ -312,8 +327,9 @@ definitions:
       prompt:
         type: string
       schema:
-        additionalProperties: {}
-        type: object
+        items:
+          type: integer
+        type: array
     type: object
   dto.TwitterProperties:
     properties:
@@ -425,7 +441,7 @@ definitions:
     type: object
 info:
   contact: {}
-  description: Crawler Executor is an extension of the old Orb Crawler.
+  description: Scraper Executor is an extension of the old Orb Scraper.
   title: Scraper Executor
 paths:
   /delay:
@@ -543,7 +559,16 @@ paths:
         name: skip_robots_check
         type: boolean
         x-order: "8"
-      - description: Selects max number of URLs will be scraped from domain
+      - collectionFormat: csv
+        description: Don't return full response, only listed fields.
+        in: query
+        items:
+          type: string
+        name: field
+        type: array
+      - description: |-
+          Both LLM and WV modes
+          Selects max number of URLs will be scraped from domain
         in: query
         name: max_useful_urls
         type: integer
@@ -558,7 +583,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/dto.ScrapeResponse'
+            $ref: '#/definitions/dto.ExecutorResponse'
       summary: Fetch and parse website content
       tags:
       - scraping
@@ -587,7 +612,7 @@ paths:
           description: OK
           schema:
             type: string
-      summary: Get Crawler version
+      summary: Get version
       tags:
       - development
 securityDefinitions:

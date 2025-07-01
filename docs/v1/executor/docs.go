@@ -184,8 +184,18 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Don't return full response, only listed fields.",
+                        "name": "field",
+                        "in": "query"
+                    },
+                    {
                         "type": "integer",
-                        "description": "Selects max number of URLs will be scraped from domain",
+                        "description": "Both LLM and WV modes\nSelects max number of URLs will be scraped from domain",
                         "name": "max_useful_urls",
                         "in": "query"
                     },
@@ -202,7 +212,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dto.ScrapeResponse"
+                            "$ref": "#/definitions/dto.ExecutorResponse"
                         }
                     }
                 }
@@ -241,7 +251,7 @@ const docTemplate = `{
                 "tags": [
                     "development"
                 ],
-                "summary": "Get Crawler version",
+                "summary": "Get version",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -424,6 +434,24 @@ const docTemplate = `{
                 "StrategyLLM"
             ]
         },
+        "dto.ExecutorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {},
+                "responses": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ScrapeResponse"
+                    }
+                },
+                "task_result": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
         "dto.FacebookProperties": {
             "type": "object",
             "properties": {
@@ -524,10 +552,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.LLMResponse": {
-            "type": "object",
-            "additionalProperties": {}
-        },
         "dto.ScrapeRequest": {
             "type": "object",
             "required": [
@@ -561,6 +585,13 @@ const docTemplate = `{
                     "description": "Force skip robots.txt check.",
                     "type": "boolean",
                     "x-order": "8"
+                },
+                "fields": {
+                    "description": "Don't return full response, only listed fields.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -629,11 +660,10 @@ const docTemplate = `{
                 },
                 "task_result": {
                     "description": "NOTE(nrydanov): Will be filled only in LLM mode",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/dto.LLMResponse"
-                        }
-                    ]
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
                 },
                 "tried_url_options": {
                     "type": "array",
@@ -720,8 +750,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "schema": {
-                    "type": "object",
-                    "additionalProperties": {}
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
                 }
             }
         },
@@ -875,7 +907,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "",
 	Schemes:          []string{},
 	Title:            "Scraper Executor",
-	Description:      "Crawler Executor is an extension of the old Orb Crawler.",
+	Description:      "Scraper Executor is an extension of the old Orb Scraper.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

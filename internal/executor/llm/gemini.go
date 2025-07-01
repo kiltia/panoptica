@@ -7,7 +7,6 @@ import (
 	"text/template"
 
 	"crawler/pkg/dto"
-	"crawler/pkg/util/functools"
 
 	"go.uber.org/zap"
 	"google.golang.org/genai"
@@ -108,19 +107,26 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	return response, nil
 }
 
-func (gp *GeminiProcessor) MapPage(
+func (gp *GeminiProcessor) Process(
 	ctx context.Context,
 	prompt string,
 	model string,
 	schema json.RawMessage,
 	content string,
 ) (dto.LLMResponse, error) {
-	zap.S().Debugw("Started mapping page")
+	zap.S().Debugw("Started processing")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
 		zap.S().
 			Errorw("Error while parsing prompt into Go template", "err", err)
-		return nil, err
+		return dto.LLMResponse{}, err
+	}
+
+	parsedSchema, err := gp.deserializeSchema(schema)
+	if err != nil {
+		zap.S().
+			Errorw("Error while deserializing schema to genai.Schema", "err", err)
+		return dto.LLMResponse{}, err
 	}
 
 	type data struct {
@@ -128,18 +134,11 @@ func (gp *GeminiProcessor) MapPage(
 	}
 
 	var result bytes.Buffer
-	if err = tmpl.Execute(&result, data{Content: content}); err != nil {
+	if err = tmpl.Execute(&result, data{Content: string(content)}); err != nil {
 		zap.S().Errorw("Error while executing template", "err", err)
-		return nil, err
+		return dto.LLMResponse{}, err
 	}
 	processed := result.String()
-
-	parsedSchema, err := gp.deserializeSchema(schema)
-	if err != nil {
-		zap.S().
-			Errorw("Error while deserializing schema to genai.Schema", "err", err)
-		return nil, err
-	}
 
 	zap.S().Debugw("LLM request", "request", processed)
 
@@ -155,81 +154,10 @@ func (gp *GeminiProcessor) MapPage(
 	if err != nil {
 		zap.S().
 			Errorw("Error while generating content using Gemini", "err", err)
-		return nil, err
+		return dto.LLMResponse{}, err
 	}
 
 	text := r.Candidates[0].Content.Parts[0].Text
 
-	var response json.RawMessage
-	zap.S().Debugw("LLM response", "response", text)
-	if err = json.Unmarshal([]byte(text), &response); err != nil {
-		zap.S().Errorw(
-			"Error while unmarshalling response",
-			"error", err,
-		)
-		return nil, err
-	}
-
-	return response, nil
-}
-
-func (gp *GeminiProcessor) ReduceTaskResults(
-	ctx context.Context,
-	prompt string,
-	model string,
-	schema json.RawMessage,
-	results []json.RawMessage,
-) (dto.LLMResponse, error) {
-	zap.S().Debugw("Started reducing task results")
-	tmpl, err := template.New("prompt").Parse(prompt)
-	if err != nil {
-		return nil, err
-	}
-
-	type data struct {
-		Content []string `json:"content"`
-	}
-
-	content := functools.Map(results, func(r json.RawMessage) string {
-		return string(r)
-	})
-
-	parsedSchema, err := gp.deserializeSchema(schema)
-	if err != nil {
-		return nil, err
-	}
-
-	var result bytes.Buffer
-	if err = tmpl.Execute(&result, data{Content: content}); err != nil {
-		return nil, err
-	}
-	processed := result.String()
-	zap.S().Debugw("LLM request", "request", processed)
-
-	r, err := gp.client.Models.GenerateContent(
-		ctx,
-		model,
-		genai.Text(processed),
-		&genai.GenerateContentConfig{
-			ResponseMIMEType: "application/json",
-			ResponseSchema:   parsedSchema,
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	text := r.Candidates[0].Content.Parts[0].Text
-
-	var response json.RawMessage
-	zap.S().Debugw("LLM response", "response", text)
-	if err = json.Unmarshal([]byte(text), &response); err != nil {
-		zap.S().Errorw(
-			"Error while unmarshalling response",
-			"error", err,
-		)
-		return nil, err
-	}
-
-	return response, nil
+	return dto.LLMResponse(text), nil
 }

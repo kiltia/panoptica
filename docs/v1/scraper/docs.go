@@ -138,6 +138,16 @@ const docTemplate = `{
                         "description": "Force skip robots.txt check.",
                         "name": "skip_robots_check",
                         "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Don't return full response, only listed fields.",
+                        "name": "field",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -274,7 +284,7 @@ const docTemplate = `{
                 "tags": [
                     "development"
                 ],
-                "summary": "Get Crawler version",
+                "summary": "Get version",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -511,10 +521,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.LLMResponse": {
-            "type": "object",
-            "additionalProperties": {}
-        },
         "dto.ParsedTable": {
             "type": "object",
             "properties": {
@@ -577,6 +583,13 @@ const docTemplate = `{
                     "description": "Force skip robots.txt check.",
                     "type": "boolean",
                     "x-order": "8"
+                },
+                "fields": {
+                    "description": "Don't return full response, only listed fields.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -645,11 +658,10 @@ const docTemplate = `{
                 },
                 "task_result": {
                     "description": "NOTE(nrydanov): Will be filled only in LLM mode",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/dto.LLMResponse"
-                        }
-                    ]
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
                 },
                 "tried_url_options": {
                     "type": "array",

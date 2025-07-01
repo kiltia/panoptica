@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"net/url"
 	"slices"
+	"strings"
 
 	"crawler/internal/executor/config"
 	"crawler/internal/executor/messaging"
@@ -22,28 +23,30 @@ import (
 )
 
 type ExecutionHandler func(
+	ep *EventProcessor,
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	ev messaging.IncomingRequestEvent,
 ) dto.ExecutorResponse
 
-func (eh *EventProcessor) GetHandler(
+func GetHandler(
 	mode dto.ExecutionMode,
 ) (ExecutionHandler, error) {
 	switch mode {
 	case dto.StrategySingle:
-		return eh.singleHandler, nil
+		return singleHandler, nil
 	case dto.StrategyWV:
-		return eh.webVerificationHandler, nil
+		return webVerificationHandler, nil
 	case dto.StrategyLLM:
-		return eh.llmHandler, nil
+		return llmHandler, nil
 	default:
 		zap.S().Warnw("Unexpected execution mode", "mode", mode)
 		return nil, errors.NewUnexpectedError("Unexpected execution mode", nil)
 	}
 }
 
-func (ep *EventProcessor) singleHandler(
+func singleHandler(
+	ep *EventProcessor,
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	ev messaging.IncomingRequestEvent,
@@ -111,7 +114,8 @@ func (ep *EventProcessor) singleHandler(
 	}
 }
 
-func (ep *EventProcessor) webVerificationHandler(
+func webVerificationHandler(
+	ep *EventProcessor,
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	ev messaging.IncomingRequestEvent,
@@ -163,21 +167,29 @@ func (ep *EventProcessor) webVerificationHandler(
 				}
 			}
 		}
-		filteredUrls = functools.Filter(filteredUrls, func(url dto.ScrapedUrl) bool {
-			ok, err := ep.checkRobotsTxt(
-				logger,
-				*robots,
-				url.FinalUrl,
-				ev.Request.HeadlessStrategy,
-			)
-			return ok && err == nil
-		})
-		zap.S().Debugw("The number of URLs after checking robots.txt restrictions", "count", len(filteredUrls))
-		filteredUrls = functools.Filter(filteredUrls, func(url dto.ScrapedUrl) bool {
-			_, ok := processedUrls[url.FinalUrl]
-			return !ok
-		})
-		zap.S().Debugw("The number of URLs after removing already processed URLs", "count", len(filteredUrls))
+		filteredUrls = functools.Filter(
+			filteredUrls,
+			func(url dto.ScrapedUrl) bool {
+				ok, err := ep.checkRobotsTxt(
+					logger,
+					*robots,
+					url.FinalUrl,
+					ev.Request.HeadlessStrategy,
+				)
+				return ok && err == nil
+			},
+		)
+		zap.S().
+			Debugw("The number of URLs after checking robots.txt restrictions", "count", len(filteredUrls))
+		filteredUrls = functools.Filter(
+			filteredUrls,
+			func(url dto.ScrapedUrl) bool {
+				_, ok := processedUrls[url.FinalUrl]
+				return !ok
+			},
+		)
+		zap.S().
+			Debugw("The number of URLs after removing already processed URLs", "count", len(filteredUrls))
 
 		if !config.C.Executor.StableUsefulUrls {
 			rand.Shuffle(len(filteredUrls), func(i, j int) {
@@ -190,9 +202,11 @@ func (ep *EventProcessor) webVerificationHandler(
 		}
 
 		filteredUrls = filteredUrls[:min(ev.Request.MaxUsefulUrls-len(processedUrls), len(filteredUrls))]
-		zap.S().Debugw("The number of URLs after max useful URLs limit", "count", len(filteredUrls))
+		zap.S().
+			Debugw("The number of URLs after max useful URLs limit", "count", len(filteredUrls))
 		if len(filteredUrls) == 0 {
-			zap.S().Debugw("No more useful urls found or its number reached the limit.")
+			zap.S().
+				Debugw("No more useful urls found or its number reached the limit.")
 			break
 		}
 		zap.S().
@@ -234,7 +248,8 @@ func (ep *EventProcessor) webVerificationHandler(
 	}
 }
 
-func (ep *EventProcessor) llmHandler(
+func llmHandler(
+	ep *EventProcessor,
 	logger *zap.SugaredLogger,
 	ctx context.Context,
 	ev messaging.IncomingRequestEvent,
@@ -280,9 +295,9 @@ func (ep *EventProcessor) llmHandler(
 		} else {
 			filteredUrls, err = ep.llmProcessor.ExtractUsefulUrls(
 				ctx,
-				ev.Request.LLMOptions.UrlSelectionOptions.Prompt,
+				ev.Request.LLMOptions.URLSelectionOptions.Prompt,
 				model,
-				ev.Request.LLMOptions.UrlSelectionOptions.Schema,
+				ev.Request.LLMOptions.URLSelectionOptions.Schema,
 				parsedUrls,
 			)
 			if err != nil {
@@ -326,7 +341,7 @@ func (ep *EventProcessor) llmHandler(
 		scraped, _ := ep.emitIncomingRequests(ctx, logger, filteredUrls, ev)
 		processed := channels.Map(
 			ctx, scraped, 8, func(r dto.ExecutorResponse) dto.ScrapeResponse {
-				resp, _ := ep.llmProcessor.MapPage(
+				resp, _ := ep.llmProcessor.Process(
 					ctx,
 					ev.Request.LLMOptions.PageProcessingOptions.Prompt,
 					model,
@@ -360,12 +375,14 @@ func (ep *EventProcessor) llmHandler(
 		},
 	)
 
-	analysis, err := ep.llmProcessor.ReduceTaskResults(
+	analysis, err := ep.llmProcessor.Process(
 		ctx,
 		ev.Request.LLMOptions.ResultProcessingOptions.Prompt,
 		model,
 		ev.Request.LLMOptions.ResultProcessingOptions.Schema,
-		taskResults,
+		strings.Join(functools.Map(taskResults, func(r json.RawMessage) string {
+			return string(r)
+		}), "\n"),
 	)
 	if err != nil {
 		return dto.ExecutorResponse{Error: err}
