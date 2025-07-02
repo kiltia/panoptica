@@ -136,6 +136,14 @@ definitions:
       title:
         type: string
     type: object
+  dto.GroupingStrategy:
+    enum:
+    - page
+    - chunk
+    type: string
+    x-enum-varnames:
+    - GroupingStrategyPage
+    - GroupingStrategyChunk
   dto.HtmlData:
     properties:
       description:
@@ -177,6 +185,8 @@ definitions:
     properties:
       chunk_size:
         type: integer
+      grouping_strategy:
+        $ref: '#/definitions/dto.GroupingStrategy'
       model:
         description: A model to use for LLM processing
         type: string
@@ -184,8 +194,6 @@ definitions:
         allOf:
         - $ref: '#/definitions/dto.TaskOptions'
         description: These options control how single page is processed
-      reduction_strategy:
-        $ref: '#/definitions/dto.ReductionStrategy'
       result_processing_options:
         allOf:
         - $ref: '#/definitions/dto.TaskOptions'
@@ -196,14 +204,6 @@ definitions:
         - $ref: '#/definitions/dto.TaskOptions'
         description: These options control URL selection behaviour
     type: object
-  dto.ReductionStrategy:
-    enum:
-    - page
-    - chunk
-    type: string
-    x-enum-varnames:
-    - ReductionStrategyPage
-    - ReductionStrategyChunk
   dto.ScrapeRequest:
     properties:
       fields:
@@ -385,6 +385,7 @@ definitions:
     - blocked_by_client
     - simple_timeout
     - headless_timeout
+    - executor_timeout
     - certificate_error
     - headless_not_enabled
     - feature_not_implemented
@@ -407,6 +408,7 @@ definitions:
     - ErrorCodeBlockedByClient
     - ErrorCodeSimpleTimeout
     - ErrorCodeHeadlessTimeout
+    - ErrorCodeExecutorTimeout
     - ErrorCodeCertificateError
     - ErrorCodeHeadlessNotEnabled
     - ErrorCodeFeatureNotImplemented

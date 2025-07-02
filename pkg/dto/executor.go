@@ -10,8 +10,8 @@ import (
 )
 
 type (
-	ExecutionMode     string
-	ReductionStrategy string
+	ExecutionMode    string
+	GroupingStrategy string
 )
 
 // enum strategy
@@ -22,8 +22,8 @@ const (
 )
 
 const (
-	ReductionStrategyPage  ReductionStrategy = "page"
-	ReductionStrategyChunk ReductionStrategy = "chunk"
+	GroupingStrategyPage  GroupingStrategy = "page"
+	GroupingStrategyChunk GroupingStrategy = "chunk"
 )
 
 type TaskOptions struct {
@@ -45,9 +45,9 @@ type LLMExecutionOptions struct {
 	// These options control how results of page processing are aggregated in a final result
 	ResultProcessingOptions TaskOptions `binding:"omitempty" json:"result_processing_options"`
 	// A model to use for LLM processing
-	Model             string            `binding:"omitempty" json:"model"`
-	ReductionStrategy ReductionStrategy `binding:"omitempty" json:"reduction_strategy"`
-	ChunkSize         int               `binding:"omitempty" json:"chunk_size"`
+	Model            string           `binding:"omitempty" json:"model"`
+	GroupingStrategy GroupingStrategy `binding:"omitempty" json:"grouping_strategy"`
+	ChunkSize        int              `binding:"omitempty" json:"chunk_size"`
 }
 
 type ExecutorRequest struct {

@@ -463,6 +463,17 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.GroupingStrategy": {
+            "type": "string",
+            "enum": [
+                "page",
+                "chunk"
+            ],
+            "x-enum-varnames": [
+                "GroupingStrategyPage",
+                "GroupingStrategyChunk"
+            ]
+        },
         "dto.HtmlData": {
             "type": "object",
             "properties": {
@@ -525,6 +536,9 @@ const docTemplate = `{
                 "chunk_size": {
                     "type": "integer"
                 },
+                "grouping_strategy": {
+                    "$ref": "#/definitions/dto.GroupingStrategy"
+                },
                 "model": {
                     "description": "A model to use for LLM processing",
                     "type": "string"
@@ -536,9 +550,6 @@ const docTemplate = `{
                             "$ref": "#/definitions/dto.TaskOptions"
                         }
                     ]
-                },
-                "reduction_strategy": {
-                    "$ref": "#/definitions/dto.ReductionStrategy"
                 },
                 "result_processing_options": {
                     "description": "These options control how results of page processing are aggregated in a final result",
@@ -557,17 +568,6 @@ const docTemplate = `{
                     ]
                 }
             }
-        },
-        "dto.ReductionStrategy": {
-            "type": "string",
-            "enum": [
-                "page",
-                "chunk"
-            ],
-            "x-enum-varnames": [
-                "ReductionStrategyPage",
-                "ReductionStrategyChunk"
-            ]
         },
         "dto.ScrapeRequest": {
             "type": "object",
@@ -827,6 +827,7 @@ const docTemplate = `{
                 "blocked_by_client",
                 "simple_timeout",
                 "headless_timeout",
+                "executor_timeout",
                 "certificate_error",
                 "headless_not_enabled",
                 "feature_not_implemented"
@@ -849,6 +850,7 @@ const docTemplate = `{
                 "ErrorCodeBlockedByClient",
                 "ErrorCodeSimpleTimeout",
                 "ErrorCodeHeadlessTimeout",
+                "ErrorCodeExecutorTimeout",
                 "ErrorCodeCertificateError",
                 "ErrorCodeHeadlessNotEnabled",
                 "ErrorCodeFeatureNotImplemented"

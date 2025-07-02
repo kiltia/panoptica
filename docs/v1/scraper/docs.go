@@ -908,6 +908,7 @@ const docTemplate = `{
                 "blocked_by_client",
                 "simple_timeout",
                 "headless_timeout",
+                "executor_timeout",
                 "certificate_error",
                 "headless_not_enabled",
                 "feature_not_implemented"
@@ -930,6 +931,7 @@ const docTemplate = `{
                 "ErrorCodeBlockedByClient",
                 "ErrorCodeSimpleTimeout",
                 "ErrorCodeHeadlessTimeout",
+                "ErrorCodeExecutorTimeout",
                 "ErrorCodeCertificateError",
                 "ErrorCodeHeadlessNotEnabled",
                 "ErrorCodeFeatureNotImplemented"

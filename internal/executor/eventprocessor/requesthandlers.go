@@ -346,7 +346,7 @@ func llmHandler(
 			},
 		)
 
-		if ev.Request.LLMOptions.ReductionStrategy == dto.ReductionStrategyPage {
+		if ev.Request.LLMOptions.GroupingStrategy == dto.GroupingStrategyPage {
 			processed = channels.Map(
 				ctx,
 				processed,
@@ -389,8 +389,8 @@ func llmHandler(
 
 	// TODO(nrydanov): Remove control flow from here as it's awful
 	var taskResults []json.RawMessage
-	switch ev.Request.LLMOptions.ReductionStrategy {
-	case dto.ReductionStrategyPage:
+	switch ev.Request.LLMOptions.GroupingStrategy {
+	case dto.GroupingStrategyPage:
 		zap.S().Debugw("Using page reduction strategy")
 		taskResults = functools.Map(
 			responses,
@@ -398,7 +398,7 @@ func llmHandler(
 				return r.TaskResult
 			},
 		)
-	case dto.ReductionStrategyChunk:
+	case dto.GroupingStrategyChunk:
 		zap.S().Debugw("Using chunk reduction strategy")
 		chunks := llm.CreateChunkStream(
 			ctx,
