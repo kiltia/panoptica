@@ -339,6 +339,9 @@ func llmHandler(
 			scraped,
 			1,
 			func(r dto.ExecutorResponse) dto.ScrapeResponse {
+				if len(r.Responses) == 0 {
+					return dto.ScrapeResponse{}
+				}
 				return r.Responses[0]
 			},
 		)
@@ -350,6 +353,9 @@ func llmHandler(
 				8,
 				// TODO(nrydanov): Add better error handling there
 				func(r dto.ScrapeResponse) dto.ScrapeResponse {
+					if r.Parsed.FullText == "" {
+						return r
+					}
 					resp, err := ep.llmProcessor.Process(
 						ctx,
 						ev.Request.LLMOptions.PageProcessingOptions.Prompt,
