@@ -5,3 +5,6 @@ metadata:
   namespace: ${NAMESPACE}
 data:
   LOG_LEVEL: "${LOG_LEVEL}"
+  GOOGLE_GENAI_USE_VERTEXAI: "true"
+  GOOGLE_CLOUD_PROJECT: prod-orb-web-crawlera5c005329b
+  GOOGLE_CLOUD_LOCATION: us-central1
