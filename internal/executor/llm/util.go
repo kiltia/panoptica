@@ -14,12 +14,12 @@ func CreateChunkStream(
 	out := make(chan string)
 	go func() {
 		defer close(out)
+		var content []byte
 		for _, r := range responses {
-			asRune := []rune(r.Parsed.FullText)
-			for i := 0; i < len(asRune); i += chunkSize {
-				chunk := asRune[i:min(i+chunkSize, len(asRune))]
-				out <- string(chunk)
-			}
+			content = append(content, r.Parsed.FullText...)
+		}
+		for i := 0; i < len(content); i += chunkSize {
+			out <- string(content[i:min(i+chunkSize, len(content))])
 		}
 	}()
 	return out
