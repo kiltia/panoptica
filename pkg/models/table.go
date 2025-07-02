@@ -1,14 +1,13 @@
-package dto
+package models
 
 import (
-	"crawler/pkg/enum"
 	"crawler/pkg/errors"
 
 	"github.com/gin-gonic/gin"
 )
 
 type TableRequest struct {
-	Url string `form:"url" binding:"required" json:"url"`
+	URL string `form:"url" binding:"required" json:"url"`
 
 	// Try to get the page version with this tag; if none found, get fresh
 	// page version from ms (and cache it with this tag). Should be used
@@ -23,7 +22,7 @@ type TableRequest struct {
 	ReadOnly bool `form:"read_only" json:"read_only"`
 
 	// Headless browser mode (false, true).
-	HeadlessStrategy enum.HeadlessStrategy `form:"headless_browser" json:"headless_browser"`
+	HeadlessStrategy HeadlessStrategy `form:"headless_browser" json:"headless_browser"`
 
 	// Force skip robots.txt check.
 	SkipRobotsCheck bool `form:"skip_robots_check" json:"skip_robots_check"`
@@ -69,7 +68,7 @@ func (resp *TableResponse) AddRequestData(
 	request *TableRequest,
 ) {
 	resp.Request = *request
-	resp.OriginalUrl = request.Url
+	resp.OriginalUrl = request.URL
 }
 
 func (resp *TableResponse) AddParsedData(

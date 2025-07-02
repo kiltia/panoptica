@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"crawler/pkg/config"
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -21,7 +21,7 @@ import (
 //
 //	@produce	json
 //
-//	@param		request	query	dto.LogRequest	false	"Request body"
+//	@param		request	query	models.LogRequest	false	"Request body"
 //
 //	@router		/log [get]
 func LogHandler(
@@ -29,7 +29,7 @@ func LogHandler(
 	c *gin.Context,
 	globalCtx context.Context,
 ) {
-	var request dto.LogRequest
+	var request models.LogRequest
 
 	if err := c.ShouldBindQuery(&request); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{

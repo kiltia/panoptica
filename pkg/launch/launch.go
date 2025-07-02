@@ -1,4 +1,5 @@
-package execution
+// Package launch contains common launch logic.
+package launch
 
 import (
 	"context"

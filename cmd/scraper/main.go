@@ -8,7 +8,7 @@ import (
 	"crawler/internal/scraper/config"
 	ss "crawler/internal/scraper/server"
 	pubconfig "crawler/pkg/config"
-	"crawler/pkg/execution"
+	"crawler/pkg/launch"
 	"crawler/pkg/log"
 	"crawler/pkg/middleware"
 	"crawler/pkg/server"
@@ -37,7 +37,7 @@ func main() {
 
 	traceIdHeader := "X-Trace-Id"
 
-	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
+	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		gin.SetMode(sharedCfg.Server.Mode)
 		r := gin.New()
 

@@ -1,3 +1,4 @@
+// Package server contains common server logic.
 package server
 
 import (

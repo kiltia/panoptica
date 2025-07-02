@@ -1,3 +1,4 @@
+// Package handlers contains common development handlers.
 package handlers
 
 import (

@@ -57,7 +57,7 @@ func (tfidf *TfidfVectorizer) Save(path string) error {
 		Features:        tfidf.features,
 		Idf:             tfidf.idf,
 		TokenizerName:   tfidf.tokenizer.GetName(),
-		TokenizerParams: util.JsonString(tokenizerParams),
+		TokenizerParams: util.JSONString(tokenizerParams),
 	}
 	content, err := json.Marshal(config)
 	if err != nil {

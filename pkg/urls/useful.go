@@ -3,22 +3,22 @@ package urls
 import (
 	"net/url"
 
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 )
 
-// Extracts unique useful URLs from a list of URLs.
+// ExtractUsefulUrls extracts unique useful URLs from a list of URLs.
 func ExtractUsefulUrls(
-	originUrl *url.URL,
-	urls []dto.ScrapedUrl,
-) []dto.ScrapedUrl {
-	filtered := make(map[string]dto.ScrapedUrl, len(urls))
+	originURL *url.URL,
+	urls []models.ScrapedURL,
+) []models.ScrapedURL {
+	filtered := make(map[string]models.ScrapedURL, len(urls))
 	for _, url := range urls {
-		if url.IsUseful(*originUrl) {
-			filtered[url.FinalUrl] = url
+		if IsUseful(url, *originURL) {
+			filtered[url.FinalURL] = url
 		}
 	}
 
-	result := make([]dto.ScrapedUrl, 0, len(filtered))
+	result := make([]models.ScrapedURL, 0, len(filtered))
 	for _, value := range filtered {
 		result = append(result, value)
 	}

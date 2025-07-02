@@ -1,8 +1,8 @@
 package util
 
-type JsonString string
+type JSONString string
 
-func (js *JsonString) UnmarshalJSON(b []byte) error {
-	*js = JsonString(b)
+func (js *JSONString) UnmarshalJSON(b []byte) error {
+	*js = JSONString(b)
 	return nil
 }

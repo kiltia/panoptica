@@ -34,42 +34,12 @@ func Filter[T comparable](ts []T, fn func(T) bool) []T {
 	return res
 }
 
-func Replace[T comparable](ts []T, orig T, repl T) []T {
-	res := []T{}
-	for _, t := range ts {
-		if t == orig {
-			res = append(res, repl)
-		} else {
-			res = append(res, repl)
-		}
-	}
-	return res
-}
-
-func Contains[T comparable](ts []T, elem T) bool {
-	for _, t := range ts {
-		if t == elem {
-			return true
-		}
-	}
-	return false
-}
-
 func Sum[T int64 | float64 | int | int32 | float32](ts []T) (o T) {
 	var res T
 	for _, pred := range ts {
 		res += pred
 	}
 	return res
-}
-
-func Any(ts []bool) bool {
-	for _, t := range ts {
-		if t {
-			return true
-		}
-	}
-	return false
 }
 
 // Represents given slice as a set. By convention, a set

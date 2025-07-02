@@ -1,4 +1,4 @@
-package dto
+package models
 
 import (
 	"fmt"
@@ -6,10 +6,23 @@ import (
 	"regexp"
 	"strings"
 
-	"crawler/pkg/enum"
 	"crawler/pkg/errors"
 
 	"github.com/gin-gonic/gin"
+)
+
+type HeadlessStrategy string
+
+const (
+	HeadlessStrategyFalse HeadlessStrategy = "false"
+	HeadlessStrategyTrue  HeadlessStrategy = "true"
+	HeadlessStrategySmart HeadlessStrategy = "smart"
+)
+
+type ContentParserType string
+
+const (
+	ContentParserHtml ContentParserType = "html"
 )
 
 type ScrapeRequest struct {
@@ -19,14 +32,14 @@ type ScrapeRequest struct {
 	Fields []string `form:"field" json:"fields,omitempty"`
 
 	// Parser type.
-	Parser enum.ContentParserType `form:"parser" json:"parser,omitzero" enums:"html" swaggerignore:"true"`
+	Parser ContentParserType `form:"parser" json:"parser,omitzero" enums:"html" swaggerignore:"true"`
 
 	// NOTE(evgenymng): This is for the backwards compatibility with
 	// the Contact Extractor.
 	Tag string `form:"-" json:"tag,omitempty" swaggerignore:"true"`
 
 	// Headless browser mode (false, true).
-	HeadlessStrategy enum.HeadlessStrategy `form:"headless_browser" binding:"omitempty,oneof=false true smart" json:"headless_browser,omitzero" enums:"false,true,smart" extensions:"x-order=2"`
+	HeadlessStrategy HeadlessStrategy `form:"headless_browser" binding:"omitempty,oneof=false true smart" json:"headless_browser,omitzero" enums:"false,true,smart" extensions:"x-order=2"`
 
 	// Retry timeouts (with headless, then with fake user-agent).
 	SmartRetries bool `form:"smart_retries" json:"smart_retries,omitzero" swaggerignore:"true"`
@@ -60,7 +73,7 @@ func (r *ScrapeRequest) FromContext(
 		return err
 	}
 	if r.Parser == "" {
-		r.Parser = enum.ContentParserHtml
+		r.Parser = ContentParserHtml
 	}
 	return err
 }
@@ -70,7 +83,7 @@ type ScrapeResponse struct {
 	OriginalUrl      string                    `json:"original_url"`
 	Request          ScrapeRequest             `json:"request"`
 	Cache            CacheEntry[CachedWebpage] `json:"cache"`
-	Parser           enum.ContentParserType    `json:"parser"`
+	Parser           ContentParserType         `json:"parser"`
 	FinalUrl         string                    `json:"final_url"`
 	RedirectChain    []string                  `json:"redirect_chain"`
 	Status           int16                     `json:"status"`
@@ -147,7 +160,7 @@ type HtmlData struct {
 	SocialLinks        SocialLinks        `json:"social_links"`
 	FacebookProperties FacebookProperties `json:"facebook_properties"`
 	TwitterProperties  TwitterProperties  `json:"twitter_properties"`
-	Urls               []ScrapedUrl       `json:"urls"`
+	Urls               []ScrapedURL       `json:"urls"`
 	Emails             []string           `json:"emails"`
 	Warnings           []string           `json:"warnings"`
 }

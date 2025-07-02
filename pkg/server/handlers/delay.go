@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 
 	"github.com/gin-gonic/gin"
 )
@@ -19,7 +19,7 @@ import (
 //
 //	@produce	json
 //
-//	@param		request	query		dto.DelayQuery	false "Query params"
+//	@param		request	query		models.DelayQuery	false "Query params"
 //
 //	@success	200		{object}	any
 //
@@ -29,7 +29,7 @@ import (
 //
 //	@security ApiKeyAuth
 func GetDelay(c *gin.Context) {
-	var params dto.DelayQuery
+	var params models.DelayQuery
 	if err := c.ShouldBindQuery(&params); err != nil {
 		c.Set("resp", gin.H{})
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)

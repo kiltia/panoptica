@@ -1,8 +1,7 @@
 package fetcher
 
 import (
-	"crawler/pkg/dto"
-	"crawler/pkg/enum"
+	"crawler/pkg/models"
 )
 
 // Interface for all fetching strategies to implement.
@@ -10,15 +9,15 @@ type FetchStrategy interface {
 	Do(
 		url string,
 		opts FetchOptions,
-	) (dto.FetcherResult, error)
+	) (models.FetcherResult, error)
 }
 
 type FetchOptions struct {
 	Url                   string
-	Strat                 enum.HeadlessStrategy
+	Strat                 models.HeadlessStrategy
 	HeadlessRandomPercent int
 	ForceRefresh          bool
 	TraceId               string
 	SkipRobotsCheck       bool
-	UrlParser             enum.ContentParserType
+	UrlParser             models.ContentParserType
 }

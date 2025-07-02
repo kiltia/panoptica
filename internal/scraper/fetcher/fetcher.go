@@ -6,8 +6,7 @@ import (
 	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/parser"
-	"crawler/pkg/dto"
-	"crawler/pkg/enum"
+	"crawler/pkg/models"
 
 	"go.uber.org/zap"
 )
@@ -46,11 +45,11 @@ func (f *Fetcher) Fetch(
 	ctx context.Context,
 	url string,
 	opts FetchOptions,
-) (data dto.FetcherResult, err error) {
+) (data models.FetcherResult, err error) {
 	switch opts.Strat {
-	case enum.HeadlessStrategyTrue:
+	case models.HeadlessStrategyTrue:
 		data, err = f.headless.Do(ctx, url, opts)
-	case enum.HeadlessStrategyFalse:
+	case models.HeadlessStrategyFalse:
 		data, err = f.simple.Do(ctx, url, opts)
 	default:
 		zap.S().Warn("Unknown headless strategy, fallback to simple strategy")

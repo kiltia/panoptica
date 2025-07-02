@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"crawler/internal/scraper/config"
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -68,7 +68,7 @@ func New(pctx context.Context) (*MongoClient, error) {
 // Update or insert webpage data in the database.
 func (mc *MongoClient) UpsertWebpage(
 	keyUrl string,
-	data dto.CachedWebpage,
+	data models.CachedWebpage,
 	collection Collection,
 ) error {
 	zap.S().Debug("Compressing webpage content")
@@ -112,8 +112,8 @@ func (mc *MongoClient) UpsertWebpage(
 func (mc *MongoClient) GetWebpage(
 	url string,
 	collection Collection,
-) (*dto.CacheEntry[dto.CachedWebpage], error) {
-	document, err := get[dto.CachedWebpage](mc, collection, url)
+) (*models.CacheEntry[models.CachedWebpage], error) {
+	document, err := get[models.CachedWebpage](mc, collection, url)
 	if err != nil {
 		zap.S().Debug(
 			"Failed to get webpage data",
@@ -149,7 +149,7 @@ func (mc *MongoClient) GetWebpage(
 }
 
 // Update or insert `robots.txt` data in the database.
-func (mc *MongoClient) UpsertRobots(data dto.CachedRobots) error {
+func (mc *MongoClient) UpsertRobots(data models.CachedRobots) error {
 	return upsert(mc, CollectionRobots, data.Url, data)
 }
 
@@ -157,8 +157,8 @@ func (mc *MongoClient) UpsertRobots(data dto.CachedRobots) error {
 // first return value, if there is no record.
 func (mc *MongoClient) GetRobots(
 	url string,
-) (*dto.CacheEntry[dto.CachedRobots], error) {
-	return get[dto.CachedRobots](mc, CollectionRobots, url)
+) (*models.CacheEntry[models.CachedRobots], error) {
+	return get[models.CachedRobots](mc, CollectionRobots, url)
 }
 
 func upsert[T any](
@@ -172,7 +172,7 @@ func upsert[T any](
 		return err
 	}
 
-	document := dto.CacheEntry[T]{
+	document := models.CacheEntry[T]{
 		Id:           key,
 		LastModified: time.Now(),
 		Data:         data,
@@ -200,7 +200,7 @@ func get[T any](
 	mc *MongoClient,
 	collName Collection,
 	rawKey string,
-) (*dto.CacheEntry[T], error) {
+) (*models.CacheEntry[T], error) {
 	key, err := mc.getCacheKey(rawKey)
 	if err != nil {
 		return nil, err
@@ -212,7 +212,7 @@ func get[T any](
 	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)
 	defer cancel()
 
-	var document dto.CacheEntry[T]
+	var document models.CacheEntry[T]
 	err = collection.FindOne(ctx, bson.D{{Key: "_id", Value: key}}).
 		Decode(&document)
 	if err != nil {

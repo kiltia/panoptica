@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/fetch"
@@ -46,7 +46,7 @@ func OutgoingRequestHandler(
 func ResponseRecievedHandler(
 	ev network.EventResponseReceived,
 	logger *zap.SugaredLogger,
-	data *dto.FetcherResult,
+	data *models.FetcherResult,
 ) {
 	if data.Redirects[len(data.Redirects)-1] == ev.Response.URL {
 		logger.Debug("Got response for last redirect")
@@ -66,7 +66,7 @@ func ResponseRecievedHandler(
 func RequestWillBeSentHandler(
 	ev network.EventRequestWillBeSent,
 	logger *zap.SugaredLogger,
-	data *dto.FetcherResult,
+	data *models.FetcherResult,
 ) {
 	if ev.RedirectResponse != nil {
 		if ev.RedirectResponse.URL == data.Redirects[len(data.Redirects)-1] {

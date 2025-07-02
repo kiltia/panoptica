@@ -1,10 +1,8 @@
-package dto
+package models
 
 import (
 	"encoding/json"
 	"fmt"
-
-	"crawler/pkg/enum"
 
 	"github.com/gin-gonic/gin"
 )
@@ -80,20 +78,20 @@ func (r *ExecutorRequest) FromContext(
 		return err
 	}
 	if r.Parser == "" {
-		r.Parser = enum.ContentParserHtml
+		r.Parser = ContentParserHtml
 	}
 	// TODO(nrydanov): Add per-mode validation here (see https://github.com/kiltia/crawler/issues/174)
 	return nil
 }
 
 type PartialParsed struct {
-	Urls []ScrapedUrl `json:"urls"`
+	Urls []ScrapedURL `json:"urls"`
 }
 
 func (r *PartialParseBody) GetScrapedUrls() []string {
 	var urls []string
 	for _, url := range r.Parsed.Urls {
-		urls = append(urls, url.FinalUrl)
+		urls = append(urls, url.FinalURL)
 	}
 	return urls
 }

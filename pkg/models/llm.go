@@ -1,4 +1,4 @@
-package dto
+package models
 
 import "encoding/json"
 

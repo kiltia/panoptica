@@ -70,11 +70,11 @@ func detectEncoding(
 }
 
 func parseCharset(contentType string) string {
-	parts := strings.Split(contentType, ";")
-	for _, part := range parts {
+	parts := strings.SplitSeq(contentType, ";")
+	for part := range parts {
 		trimmed := strings.TrimSpace(part)
-		if strings.HasPrefix(trimmed, "charset=") {
-			encoding := strings.TrimPrefix(trimmed, "charset=")
+		if after, ok := strings.CutPrefix(trimmed, "charset="); ok {
+			encoding := after
 			if (strings.HasPrefix(encoding, `"`) && strings.HasSuffix(encoding, `"`)) ||
 				(strings.HasPrefix(encoding, "'") && strings.HasSuffix(encoding, "'")) {
 				quote := string(encoding[0])
@@ -89,9 +89,6 @@ func parseCharset(contentType string) string {
 
 func autodetectEncoding(data []byte) (encodingName string, err error) {
 	detector := chardet.NewTextDetector()
-	if err != nil {
-		return "", err
-	}
 	encodingDetectResult, err := detector.DetectBest(data)
 	if err != nil {
 		return "", err

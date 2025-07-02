@@ -8,15 +8,15 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"slices"
 	"time"
 
 	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
-	"crawler/pkg/dto"
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
+	"crawler/pkg/models"
 	"crawler/pkg/util"
-	ft "crawler/pkg/util/functools"
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
@@ -102,7 +102,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	robotsUrl.Path = "/robots.txt"
 	robotsUrlStr := robotsUrl.String()
 
-	var cached *dto.CacheEntry[dto.CachedRobots]
+	var cached *models.CacheEntry[models.CachedRobots]
 	var err error
 	if f.cclient != nil {
 		cached, err = f.cclient.GetRobots(robotsUrlStr)
@@ -144,7 +144,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 
 		if f.cclient != nil {
 			content := string(resp.Body())
-			data := dto.CachedRobots{
+			data := models.CachedRobots{
 				Url:     robotsUrlStr,
 				Content: content,
 			}
@@ -177,7 +177,7 @@ func (f *SimpleFetcher) Do(
 	origUrl string,
 	opts FetchOptions,
 ) (
-	data dto.FetcherResult,
+	data models.FetcherResult,
 	err error,
 ) {
 	data.UserAgent = headers.SimpleUserAgent
@@ -212,7 +212,7 @@ func (f *SimpleFetcher) Do(
 			currUrlStr := currUrl.String()
 			debugInfo["url"] = currUrlStr
 
-			var cached *dto.CacheEntry[dto.CachedWebpage]
+			var cached *models.CacheEntry[models.CachedWebpage]
 			if !opts.ForceRefresh && f.cclient != nil {
 				cached, err = f.cclient.GetWebpage(
 					currUrlStr,
@@ -226,7 +226,7 @@ func (f *SimpleFetcher) Do(
 					err = nil
 				} else if cached != nil {
 					zap.S().Debug("Using cached response")
-					data = dto.FetcherResultFromCached(cached.Data)
+					data = models.FetcherResultFromCached(cached.Data)
 					data.Cache = cached
 				}
 			}
@@ -320,7 +320,7 @@ func (f *SimpleFetcher) Do(
 					return
 				}
 
-				if ft.Contains(redirectBlacklist, currUrl.Host) {
+				if slices.Contains(redirectBlacklist, currUrl.Host) {
 					err = errors.NewBlackListRedirectError(debugInfo)
 					zap.S().Debug("Got redirect on domain from blacklist")
 					errCh <- err

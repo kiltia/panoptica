@@ -1,3 +1,4 @@
+// Package config contains shared configuration data for the project.
 package config
 
 import (

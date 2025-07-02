@@ -1,4 +1,4 @@
-package dto
+package models
 
 type LogRequest struct {
 	Level    string `form:"level"`
