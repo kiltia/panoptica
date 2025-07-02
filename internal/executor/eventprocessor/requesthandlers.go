@@ -244,6 +244,11 @@ func (ep *EventProcessor) performURLSelection(
 		return !ok
 	})
 
+	filteredUrls = functools.Filter(filteredUrls, func(cand string) bool {
+		_, err := url.Parse(cand)
+		return err == nil
+	})
+
 	if !config.C.Executor.StableUsefulUrls {
 		rand.Shuffle(len(filteredUrls), func(i, j int) {
 			filteredUrls[i], filteredUrls[j] = filteredUrls[j], filteredUrls[i]
