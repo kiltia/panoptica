@@ -14,8 +14,10 @@ import (
 	"go.uber.org/zap"
 )
 
-func filterOutputFields(fields []string, resp dto.ExecutorResponse) (map[string]any, error) {
-
+func filterOutputFields(
+	fields []string,
+	resp dto.ExecutorResponse,
+) (map[string]any, error) {
 	marshalled, err := json.Marshal(resp)
 	if err != nil {
 		return nil, err
@@ -96,7 +98,13 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 			}
 		}
 	case <-c.Done():
-		c.Set("resp", errors.NewExecutorTimeoutError("Handler context is done, request is timed out", nil))
+		c.Set(
+			"resp",
+			errors.NewExecutorTimeoutError(
+				"Handler context is done, request is timed out",
+				nil,
+			),
+		)
 		c.Set("status", http.StatusServiceUnavailable)
 		return
 	}
