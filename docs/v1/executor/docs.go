@@ -204,7 +204,7 @@ const docTemplate = `{
                         "name": "llm_options",
                         "in": "body",
                         "schema": {
-                            "$ref": "#/definitions/dto.LLMExecutionOptions"
+                            "$ref": "#/definitions/models.LLMExecutionOptions"
                         }
                     }
                 ],
@@ -212,7 +212,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dto.ExecutorResponse"
+                            "$ref": "#/definitions/models.ExecutorResponse"
                         }
                     }
                 }
@@ -264,7 +264,111 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "dto.AttributeInfo": {
+        "errors.ErrorCode": {
+            "type": "string",
+            "enum": [
+                "",
+                "unexpected",
+                "decode_error",
+                "invalid_byte",
+                "robots_txt_parse_error",
+                "disallowed",
+                "bad_status_code",
+                "cloudflare_ban",
+                "dns_not_found",
+                "network_operation_failed",
+                "address_error",
+                "too_many_redirects",
+                "status_forbidden",
+                "status_too_many_requests",
+                "blocked_by_client",
+                "simple_timeout",
+                "headless_timeout",
+                "executor_timeout",
+                "certificate_error",
+                "headless_not_enabled",
+                "feature_not_implemented"
+            ],
+            "x-enum-varnames": [
+                "ErrorCodeNone",
+                "ErrorCodeUnexpected",
+                "ErrorCodeDecodeError",
+                "ErrorCodeInvalidByte",
+                "ErrorCodeRobotsTxtParseError",
+                "ErrorCodeDisallowed",
+                "ErrorCodeatus",
+                "ErrorCodeCloudflareBan",
+                "ErrorCodeDnsNotFound",
+                "ErrorCodeNetOpFailed",
+                "ErrorCodeAddressError",
+                "ErrorCodeTooManyRedirects",
+                "ErrorCodeStatusForbidden",
+                "ErrorCodeStatusTooManyRequests",
+                "ErrorCodeBlockedByClient",
+                "ErrorCodeSimpleTimeout",
+                "ErrorCodeHeadlessTimeout",
+                "ErrorCodeExecutorTimeout",
+                "ErrorCodeCertificateError",
+                "ErrorCodeHeadlessNotEnabled",
+                "ErrorCodeFeatureNotImplemented"
+            ]
+        },
+        "errors.ErrorType": {
+            "type": "string",
+            "enum": [
+                "",
+                "unexpected",
+                "feature",
+                "component",
+                "network/transport",
+                "timeout",
+                "content",
+                "status_code",
+                "ssl",
+                "bad_request"
+            ],
+            "x-enum-varnames": [
+                "ErrorTypeNone",
+                "ErrorTypeUnexpected",
+                "ErrorTypeFeature",
+                "ErrorTypeComponent",
+                "ErrorTypeNetworkTransport",
+                "ErrorTypeTimeout",
+                "ErrorTypeContent",
+                "ErrorTypeStatusCode",
+                "ErrorTypeSsl",
+                "ErrorTypeBadRequest"
+            ]
+        },
+        "errors.ScraperError": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "$ref": "#/definitions/errors.ErrorCode"
+                },
+                "context": {
+                    "description": "NOTE(evgenymng): subject to change",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "error_repr": {
+                    "type": "string"
+                },
+                "error_type": {
+                    "$ref": "#/definitions/errors.ErrorType"
+                },
+                "headless_needed": {
+                    "type": "boolean"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "retryable": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "models.AttributeInfo": {
             "type": "object",
             "properties": {
                 "alt": {
@@ -287,7 +391,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CacheEntry-dto_CachedWebpage": {
+        "models.CacheEntry-models_CachedWebpage": {
             "type": "object",
             "properties": {
                 "cache_key": {
@@ -302,7 +406,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CertificateInfo": {
+        "models.CertificateInfo": {
             "type": "object",
             "properties": {
                 "alt_name_dns": {
@@ -330,11 +434,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "subject": {
-                    "$ref": "#/definitions/dto.CertificateSubject"
+                    "$ref": "#/definitions/models.CertificateSubject"
                 }
             }
         },
-        "dto.CertificateSubject": {
+        "models.CertificateSubject": {
             "type": "object",
             "properties": {
                 "business_category": {
@@ -421,7 +525,16 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ExecutionMode": {
+        "models.ContentParserType": {
+            "type": "string",
+            "enum": [
+                "html"
+            ],
+            "x-enum-varnames": [
+                "ContentParserHtml"
+            ]
+        },
+        "models.ExecutionMode": {
             "type": "string",
             "enum": [
                 "single",
@@ -434,14 +547,14 @@ const docTemplate = `{
                 "StrategyLLM"
             ]
         },
-        "dto.ExecutorResponse": {
+        "models.ExecutorResponse": {
             "type": "object",
             "properties": {
                 "error": {},
                 "responses": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/dto.ScrapeResponse"
+                        "$ref": "#/definitions/models.ScrapeResponse"
                     }
                 },
                 "task_result": {
@@ -452,7 +565,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.FacebookProperties": {
+        "models.FacebookProperties": {
             "type": "object",
             "properties": {
                 "description": {
@@ -463,7 +576,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.GroupingStrategy": {
+        "models.GroupingStrategy": {
             "type": "string",
             "enum": [
                 "page",
@@ -474,7 +587,20 @@ const docTemplate = `{
                 "GroupingStrategyChunk"
             ]
         },
-        "dto.HtmlData": {
+        "models.HeadlessStrategy": {
+            "type": "string",
+            "enum": [
+                "false",
+                "true",
+                "smart"
+            ],
+            "x-enum-varnames": [
+                "HeadlessStrategyFalse",
+                "HeadlessStrategyTrue",
+                "HeadlessStrategySmart"
+            ]
+        },
+        "models.HtmlData": {
             "type": "object",
             "properties": {
                 "description": {
@@ -487,7 +613,7 @@ const docTemplate = `{
                     }
                 },
                 "facebook_properties": {
-                    "$ref": "#/definitions/dto.FacebookProperties"
+                    "$ref": "#/definitions/models.FacebookProperties"
                 },
                 "footer": {
                     "type": "string"
@@ -508,18 +634,18 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "social_links": {
-                    "$ref": "#/definitions/dto.SocialLinks"
+                    "$ref": "#/definitions/models.SocialLinks"
                 },
                 "title": {
                     "type": "string"
                 },
                 "twitter_properties": {
-                    "$ref": "#/definitions/dto.TwitterProperties"
+                    "$ref": "#/definitions/models.TwitterProperties"
                 },
                 "urls": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/dto.ScrapedUrl"
+                        "$ref": "#/definitions/models.ScrapedURL"
                     }
                 },
                 "warnings": {
@@ -530,14 +656,14 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.LLMExecutionOptions": {
+        "models.LLMExecutionOptions": {
             "type": "object",
             "properties": {
                 "chunk_size": {
                     "type": "integer"
                 },
                 "grouping_strategy": {
-                    "$ref": "#/definitions/dto.GroupingStrategy"
+                    "$ref": "#/definitions/models.GroupingStrategy"
                 },
                 "model": {
                     "description": "A model to use for LLM processing",
@@ -547,7 +673,7 @@ const docTemplate = `{
                     "description": "These options control how single page is processed",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/dto.TaskOptions"
+                            "$ref": "#/definitions/models.TaskOptions"
                         }
                     ]
                 },
@@ -555,7 +681,7 @@ const docTemplate = `{
                     "description": "These options control how results of page processing are aggregated in a final result",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/dto.TaskOptions"
+                            "$ref": "#/definitions/models.TaskOptions"
                         }
                     ]
                 },
@@ -563,13 +689,13 @@ const docTemplate = `{
                     "description": "These options control URL selection behaviour",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/dto.TaskOptions"
+                            "$ref": "#/definitions/models.TaskOptions"
                         }
                     ]
                 }
             }
         },
-        "dto.ScrapeRequest": {
+        "models.ScrapeRequest": {
             "type": "object",
             "required": [
                 "url"
@@ -588,7 +714,7 @@ const docTemplate = `{
                     ],
                     "allOf": [
                         {
-                            "$ref": "#/definitions/enum.HeadlessStrategy"
+                            "$ref": "#/definitions/models.HeadlessStrategy"
                         }
                     ],
                     "x-order": "2"
@@ -612,14 +738,14 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ScrapeResponse": {
+        "models.ScrapeResponse": {
             "type": "object",
             "properties": {
                 "cache": {
-                    "$ref": "#/definitions/dto.CacheEntry-dto_CachedWebpage"
+                    "$ref": "#/definitions/models.CacheEntry-models_CachedWebpage"
                 },
                 "certificate": {
-                    "$ref": "#/definitions/dto.CertificateInfo"
+                    "$ref": "#/definitions/models.CertificateInfo"
                 },
                 "encoding": {
                     "type": "string"
@@ -643,10 +769,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "parsed": {
-                    "$ref": "#/definitions/dto.HtmlData"
+                    "$ref": "#/definitions/models.HtmlData"
                 },
                 "parser": {
-                    "$ref": "#/definitions/enum.ContentParserType"
+                    "$ref": "#/definitions/models.ContentParserType"
                 },
                 "redirect_chain": {
                     "type": "array",
@@ -655,7 +781,7 @@ const docTemplate = `{
                     }
                 },
                 "request": {
-                    "$ref": "#/definitions/dto.ScrapeRequest"
+                    "$ref": "#/definitions/models.ScrapeRequest"
                 },
                 "request_headers": {
                     "type": "object",
@@ -690,14 +816,14 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ScrapedUrl": {
+        "models.ScrapedURL": {
             "type": "object",
             "properties": {
                 "anchor_text": {
                     "type": "string"
                 },
                 "attributes": {
-                    "$ref": "#/definitions/dto.AttributeInfo"
+                    "$ref": "#/definitions/models.AttributeInfo"
                 },
                 "original": {
                     "type": "string"
@@ -713,7 +839,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.SocialLinks": {
+        "models.SocialLinks": {
             "type": "object",
             "properties": {
                 "facebook": {
@@ -760,7 +886,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.TaskOptions": {
+        "models.TaskOptions": {
             "type": "object",
             "properties": {
                 "prompt": {
@@ -774,7 +900,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.TwitterProperties": {
+        "models.TwitterProperties": {
             "type": "object",
             "properties": {
                 "description": {
@@ -782,130 +908,6 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
-                }
-            }
-        },
-        "enum.ContentParserType": {
-            "type": "string",
-            "enum": [
-                "html"
-            ],
-            "x-enum-varnames": [
-                "ContentParserHtml"
-            ]
-        },
-        "enum.HeadlessStrategy": {
-            "type": "string",
-            "enum": [
-                "false",
-                "true",
-                "smart"
-            ],
-            "x-enum-varnames": [
-                "HeadlessStrategyFalse",
-                "HeadlessStrategyTrue",
-                "HeadlessStrategySmart"
-            ]
-        },
-        "errors.ErrorCode": {
-            "type": "string",
-            "enum": [
-                "",
-                "unexpected",
-                "decode_error",
-                "invalid_byte",
-                "robots_txt_parse_error",
-                "disallowed",
-                "bad_status_code",
-                "cloudflare_ban",
-                "dns_not_found",
-                "network_operation_failed",
-                "address_error",
-                "too_many_redirects",
-                "status_forbidden",
-                "status_too_many_requests",
-                "blocked_by_client",
-                "simple_timeout",
-                "headless_timeout",
-                "executor_timeout",
-                "certificate_error",
-                "headless_not_enabled",
-                "feature_not_implemented"
-            ],
-            "x-enum-varnames": [
-                "ErrorCodeNone",
-                "ErrorCodeUnexpected",
-                "ErrorCodeDecodeError",
-                "ErrorCodeInvalidByte",
-                "ErrorCodeRobotsTxtParseError",
-                "ErrorCodeDisallowed",
-                "ErrorCodeatus",
-                "ErrorCodeCloudflareBan",
-                "ErrorCodeDnsNotFound",
-                "ErrorCodeNetOpFailed",
-                "ErrorCodeAddressError",
-                "ErrorCodeTooManyRedirects",
-                "ErrorCodeStatusForbidden",
-                "ErrorCodeStatusTooManyRequests",
-                "ErrorCodeBlockedByClient",
-                "ErrorCodeSimpleTimeout",
-                "ErrorCodeHeadlessTimeout",
-                "ErrorCodeExecutorTimeout",
-                "ErrorCodeCertificateError",
-                "ErrorCodeHeadlessNotEnabled",
-                "ErrorCodeFeatureNotImplemented"
-            ]
-        },
-        "errors.ErrorType": {
-            "type": "string",
-            "enum": [
-                "",
-                "unexpected",
-                "feature",
-                "network/transport",
-                "timeout",
-                "content",
-                "status_code",
-                "ssl",
-                "bad_request"
-            ],
-            "x-enum-varnames": [
-                "ErrorTypeNone",
-                "ErrorTypeUnexpected",
-                "ErrorTypeFeature",
-                "ErrorTypeNetworkTransport",
-                "ErrorTypeTimeout",
-                "ErrorTypeContent",
-                "ErrorTypeStatusCode",
-                "ErrorTypeSsl",
-                "ErrorTypeBadRequest"
-            ]
-        },
-        "errors.ScraperError": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "$ref": "#/definitions/errors.ErrorCode"
-                },
-                "context": {
-                    "description": "NOTE(evgenymng): subject to change",
-                    "type": "object",
-                    "additionalProperties": {}
-                },
-                "error_repr": {
-                    "type": "string"
-                },
-                "error_type": {
-                    "$ref": "#/definitions/errors.ErrorType"
-                },
-                "headless_needed": {
-                    "type": "boolean"
-                },
-                "reason": {
-                    "type": "string"
-                },
-                "retryable": {
-                    "type": "boolean"
                 }
             }
         }

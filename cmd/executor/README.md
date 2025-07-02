@@ -1,4 +1,4 @@
-# Executor service
+# Executor Service
 
 ## Overall description
 
@@ -14,9 +14,10 @@ This service is a wrapper API, which proxies incoming requests to the Web Scrape
 - [x] Can handle multiple requests for a single domain if needed
 
 #### Non-functional requirements
-- [x] Logging (requires refactoring)
+- [x] Logging
 - [x] API request validation
 - [x] Build and deploy
+- [ ] Streaming via Kafka/RabbitMQ
 - [ ] API request authorization
 - [ ] API request rate limiting
 - [ ] Fault tolerance (basic rules, but no strict guarantees)

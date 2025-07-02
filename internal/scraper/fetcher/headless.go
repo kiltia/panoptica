@@ -13,8 +13,8 @@ import (
 
 	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
-	"crawler/pkg/dto"
 	"crawler/pkg/errors"
+	"crawler/pkg/models"
 
 	"crawler/pkg/headers"
 
@@ -103,7 +103,7 @@ func (rs *HeadlessRequestState) Add(ev any) {
 	}
 }
 
-func (rs *HeadlessRequestState) GetFetchResult() dto.FetcherResult {
+func (rs *HeadlessRequestState) GetFetchResult() models.FetcherResult {
 	redirectUrls := make([]string, len(rs.redirects))
 	for i, redirect := range rs.redirects {
 		redirectUrls[i] = rs.requests[redirect].RP.Request.URL
@@ -128,7 +128,7 @@ func (rs *HeadlessRequestState) GetFetchResult() dto.FetcherResult {
 	responseTime := lastRequest.LF.Timestamp.Time().
 		Sub(lastRequest.RWBS.Timestamp.Time())
 
-	return dto.FetcherResult{
+	return models.FetcherResult{
 		StatusCode:     int16(lastRequest.RR.Response.Status),
 		Redirects:      redirectUrls,
 		Url:            lastRequest.RP.Request.URL,
@@ -244,7 +244,7 @@ func (f *HeadlessFetcher) Do(
 	url string,
 	opts FetchOptions,
 ) (
-	data dto.FetcherResult,
+	data models.FetcherResult,
 	err error,
 ) {
 	if f == nil {
@@ -268,7 +268,7 @@ func (f *HeadlessFetcher) Do(
 			zap.S().Warn("Failed to fetch data from the cache", "error", err)
 		} else if cached != nil {
 			zap.S().Debug("Using cached response")
-			data = dto.FetcherResultFromCached(cached.Data)
+			data = models.FetcherResultFromCached(cached.Data)
 			data.Cache = cached
 			return data, nil
 		}
@@ -353,7 +353,7 @@ func (f HeadlessFetcher) waitForBrowser(ctx context.Context) error {
 func (f *HeadlessFetcher) headlessNavigate(
 	ctx context.Context,
 	requestUrl string,
-) (dto.FetcherResult, error) {
+) (models.FetcherResult, error) {
 	logger := zap.S().With(zap.String("url", requestUrl))
 	headlessCtx, cancel := context.WithTimeout(
 		ctx,
@@ -365,7 +365,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	// requrests are stopped until the browser is restarted.
 	err := f.waitForBrowser(headlessCtx)
 	if err != nil {
-		return dto.FetcherResult{}, err
+		return models.FetcherResult{}, err
 	}
 	tabCtx, _ := chromedp.NewContext(f.brCtx)
 	context.AfterFunc(headlessCtx, func() {
@@ -468,7 +468,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	}
 	if err := chromedp.Run(tabCtx, tasks); err != nil {
 		logger.Debugw("Error occured while running headless", "error", err)
-		return dto.FetcherResult{}, f.handleError(err, map[string]any{})
+		return models.FetcherResult{}, f.handleError(err, map[string]any{})
 	}
 
 	return state.GetFetchResult(), nil

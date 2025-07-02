@@ -1,3 +1,4 @@
+// Package state contains implementations of different state providers.
 package state
 
 import (
@@ -5,17 +6,19 @@ import (
 	"errors"
 	"sync"
 
-	"crawler/pkg/collections/safemap"
+	"crawler/pkg/collections"
 
 	"github.com/google/uuid"
 )
 
+// InMemoryState represents state provider which stores data in-memory.
+// This implementations guarantees per-domain locking only within the instance.
 // NOTE(nrydanov) This implementations has sync overhead and can be improved.
 type InMemoryState struct {
-	bodies         *safemap.SafeMap[uuid.UUID, []byte]
-	pending        *safemap.SafeMap[string, []uuid.UUID]
-	inProgress     *safemap.SafeMap[string, struct{}]
-	activeRequests *safemap.SafeMap[string, struct{}]
+	bodies         *collections.SafeMap[uuid.UUID, []byte]
+	pending        *collections.SafeMap[string, []uuid.UUID]
+	inProgress     *collections.SafeMap[string, struct{}]
+	activeRequests *collections.SafeMap[string, struct{}]
 
 	pendingBlock sync.Mutex
 	requestBlock sync.Mutex
@@ -23,20 +26,20 @@ type InMemoryState struct {
 
 func NewInMemoryState() *InMemoryState {
 	return &InMemoryState{
-		bodies:         safemap.New[uuid.UUID, []byte](),
-		pending:        safemap.New[string, []uuid.UUID](),
-		activeRequests: safemap.New[string, struct{}](),
-		inProgress:     safemap.New[string, struct{}](),
+		bodies:         collections.New[uuid.UUID, []byte](),
+		pending:        collections.New[string, []uuid.UUID](),
+		activeRequests: collections.New[string, struct{}](),
+		inProgress:     collections.New[string, struct{}](),
 	}
 }
 
 func (m *InMemoryState) SaveRequestBody(
 	_ context.Context,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 	body []byte,
 	_ string,
 ) error {
-	m.bodies.Set(requestId, body)
+	m.bodies.Set(requestID, body)
 	return nil
 }
 
@@ -103,16 +106,16 @@ func (m *InMemoryState) GetNextRequest(
 func (m *InMemoryState) ClearRequestData(
 	_ context.Context,
 	_ string,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 ) error {
-	m.bodies.Delete(requestId)
+	m.bodies.Delete(requestID)
 	return nil
 }
 
 func (m *InMemoryState) TryLockDomain(
 	_ context.Context,
 	domain string,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 ) (bool, error) {
 	m.requestBlock.Lock()
 	defer m.requestBlock.Unlock()
@@ -143,9 +146,9 @@ func (m *InMemoryState) Heartbeat(_ context.Context, _ string) error {
 
 func (m *InMemoryState) GetRequestBody(
 	_ context.Context,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 ) ([]byte, error) {
-	body, ok := m.bodies.Get(requestId)
+	body, ok := m.bodies.Get(requestID)
 	if !ok {
 		return nil, errors.New("request id not found")
 	}

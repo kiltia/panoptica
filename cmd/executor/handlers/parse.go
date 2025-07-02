@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"net/http"
 
-	ep "crawler/internal/executor/eventprocessor"
+	ep "crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/messaging"
-	"crawler/pkg/dto"
 	"crawler/pkg/errors"
+	"crawler/pkg/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -16,7 +16,7 @@ import (
 
 func filterOutputFields(
 	fields []string,
-	resp dto.ExecutorResponse,
+	resp models.ExecutorResponse,
 ) (map[string]any, error) {
 	marshalled, err := json.Marshal(resp)
 	if err != nil {
@@ -43,15 +43,15 @@ func filterOutputFields(
 //
 //	@produce	json
 //
-//	@param		request		query		dto.ExecutorRequest		false	"Scraping parameters"
-//	@param		llm_options	body		dto.LLMExecutionOptions	false	"LLM parameters"
+//	@param		request		query		models.ExecutorRequest		false	"Scraping parameters"
+//	@param		llm_options	body		models.LLMExecutionOptions	false	"LLM parameters"
 //
-//	@success	200			{object}	dto.ExecutorResponse
+//	@success	200			{object}	models.ExecutorResponse
 //
 //	@router		/parse [post]
 func GetParse(c *gin.Context, channels *ep.ChannelState) {
 	zap.S().Info("Handling new parse request")
-	var request dto.ExecutorRequest
+	var request models.ExecutorRequest
 	err := request.FromContext(c)
 	zap.S().Debugw("Request is parsed", "request", request)
 	if err != nil {
@@ -69,12 +69,12 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 		request.SkipRobotsCheck = false
 	}
 
-	handlerCh := make(chan dto.ExecutorResponse)
+	handlerCh := make(chan models.ExecutorResponse)
 
 	channels.IncomingRequests <- messaging.IncomingRequestEvent{
 		Request:    request,
 		CallbackCh: handlerCh,
-		RequestId:  uuid.New(),
+		RequestID:  uuid.New(),
 	}
 	zap.S().Debug("Request via HTTP is sent to channel")
 

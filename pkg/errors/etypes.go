@@ -4,6 +4,7 @@ const (
 	ErrorTypeNone             ErrorType = ""
 	ErrorTypeUnexpected       ErrorType = "unexpected"
 	ErrorTypeFeature          ErrorType = "feature"
+	ErrorTypeComponent        ErrorType = "component"
 	ErrorTypeNetworkTransport ErrorType = "network/transport"
 	ErrorTypeTimeout          ErrorType = "timeout"
 	ErrorTypeContent          ErrorType = "content"

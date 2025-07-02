@@ -3,11 +3,12 @@ package tableparser
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 	ft "crawler/pkg/util/functools"
 
 	"golang.org/x/net/html"
@@ -46,8 +47,8 @@ func (tp *TableParser) Parse(
 	content io.ReadCloser,
 	classNames []string,
 	unwrapLinks bool,
-) (data []dto.ParsedTable, err error) {
-	data = []dto.ParsedTable{}
+) (data []models.ParsedTable, err error) {
+	data = []models.ParsedTable{}
 
 	// try to parse page's content
 	doc, err := html.Parse(content)
@@ -81,7 +82,7 @@ func (tp *TableParser) Parse(
 // For a given [table] node extracts its data in the
 // specific format.
 func (tp *TableParser) parseTable(table *html.Node, unwrapLinks bool) (
-	parsed dto.ParsedTable,
+	parsed models.ParsedTable,
 	err error,
 ) {
 	// iterate over the children of the table
@@ -260,9 +261,9 @@ func (tp *TableParser) extractCellData(
 			text = n.Data
 		case html.ElementNode:
 			switch d := n.Data; {
-			case ft.Contains(tp.ignoreTableTags, d):
+			case slices.Contains(tp.ignoreTableTags, d):
 				return ""
-			case ft.Contains(tp.lineBrTags, d):
+			case slices.Contains(tp.lineBrTags, d):
 				return " "
 			}
 			if unwrapLinks {
@@ -293,7 +294,7 @@ func (tp *TableParser) unwrapUrls(
 	node *html.Node,
 ) {
 	for _, a := range node.Attr {
-		if linkUrl := a.Val; ft.Contains(tp.attrsWithUrls, a.Key) {
+		if linkUrl := a.Val; slices.Contains(tp.attrsWithUrls, a.Key) {
 			// replace link node with the div
 			node.Data = "div"
 			node.Attr = []html.Attribute{}

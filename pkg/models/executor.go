@@ -1,0 +1,125 @@
+package models
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/gin-gonic/gin"
+)
+
+type (
+	ExecutionMode    string
+	GroupingStrategy string
+)
+
+// enum strategy
+const (
+	StrategySingle ExecutionMode = "single"
+	StrategyWV     ExecutionMode = "wv"
+	StrategyLLM    ExecutionMode = "llm"
+)
+
+const (
+	GroupingStrategyPage  GroupingStrategy = "page"
+	GroupingStrategyChunk GroupingStrategy = "chunk"
+)
+
+type TaskOptions struct {
+	Prompt string          `binding:"omitempty" json:"prompt"`
+	Schema json.RawMessage `binding:"omitempty" json:"schema"`
+}
+
+type ExecutorResponse struct {
+	Responses  []ScrapeResponse `json:"responses"`
+	Error      error            `json:"error,omitempty"`
+	TaskResult json.RawMessage  `json:"task_result,omitempty"`
+}
+
+type LLMExecutionOptions struct {
+	// These options control URL selection behaviour
+	URLSelectionOptions TaskOptions `binding:"omitempty" json:"url_selection_options"`
+	// These options control how single page is processed
+	PageProcessingOptions TaskOptions `binding:"omitempty" json:"page_processing_options"`
+	// These options control how results of page processing are aggregated in a final result
+	ResultProcessingOptions TaskOptions `binding:"omitempty" json:"result_processing_options"`
+	// A model to use for LLM processing
+	Model            string           `binding:"omitempty" json:"model"`
+	GroupingStrategy GroupingStrategy `binding:"omitempty" json:"grouping_strategy"`
+	ChunkSize        int              `binding:"omitempty" json:"chunk_size"`
+}
+
+type ExecutorRequest struct {
+	ScrapeRequest
+	// Execution mode controls how and when new scraper requests are sent.
+	ExecutionMode ExecutionMode `form:"mode"               binding:"omitempty,oneof=single wv llm" enums:"single,wv,llm" extensions:"x-order=4"`
+	// There will be delay between request according to robots.txt
+	EnableCrawlDelay bool `form:"enable_crawl_delay" binding:"omitempty"                     enums:"true,false"    extensions:"x-order=6"`
+	// Only 1 request per domain can be sent simultaneously.
+	EnableDomainLock bool `form:"enable_domain_lock" binding:"omitempty"                     enums:"true,false"    extensions:"x-order=7"`
+	// Shortcut for EnableCrawlDelay=true, EnableDomainLock=true and SkipRobotsCheck=false
+	Polite bool `form:"polite"             binding:"omitempty"                     enums:"true,false"    extensions:"x-order=5"`
+
+	/* Both LLM and WV modes */
+	// Selects max number of URLs will be scraped from domain
+	MaxUsefulUrls int `form:"max_useful_urls" binding:"omitempty"`
+
+	/* LLM Mode */
+	// These options controls LLM mode behaviour
+	LLMOptions LLMExecutionOptions `binding:"omitempty" json:"llm_options"`
+}
+
+func (r *ExecutorRequest) FromContext(
+	c *gin.Context,
+) (err error) {
+	if err = c.ShouldBindQuery(r); err != nil {
+		return err
+	}
+	if err = c.ShouldBind(&r.LLMOptions); err != nil {
+		return err
+	}
+	if r.Parser == "" {
+		r.Parser = ContentParserHtml
+	}
+	// TODO(nrydanov): Add per-mode validation here (see https://github.com/kiltia/crawler/issues/174)
+	return nil
+}
+
+type PartialParsed struct {
+	Urls []ScrapedURL `json:"urls"`
+}
+
+func (r *PartialParseBody) GetScrapedUrls() []string {
+	var urls []string
+	for _, url := range r.Parsed.Urls {
+		urls = append(urls, url.FinalURL)
+	}
+	return urls
+}
+
+func (r ScrapeRequest) ToQueryParams() (map[string]string, error) {
+	data, err := json.Marshal(r)
+	if err != nil {
+		return nil, err
+	}
+
+	var converted map[string]any
+	err = json.Unmarshal(data, &converted)
+
+	result := make(map[string]string)
+	for k, v := range converted {
+		result[k] = fmt.Sprintf("%v", v)
+	}
+	return result, err
+}
+
+type PartialError struct {
+	NeedHeadless bool `json:"need_headless"`
+}
+
+type PartialParseBody struct {
+	Parsed      PartialParsed `json:"parsed"`
+	OriginalUrl string        `json:"original_url"`
+	Error       PartialError  `json:"error"`
+	FinalUrl    string        `json:"final_url"`
+	Status      int           `json:"status"`
+}

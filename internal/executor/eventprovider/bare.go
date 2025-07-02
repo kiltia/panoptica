@@ -1,3 +1,4 @@
+// Package eventprovider contains implementations of different event providers.
 package eventprovider
 
 import (

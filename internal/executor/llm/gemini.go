@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"text/template"
 
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 
 	"go.uber.org/zap"
 	"google.golang.org/genai"
@@ -117,20 +117,20 @@ func (gp *GeminiProcessor) Process(
 	model string,
 	schema json.RawMessage,
 	content string,
-) (dto.LLMResponse, error) {
+) (models.LLMResponse, error) {
 	zap.S().Debugw("Started processing")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
 		zap.S().
 			Errorw("Error while parsing prompt into Go template", "err", err)
-		return dto.LLMResponse{}, err
+		return models.LLMResponse{}, err
 	}
 
 	parsedSchema, err := gp.deserializeSchema(schema)
 	if err != nil {
 		zap.S().
 			Errorw("Error while deserializing schema to genai.Schema", "err", err)
-		return dto.LLMResponse{}, err
+		return models.LLMResponse{}, err
 	}
 
 	type data struct {
@@ -140,7 +140,7 @@ func (gp *GeminiProcessor) Process(
 	var result bytes.Buffer
 	if err = tmpl.Execute(&result, data{Content: string(content)}); err != nil {
 		zap.S().Errorw("Error while executing template", "err", err)
-		return dto.LLMResponse{}, err
+		return models.LLMResponse{}, err
 	}
 	processed := result.String()
 	zap.S().Debugw("Sending request to LLM", "request", processed)
@@ -157,10 +157,10 @@ func (gp *GeminiProcessor) Process(
 	if err != nil {
 		zap.S().
 			Errorw("Error while generating content using Gemini", "err", err)
-		return dto.LLMResponse{}, err
+		return models.LLMResponse{}, err
 	}
 
 	text := r.Candidates[0].Content.Parts[0].Text
 
-	return dto.LLMResponse(text), nil
+	return models.LLMResponse(text), nil
 }

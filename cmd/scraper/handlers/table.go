@@ -6,7 +6,7 @@ import (
 
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -15,22 +15,22 @@ import (
 // Parse controller.
 //
 //	@summary	Find all tables by class names and parse them
-//	@tags		crawling
+//	@tags		scraping
 //	@accept		plain
 //
 //	@produce	json
 //
-//	@param		request	query		dto.TableRequest false	"Query params"
+//	@param		request	query		models.TableRequest false	"Query params"
 //
-//	@success	200		{object}	dto.TableResponse
+//	@success	200		{object}	models.TableResponse
 //
 //	@router		/table [get]
 //
 //	@security	ApiKeyAuth
 func GetTable(c *gin.Context) {
 	traceId := c.GetString("trace_id")
-	req := dto.TableRequest{}
-	resp := dto.TableResponse{}
+	req := models.TableRequest{}
+	resp := models.TableResponse{}
 
 	defer c.Set("resp", &resp)
 
@@ -44,7 +44,7 @@ func GetTable(c *gin.Context) {
 	resp.AddRequestData(&req)
 
 	opts := fetcher.FetchOptions{
-		Url:             req.Url,
+		Url:             req.URL,
 		Strat:           req.HeadlessStrategy,
 		ForceRefresh:    req.ForceRefresh,
 		SkipRobotsCheck: req.SkipRobotsCheck,
@@ -77,10 +77,10 @@ func GetTable(c *gin.Context) {
 }
 
 func parseTableData(
-	data dto.FetcherResult,
+	data models.FetcherResult,
 	classNames []string,
 	unwrapLinks bool,
-) (parsed dto.TableParseData, err error) {
+) (parsed models.TableParseData, err error) {
 	parsed, err = state.AppState.Parser.ParseTables(
 		io.NopCloser(strings.NewReader(data.Content)),
 		classNames,

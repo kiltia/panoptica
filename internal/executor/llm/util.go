@@ -3,12 +3,12 @@ package llm
 import (
 	"context"
 
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 )
 
 func CreateChunkStream(
 	ctx context.Context,
-	responses []dto.ScrapeResponse,
+	responses []models.ScrapeResponse,
 	chunkSize int,
 ) <-chan string {
 	out := make(chan string)

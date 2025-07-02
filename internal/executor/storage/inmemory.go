@@ -15,12 +15,12 @@ type InMemoryStorage struct {
 
 func (b *InMemoryStorage) GetResponse(
 	ctx context.Context,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 ) ([]byte, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	v, ok := b.data[requestId]
+	v, ok := b.data[requestID]
 
 	if !ok {
 		return nil, errors.New("request id not found")
@@ -31,13 +31,13 @@ func (b *InMemoryStorage) GetResponse(
 
 func (b *InMemoryStorage) SaveResponse(
 	ctx context.Context,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 	body []byte,
 ) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	b.data[requestId] = body
+	b.data[requestID] = body
 
 	return nil
 }

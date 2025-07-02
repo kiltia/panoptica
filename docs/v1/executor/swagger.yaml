@@ -1,5 +1,94 @@
 definitions:
-  dto.AttributeInfo:
+  errors.ErrorCode:
+    enum:
+    - ""
+    - unexpected
+    - decode_error
+    - invalid_byte
+    - robots_txt_parse_error
+    - disallowed
+    - bad_status_code
+    - cloudflare_ban
+    - dns_not_found
+    - network_operation_failed
+    - address_error
+    - too_many_redirects
+    - status_forbidden
+    - status_too_many_requests
+    - blocked_by_client
+    - simple_timeout
+    - headless_timeout
+    - executor_timeout
+    - certificate_error
+    - headless_not_enabled
+    - feature_not_implemented
+    type: string
+    x-enum-varnames:
+    - ErrorCodeNone
+    - ErrorCodeUnexpected
+    - ErrorCodeDecodeError
+    - ErrorCodeInvalidByte
+    - ErrorCodeRobotsTxtParseError
+    - ErrorCodeDisallowed
+    - ErrorCodeatus
+    - ErrorCodeCloudflareBan
+    - ErrorCodeDnsNotFound
+    - ErrorCodeNetOpFailed
+    - ErrorCodeAddressError
+    - ErrorCodeTooManyRedirects
+    - ErrorCodeStatusForbidden
+    - ErrorCodeStatusTooManyRequests
+    - ErrorCodeBlockedByClient
+    - ErrorCodeSimpleTimeout
+    - ErrorCodeHeadlessTimeout
+    - ErrorCodeExecutorTimeout
+    - ErrorCodeCertificateError
+    - ErrorCodeHeadlessNotEnabled
+    - ErrorCodeFeatureNotImplemented
+  errors.ErrorType:
+    enum:
+    - ""
+    - unexpected
+    - feature
+    - component
+    - network/transport
+    - timeout
+    - content
+    - status_code
+    - ssl
+    - bad_request
+    type: string
+    x-enum-varnames:
+    - ErrorTypeNone
+    - ErrorTypeUnexpected
+    - ErrorTypeFeature
+    - ErrorTypeComponent
+    - ErrorTypeNetworkTransport
+    - ErrorTypeTimeout
+    - ErrorTypeContent
+    - ErrorTypeStatusCode
+    - ErrorTypeSsl
+    - ErrorTypeBadRequest
+  errors.ScraperError:
+    properties:
+      code:
+        $ref: '#/definitions/errors.ErrorCode'
+      context:
+        additionalProperties: {}
+        description: 'NOTE(evgenymng): subject to change'
+        type: object
+      error_repr:
+        type: string
+      error_type:
+        $ref: '#/definitions/errors.ErrorType'
+      headless_needed:
+        type: boolean
+      reason:
+        type: string
+      retryable:
+        type: boolean
+    type: object
+  models.AttributeInfo:
     properties:
       alt:
         type: string
@@ -14,7 +103,7 @@ definitions:
       type:
         type: string
     type: object
-  dto.CacheEntry-dto_CachedWebpage:
+  models.CacheEntry-models_CachedWebpage:
     properties:
       cache_key:
         type: string
@@ -26,7 +115,7 @@ definitions:
       last_modified:
         type: string
     type: object
-  dto.CertificateInfo:
+  models.CertificateInfo:
     properties:
       alt_name_dns:
         items:
@@ -45,9 +134,9 @@ definitions:
       serial_number:
         type: string
       subject:
-        $ref: '#/definitions/dto.CertificateSubject'
+        $ref: '#/definitions/models.CertificateSubject'
     type: object
-  dto.CertificateSubject:
+  models.CertificateSubject:
     properties:
       business_category:
         type: string
@@ -107,7 +196,13 @@ definitions:
       title:
         type: string
     type: object
-  dto.ExecutionMode:
+  models.ContentParserType:
+    enum:
+    - html
+    type: string
+    x-enum-varnames:
+    - ContentParserHtml
+  models.ExecutionMode:
     enum:
     - single
     - wv
@@ -117,26 +212,26 @@ definitions:
     - StrategySingle
     - StrategyWV
     - StrategyLLM
-  dto.ExecutorResponse:
+  models.ExecutorResponse:
     properties:
       error: {}
       responses:
         items:
-          $ref: '#/definitions/dto.ScrapeResponse'
+          $ref: '#/definitions/models.ScrapeResponse'
         type: array
       task_result:
         items:
           type: integer
         type: array
     type: object
-  dto.FacebookProperties:
+  models.FacebookProperties:
     properties:
       description:
         type: string
       title:
         type: string
     type: object
-  dto.GroupingStrategy:
+  models.GroupingStrategy:
     enum:
     - page
     - chunk
@@ -144,7 +239,17 @@ definitions:
     x-enum-varnames:
     - GroupingStrategyPage
     - GroupingStrategyChunk
-  dto.HtmlData:
+  models.HeadlessStrategy:
+    enum:
+    - "false"
+    - "true"
+    - smart
+    type: string
+    x-enum-varnames:
+    - HeadlessStrategyFalse
+    - HeadlessStrategyTrue
+    - HeadlessStrategySmart
+  models.HtmlData:
     properties:
       description:
         type: string
@@ -153,7 +258,7 @@ definitions:
           type: string
         type: array
       facebook_properties:
-        $ref: '#/definitions/dto.FacebookProperties'
+        $ref: '#/definitions/models.FacebookProperties'
       footer:
         type: string
       full_text:
@@ -167,44 +272,44 @@ definitions:
       page_markdown:
         type: string
       social_links:
-        $ref: '#/definitions/dto.SocialLinks'
+        $ref: '#/definitions/models.SocialLinks'
       title:
         type: string
       twitter_properties:
-        $ref: '#/definitions/dto.TwitterProperties'
+        $ref: '#/definitions/models.TwitterProperties'
       urls:
         items:
-          $ref: '#/definitions/dto.ScrapedUrl'
+          $ref: '#/definitions/models.ScrapedURL'
         type: array
       warnings:
         items:
           type: string
         type: array
     type: object
-  dto.LLMExecutionOptions:
+  models.LLMExecutionOptions:
     properties:
       chunk_size:
         type: integer
       grouping_strategy:
-        $ref: '#/definitions/dto.GroupingStrategy'
+        $ref: '#/definitions/models.GroupingStrategy'
       model:
         description: A model to use for LLM processing
         type: string
       page_processing_options:
         allOf:
-        - $ref: '#/definitions/dto.TaskOptions'
+        - $ref: '#/definitions/models.TaskOptions'
         description: These options control how single page is processed
       result_processing_options:
         allOf:
-        - $ref: '#/definitions/dto.TaskOptions'
+        - $ref: '#/definitions/models.TaskOptions'
         description: These options control how results of page processing are aggregated
           in a final result
       url_selection_options:
         allOf:
-        - $ref: '#/definitions/dto.TaskOptions'
+        - $ref: '#/definitions/models.TaskOptions'
         description: These options control URL selection behaviour
     type: object
-  dto.ScrapeRequest:
+  models.ScrapeRequest:
     properties:
       fields:
         description: Don't return full response, only listed fields.
@@ -219,7 +324,7 @@ definitions:
         x-order: "3"
       headless_browser:
         allOf:
-        - $ref: '#/definitions/enum.HeadlessStrategy'
+        - $ref: '#/definitions/models.HeadlessStrategy'
         description: Headless browser mode (false, true).
         enum:
         - "false"
@@ -236,12 +341,12 @@ definitions:
     required:
     - url
     type: object
-  dto.ScrapeResponse:
+  models.ScrapeResponse:
     properties:
       cache:
-        $ref: '#/definitions/dto.CacheEntry-dto_CachedWebpage'
+        $ref: '#/definitions/models.CacheEntry-models_CachedWebpage'
       certificate:
-        $ref: '#/definitions/dto.CertificateInfo'
+        $ref: '#/definitions/models.CertificateInfo'
       encoding:
         type: string
       error:
@@ -257,15 +362,15 @@ definitions:
       original_url:
         type: string
       parsed:
-        $ref: '#/definitions/dto.HtmlData'
+        $ref: '#/definitions/models.HtmlData'
       parser:
-        $ref: '#/definitions/enum.ContentParserType'
+        $ref: '#/definitions/models.ContentParserType'
       redirect_chain:
         items:
           type: string
         type: array
       request:
-        $ref: '#/definitions/dto.ScrapeRequest'
+        $ref: '#/definitions/models.ScrapeRequest'
       request_headers:
         additionalProperties:
           type: string
@@ -288,12 +393,12 @@ definitions:
           type: string
         type: array
     type: object
-  dto.ScrapedUrl:
+  models.ScrapedURL:
     properties:
       anchor_text:
         type: string
       attributes:
-        $ref: '#/definitions/dto.AttributeInfo'
+        $ref: '#/definitions/models.AttributeInfo'
       original:
         type: string
       tag_name:
@@ -303,7 +408,7 @@ definitions:
       url:
         type: string
     type: object
-  dto.SocialLinks:
+  models.SocialLinks:
     properties:
       facebook:
         items:
@@ -334,7 +439,7 @@ definitions:
           type: string
         type: array
     type: object
-  dto.TaskOptions:
+  models.TaskOptions:
     properties:
       prompt:
         type: string
@@ -343,115 +448,12 @@ definitions:
           type: integer
         type: array
     type: object
-  dto.TwitterProperties:
+  models.TwitterProperties:
     properties:
       description:
         type: string
       title:
         type: string
-    type: object
-  enum.ContentParserType:
-    enum:
-    - html
-    type: string
-    x-enum-varnames:
-    - ContentParserHtml
-  enum.HeadlessStrategy:
-    enum:
-    - "false"
-    - "true"
-    - smart
-    type: string
-    x-enum-varnames:
-    - HeadlessStrategyFalse
-    - HeadlessStrategyTrue
-    - HeadlessStrategySmart
-  errors.ErrorCode:
-    enum:
-    - ""
-    - unexpected
-    - decode_error
-    - invalid_byte
-    - robots_txt_parse_error
-    - disallowed
-    - bad_status_code
-    - cloudflare_ban
-    - dns_not_found
-    - network_operation_failed
-    - address_error
-    - too_many_redirects
-    - status_forbidden
-    - status_too_many_requests
-    - blocked_by_client
-    - simple_timeout
-    - headless_timeout
-    - executor_timeout
-    - certificate_error
-    - headless_not_enabled
-    - feature_not_implemented
-    type: string
-    x-enum-varnames:
-    - ErrorCodeNone
-    - ErrorCodeUnexpected
-    - ErrorCodeDecodeError
-    - ErrorCodeInvalidByte
-    - ErrorCodeRobotsTxtParseError
-    - ErrorCodeDisallowed
-    - ErrorCodeatus
-    - ErrorCodeCloudflareBan
-    - ErrorCodeDnsNotFound
-    - ErrorCodeNetOpFailed
-    - ErrorCodeAddressError
-    - ErrorCodeTooManyRedirects
-    - ErrorCodeStatusForbidden
-    - ErrorCodeStatusTooManyRequests
-    - ErrorCodeBlockedByClient
-    - ErrorCodeSimpleTimeout
-    - ErrorCodeHeadlessTimeout
-    - ErrorCodeExecutorTimeout
-    - ErrorCodeCertificateError
-    - ErrorCodeHeadlessNotEnabled
-    - ErrorCodeFeatureNotImplemented
-  errors.ErrorType:
-    enum:
-    - ""
-    - unexpected
-    - feature
-    - network/transport
-    - timeout
-    - content
-    - status_code
-    - ssl
-    - bad_request
-    type: string
-    x-enum-varnames:
-    - ErrorTypeNone
-    - ErrorTypeUnexpected
-    - ErrorTypeFeature
-    - ErrorTypeNetworkTransport
-    - ErrorTypeTimeout
-    - ErrorTypeContent
-    - ErrorTypeStatusCode
-    - ErrorTypeSsl
-    - ErrorTypeBadRequest
-  errors.ScraperError:
-    properties:
-      code:
-        $ref: '#/definitions/errors.ErrorCode'
-      context:
-        additionalProperties: {}
-        description: 'NOTE(evgenymng): subject to change'
-        type: object
-      error_repr:
-        type: string
-      error_type:
-        $ref: '#/definitions/errors.ErrorType'
-      headless_needed:
-        type: boolean
-      reason:
-        type: string
-      retryable:
-        type: boolean
     type: object
 info:
   contact: {}
@@ -590,14 +592,14 @@ paths:
         in: body
         name: llm_options
         schema:
-          $ref: '#/definitions/dto.LLMExecutionOptions'
+          $ref: '#/definitions/models.LLMExecutionOptions'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/dto.ExecutorResponse'
+            $ref: '#/definitions/models.ExecutorResponse'
       summary: Fetch and parse website content
       tags:
       - scraping

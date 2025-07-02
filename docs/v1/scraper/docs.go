@@ -154,7 +154,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dto.ScrapeResponse"
+                            "$ref": "#/definitions/models.ScrapeResponse"
                         }
                     }
                 }
@@ -196,7 +196,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "crawling"
+                    "scraping"
                 ],
                 "summary": "Find all tables by class names and parse them",
                 "parameters": [
@@ -267,7 +267,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dto.TableResponse"
+                            "$ref": "#/definitions/models.TableResponse"
                         }
                     }
                 }
@@ -297,7 +297,111 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "dto.AttributeInfo": {
+        "errors.ErrorCode": {
+            "type": "string",
+            "enum": [
+                "",
+                "unexpected",
+                "decode_error",
+                "invalid_byte",
+                "robots_txt_parse_error",
+                "disallowed",
+                "bad_status_code",
+                "cloudflare_ban",
+                "dns_not_found",
+                "network_operation_failed",
+                "address_error",
+                "too_many_redirects",
+                "status_forbidden",
+                "status_too_many_requests",
+                "blocked_by_client",
+                "simple_timeout",
+                "headless_timeout",
+                "executor_timeout",
+                "certificate_error",
+                "headless_not_enabled",
+                "feature_not_implemented"
+            ],
+            "x-enum-varnames": [
+                "ErrorCodeNone",
+                "ErrorCodeUnexpected",
+                "ErrorCodeDecodeError",
+                "ErrorCodeInvalidByte",
+                "ErrorCodeRobotsTxtParseError",
+                "ErrorCodeDisallowed",
+                "ErrorCodeatus",
+                "ErrorCodeCloudflareBan",
+                "ErrorCodeDnsNotFound",
+                "ErrorCodeNetOpFailed",
+                "ErrorCodeAddressError",
+                "ErrorCodeTooManyRedirects",
+                "ErrorCodeStatusForbidden",
+                "ErrorCodeStatusTooManyRequests",
+                "ErrorCodeBlockedByClient",
+                "ErrorCodeSimpleTimeout",
+                "ErrorCodeHeadlessTimeout",
+                "ErrorCodeExecutorTimeout",
+                "ErrorCodeCertificateError",
+                "ErrorCodeHeadlessNotEnabled",
+                "ErrorCodeFeatureNotImplemented"
+            ]
+        },
+        "errors.ErrorType": {
+            "type": "string",
+            "enum": [
+                "",
+                "unexpected",
+                "feature",
+                "component",
+                "network/transport",
+                "timeout",
+                "content",
+                "status_code",
+                "ssl",
+                "bad_request"
+            ],
+            "x-enum-varnames": [
+                "ErrorTypeNone",
+                "ErrorTypeUnexpected",
+                "ErrorTypeFeature",
+                "ErrorTypeComponent",
+                "ErrorTypeNetworkTransport",
+                "ErrorTypeTimeout",
+                "ErrorTypeContent",
+                "ErrorTypeStatusCode",
+                "ErrorTypeSsl",
+                "ErrorTypeBadRequest"
+            ]
+        },
+        "errors.ScraperError": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "$ref": "#/definitions/errors.ErrorCode"
+                },
+                "context": {
+                    "description": "NOTE(evgenymng): subject to change",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "error_repr": {
+                    "type": "string"
+                },
+                "error_type": {
+                    "$ref": "#/definitions/errors.ErrorType"
+                },
+                "headless_needed": {
+                    "type": "boolean"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "retryable": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "models.AttributeInfo": {
             "type": "object",
             "properties": {
                 "alt": {
@@ -320,7 +424,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CacheEntry-dto_CachedWebpage": {
+        "models.CacheEntry-models_CachedWebpage": {
             "type": "object",
             "properties": {
                 "cache_key": {
@@ -335,7 +439,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.CertificateInfo": {
+        "models.CertificateInfo": {
             "type": "object",
             "properties": {
                 "alt_name_dns": {
@@ -363,11 +467,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "subject": {
-                    "$ref": "#/definitions/dto.CertificateSubject"
+                    "$ref": "#/definitions/models.CertificateSubject"
                 }
             }
         },
-        "dto.CertificateSubject": {
+        "models.CertificateSubject": {
             "type": "object",
             "properties": {
                 "business_category": {
@@ -454,7 +558,16 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.FacebookProperties": {
+        "models.ContentParserType": {
+            "type": "string",
+            "enum": [
+                "html"
+            ],
+            "x-enum-varnames": [
+                "ContentParserHtml"
+            ]
+        },
+        "models.FacebookProperties": {
             "type": "object",
             "properties": {
                 "description": {
@@ -465,7 +578,20 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.HtmlData": {
+        "models.HeadlessStrategy": {
+            "type": "string",
+            "enum": [
+                "false",
+                "true",
+                "smart"
+            ],
+            "x-enum-varnames": [
+                "HeadlessStrategyFalse",
+                "HeadlessStrategyTrue",
+                "HeadlessStrategySmart"
+            ]
+        },
+        "models.HtmlData": {
             "type": "object",
             "properties": {
                 "description": {
@@ -478,7 +604,7 @@ const docTemplate = `{
                     }
                 },
                 "facebook_properties": {
-                    "$ref": "#/definitions/dto.FacebookProperties"
+                    "$ref": "#/definitions/models.FacebookProperties"
                 },
                 "footer": {
                     "type": "string"
@@ -499,18 +625,18 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "social_links": {
-                    "$ref": "#/definitions/dto.SocialLinks"
+                    "$ref": "#/definitions/models.SocialLinks"
                 },
                 "title": {
                     "type": "string"
                 },
                 "twitter_properties": {
-                    "$ref": "#/definitions/dto.TwitterProperties"
+                    "$ref": "#/definitions/models.TwitterProperties"
                 },
                 "urls": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/dto.ScrapedUrl"
+                        "$ref": "#/definitions/models.ScrapedURL"
                     }
                 },
                 "warnings": {
@@ -521,7 +647,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ParsedTable": {
+        "models.ParsedTable": {
             "type": "object",
             "properties": {
                 "class_names": {
@@ -550,7 +676,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ScrapeRequest": {
+        "models.ScrapeRequest": {
             "type": "object",
             "required": [
                 "url"
@@ -569,7 +695,7 @@ const docTemplate = `{
                     ],
                     "allOf": [
                         {
-                            "$ref": "#/definitions/enum.HeadlessStrategy"
+                            "$ref": "#/definitions/models.HeadlessStrategy"
                         }
                     ],
                     "x-order": "2"
@@ -593,14 +719,14 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ScrapeResponse": {
+        "models.ScrapeResponse": {
             "type": "object",
             "properties": {
                 "cache": {
-                    "$ref": "#/definitions/dto.CacheEntry-dto_CachedWebpage"
+                    "$ref": "#/definitions/models.CacheEntry-models_CachedWebpage"
                 },
                 "certificate": {
-                    "$ref": "#/definitions/dto.CertificateInfo"
+                    "$ref": "#/definitions/models.CertificateInfo"
                 },
                 "encoding": {
                     "type": "string"
@@ -624,10 +750,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "parsed": {
-                    "$ref": "#/definitions/dto.HtmlData"
+                    "$ref": "#/definitions/models.HtmlData"
                 },
                 "parser": {
-                    "$ref": "#/definitions/enum.ContentParserType"
+                    "$ref": "#/definitions/models.ContentParserType"
                 },
                 "redirect_chain": {
                     "type": "array",
@@ -636,7 +762,7 @@ const docTemplate = `{
                     }
                 },
                 "request": {
-                    "$ref": "#/definitions/dto.ScrapeRequest"
+                    "$ref": "#/definitions/models.ScrapeRequest"
                 },
                 "request_headers": {
                     "type": "object",
@@ -671,14 +797,14 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.ScrapedUrl": {
+        "models.ScrapedURL": {
             "type": "object",
             "properties": {
                 "anchor_text": {
                     "type": "string"
                 },
                 "attributes": {
-                    "$ref": "#/definitions/dto.AttributeInfo"
+                    "$ref": "#/definitions/models.AttributeInfo"
                 },
                 "original": {
                     "type": "string"
@@ -694,7 +820,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.SocialLinks": {
+        "models.SocialLinks": {
             "type": "object",
             "properties": {
                 "facebook": {
@@ -741,7 +867,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.TableRequest": {
+        "models.TableRequest": {
             "type": "object",
             "required": [
                 "url"
@@ -762,7 +888,7 @@ const docTemplate = `{
                     "description": "Headless browser mode (false, true).",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/enum.HeadlessStrategy"
+                            "$ref": "#/definitions/models.HeadlessStrategy"
                         }
                     ]
                 },
@@ -787,11 +913,11 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.TableResponse": {
+        "models.TableResponse": {
             "type": "object",
             "properties": {
                 "cache": {
-                    "$ref": "#/definitions/dto.CacheEntry-dto_CachedWebpage"
+                    "$ref": "#/definitions/models.CacheEntry-models_CachedWebpage"
                 },
                 "encoding": {
                     "type": "string"
@@ -817,7 +943,7 @@ const docTemplate = `{
                 "parsed": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/dto.ParsedTable"
+                        "$ref": "#/definitions/models.ParsedTable"
                     }
                 },
                 "redirect_chain": {
@@ -827,7 +953,7 @@ const docTemplate = `{
                     }
                 },
                 "request": {
-                    "$ref": "#/definitions/dto.TableRequest"
+                    "$ref": "#/definitions/models.TableRequest"
                 },
                 "request_headers": {
                     "type": "object",
@@ -855,7 +981,7 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.TwitterProperties": {
+        "models.TwitterProperties": {
             "type": "object",
             "properties": {
                 "description": {
@@ -863,130 +989,6 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
-                }
-            }
-        },
-        "enum.ContentParserType": {
-            "type": "string",
-            "enum": [
-                "html"
-            ],
-            "x-enum-varnames": [
-                "ContentParserHtml"
-            ]
-        },
-        "enum.HeadlessStrategy": {
-            "type": "string",
-            "enum": [
-                "false",
-                "true",
-                "smart"
-            ],
-            "x-enum-varnames": [
-                "HeadlessStrategyFalse",
-                "HeadlessStrategyTrue",
-                "HeadlessStrategySmart"
-            ]
-        },
-        "errors.ErrorCode": {
-            "type": "string",
-            "enum": [
-                "",
-                "unexpected",
-                "decode_error",
-                "invalid_byte",
-                "robots_txt_parse_error",
-                "disallowed",
-                "bad_status_code",
-                "cloudflare_ban",
-                "dns_not_found",
-                "network_operation_failed",
-                "address_error",
-                "too_many_redirects",
-                "status_forbidden",
-                "status_too_many_requests",
-                "blocked_by_client",
-                "simple_timeout",
-                "headless_timeout",
-                "executor_timeout",
-                "certificate_error",
-                "headless_not_enabled",
-                "feature_not_implemented"
-            ],
-            "x-enum-varnames": [
-                "ErrorCodeNone",
-                "ErrorCodeUnexpected",
-                "ErrorCodeDecodeError",
-                "ErrorCodeInvalidByte",
-                "ErrorCodeRobotsTxtParseError",
-                "ErrorCodeDisallowed",
-                "ErrorCodeatus",
-                "ErrorCodeCloudflareBan",
-                "ErrorCodeDnsNotFound",
-                "ErrorCodeNetOpFailed",
-                "ErrorCodeAddressError",
-                "ErrorCodeTooManyRedirects",
-                "ErrorCodeStatusForbidden",
-                "ErrorCodeStatusTooManyRequests",
-                "ErrorCodeBlockedByClient",
-                "ErrorCodeSimpleTimeout",
-                "ErrorCodeHeadlessTimeout",
-                "ErrorCodeExecutorTimeout",
-                "ErrorCodeCertificateError",
-                "ErrorCodeHeadlessNotEnabled",
-                "ErrorCodeFeatureNotImplemented"
-            ]
-        },
-        "errors.ErrorType": {
-            "type": "string",
-            "enum": [
-                "",
-                "unexpected",
-                "feature",
-                "network/transport",
-                "timeout",
-                "content",
-                "status_code",
-                "ssl",
-                "bad_request"
-            ],
-            "x-enum-varnames": [
-                "ErrorTypeNone",
-                "ErrorTypeUnexpected",
-                "ErrorTypeFeature",
-                "ErrorTypeNetworkTransport",
-                "ErrorTypeTimeout",
-                "ErrorTypeContent",
-                "ErrorTypeStatusCode",
-                "ErrorTypeSsl",
-                "ErrorTypeBadRequest"
-            ]
-        },
-        "errors.ScraperError": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "$ref": "#/definitions/errors.ErrorCode"
-                },
-                "context": {
-                    "description": "NOTE(evgenymng): subject to change",
-                    "type": "object",
-                    "additionalProperties": {}
-                },
-                "error_repr": {
-                    "type": "string"
-                },
-                "error_type": {
-                    "$ref": "#/definitions/errors.ErrorType"
-                },
-                "headless_needed": {
-                    "type": "boolean"
-                },
-                "reason": {
-                    "type": "string"
-                },
-                "retryable": {
-                    "type": "boolean"
                 }
             }
         }

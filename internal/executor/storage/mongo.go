@@ -1,5 +1,4 @@
-// This package implements different storage providers
-// for more information see crawler/internal/executor/interfaces.go
+// Package storage implements different storage providers
 package storage
 
 import (
@@ -17,13 +16,13 @@ type MongoStorage struct {
 
 func (m MongoStorage) SaveResponse(
 	ctx context.Context,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 	response []byte,
 ) error {
 	_, err := m.Client.Database("crawler").
 		Collection("responses").
 		InsertOne(ctx, bson.M{
-			"request_id": requestId,
+			"request_id": requestID,
 			"response":   response,
 		})
 
@@ -32,7 +31,7 @@ func (m MongoStorage) SaveResponse(
 
 func (m MongoStorage) GetResponse(
 	ctx context.Context,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 ) ([]byte, error) {
 	var r struct {
 		Response []byte `bson:"response"`
@@ -42,7 +41,7 @@ func (m MongoStorage) GetResponse(
 		FindOne(
 			ctx,
 			bson.M{
-				"request_id": requestId,
+				"request_id": requestID,
 			},
 			options.FindOne().SetProjection(bson.M{
 				"response": 1,

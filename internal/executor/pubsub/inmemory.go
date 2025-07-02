@@ -1,21 +1,22 @@
+// Package pubsub contains implementations of different pubsub providers.
 package pubsub
 
 import (
 	"context"
 	"errors"
 
-	"crawler/pkg/collections/safemap"
+	"crawler/pkg/collections"
 
 	"go.uber.org/zap"
 )
 
 type InMemoryPubSub struct {
-	mapping *safemap.SafeMap[string, chan []byte]
+	mapping *collections.SafeMap[string, chan []byte]
 }
 
 func NewInMemoryPubSub() *InMemoryPubSub {
 	return &InMemoryPubSub{
-		mapping: safemap.New[string, chan []byte](),
+		mapping: collections.New[string, chan []byte](),
 	}
 }
 
@@ -43,11 +44,13 @@ func (r *InMemoryPubSub) stopListening(channel string) error {
 	return nil
 }
 
-// We don't special actions which initialize client here, so we can just return nil.
+// Listen is not implemented for InMemoryPubSub.
+// NOTE(nrydanov): We don't special actions which initialize client here, so we can just return nil.
 func (r *InMemoryPubSub) Listen(ctx context.Context) error {
 	return nil
 }
 
+// Subscribe for InMemoryPubSub just creates new key to channel mapping.
 // This function requires creating special context with cancel.
 // You should always close context after required actions are made otherwise
 // gourutine will be leaked.

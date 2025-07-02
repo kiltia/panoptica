@@ -9,11 +9,11 @@ import (
 	"crawler/internal/discoverer"
 	"crawler/internal/executor"
 	"crawler/internal/executor/config"
-	ep "crawler/internal/executor/eventprocessor"
+	ep "crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
 	pubconfig "crawler/pkg/config"
-	"crawler/pkg/execution"
+	"crawler/pkg/launch"
 	"crawler/pkg/log"
 	"crawler/pkg/middleware"
 	"crawler/pkg/server"
@@ -42,9 +42,10 @@ func main() {
 
 	log.Init(&sharedCfg.Log)
 
-	zap.S().Infow("Starting the Executor", "release", os.Getenv("RELEASE"))
+	zap.S().
+		Infow("Starting the Executor service", "release", os.Getenv("RELEASE"))
 
-	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
+	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		gin.SetMode(sharedCfg.Server.Mode)
 
 		// NOTE(nrydanov): Container can panic later if some of the clients

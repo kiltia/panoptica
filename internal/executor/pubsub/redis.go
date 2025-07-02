@@ -101,6 +101,8 @@ func (r *RedisPubSub) Listen(ctx context.Context) error {
 	return nil
 }
 
+// Subscribe in RedisPubSub creates new channel and starts listening for it,
+// calling handler for each message.
 // This function requires creating special context with cancel.
 // You should always close context after required actions are made.
 func (r *RedisPubSub) Subscribe(

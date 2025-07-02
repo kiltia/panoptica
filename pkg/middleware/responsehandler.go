@@ -1,3 +1,4 @@
+// Package middleware contains common middlewares.
 package middleware
 
 import (
@@ -7,8 +8,8 @@ import (
 	// NOTE(evgenymng): have to rely on the internal package before this
 	// middleware is rewritten.
 	"crawler/pkg/config"
-	"crawler/pkg/dto"
 	"crawler/pkg/errors"
+	"crawler/pkg/models"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -29,11 +30,11 @@ func handleScraperError(c *gin.Context, cerr *errors.ScraperError) {
 	zap.S().Debugw("Handling crawler error", "error", cerr)
 
 	switch resp := c.Value("resp").(type) {
-	case dto.ScrapeResponse:
+	case models.ScrapeResponse:
 		resp.Error = cerr
 		respondWithError(c, resp, cerr)
 		return
-	case dto.TableResponse:
+	case models.TableResponse:
 		resp.Error = cerr
 		respondWithError(c, resp, cerr)
 		return

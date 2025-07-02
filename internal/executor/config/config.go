@@ -1,3 +1,4 @@
+// Package config contains specific Executor configuration.
 package config
 
 import (

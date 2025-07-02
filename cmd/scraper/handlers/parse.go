@@ -8,9 +8,8 @@ import (
 
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
-	"crawler/pkg/dto"
-	"crawler/pkg/enum"
 	"crawler/pkg/errors"
+	"crawler/pkg/models"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -24,16 +23,16 @@ import (
 //
 //	@produce	json
 //
-//	@param		request	query		dto.ScrapeRequest false	"Query params"
+//	@param		request	query		models.ScrapeRequest false	"Query params"
 //
-//	@success	200		{object}	dto.ScrapeResponse
+//	@success	200		{object}	models.ScrapeResponse
 //
 //	@router		/parse [get]
 //
 //	@security	ApiKeyAuth
 func GetParse(c *gin.Context) {
-	var resp dto.ScrapeResponse
-	var req dto.ScrapeRequest
+	var resp models.ScrapeResponse
+	var req models.ScrapeRequest
 	err := req.FromContext(c)
 	if err != nil {
 		_ = c.Error(err).SetType(gin.ErrorTypeBind)
@@ -89,9 +88,9 @@ var cloudflareRegex = regexp.MustCompile(
 )
 
 func parseData(
-	data dto.FetcherResult,
-	parser enum.ContentParserType,
-) (parsed dto.ParserResult, err error) {
+	data models.FetcherResult,
+	parser models.ContentParserType,
+) (parsed models.ParserResult, err error) {
 	parsed, err = state.AppState.Parser.FullParse(
 		io.NopCloser(strings.NewReader(data.Content)),
 		data.Certificate,

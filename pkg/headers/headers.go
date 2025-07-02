@@ -1,3 +1,4 @@
+// Package headers contains utility entities for working with HTTP headers.
 package headers
 
 import "maps"

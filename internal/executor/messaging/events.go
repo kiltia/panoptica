@@ -1,9 +1,10 @@
+// Package messaging contains different event types and utility functions for them.
 package messaging
 
 import (
 	"time"
 
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 
 	"github.com/google/uuid"
 )
@@ -17,19 +18,19 @@ const (
 )
 
 type ScraperResponseEvent struct {
-	RequestId uuid.UUID `json:"request_id"`
+	RequestID uuid.UUID `json:"request_id"`
 	Domain    string    `json:"domain"`
 }
 
 type IncomingRequestEvent struct {
-	RequestId  uuid.UUID                 `json:"request_id"`
-	Domain     string                    `json:"-"`
-	Request    dto.ExecutorRequest       `json:"request"`
-	CallbackCh chan dto.ExecutorResponse `json:"-"`
+	RequestID  uuid.UUID                    `json:"request_id"`
+	Domain     string                       `json:"-"`
+	Request    models.ExecutorRequest       `json:"request"`
+	CallbackCh chan models.ExecutorResponse `json:"-"`
 }
 
 type ScraperRequestEvent struct {
-	RequestId    uuid.UUID     `json:"request_id"`
+	RequestID    uuid.UUID     `json:"request_id"`
 	Domain       string        `json:"domain"`
 	SimpleWait   time.Duration `json:"simple_wait"`
 	HeadlessWait time.Duration `json:"headless_wait"`
@@ -39,7 +40,7 @@ func (r *ScraperRequestEvent) AddExternalData(
 	external IncomingRequestEvent,
 ) {
 	*r = ScraperRequestEvent{
-		RequestId: external.RequestId,
+		RequestID: external.RequestID,
 		Domain:    external.Domain,
 	}
 }

@@ -1,3 +1,5 @@
+// Package discoverer contains functionality related to ML algorithms which
+// are used to implement the "smart" mode.
 package discoverer
 
 import (
@@ -5,7 +7,8 @@ import (
 
 	"crawler/internal/discoverer/embedders"
 	"crawler/internal/discoverer/logreg"
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
+	"crawler/pkg/urls"
 	"crawler/pkg/util"
 	ft "crawler/pkg/util/functools"
 )
@@ -65,8 +68,8 @@ func NewFromFile(
 	), nil
 }
 
-func (d *Discoverer) getUrlEmbedding(
-	url dto.ScrapedUrl,
+func (d *Discoverer) getURLEmbedding(
+	url models.ScrapedURL,
 ) ([]float64, error) {
 	embedding := make([]float64, 0)
 	text, pathText := url.AsDiscovererInput()
@@ -88,13 +91,13 @@ func (d *Discoverer) getUrlEmbedding(
 }
 
 func (d *Discoverer) IsHeadlessNeeded(
-	urls []dto.ScrapedUrl,
-	hostUrl *url.URL,
+	inputURLs []models.ScrapedURL,
+	hostURL *url.URL,
 ) (bool, error) {
 	embeddings := make([][]float64, 0)
-	for _, url := range urls {
-		if url.IsUseful(*hostUrl) {
-			embedding, err := d.getUrlEmbedding(url)
+	for _, url := range inputURLs {
+		if urls.IsUseful(url, *hostURL) {
+			embedding, err := d.getURLEmbedding(url)
 			if err != nil {
 				return false, err
 			}
@@ -116,7 +119,7 @@ func (d *Discoverer) IsHeadlessNeeded(
 // NOTE(sokunkov): Train of logistic regression doesn't
 // very optimally and quickly, so I wouldn't recommend
 // using it just yet.
-func (d *Discoverer) Fit(urls []dto.ScrapedUrl, isUseful []bool) error {
+func (d *Discoverer) Fit(urls []models.ScrapedURL, isUseful []bool) error {
 	texts := make([]string, 0)
 	pathTexts := make([]string, 0)
 	for _, url := range urls {
@@ -135,7 +138,7 @@ func (d *Discoverer) Fit(urls []dto.ScrapedUrl, isUseful []bool) error {
 	X := make([][]float64, 0)
 	y := make([]float64, 0)
 	for i, url := range urls {
-		embedding, err := d.getUrlEmbedding(url)
+		embedding, err := d.getURLEmbedding(url)
 		if err != nil {
 			return err
 		}
@@ -147,13 +150,13 @@ func (d *Discoverer) Fit(urls []dto.ScrapedUrl, isUseful []bool) error {
 }
 
 func (d *Discoverer) Validate(
-	urls []dto.ScrapedUrl,
+	urls []models.ScrapedURL,
 	isUseful []bool,
 ) error {
 	X := make([][]float64, 0)
 	y := make([]float64, 0)
 	for i, url := range urls {
-		embedding, err := d.getUrlEmbedding(url)
+		embedding, err := d.getURLEmbedding(url)
 		if err != nil {
 			return err
 		}

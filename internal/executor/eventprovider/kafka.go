@@ -26,7 +26,7 @@ func (k KafkaEventProvider) FireScraperResponse(
 	)
 
 	payload, err := json.Marshal(messaging.ScraperResponseEvent{
-		RequestId: r.RequestId,
+		RequestID: r.RequestID,
 		Domain:    r.Domain,
 	})
 	if err != nil {

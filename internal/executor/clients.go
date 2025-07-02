@@ -1,3 +1,4 @@
+// Package executor contains all functionality related to Scraper Executor service.
 package executor
 
 import (

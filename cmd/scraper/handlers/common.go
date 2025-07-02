@@ -7,8 +7,8 @@ import (
 
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
-	"crawler/pkg/dto"
 	"crawler/pkg/errors"
+	"crawler/pkg/models"
 	"crawler/pkg/urls"
 
 	"go.uber.org/zap"
@@ -18,11 +18,11 @@ func fetchData(
 	ctx context.Context,
 	opts fetcher.FetchOptions,
 ) (
-	data dto.FetcherResult,
+	data models.FetcherResult,
 	triedOptions []string,
 	err error,
 ) {
-	err = urls.ValidateUrl(opts.Url)
+	err = urls.ValidateURL(opts.Url)
 	if err != nil {
 		return data, triedOptions, err
 	}

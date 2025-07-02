@@ -7,8 +7,7 @@ import (
 	"crawler/internal/scraper/parser/certparser"
 	"crawler/internal/scraper/parser/contparser/htmlparser"
 	"crawler/internal/scraper/parser/contparser/tableparser"
-	"crawler/pkg/dto"
-	"crawler/pkg/enum"
+	"crawler/pkg/models"
 
 	"go.uber.org/zap"
 	"golang.org/x/net/html"
@@ -32,28 +31,28 @@ func (p *Parser) FullParse(
 	content io.ReadCloser,
 	certRaw []byte,
 	url string,
-	cparser enum.ContentParserType,
-) (dto.ParserResult, error) {
-	var data dto.HtmlData
+	cparser models.ContentParserType,
+) (models.ParserResult, error) {
+	var data models.HtmlData
 	var err error
 	zap.S().Debug("Performing full website parsing")
 
 	switch cparser {
-	case enum.ContentParserHtml:
+	case models.ContentParserHtml:
 		data, err = p.htmlParser.Parse(content, url)
 		// NOTE(evgenymng): possibly more parsers here
 	default:
 		zap.S().Errorw("Unexpected parser type", "parser", string(cparser))
 	}
 	if err != nil {
-		return dto.ParserResult{}, err
+		return models.ParserResult{}, err
 	}
 
-	resp := dto.ParserResult{HtmlData: data}
+	resp := models.ParserResult{HtmlData: data}
 	if len(certRaw) != 0 {
 		cert, err := x509.ParseCertificate(certRaw)
 		if err != nil {
-			return dto.ParserResult{}, err
+			return models.ParserResult{}, err
 		}
 		certInfo := p.certParser.ParseCertificate(cert)
 		resp.CertificateInfo = &certInfo
@@ -65,27 +64,27 @@ func (p *Parser) ParseTables(
 	content io.ReadCloser,
 	classNames []string,
 	unwrapLinks bool,
-) (dto.TableParseData, error) {
-	var data []dto.ParsedTable
+) (models.TableParseData, error) {
+	var data []models.ParsedTable
 	var err error
 	zap.S().Debug("Performing website table parsing")
 
 	data, err = p.tableParser.Parse(content, classNames, unwrapLinks)
 	if err != nil {
-		return dto.TableParseData{}, err
+		return models.TableParseData{}, err
 	}
 
-	return dto.TableParseData{ParsedTables: data}, nil
+	return models.TableParseData{ParsedTables: data}, nil
 }
 
 func (p *Parser) ParseUrls(
 	body io.ReadCloser,
 	url string,
-	cparser enum.ContentParserType,
-) ([]dto.ScrapedUrl, error) {
-	var data []dto.ScrapedUrl
+	cparser models.ContentParserType,
+) ([]models.ScrapedURL, error) {
+	var data []models.ScrapedURL
 	switch cparser {
-	case enum.ContentParserHtml:
+	case models.ContentParserHtml:
 		doc, err := html.Parse(body)
 		if err != nil {
 			return nil, err

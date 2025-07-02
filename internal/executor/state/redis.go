@@ -26,14 +26,14 @@ type RedisState struct {
 
 func (r RedisState) SaveRequestBody(
 	ctx context.Context,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 	body []byte,
 	domain string,
 ) error {
 	bodyKey := fmt.Sprintf(
 		"%s:%s:%s",
 		CrawlingPrefix,
-		requestId,
+		requestID,
 		RedisRequestBodyPostfix,
 	)
 
@@ -106,12 +106,12 @@ func (r RedisState) GetNextRequest(
 func (r RedisState) ClearRequestData(
 	ctx context.Context,
 	domain string,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 ) error {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
 		CrawlingPrefix,
-		requestId,
+		requestID,
 		RedisRequestBodyPostfix,
 	)
 
@@ -123,7 +123,7 @@ func (r RedisState) ClearRequestData(
 func (r RedisState) TryLockDomain(
 	ctx context.Context,
 	domain string,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 ) (bool, error) {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
@@ -131,14 +131,14 @@ func (r RedisState) TryLockDomain(
 		domain,
 		RedisInProgressPostfix,
 	)
-	return r.Client.SetNX(ctx, key, requestId.String(), config.C.Redis.HeartbeatTimeout).
+	return r.Client.SetNX(ctx, key, requestID.String(), config.C.Redis.HeartbeatTimeout).
 		Result()
 }
 
 func (r RedisState) ReleaseLock(
 	ctx context.Context,
 	domain string,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 ) error {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
@@ -158,12 +158,12 @@ func (r RedisState) Heartbeat(
 
 func (r RedisState) GetRequestBody(
 	ctx context.Context,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 ) ([]byte, error) {
 	key := fmt.Sprintf(
 		"%s:%s:%s",
 		CrawlingPrefix,
-		requestId,
+		requestID,
 		RedisRequestBodyPostfix,
 	)
 	return r.Client.Get(ctx, key).Bytes()

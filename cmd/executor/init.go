@@ -5,7 +5,7 @@ import (
 
 	"crawler/internal/executor"
 	"crawler/internal/executor/config"
-	ep "crawler/internal/executor/eventprocessor"
+	ep "crawler/internal/executor/eventprocessing"
 	eprovider "crawler/internal/executor/eventprovider"
 	"crawler/internal/executor/pubsub"
 	"crawler/internal/executor/state"

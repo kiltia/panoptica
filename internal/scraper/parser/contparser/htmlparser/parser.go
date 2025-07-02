@@ -7,7 +7,7 @@ import (
 
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
-	"crawler/pkg/dto"
+	"crawler/pkg/models"
 	ft "crawler/pkg/util/functools"
 
 	htmltomarkdown "github.com/JohannesKaufmann/html-to-markdown/v2"
@@ -30,16 +30,16 @@ func New() *HtmlParser {
 func (hp *HtmlParser) Parse(
 	content io.ReadCloser,
 	baseUrl string,
-) (dto.HtmlData, error) {
+) (models.HtmlData, error) {
 	doc, err := html.Parse(content)
 	if err != nil {
-		return dto.HtmlData{}, err
+		return models.HtmlData{}, err
 	}
 
 	parsedUrls, warnings := hp.ExtractUrls(doc, baseUrl)
 	rawHtml, err := htmlutil.NodeToHtml(doc)
 	if err != nil {
-		return dto.HtmlData{}, err
+		return models.HtmlData{}, err
 	}
 	pageMarkdown, err := htmltomarkdown.ConvertString(
 		rawHtml,
@@ -48,14 +48,14 @@ func (hp *HtmlParser) Parse(
 		),
 	)
 	if err != nil {
-		return dto.HtmlData{}, err
+		return models.HtmlData{}, err
 	}
 
-	strUrls := ft.Map(parsedUrls, func(cu dto.ScrapedUrl) string {
-		return cu.FinalUrl
+	strUrls := ft.Map(parsedUrls, func(cu models.ScrapedURL) string {
+		return cu.FinalURL
 	})
 
-	return dto.HtmlData{
+	return models.HtmlData{
 		Title: joinTexts(htmlutil.ExtractTextTitles(doc), "\n"),
 		Description: joinTexts(
 			htmlutil.ExtractMetaInfo(doc, "name", "description"),
@@ -69,7 +69,7 @@ func (hp *HtmlParser) Parse(
 			htmlutil.ExtractMetaInfo(doc, "name", "keywords"),
 			" ",
 		),
-		SocialLinks: dto.SocialLinks{
+		SocialLinks: models.SocialLinks{
 			Instagram: instagramUrlFilter(strUrls),
 			LinkedIn:  linkedUrlFilter(strUrls),
 			Facebook:  facebookUrlFilter(strUrls),
@@ -78,7 +78,7 @@ func (hp *HtmlParser) Parse(
 			Pinterest: pinterestUrlFilter(strUrls),
 			TikTok:    tiktokUrlFilter(strUrls),
 		},
-		FacebookProperties: dto.FacebookProperties{
+		FacebookProperties: models.FacebookProperties{
 			Title: joinTexts(
 				htmlutil.ExtractMetaInfo(doc, "property", "og:title"),
 				"\n",
@@ -88,7 +88,7 @@ func (hp *HtmlParser) Parse(
 				"\n",
 			),
 		},
-		TwitterProperties: dto.TwitterProperties{
+		TwitterProperties: models.TwitterProperties{
 			Title: joinTexts(
 				htmlutil.ExtractMetaInfo(
 					doc,
@@ -115,8 +115,8 @@ func (hp *HtmlParser) Parse(
 func (hp *HtmlParser) ExtractUrls(
 	node *html.Node,
 	baseUrl string,
-) ([]dto.ScrapedUrl, []error) {
-	urls := []dto.ScrapedUrl{}
+) ([]models.ScrapedURL, []error) {
+	urls := []models.ScrapedURL{}
 	errors := []error{}
 
 	var traverse func(*html.Node)
@@ -147,13 +147,13 @@ func (hp *HtmlParser) ExtractUrls(
 						defaultAnchorText := ""
 						anchorText = &defaultAnchorText
 					}
-					url := dto.ScrapedUrl{
+					url := models.ScrapedURL{
 						Original:   originalUrl,
-						FinalUrl:   finalUrl,
+						FinalURL:   finalUrl,
 						Type:       pattern,
 						TagName:    n.Data,
 						AnchorText: anchorText,
-						Attributes: dto.AttributeInfo{
+						Attributes: models.AttributeInfo{
 							Rel:      ft.GetOrNil(attrsMap, "rel"),
 							HrefLang: ft.GetOrNil(attrsMap, "hreflang"),
 							Title:    ft.GetOrNil(attrsMap, "title"),
