@@ -18,6 +18,15 @@ parse-test:
         mode=={{mode}} \
         polite=={{polite}}
 
+llm-test:
+    http POST {{host}}:{{port}}/parse \
+        api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
+        url=='{{url}}' \
+        headless_browser=={{headless_browser}} \
+        force_refresh=={{force_refresh}} \
+        mode==llm \
+        polite=={{polite}} < examples/llm.json
+
 table-test:
     http :8010/table \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
