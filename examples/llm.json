@@ -1,7 +1,7 @@
 {
   "model": "gemini-2.0-flash",
   "chunk_size": 5000,
-  "reduction_strategy": "chunk",
+  "reduction_strategy": "page",
   "page_processing_options": {
     "prompt": "Your goal is to extract all information about employees and leadership of the company with contact information.\nPlease do not include people that are not working in the company, but anyway mentioned in the website. In other words exclude testimonials and feedback contact data from your output. Consider full_name and title fields as non-null mandatory and phone and email as nullable optional fields. Consider that the website maybe in swedish language and your response should contain full names and titles exactly as they in website using the original language of the website.\n\nBEGIN OUTPUT EXAMPLE\n{\n \"corporate_emails\": [\"info@company.com\", \"feedback@company.com\"],\n \"contacts\": [\n {\n \"full_name\": \"John Doe\",\n \"title\": \"Director of Engineering\",\n \"phone\": \"+380111234567\",\n \"email\": \"johndoe@company.com\"\n },\n {\n \"full_name\": \"Jane Doe\",\n \"title\": \"Senior Vice President\",\n \"phone\": \"+380117654321\",\n \"email\": \"janedoe@company.com\"\n }\n ]\n}\nEND OUTPUT EXAMPLE\n\nBEGIN NOTES\n+ conider corporate emails in header and footer\n+ add only people that somehow relevant to the company\n+ exclude testimonials, feedback, review, investor people\n+ respond stricly with valid JSON\nEND NOTES BEGIN CONTENT\n {{.Content}}\n END CONTENT",
     "schema": {

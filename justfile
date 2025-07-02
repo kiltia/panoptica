@@ -25,6 +25,7 @@ llm-test:
         headless_browser=={{headless_browser}} \
         force_refresh=={{force_refresh}} \
         mode==llm \
+        max_useful_urls==5 \
         polite=={{polite}} < examples/llm.json
 
 table-test:

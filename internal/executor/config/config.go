@@ -78,16 +78,17 @@ func (c RedisConfig) GetAddr() string {
 }
 
 type ExecutorConfig struct {
-	SimpleHost       string        `env:"SCRAPER_SIMPLE_SERVICE_HOST, default=127.0.0.1"`
-	SimplePort       string        `env:"SCRAPER_SIMPLE_SERVICE_PORT, default=8080"`
-	HeadlessHost     string        `env:"SCRAPER_HEADLESS_SERVICE_HOST, default=127.0.0.1"`
-	HeadlessPort     string        `env:"SCRAPER_HEADLESS_SERVICE_PORT, default=8080"`
-	SimpleTimeout    time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
-	HeadlessTimeout  time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
-	RobotsTxtTimeout time.Duration `env:"ROBOTS_TXT_TIMEOUT, default=5s"`
-	RequestTimeout   time.Duration `env:"REQUEST_TIMEOUT, default=60s"`
-	MaxUsefulUrls    int           `env:"MAX_USEFUL_URLS, default=20"`
-	StableUsefulUrls bool          `env:"STABLE_USEFUL_URLS, default=false"`
+	// TODO(nrydanov): Make decisions about naming conventions
+	SimpleHost       string        `env:"CRAWLER_SCRAPER_SIMPLE_SERVICE_HOST, default=127.0.0.1"`
+	SimplePort       string        `env:"CRAWLER_SCRAPER_SIMPLE_SERVICE_PORT, default=8080"`
+	HeadlessHost     string        `env:"CRAWLER_SCRAPER_HEADLESS_SERVICE_HOST, default=127.0.0.1"`
+	HeadlessPort     string        `env:"CRAWLER_SCRAPER_HEADLESS_SERVICE_PORT, default=8080"`
+	SimpleTimeout    time.Duration `env:"EXECUTOR_SIMPLE_TIMEOUT, default=30s"`
+	HeadlessTimeout  time.Duration `env:"EXECUTOR_HEADLESS_TIMEOUT, default=45s"`
+	RobotsTxtTimeout time.Duration `env:"EXECUTOR_ROBOTS_TXT_TIMEOUT, default=5s"`
+	RequestTimeout   time.Duration `env:"EXECUTOR_REQUEST_TIMEOUT, default=60s"`
+	MaxUsefulUrls    int           `env:"EXECUTOR_MAX_USEFUL_URLS, default=20"`
+	StableUsefulUrls bool          `env:"EXECUTOR_STABLE_USEFUL_URLS, default=false"`
 }
 
 func (c ExecutorConfig) GetSimpleAddress() string {
@@ -128,9 +129,9 @@ type Config struct {
 	Runtime    RuntimeConfig    `env:", prefix=RUNTIME_"`
 	Redis      RedisConfig      `env:", prefix=REDIS_"`
 	Mongo      MongoConfig      `env:", prefix=MONGODB_"`
-	Executor   ExecutorConfig   `env:", prefix=EXECUTOR_"`
-	OpenAI     OpenAIConfig     `env:", prefix=OPENAI_"`
-	Gemini     GeminiConfig     `env:", prefix=GEMINI_"`
+	Executor   ExecutorConfig
+	OpenAI     OpenAIConfig `env:", prefix=OPENAI_"`
+	Gemini     GeminiConfig `env:", prefix=GEMINI_"`
 }
 
 func (c MongoConfig) GetAddr() string {
