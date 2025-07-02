@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"os"
 	"sync"
 
 	"crawler/cmd/executor/handlers"
@@ -40,6 +41,8 @@ func main() {
 	cfg := config.C
 
 	log.Init(&sharedCfg.Log)
+
+	zap.S().Infow("Starting the Executor", "release", os.Getenv("RELEASE"))
 
 	execution.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		gin.SetMode(sharedCfg.Server.Mode)
