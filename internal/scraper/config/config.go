@@ -45,7 +45,6 @@ type MetadataConfig struct {
 }
 
 type Config struct {
-	Release        string             `env:"RELEASE, default=unknown:no-commit"`
 	EnableHeadless bool               `env:"ENABLE_HEADLESS, default=true"`
 	EnableCache    bool               `env:"ENABLE_CACHE, default=false"`
 	Metadata       MetadataConfig     `env:", prefix=METADATA_"`

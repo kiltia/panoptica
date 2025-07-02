@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"crawler/internal/scraper/config"
+	"os"
 
 	"github.com/gin-gonic/gin"
 )
@@ -18,5 +18,5 @@ import (
 //
 //	@router		/version [get]
 func GetVersion(c *gin.Context) {
-	c.Set("resp", config.C.Release)
+	c.Set("resp", os.Getenv("RELEASE"))
 }
