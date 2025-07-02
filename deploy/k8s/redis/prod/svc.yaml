@@ -4,7 +4,7 @@ metadata:
   name: redis
   namespace: ${NAMESPACE}
   annotations:
-    gke.io/load-balancer-type: Internal
+    networking.gke.io/load-balancer-type: Internal
 spec:
   selector:
     app.kubernetes.io/name: redis

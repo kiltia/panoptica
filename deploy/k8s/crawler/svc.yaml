@@ -5,8 +5,9 @@ metadata:
   namespace: ${NAMESPACE}
   labels:
     app.kubernetes.io/name: crawler-${DEPLOY_POSTFIX}
+  annotations:
+    networking.gke.io/load-balancer-type: Internal
 spec:
-  clusterIP: ${CLUSTER_IP}
   selector:
     app.kubernetes.io/name: crawler-${DEPLOY_POSTFIX}
   ports:

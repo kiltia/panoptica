@@ -8,7 +8,7 @@ metadata:
     drn: "3390"
     dnb_environment: production
   annotations:
-    gke.io/load-balancer-type: Internal
+    networking.gke.io/load-balancer-type: Internal
 spec:
   selector:
     app.kubernetes.io/name: mongodb
