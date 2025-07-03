@@ -80,6 +80,9 @@ func (r *ExecutorRequest) FromContext(
 	if r.Parser == "" {
 		r.Parser = ContentParserHtml
 	}
+	if r.MaxUsefulUrls == 0 {
+		return errors.NewBadRequestError("invalid_argument", "max_useful_urls must be greater than 0", nil)
+	}
 	// TODO(nrydanov): Add per-mode validation here (see https://github.com/kiltia/crawler/issues/174)
 	return nil
 }
