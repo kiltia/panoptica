@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"crawler/pkg/errors"
 	"github.com/gin-gonic/gin"
 )
 
