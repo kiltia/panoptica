@@ -369,7 +369,12 @@ func llmHandler(
 						r.Parsed.FullText,
 					)
 					if err != nil {
-						r.TaskResult = []byte(err.Error())
+						errorData := map[string]any{
+							"error":      "Failed to process page",
+							"error_repr": fmt.Sprintf("Failed to process page, error: %v", err),
+						}
+						marshalled, _ := json.Marshal(errorData)
+						r.TaskResult = json.RawMessage(marshalled)
 					} else {
 						r.TaskResult = resp
 					}
