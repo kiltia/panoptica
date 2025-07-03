@@ -82,20 +82,18 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 	case r := <-handlerCh:
 		zap.S().Debug("Response is recieved by HTTP handler")
 		if r.Error != nil {
-			c.Set("status", http.StatusInternalServerError)
 			_ = c.Error(r.Error)
-		} else {
-			if request.Fields != nil {
-				respMap, err := filterOutputFields(request.Fields, r)
-				if err != nil {
-					c.Set("status", http.StatusInternalServerError)
-					_ = c.Error(err)
-				} else {
-					c.Set("resp", respMap)
-				}
-			} else {
-				c.Set("resp", r)
+			return
+		}
+		if request.Fields != nil {
+			respMap, err := filterOutputFields(request.Fields, r)
+			if err != nil {
+				_ = c.Error(err)
+				return
 			}
+			c.Set("resp", respMap)
+		} else {
+			c.Set("resp", r)
 		}
 	case <-c.Done():
 		_ = c.Error(
@@ -104,7 +102,6 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 				nil,
 			),
 		)
-		c.Set("status", http.StatusServiceUnavailable)
 		return
 	}
 }
