@@ -5,6 +5,7 @@ import (
 	"net/url"
 
 	"crawler/internal/executor/config"
+	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
 
