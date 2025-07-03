@@ -73,7 +73,7 @@ func handleGinError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
 	default:
 		zap.S().Errorw("Unexpected error", "error", err)
 		respond(c, http.StatusInternalServerError, gin.H{
-			"error": fmt.Sprintf(
+			"reason": fmt.Sprintf(
 				"Unexpected error: %v",
 				err,
 			),
