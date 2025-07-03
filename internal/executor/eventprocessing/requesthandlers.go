@@ -293,19 +293,26 @@ func llmHandler(
 	for {
 		zap.S().
 			Debugw("Started new stage of scraping", "n_responses", len(responses))
-		if len(responses) > ev.Request.MaxUsefulUrls {
+		if len(responses) >= ev.Request.MaxUsefulUrls || len(parsedUrls) == 0 {
 			break
 		}
 		var filteredUrls []string
 		if len(responses) == 0 {
 			filteredUrls = parsedUrls
 		} else {
+			filteredUrls = ep.performURLSelection(
+				logger,
+				ev,
+				robots,
+				processedUrls,
+				parsedUrls,
+			)
 			filteredUrls, err = ep.llmProcessor.ExtractUsefulUrls(
 				ctx,
 				ev.Request.LLMOptions.URLSelectionOptions.Prompt,
 				ev.Request.LLMOptions.Model,
 				ev.Request.LLMOptions.URLSelectionOptions.Schema,
-				parsedUrls,
+				filteredUrls,
 			)
 			if err != nil {
 				logger.Errorw("Error while extracting useful urls", "error", err)
@@ -315,13 +322,6 @@ func llmHandler(
 				}
 			}
 		}
-		filteredUrls = ep.performURLSelection(
-			logger,
-			ev,
-			robots,
-			processedUrls,
-			filteredUrls,
-		)
 		if len(filteredUrls) == 0 {
 			break
 		}
