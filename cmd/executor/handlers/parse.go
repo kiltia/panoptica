@@ -83,13 +83,13 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 		zap.S().Debug("Response is recieved by HTTP handler")
 		if r.Error != nil {
 			c.Set("status", http.StatusInternalServerError)
-			c.Set("resp", r.Error)
+			_ = c.Error(r.Error)
 		} else {
 			if request.Fields != nil {
 				respMap, err := filterOutputFields(request.Fields, r)
 				if err != nil {
 					c.Set("status", http.StatusInternalServerError)
-					c.Set("resp", err)
+					_ = c.Error(err)
 				} else {
 					c.Set("resp", respMap)
 				}
@@ -98,8 +98,7 @@ func GetParse(c *gin.Context, channels *ep.ChannelState) {
 			}
 		}
 	case <-c.Done():
-		c.Set(
-			"resp",
+		_ = c.Error(
 			errors.NewExecutorTimeoutError(
 				"Handler context is done, request is timed out",
 				nil,
