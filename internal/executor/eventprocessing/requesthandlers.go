@@ -262,6 +262,7 @@ func (ep *EventProcessor) performURLSelection(
 		})
 	}
 
+	filteredUrls = filteredUrls[:min(ev.Request.MaxUsefulUrls-len(processedUrls), len(filteredUrls))]
 	zap.S().
 		Debugw("Extracted useful urls", "count", len(filteredUrls), "urls", filteredUrls)
 
@@ -356,7 +357,7 @@ func llmHandler(
 				ctx,
 				processed,
 				8,
-				// TODO(nrydanov): Add better error handling there (see https://github.com/kiltia/crawler/issues/176)
+				// TODO(nrydanov): Add better error handling there
 				func(r models.ScrapeResponse) models.ScrapeResponse {
 					if r.Parsed.FullText == "" {
 						return r
