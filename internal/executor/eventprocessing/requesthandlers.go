@@ -262,7 +262,9 @@ func (ep *EventProcessor) performURLSelection(
 		})
 	}
 
-	filteredUrls = filteredUrls[:min(ev.Request.MaxUsefulUrls-len(processedUrls), len(filteredUrls))]
+	urlsLeft := max(0, ev.Request.MaxUsefulUrls-len(processedUrls))
+
+	filteredUrls = filteredUrls[:min(urlsLeft, len(filteredUrls))]
 	zap.S().
 		Debugw("Extracted useful urls", "count", len(filteredUrls), "urls", filteredUrls)
 
@@ -294,7 +296,7 @@ func llmHandler(
 	for {
 		zap.S().
 			Debugw("Started new stage of scraping", "n_responses", len(responses))
-		if len(responses) >= ev.Request.MaxUsefulUrls || len(responses) > config.C.Executor.UsefulUrlsLimit || len(parsedUrls) == 0 {
+		if len(responses) >= ev.Request.MaxUsefulUrls || len(responses) >= config.C.Executor.UsefulUrlsLimit {
 			break
 		}
 		var filteredUrls []string
@@ -308,23 +310,25 @@ func llmHandler(
 				processedUrls,
 				parsedUrls,
 			)
-			filteredUrls, err = ep.llmProcessor.ExtractUsefulUrls(
-				ctx,
-				ev.Request.LLMOptions.URLSelectionOptions.Prompt,
-				ev.Request.LLMOptions.Model,
-				ev.Request.LLMOptions.URLSelectionOptions.Schema,
-				filteredUrls,
-			)
-			if err != nil {
-				logger.Errorw("Error while extracting useful urls", "error", err)
-				return models.ExecutorResponse{
-					Responses: responses,
-					Error:     errors.NewUnexpectedError("Error while extracting useful urls", nil, err),
+			if len(filteredUrls) != 0 {
+				filteredUrls, err = ep.llmProcessor.ExtractUsefulUrls(
+					ctx,
+					ev.Request.LLMOptions.URLSelectionOptions.Prompt,
+					ev.Request.LLMOptions.Model,
+					ev.Request.LLMOptions.URLSelectionOptions.Schema,
+					filteredUrls,
+				)
+				if err != nil {
+					logger.Errorw("Error while extracting useful urls", "error", err)
+					return models.ExecutorResponse{
+						Responses: responses,
+						Error:     errors.NewUnexpectedError("Error while extracting useful urls", nil, err),
+					}
 				}
 			}
-		}
-		if len(filteredUrls) == 0 {
-			break
+			if len(filteredUrls) == 0 {
+				break
+			}
 		}
 		scraped, err := ep.emitIncomingRequests(ctx, logger, filteredUrls, ev)
 		if err != nil {
