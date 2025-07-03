@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"text/template"
 
+	"crawler/pkg/errors"
 	"crawler/pkg/models"
 
 	"go.uber.org/zap"
@@ -61,7 +62,12 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	if err != nil {
 		zap.S().
 			Errorw("Error while deserializing schema to genai.Schema", "err", err)
-		return nil, err
+		return nil, errors.NewBadRequestError(
+			"invalid_argument",
+			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
+			nil,
+			err,
+		)
 	}
 
 	type data struct {
@@ -130,7 +136,13 @@ func (gp *GeminiProcessor) Process(
 	if err != nil {
 		zap.S().
 			Errorw("Error while deserializing schema to genai.Schema", "err", err)
-		return models.LLMResponse{}, err
+
+		return nil, errors.NewBadRequestError(
+			"invalid_argument",
+			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
+			nil,
+			err,
+		)
 	}
 
 	type data struct {
