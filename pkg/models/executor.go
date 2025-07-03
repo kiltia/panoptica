@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"crawler/pkg/errors"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -82,7 +83,11 @@ func (r *ExecutorRequest) FromContext(
 		r.Parser = ContentParserHtml
 	}
 	if r.MaxUsefulUrls == 0 {
-		return errors.NewBadRequestError("invalid_argument", "max_useful_urls must be greater than 0", nil)
+		return errors.NewBadRequestError(
+			"invalid_argument",
+			"max_useful_urls must be greater than 0",
+			nil,
+		)
 	}
 	// TODO(nrydanov): Add per-mode validation here (see https://github.com/kiltia/crawler/issues/174)
 	return nil
