@@ -296,7 +296,8 @@ func llmHandler(
 	for {
 		zap.S().
 			Debugw("Started new stage of scraping", "n_responses", len(responses))
-		if len(responses) >= ev.Request.MaxUsefulUrls || len(responses) >= config.C.Executor.UsefulUrlsLimit {
+		if len(responses) >= ev.Request.MaxUsefulUrls ||
+			len(responses) >= config.C.Executor.UsefulUrlsLimit {
 			break
 		}
 		var filteredUrls []string
@@ -375,8 +376,11 @@ func llmHandler(
 					)
 					if err != nil {
 						errorData := map[string]any{
-							"error":      "Failed to process page",
-							"error_repr": fmt.Sprintf("Failed to process page, error: %v", err),
+							"error": "Failed to process page",
+							"error_repr": fmt.Sprintf(
+								"Failed to process page, error: %v",
+								err,
+							),
 						}
 						marshalled, _ := json.Marshal(errorData)
 						r.TaskResult = json.RawMessage(marshalled)
