@@ -293,7 +293,7 @@ func llmHandler(
 	for {
 		zap.S().
 			Debugw("Started new stage of scraping", "n_responses", len(responses))
-		if len(responses) >= ev.Request.MaxUsefulUrls || len(parsedUrls) == 0 {
+		if len(responses) >= ev.Request.MaxUsefulUrls || len(responses) > config.C.Executor.UsefulUrlsLimit || len(parsedUrls) == 0 {
 			break
 		}
 		var filteredUrls []string
