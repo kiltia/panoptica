@@ -59,11 +59,14 @@ func (ep *EventProcessor) checkRobotsTxt(
 	case models.HeadlessStrategyFalse:
 		return simpleAllowed, nil
 	default:
-		logger.Fatalw(
+		logger.Errorw(
 			"Unexpected headless strategy",
 			"strategy",
 			headlessStrategy,
 		)
-		return false, nil
+		return false, errors.NewUnexpectedError(
+			"Unexpected headless strategy",
+			nil,
+		)
 	}
 }
