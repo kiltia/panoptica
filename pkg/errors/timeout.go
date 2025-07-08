@@ -64,3 +64,17 @@ func NewExecutorTimeoutError(
 		inner...,
 	)
 }
+
+func NewEventProviderTimeoutError(
+	reason string,
+	debugInfo map[string]any,
+	inner ...error,
+) *ScraperError {
+	return NewTimeoutError(
+		ErrorCodeEventProviderTimeout,
+		reason,
+		debugInfo,
+		false,
+		inner...,
+	)
+}

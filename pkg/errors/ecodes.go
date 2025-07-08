@@ -23,9 +23,10 @@ const (
 	ErrorCodeBlockedByClient       ErrorCode = "blocked_by_client"
 
 	// type: Timeout
-	ErrorCodeSimpleTimeout   ErrorCode = "simple_timeout"
-	ErrorCodeHeadlessTimeout ErrorCode = "headless_timeout"
-	ErrorCodeExecutorTimeout ErrorCode = "executor_timeout"
+	ErrorCodeSimpleTimeout        ErrorCode = "simple_timeout"
+	ErrorCodeHeadlessTimeout      ErrorCode = "headless_timeout"
+	ErrorCodeExecutorTimeout      ErrorCode = "executor_timeout"
+	ErrorCodeEventProviderTimeout ErrorCode = "event_provider_timeout"
 
 	// type: SSL
 	ErrorCodeCertificateError ErrorCode = "certificate_error"
