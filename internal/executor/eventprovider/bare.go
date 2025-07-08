@@ -2,10 +2,15 @@
 package eventprovider
 
 import (
+	"time"
+
 	"crawler/internal/executor/messaging"
+	"crawler/pkg/errors"
 
 	"go.uber.org/zap"
 )
+
+const EventProviderTimeout = time.Second * 10
 
 type BareEventProvider struct {
 	IncomingRequests chan messaging.IncomingRequestEvent
@@ -14,25 +19,64 @@ type BareEventProvider struct {
 }
 
 func (p BareEventProvider) FireScraperResponse(
-	_ *zap.SugaredLogger,
+	l *zap.SugaredLogger,
 	r messaging.ScraperResponseEvent,
 ) error {
-	p.ScraperResponses <- r
-	return nil
+	select {
+	case p.ScraperResponses <- r:
+		return nil
+	// TODO(nrydanov): Maybe move it to configuration
+	case <-time.After(EventProviderTimeout):
+		l.Errorw(
+			"Event provider can't send event to channel after timeout",
+			"event",
+			r,
+		)
+		return errors.NewEventProviderTimeoutError(
+			"Event provider can't send event to channel after timeout",
+			nil,
+		)
+	}
 }
 
 func (p BareEventProvider) FireScraperRequest(
-	_ *zap.SugaredLogger,
+	l *zap.SugaredLogger,
 	r messaging.ScraperRequestEvent,
 ) error {
-	p.ScraperRequests <- r
-	return nil
+	select {
+	case p.ScraperRequests <- r:
+		return nil
+	// TODO(nrydanov): Maybe move it to configuration
+	case <-time.After(EventProviderTimeout):
+		l.Errorw(
+			"Event provider can't send event to channel after timeout",
+			"event",
+			r,
+		)
+		return errors.NewEventProviderTimeoutError(
+			"Event provider can't send event to channel after timeout",
+			nil,
+		)
+	}
 }
 
 func (p BareEventProvider) FireIncomingRequest(
-	_ *zap.SugaredLogger,
+	l *zap.SugaredLogger,
 	r messaging.IncomingRequestEvent,
 ) error {
-	p.IncomingRequests <- r
-	return nil
+	select {
+	case p.IncomingRequests <- r:
+		return nil
+	// TODO(nrydanov): Maybe move it to configuration
+	case <-time.After(EventProviderTimeout):
+		l.Errorw(
+			"Event provider can't send event to channel after timeout",
+			"event",
+			r,
+		)
+		return errors.NewEventProviderTimeoutError(
+			"Event provider can't send event to channel after timeout",
+			nil,
+		)
+	}
 }
