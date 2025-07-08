@@ -5,6 +5,13 @@ const (
 	ErrorCodeNone       ErrorCode = ""
 	ErrorCodeUnexpected ErrorCode = "unexpected"
 
+	// type: Component
+	ErrorCodeEventProviderError ErrorCode = "event_provider_error"
+	ErrorCodeExecutorError      ErrorCode = "executor_error"
+	ErrorCodeStateProviderError ErrorCode = "state_provider_error"
+	ErrorCodeStorageError       ErrorCode = "storage_provider_error"
+	ErrorCodePubsubError        ErrorCode = "pubsub_provider_error"
+
 	// type: Content
 	ErrorCodeDecodeError         ErrorCode = "decode_error"
 	ErrorCodeInvalidByte         ErrorCode = "invalid_byte"

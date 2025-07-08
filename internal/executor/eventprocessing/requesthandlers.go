@@ -58,7 +58,7 @@ func singleHandler(
 
 	middlewareCh := make(chan models.ExecutorResponse)
 
-	err = ep.pubsub.Subscribe(logger, ctx, fmt.Sprintf(
+	if err = ep.pubsub.Subscribe(logger, ctx, fmt.Sprintf(
 		"%s:%s:%s",
 		s.CrawlingPrefix,
 		ev.RequestID,
@@ -74,10 +74,13 @@ func singleHandler(
 		middlewareCh <- models.ExecutorResponse{
 			Responses: []models.ScrapeResponse{*resp},
 		}
-	})
-	if err != nil {
+	}); err != nil {
 		logger.Errorw("Error while subscribing to response", "error", err)
-		return models.ExecutorResponse{}
+		return models.ExecutorResponse{Error: errors.NewPubsubProviderError(
+			"Error while subscribing to response",
+			nil,
+			err,
+		)}
 	}
 
 	if err := ep.emitScraperRequest(ctx, logger, ev, robots); err != nil {
@@ -301,6 +304,7 @@ func llmHandler(
 			break
 		}
 		var filteredUrls []string
+		// NOTE(nrydanov): If there are no responses, we should not filter
 		if len(responses) == 0 {
 			filteredUrls = parsedUrls
 		} else {
@@ -311,6 +315,8 @@ func llmHandler(
 				processedUrls,
 				parsedUrls,
 			)
+			// NOTE(nrydanov): This condition is required to avoid request
+			// without candidates
 			if len(filteredUrls) != 0 {
 				filteredUrls, err = ep.llmProcessor.ExtractUsefulUrls(
 					ctx,
@@ -361,8 +367,7 @@ func llmHandler(
 			processed = channels.Map(
 				ctx,
 				processed,
-				8,
-				// TODO(nrydanov): Add better error handling there
+				config.C.Executor.TaskParallelism,
 				func(r models.ScrapeResponse) models.ScrapeResponse {
 					if r.Parsed.FullText == "" {
 						return r
@@ -382,7 +387,14 @@ func llmHandler(
 								err,
 							),
 						}
-						marshalled, _ := json.Marshal(errorData)
+						marshalled, err := json.Marshal(errorData)
+						if err != nil {
+							logger.Errorw(
+								"Error while marshalling error data",
+								"error",
+								err,
+							)
+						}
 						r.TaskResult = json.RawMessage(marshalled)
 					} else {
 						r.TaskResult = resp
@@ -425,15 +437,36 @@ func llmHandler(
 			ev.Request.LLMOptions.ChunkSize,
 		)
 		resultStream := channels.Map(
-			ctx, chunks, 8, func(chunk string) models.LLMResponse {
+			ctx,
+			chunks,
+			config.C.Executor.TaskParallelism,
+			func(chunk string) models.LLMResponse {
 				zap.S().Debugw("Sending chunk to LLM", "chunk", chunk[:10])
-				response, _ := ep.llmProcessor.Process(
+				response, err := ep.llmProcessor.Process(
 					ctx,
 					ev.Request.LLMOptions.PageProcessingOptions.Prompt,
 					ev.Request.LLMOptions.Model,
 					ev.Request.LLMOptions.PageProcessingOptions.Schema,
 					chunk,
 				)
+				if err != nil {
+					errorData := map[string]any{
+						"error": "Failed to process page",
+						"error_repr": fmt.Sprintf(
+							"Failed to process page, error: %v",
+							err,
+						),
+					}
+					marshalled, err := json.Marshal(errorData)
+					if err != nil {
+						logger.Errorw(
+							"Error while marshalling error data",
+							"error",
+							err,
+						)
+					}
+					return marshalled
+				}
 				return response
 			},
 		)

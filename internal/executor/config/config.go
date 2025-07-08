@@ -90,6 +90,7 @@ type ExecutorConfig struct {
 	RequestTimeout   time.Duration `env:"EXECUTOR_REQUEST_TIMEOUT, default=60s"`
 	UsefulUrlsLimit  int           `env:"EXECUTOR_USEFUL_URLS_LIMIT, default=200"`
 	StableUsefulUrls bool          `env:"EXECUTOR_STABLE_USEFUL_URLS, default=false"`
+	TaskParallelism  int           `env:"EXECUTOR_TASK_PARALLELISM, default=8"`
 }
 
 func (c ExecutorConfig) GetSimpleAddress() string {

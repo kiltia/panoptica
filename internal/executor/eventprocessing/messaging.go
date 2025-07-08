@@ -70,7 +70,7 @@ func (ep *EventProcessor) fireAndForget(
 			"Got an error while trying to lock domain",
 			"error", err,
 		)
-		return errors.NewUnexpectedError(
+		return errors.NewStateProviderError(
 			"Got an error while trying to lock domain",
 			nil,
 			err,
@@ -82,7 +82,7 @@ func (ep *EventProcessor) fireAndForget(
 	if locked || bypassLock {
 		if err := ep.eventProvider.FireScraperRequest(logger, ev); err != nil {
 			logger.Errorw("Failed to fire crawler request", "error", err)
-			return errors.NewUnexpectedError(
+			return errors.NewEventProviderError(
 				"Failed to fire crawler request",
 				nil,
 				err,
@@ -93,7 +93,7 @@ func (ep *EventProcessor) fireAndForget(
 	} else {
 		if err := ep.state.AddPendingRequests(ctx, []uuid.UUID{ev.RequestID}, ev.Domain); err != nil {
 			logger.Errorw("Failed to add pending request", "error", err)
-			return errors.NewUnexpectedError("Failed to add pending request", nil, err)
+			return errors.NewStateProviderError("Failed to add pending request", nil, err)
 		} else {
 			logger.Debug("Added URL to list of pending URLs for domain")
 		}
@@ -127,31 +127,37 @@ func (ep *EventProcessor) emitIncomingRequests(
 			)
 			return nil, err
 		}
-		err = ep.state.SaveRequestBody(
+		if err = ep.state.SaveRequestBody(
 			ctx,
 			ev.RequestID,
 			serializedBody,
 			ev.Domain,
-		)
-		if err != nil {
+		); err != nil {
 			logger.Errorw(
 				"Error while saving request body", "error", err,
 			)
-			return nil, err
+			return nil, errors.NewStateProviderError(
+				"Error while saving request body",
+				nil,
+				err,
+			)
 		}
 
-		err = ep.eventProvider.FireIncomingRequest(zap.S(),
+		if err := ep.eventProvider.FireIncomingRequest(zap.S(),
 			messaging.IncomingRequestEvent{
 				RequestID:  uuid.New(),
 				Domain:     ev.Domain,
 				Request:    request,
 				CallbackCh: chs[i],
-			})
-		if err != nil {
+			}); err != nil {
 			logger.Errorw(
 				"Error while firing crawler request", "error", err,
 			)
-			return nil, err
+			return nil, errors.NewEventProviderError(
+				"Error while firing crawler request",
+				nil,
+				err,
+			)
 		}
 	}
 
