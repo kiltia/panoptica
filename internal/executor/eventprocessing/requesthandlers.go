@@ -342,11 +342,7 @@ func llmHandler(
 			logger.Errorw("Error while emitting requests", "error", err)
 			return models.ExecutorResponse{
 				Responses: responses,
-				Error: errors.NewUnexpectedError(
-					"Error while emitting requests",
-					nil,
-					err,
-				),
+				Error:     err,
 			}
 		}
 		// TODO(nrydanov): Remove control flow from here as it's awful
