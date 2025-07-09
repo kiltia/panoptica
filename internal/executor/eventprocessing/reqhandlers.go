@@ -546,10 +546,11 @@ func llmHandler(
 	successPages := make([]string, 0)
 	for _, r := range traversedPages {
 		if r.Error == nil {
-			if r.FinalUrl == "" {
-				logger.Errorw("Final URL is empty for response with empty error", "response", r)
+			if r.FinalUrl != "" {
+				successPages = append(successPages, r.FinalUrl)
+			} else {
+				logger.Warnw("Final URL is empty for response with empty error so it will be skipped", "response", r)
 			}
-			successPages = append(successPages, r.FinalUrl)
 		}
 	}
 
