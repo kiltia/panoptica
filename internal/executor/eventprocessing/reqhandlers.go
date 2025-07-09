@@ -233,9 +233,9 @@ func performURLSelection(
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 	processedUrls map[string]models.ScrapeResponse,
+	rootUrl *url.URL,
 	candidates []string,
 ) []string {
-	parsedUrl, _ := url.Parse(ev.Request.Url)
 	// NOTE(nrydanov): It is okay to perform this check even if we passed
 	// parse_rebots_txt=false, because robots is empty in this case.
 	filteredUrls := functools.Filter(candidates, func(url string) bool {
@@ -256,7 +256,7 @@ func performURLSelection(
 	// NOTE(nrydanov): This removing bad extensions, links outside the domain
 	// and other stuff
 	filteredUrls = functools.Filter(filteredUrls, func(cand string) bool {
-		return urls.IsUseful(models.ScrapedURL{FinalURL: cand, Type: "href"}, *parsedUrl)
+		return urls.IsUseful(models.ScrapedURL{FinalURL: cand, Type: "href"}, *rootUrl)
 	})
 
 	// NOTE(nrydanov): Filter out URLs that can't be parsed and empty URLS
@@ -412,6 +412,7 @@ func traversePages(
 	logger.Debugw("Started traversing page")
 	parsedUrls := []string{ev.Request.Url}
 	traversedPages := make(TraversedPages)
+	var rootUrl *url.URL
 	var err error
 	for d := range ev.Request.Depth {
 		nResponses := len(traversedPages)
@@ -435,6 +436,7 @@ func traversePages(
 				ev,
 				robots,
 				traversedPages,
+				rootUrl,
 				parsedUrls,
 			)
 			// NOTE(nrydanov): This condition is required to avoid request
@@ -459,6 +461,7 @@ func traversePages(
 				ev,
 				robots,
 				traversedPages,
+				rootUrl,
 				filteredUrls,
 			)
 			// NOTE(nrydanov): If there are no more URLs to process or
@@ -487,6 +490,9 @@ func traversePages(
 		)
 		parsedUrls = []string{}
 		for r := range extracted {
+			if len(traversedPages) == 0 {
+				rootUrl, _ = url.Parse(r.FinalUrl)
+			}
 			parsedUrls = append(
 				parsedUrls,
 				functools.Map(
