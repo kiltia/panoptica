@@ -11,6 +11,7 @@ const (
 	ErrorCodeStateProviderError ErrorCode = "state_provider_error"
 	ErrorCodeStorageError       ErrorCode = "storage_provider_error"
 	ErrorCodePubsubError        ErrorCode = "pubsub_provider_error"
+	ErrorCodeLLMError           ErrorCode = "llm_error"
 
 	// type: Content
 	ErrorCodeDecodeError         ErrorCode = "decode_error"

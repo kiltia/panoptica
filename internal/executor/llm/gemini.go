@@ -124,7 +124,7 @@ func (gp *GeminiProcessor) Process(
 	schema json.RawMessage,
 	content string,
 ) (models.LLMResponse, error) {
-	zap.S().Debugw("Started processing")
+	zap.S().Debugw("Started processing page using Gemini processor")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
 		zap.S().

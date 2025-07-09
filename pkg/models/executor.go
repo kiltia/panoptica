@@ -31,10 +31,20 @@ type TaskOptions struct {
 	Schema json.RawMessage `binding:"omitempty" json:"schema"`
 }
 
+type TaskResult struct {
+	URL    string          `json:"url,omitempty"`
+	Result json.RawMessage `json:"result"`
+}
+
+type LLMResult struct {
+	PageResults   []TaskResult `json:"page_results"`
+	ReducedResult TaskResult   `json:"result"`
+}
+
 type ExecutorResponse struct {
-	Responses  []ScrapeResponse `json:"responses"`
-	Error      error            `json:"error,omitempty"`
-	TaskResult json.RawMessage  `json:"task_result,omitempty"`
+	Responses []ScrapeResponse `json:"responses"`
+	Error     error            `json:"error,omitempty"`
+	LLMResult LLMResult        `json:"llm_result"`
 }
 
 type LLMExecutionOptions struct {
@@ -64,6 +74,8 @@ type ExecutorRequest struct {
 	/* Both LLM and WV modes */
 	// Selects max number of URLs will be scraped from domain
 	MaxUsefulUrls int `form:"max_useful_urls" binding:"omitempty"`
+
+	Depth int `form:"depth" binding:"omitempty"`
 
 	/* LLM Mode */
 	// These options controls LLM mode behaviour

@@ -26,6 +26,7 @@ llm-test:
         force_refresh=={{force_refresh}} \
         mode==llm \
         max_useful_urls==5 \
+        depth==2 \
         polite=={{polite}} < examples/llm.json
 
 table-test:

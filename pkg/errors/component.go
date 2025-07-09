@@ -81,3 +81,16 @@ func NewStorageProviderError(
 		inner...,
 	)
 }
+
+func NewLLMError(
+	reason string,
+	debugInfo map[string]any,
+	inner ...error,
+) *ScraperError {
+	return NewComponentError(
+		ErrorCodeLLMError,
+		reason,
+		debugInfo,
+		inner...,
+	)
+}

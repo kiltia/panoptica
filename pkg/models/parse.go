@@ -96,11 +96,9 @@ type ScrapeResponse struct {
 	HeadlessUsed     bool                      `json:"headless_used"`
 	RequestUserAgent string                    `json:"request_user_agent"`
 	Parsed           HtmlData                  `json:"parsed"`
-	// NOTE(nrydanov): Will be filled only in LLM mode
-	TaskResult      LLMResponse          `json:"task_result,omitzero"`
-	Error           *errors.ScraperError `json:"error"`
-	TriedUrlOptions []string             `json:"tried_url_options"`
-	RobotsTxt       *string              `json:"-"`
+	Error            *errors.ScraperError      `json:"error"`
+	TriedUrlOptions  []string                  `json:"tried_url_options"`
+	RobotsTxt        *string                   `json:"-"`
 }
 
 func (resp *ScrapeResponse) AddRequestData(
