@@ -14,7 +14,7 @@ func ExtractUsefulUrls(
 	filtered := make(map[string]models.ScrapedURL, len(urls))
 	for _, url := range urls {
 		if IsUseful(url, *originURL) {
-			filtered[url.FinalURL] = url
+			filtered[url.URL] = url
 		}
 	}
 

@@ -134,7 +134,7 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	if err := ep.state.AddActiveRequest(
 		ctx,
-		body.Url,
+		body.URL,
 	); err != nil {
 		logger.Errorw("Error while adding active request", "error", err)
 		return errors.NewStateProviderError(
@@ -144,7 +144,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 	}
 	defer func() {
-		if err := ep.state.DeleteActiveRequest(ctx, body.Url); err != nil {
+		if err := ep.state.DeleteActiveRequest(ctx, body.URL); err != nil {
 			logger.Errorw("Failed to delete active request", "error", err)
 		}
 	}()
@@ -215,7 +215,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 		"Handling incoming request",
 	)
 
-	url := event.Request.Url
+	url := event.Request.URL
 	// NOTE(nrydanov): Request patch actions
 	{
 		event.Domain, err = urls.GetDomain(url)

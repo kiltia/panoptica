@@ -105,7 +105,7 @@ func (ep *EventProcessor) fireAndForget(
 func (ep *EventProcessor) emitIncomingRequests(
 	ctx context.Context,
 	logger *zap.SugaredLogger,
-	urls []string,
+	urls []models.ScrapedURL,
 	ev messaging.IncomingRequestEvent,
 ) (<-chan models.ExecutorResponse, error) {
 	request := ev.Request
@@ -118,7 +118,7 @@ func (ep *EventProcessor) emitIncomingRequests(
 	}
 
 	for i, url := range urls {
-		request.Url = url
+		request.URL = url.FinalURL()
 		// TODO(nrydanov): Do there smth better
 		serializedBody, err := json.Marshal(request)
 		if err != nil {

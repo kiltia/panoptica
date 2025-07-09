@@ -93,7 +93,7 @@ func (ep *EventProcessor) IncomingRequestProcessor(
 			logger := zap.S().With(
 				"request_id", ev.RequestID.String(),
 				"domain", ev.Domain,
-				"url", ev.Request.Url,
+				"url", ev.Request.URL,
 			)
 			// NOTE(nrydanov): This is required as handling incoming request
 			// is blocking, so we can reach the limit of processors

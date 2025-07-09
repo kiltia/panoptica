@@ -38,9 +38,21 @@ type TaskResult struct {
 	Error       *errors.ScraperError `json:"error"`
 }
 
+type Step struct {
+	AvailableURLs       []string `json:"available_urls"`
+	PrefilteredURLs     []string `json:"prefiltered_urls"`
+	SuggestedURLs       []string `json:"suggested_urls"`
+	SelectedURLs        []string `json:"selected_urls"`
+	FilteredByRobots    []string `json:"filtered_by_robots"`
+	FilteredAsTraversed []string `json:"filtered_as_traversed"`
+	FilteredAsUseless   []string `json:"filtered_as_useless"`
+	FilteredAsNotParsed []string `json:"filtered_as_not_parsed"`
+}
+
 type LLMResult struct {
 	Results       []TaskResult `json:"results"`
 	ReducedResult TaskResult   `json:"reduced"`
+	Steps         []*Step      `json:"steps"`
 }
 
 type ExecutorResponse struct {
@@ -114,7 +126,7 @@ type PartialParsed struct {
 func (r *PartialParseBody) GetScrapedUrls() []string {
 	var urls []string
 	for _, url := range r.Parsed.Urls {
-		urls = append(urls, url.FinalURL)
+		urls = append(urls, url.URL)
 	}
 	return urls
 }

@@ -12,6 +12,8 @@ import (
 
 var UsefulExtensions = []string{
 	".html",
+	".css",
+	".js",
 }
 
 func GetDomain(input string) (string, error) {
@@ -30,7 +32,7 @@ func GetDomain(input string) (string, error) {
 }
 
 func sameDomain(cu models.ScrapedURL, otherURL url.URL) bool {
-	finalURL, _ := url.Parse(cu.FinalURL)
+	finalURL, _ := url.Parse(cu.URL)
 	partsTarget := strings.Split(finalURL.Hostname(), ".")
 	partsDomain := strings.Split(otherURL.Hostname(), ".")
 	if len(partsDomain) > len(partsTarget) {
@@ -45,12 +47,12 @@ func sameDomain(cu models.ScrapedURL, otherURL url.URL) bool {
 }
 
 func IsUseful(cu models.ScrapedURL, hostURL url.URL) bool {
-	finalURL, _ := url.Parse(cu.FinalURL)
+	finalURL, _ := url.Parse(cu.URL)
 	hostURL.Fragment = ""
 	pathExt := path.Ext(finalURL.Path)
 	extOk := pathExt == "" || slices.Contains(UsefulExtensions, pathExt)
 
 	return finalURL.Hostname() != "" && sameDomain(cu, hostURL) &&
 		cu.Type == "href" &&
-		extOk && cu.FinalURL != hostURL.String()
+		extOk && cu.URL != hostURL.String()
 }

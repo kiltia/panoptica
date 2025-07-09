@@ -10,7 +10,7 @@ import (
 	"go.uber.org/zap"
 )
 
-const EventProviderTimeout = time.Second * 10
+const EventProviderTimeout = time.Second * 120
 
 type BareEventProvider struct {
 	IncomingRequests chan messaging.IncomingRequestEvent

@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"slices"
 	"text/template"
 	"time"
 
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
+	"crawler/pkg/util/functools"
 
 	"go.uber.org/zap"
 	"google.golang.org/genai"
@@ -53,8 +55,8 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	prompt string,
 	model string,
 	schema json.RawMessage,
-	urls []string,
-) ([]string, error) {
+	urls []models.ScrapedURL,
+) ([]models.ScrapedURL, error) {
 	zap.S().Debugw("Started extracting useful URLs")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
@@ -76,11 +78,13 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	}
 
 	type data struct {
-		Urls []string
+		Urls []models.ShortUrlInfo
 	}
 
 	var result bytes.Buffer
-	if err = tmpl.Execute(&result, data{Urls: urls[:min(len(urls), 1000)]}); err != nil {
+	if err = tmpl.Execute(&result, data{Urls: functools.Map(urls, func(u models.ScrapedURL) models.ShortUrlInfo {
+		return u.AsShortUrlInput()
+	})}); err != nil {
 		zap.S().Errorw("Error while executing Go template", "err", err)
 		return nil, err
 	}
@@ -90,6 +94,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	ctx, cancel := context.WithTimeout(ctx, gp.timeout)
 	defer cancel()
 
+	t := float32(0.0)
 	r, err := gp.client.Models.GenerateContent(
 		ctx,
 		model,
@@ -97,6 +102,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 		&genai.GenerateContentConfig{
 			ResponseMIMEType: "application/json",
 			ResponseSchema:   parsedSchema,
+			Temperature:      &t,
 		},
 	)
 	if err != nil {
@@ -117,13 +123,20 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 			"Error while unmarshalling response, no URLs will be returned",
 			"error", err,
 		)
-		return []string{}, errors.NewLLMError(
+		return []models.ScrapedURL{}, errors.NewLLMError(
 			"LLM response is not valid JSON",
 			map[string]any{"response": string(text)},
 		)
 	}
 
-	return response, nil
+	var resultUrls []models.ScrapedURL
+	for _, cand := range urls {
+		if slices.Contains(response, cand.FinalURL()) {
+			resultUrls = append(resultUrls, cand)
+		}
+	}
+
+	return resultUrls, nil
 }
 
 func (gp *GeminiProcessor) Process(
@@ -168,6 +181,7 @@ func (gp *GeminiProcessor) Process(
 	ctx, cancel := context.WithTimeout(ctx, gp.timeout)
 	defer cancel()
 
+	t := float32(0.0)
 	r, err := gp.client.Models.GenerateContent(
 		ctx,
 		model,
@@ -175,6 +189,7 @@ func (gp *GeminiProcessor) Process(
 		&genai.GenerateContentConfig{
 			ResponseMIMEType: "application/json",
 			ResponseSchema:   parsedSchema,
+			Temperature:      &t,
 		},
 	)
 	if err != nil {
