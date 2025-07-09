@@ -53,7 +53,7 @@ const (
 type RuntimeConfig struct {
 	KafkaConsumerWorkers   int                 `env:"KAFKA_CONSUMER_WORKERS, default=1"`
 	IncomingRequestWorkers int                 `env:"INCOMING_REQUEST_WORKERS, default=1"`
-	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=20"`
+	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=100"`
 	ScraperResponseWorkers int                 `env:"SCRAPER_RESPONSE_WORKERS, default=1"`
 	EventProvider          EventProviderType   `env:"EVENT_PROVIDER, default=inmemory"`
 	TaskExecutor           TaskExecutorType    `env:"TASK_EXECUTOR, default=resty"`
@@ -122,7 +122,8 @@ type OpenAIConfig struct {
 }
 
 type GeminiConfig struct {
-	ApiKey string `env:"API_KEY"`
+	ApiKey  string        `env:"API_KEY"`
+	Timeout time.Duration `env:"TIMEOUT, default=60s"`
 }
 
 type Config struct {

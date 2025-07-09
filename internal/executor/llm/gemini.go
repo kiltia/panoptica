@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"text/template"
+	"time"
 
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
@@ -14,15 +15,19 @@ import (
 )
 
 type GeminiProcessor struct {
-	client *genai.Client
+	client  *genai.Client
+	timeout time.Duration
 }
 
 func (gp *GeminiProcessor) Available() bool {
 	return gp.client != nil
 }
 
-func NewGeminiProcessor(client *genai.Client) *GeminiProcessor {
-	return &GeminiProcessor{client: client}
+func NewGeminiProcessor(
+	client *genai.Client,
+	timeout time.Duration,
+) *GeminiProcessor {
+	return &GeminiProcessor{client: client, timeout: timeout}
 }
 
 func (gp *GeminiProcessor) deserializeSchema(
@@ -82,7 +87,8 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 
 	processed := result.String()
 
-	zap.S().Debugw("Sending request to LLM", "request", processed)
+	ctx, cancel := context.WithTimeout(ctx, gp.timeout)
+	defer cancel()
 
 	r, err := gp.client.Models.GenerateContent(
 		ctx,
@@ -111,7 +117,10 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 			"Error while unmarshalling response, no URLs will be returned",
 			"error", err,
 		)
-		return []string{}, nil
+		return []string{}, errors.NewLLMError(
+			"LLM response is not valid JSON",
+			map[string]any{"response": string(text)},
+		)
 	}
 
 	return response, nil
@@ -155,7 +164,9 @@ func (gp *GeminiProcessor) Process(
 		return models.LLMResponse{}, err
 	}
 	processed := result.String()
-	zap.S().Debugw("Sending request to LLM", "request", processed)
+
+	ctx, cancel := context.WithTimeout(ctx, gp.timeout)
+	defer cancel()
 
 	r, err := gp.client.Models.GenerateContent(
 		ctx,
@@ -172,7 +183,13 @@ func (gp *GeminiProcessor) Process(
 		return models.LLMResponse{}, err
 	}
 
-	text := r.Candidates[0].Content.Parts[0].Text
-
-	return models.LLMResponse(text), nil
+	var text []byte
+	for _, parts := range r.Candidates[0].Content.Parts {
+		text = append(text, parts.Text...)
+	}
+	if json.Valid(text) {
+		return models.LLMResponse(text), nil
+	} else {
+		return text, errors.NewLLMError("LLM response is not valid JSON", map[string]any{"response": string(text)})
+	}
 }

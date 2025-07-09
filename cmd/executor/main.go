@@ -97,7 +97,10 @@ func main() {
 			}
 		}()
 
-		llmProcessor := llm.NewGeminiProcessor(clients.GetGemini())
+		llmProcessor := llm.NewGeminiProcessor(
+			clients.GetGemini(),
+			cfg.Gemini.Timeout,
+		)
 
 		eventProcessor := ep.NewEventProcessor(
 			initStateProvider(ctx, cfg, &clients),

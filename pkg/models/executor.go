@@ -32,13 +32,15 @@ type TaskOptions struct {
 }
 
 type TaskResult struct {
-	URL    string          `json:"url,omitempty"`
-	Result json.RawMessage `json:"result"`
+	SourceURL   string               `json:"source_url,omitempty"`
+	OriginalURL string               `json:"original_url,omitempty"`
+	Result      json.RawMessage      `json:"result"`
+	Error       *errors.ScraperError `json:"error"`
 }
 
 type LLMResult struct {
-	PageResults   []TaskResult `json:"page_results"`
-	ReducedResult TaskResult   `json:"result"`
+	Results       []TaskResult `json:"results"`
+	ReducedResult TaskResult   `json:"reduced"`
 }
 
 type ExecutorResponse struct {

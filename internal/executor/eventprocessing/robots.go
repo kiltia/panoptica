@@ -31,7 +31,7 @@ func (ep *EventProcessor) getRobotsTxt(
 	return robotstxt.FromStatusAndBytes(resp.StatusCode(), resp.Bytes())
 }
 
-func (ep *EventProcessor) checkRobotsTxt(
+func checkRobotsTxt(
 	logger *zap.SugaredLogger,
 	robotsData robotstxt.RobotsData,
 	requestUrl string,
