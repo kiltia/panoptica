@@ -6,11 +6,11 @@ url := 'https://apple.com'
 force_refresh := 'true'
 headless_browser := 'smart'
 mode := 'llm'
-polite := 'true'
+polite := 'false'
 
 
 parse-test:
-    http POST {{host}}:{{port}}/parse \
+    http GET {{host}}:{{port}}/parse \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='{{url}}' \
         headless_browser=={{headless_browser}} \
@@ -25,8 +25,8 @@ llm-test:
         headless_browser=={{headless_browser}} \
         force_refresh=={{force_refresh}} \
         mode==llm \
-        max_useful_urls==5 \
-        depth==2 \
+        max_useful_urls==20 \
+        depth==3 \
         polite=={{polite}} < examples/llm.json
 
 table-test:
