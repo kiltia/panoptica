@@ -1,8 +1,13 @@
 package models
 
+type ShortUrlInfo struct {
+	URL        string `json:"url"`
+	AnchorText string `json:"anchor_text"`
+}
+
 type ScrapedURL struct {
 	Original   string        `json:"original"`
-	FinalURL   string        `json:"url"`
+	URL        string        `json:"url"`
 	Type       string        `json:"type"`
 	TagName    string        `json:"tag_name"`
 	AnchorText *string       `json:"anchor_text"`
@@ -10,12 +15,28 @@ type ScrapedURL struct {
 	PathText   string        `json:"-"`
 }
 
+func (cu ScrapedURL) FinalURL() string {
+	if cu.URL == "" {
+		return cu.Original
+	} else {
+		return cu.URL
+	}
+}
+
 func (cu ScrapedURL) AsDiscovererInput() (string, string) {
 	anchorText := ""
 	if cu.AnchorText != nil {
 		anchorText = *cu.AnchorText
 	}
-	return anchorText, getPathText(cu.FinalURL)
+	return anchorText, getPathText(cu.URL)
+}
+
+func (cu ScrapedURL) AsShortUrlInput() ShortUrlInfo {
+	anchorText := ""
+	if cu.AnchorText != nil {
+		anchorText = *cu.AnchorText
+	}
+	return ShortUrlInfo{URL: cu.FinalURL(), AnchorText: anchorText}
 }
 
 type AttributeInfo struct {

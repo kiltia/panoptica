@@ -52,7 +52,7 @@ func (hp *HtmlParser) Parse(
 	}
 
 	strUrls := ft.Map(parsedUrls, func(cu models.ScrapedURL) string {
-		return cu.FinalURL
+		return cu.URL
 	})
 
 	return models.HtmlData{
@@ -149,7 +149,7 @@ func (hp *HtmlParser) ExtractUrls(
 					}
 					url := models.ScrapedURL{
 						Original:   originalUrl,
-						FinalURL:   finalUrl,
+						URL:        finalUrl,
 						Type:       pattern,
 						TagName:    n.Data,
 						AnchorText: anchorText,

@@ -53,7 +53,7 @@ func GetParse(c *gin.Context) {
 	resp.AddRequestData(&req)
 
 	opts := fetcher.FetchOptions{
-		Url:             req.Url,
+		Url:             req.URL,
 		Strat:           req.HeadlessStrategy,
 		ForceRefresh:    req.ForceRefresh,
 		UrlParser:       req.Parser,

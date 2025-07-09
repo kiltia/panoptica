@@ -26,7 +26,7 @@ const (
 )
 
 type ScrapeRequest struct {
-	Url string `form:"url" binding:"required" json:"url" extensions:"x-order=1"`
+	URL string `form:"url" binding:"required" json:"url" extensions:"x-order=1"`
 
 	// Don't return full response, only listed fields.
 	Fields []string `form:"field" json:"fields,omitempty"`
@@ -105,7 +105,7 @@ func (resp *ScrapeResponse) AddRequestData(
 	request *ScrapeRequest,
 ) {
 	resp.Request = *request
-	resp.OriginalUrl = request.Url
+	resp.OriginalUrl = request.URL
 	resp.Parser = request.Parser
 }
 
