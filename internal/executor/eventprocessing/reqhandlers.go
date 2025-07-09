@@ -235,6 +235,7 @@ func performURLSelection(
 	processedUrls map[string]models.ScrapeResponse,
 	candidates []string,
 ) []string {
+	parsedUrl, _ := url.Parse(ev.Request.Url)
 	// NOTE(nrydanov): It is okay to perform this check even if we passed
 	// parse_rebots_txt=false, because robots is empty in this case.
 	filteredUrls := functools.Filter(candidates, func(url string) bool {
@@ -250,6 +251,12 @@ func performURLSelection(
 	filteredUrls = functools.Filter(filteredUrls, func(url string) bool {
 		_, ok := processedUrls[url]
 		return !ok
+	})
+
+	// NOTE(nrydanov): This removing bad extensions, links outside the domain
+	// and other stuff
+	filteredUrls = functools.Filter(filteredUrls, func(cand string) bool {
+		return urls.IsUseful(models.ScrapedURL{FinalURL: cand, Type: "href"}, *parsedUrl)
 	})
 
 	// NOTE(nrydanov): Filter out URLs that can't be parsed and empty URLS
@@ -539,6 +546,9 @@ func llmHandler(
 	successPages := make([]string, 0)
 	for _, r := range traversedPages {
 		if r.Error == nil {
+			if r.FinalUrl == "" {
+				logger.Errorw("Final URL is empty for response with empty error", "response", r)
+			}
 			successPages = append(successPages, r.FinalUrl)
 		}
 	}
