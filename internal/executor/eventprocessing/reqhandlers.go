@@ -310,7 +310,7 @@ func performURLSelection(
 		})
 	} else {
 		slices.SortFunc(filteredUrls, func(a, b models.ScrapedURL) int {
-			return len([]rune(a.FinalURL())) - len([]rune(b.FinalURL()))
+			return len(a.FinalURL()) - len(b.FinalURL())
 		})
 	}
 
