@@ -231,6 +231,7 @@ func performURLSelection(
 	robots *robotstxt.RobotsData,
 	traversed TraversedPages,
 	stepInfo *models.Step,
+	mainPageURL *url.URL,
 	candidates []urls.ScrapedURL,
 ) []urls.ScrapedURL {
 	// NOTE(nrydanov): It is okay to perform this check even if we passed
@@ -275,7 +276,7 @@ func performURLSelection(
 		filteredUrls,
 		func(cand urls.ScrapedURL) bool {
 			finalURL := cand.FinalURL()
-			useful := urls.IsUseful(cand, ev.Request.ParsedURL)
+			useful := urls.IsUseful(cand, *mainPageURL)
 			if !useful {
 				stepInfo.FilteredAsUseless = append(
 					stepInfo.FilteredAsUseless,
@@ -443,6 +444,7 @@ func traversePages(
 	}
 	traversedPages := make(TraversedPages)
 	var err error
+	var mainPageUrl *url.URL
 	steps := make([]*models.Step, ev.Request.Depth)
 	for d := range ev.Request.Depth {
 		scrapedSlice := slices.Collect(maps.Values(scrapedUrls))
@@ -472,6 +474,7 @@ func traversePages(
 				robots,
 				traversedPages,
 				&stepInfo,
+				mainPageUrl,
 				scrapedSlice,
 			)
 			if config.C.Executor.StableUsefulUrls {
@@ -510,6 +513,7 @@ func traversePages(
 				robots,
 				traversedPages,
 				&stepInfo,
+				mainPageUrl,
 				filteredUrls,
 			)
 			// NOTE(nrydanov): If there are no more URLs to process or
@@ -548,6 +552,12 @@ func traversePages(
 				scrapedUrls[u.FinalURL()] = u
 			}
 			traversedPages[r.FinalUrl] = r
+			if mainPageUrl == nil {
+				mainPageUrl, err = urls.ParseRawURL(r.FinalUrl)
+				if err != nil {
+					return traversedPages, steps, err
+				}
+			}
 		}
 
 		zap.S().Debugw(fmt.Sprintf("Saved %d responses", len(traversedPages)))

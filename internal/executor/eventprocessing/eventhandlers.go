@@ -217,7 +217,11 @@ func (ep *EventProcessor) handleIncomingRequest(
 
 	// NOTE(nrydanov): Request patch actions
 	{
-		event.Domain = urls.GetDomain(event.Request.ParsedURL)
+		parsedURL, err := urls.ParseRawURL(event.Request.URL)
+		if err != nil {
+			return models.ExecutorResponse{Error: err}
+		}
+		event.Domain = urls.GetDomain(*parsedURL)
 		// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it in request.
 		event.Request.SkipRobotsCheck = true
 	}

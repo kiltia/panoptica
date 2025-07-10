@@ -96,10 +96,14 @@ func TestUrlParsing(t *testing.T) {
 			err:      false,
 		},
 		{
-			name:     "Simple valid URL with path and www",
-			url:      "https://www.example.com/path",
-			expected: url.URL{Scheme: "https", Host: "www.example.com", Path: "/path"},
-			err:      false,
+			name: "Simple valid URL with path and www",
+			url:  "https://www.example.com/path",
+			expected: url.URL{
+				Scheme: "https",
+				Host:   "www.example.com",
+				Path:   "/path",
+			},
+			err: false,
 		},
 		{
 			name:     "Valid URL without scheme",
@@ -108,9 +112,14 @@ func TestUrlParsing(t *testing.T) {
 			err:      false,
 		},
 		{
-			url:      "https://www.example.com/path?query=1",
-			expected: url.URL{Scheme: "https", Host: "www.example.com", Path: "/path", RawQuery: "query=1"},
-			err:      false,
+			url: "https://www.example.com/path?query=1",
+			expected: url.URL{
+				Scheme:   "https",
+				Host:     "www.example.com",
+				Path:     "/path",
+				RawQuery: "query=1",
+			},
+			err: false,
 		},
 	}
 	for _, tc := range testcases {

@@ -1,8 +1,6 @@
 package models
 
 import (
-	"net/url"
-
 	"crawler/pkg/errors"
 	"crawler/pkg/urls"
 
@@ -25,8 +23,6 @@ const (
 
 type ScrapeRequest struct {
 	URL string `form:"url" binding:"required" json:"url" extensions:"x-order=1"`
-
-	ParsedURL url.URL `json:"-"`
 
 	// Don't return full response, only listed fields.
 	Fields []string `form:"field" json:"fields,omitempty"`
