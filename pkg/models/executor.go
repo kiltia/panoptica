@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"crawler/pkg/errors"
+	"crawler/pkg/urls"
 
 	"github.com/gin-gonic/gin"
 )
@@ -115,12 +116,14 @@ func (r *ExecutorRequest) FromContext(
 			nil,
 		)
 	}
+	parsedUrl, err := urls.ParseRawURL(r.URL)
+	r.ParsedURL = *parsedUrl
 	// TODO(nrydanov): Add per-mode validation here (see https://github.com/kiltia/crawler/issues/174)
-	return nil
+	return err
 }
 
 type PartialParsed struct {
-	Urls []ScrapedURL `json:"urls"`
+	Urls []urls.ScrapedURL `json:"urls"`
 }
 
 func (r *PartialParseBody) GetScrapedUrls() []string {

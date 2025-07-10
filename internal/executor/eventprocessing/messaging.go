@@ -8,6 +8,7 @@ import (
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
+	"crawler/pkg/urls"
 	"crawler/pkg/util/channels"
 
 	"github.com/google/uuid"
@@ -105,7 +106,7 @@ func (ep *EventProcessor) fireAndForget(
 func (ep *EventProcessor) emitIncomingRequests(
 	ctx context.Context,
 	logger *zap.SugaredLogger,
-	urls []models.ScrapedURL,
+	urls []urls.ScrapedURL,
 	ev messaging.IncomingRequestEvent,
 ) (<-chan models.ExecutorResponse, error) {
 	request := ev.Request

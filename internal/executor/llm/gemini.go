@@ -10,6 +10,7 @@ import (
 
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
+	"crawler/pkg/urls"
 	"crawler/pkg/util/functools"
 
 	"go.uber.org/zap"
@@ -55,8 +56,8 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	prompt string,
 	model string,
 	schema json.RawMessage,
-	urls []models.ScrapedURL,
-) ([]models.ScrapedURL, error) {
+	candidates []urls.ScrapedURL,
+) ([]urls.ScrapedURL, error) {
 	zap.S().Debugw("Started extracting useful URLs")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
@@ -78,12 +79,12 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	}
 
 	type data struct {
-		Urls []models.ShortUrlInfo
+		Urls []urls.ShortUrlInfo
 	}
 
 	var result bytes.Buffer
-	if err = tmpl.Execute(&result, data{Urls: functools.Map(urls, func(u models.ScrapedURL) models.ShortUrlInfo {
-		return u.AsShortUrlInput()
+	if err = tmpl.Execute(&result, data{Urls: functools.Map(candidates, func(u urls.ScrapedURL) urls.ShortUrlInfo {
+		return u.AsShortURLInput()
 	})}); err != nil {
 		zap.S().Errorw("Error while executing Go template", "err", err)
 		return nil, err
@@ -123,14 +124,14 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 			"Error while unmarshalling response, no URLs will be returned",
 			"error", err,
 		)
-		return []models.ScrapedURL{}, errors.NewLLMError(
+		return []urls.ScrapedURL{}, errors.NewLLMError(
 			"LLM response is not valid JSON",
 			map[string]any{"response": string(text)},
 		)
 	}
 
-	var resultUrls []models.ScrapedURL
-	for _, cand := range urls {
+	var resultUrls []urls.ScrapedURL
+	for _, cand := range candidates {
 		if slices.Contains(response, cand.FinalURL()) {
 			resultUrls = append(resultUrls, cand)
 		}

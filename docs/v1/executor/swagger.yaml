@@ -3,6 +3,12 @@ definitions:
     enum:
     - ""
     - unexpected
+    - event_provider_error
+    - executor_error
+    - state_provider_error
+    - storage_provider_error
+    - pubsub_provider_error
+    - llm_error
     - decode_error
     - invalid_byte
     - robots_txt_parse_error
@@ -19,6 +25,7 @@ definitions:
     - simple_timeout
     - headless_timeout
     - executor_timeout
+    - event_provider_timeout
     - certificate_error
     - headless_not_enabled
     - feature_not_implemented
@@ -26,6 +33,12 @@ definitions:
     x-enum-varnames:
     - ErrorCodeNone
     - ErrorCodeUnexpected
+    - ErrorCodeEventProviderError
+    - ErrorCodeExecutorError
+    - ErrorCodeStateProviderError
+    - ErrorCodeStorageError
+    - ErrorCodePubsubError
+    - ErrorCodeLLMError
     - ErrorCodeDecodeError
     - ErrorCodeInvalidByte
     - ErrorCodeRobotsTxtParseError
@@ -42,6 +55,7 @@ definitions:
     - ErrorCodeSimpleTimeout
     - ErrorCodeHeadlessTimeout
     - ErrorCodeExecutorTimeout
+    - ErrorCodeEventProviderTimeout
     - ErrorCodeCertificateError
     - ErrorCodeHeadlessNotEnabled
     - ErrorCodeFeatureNotImplemented
@@ -87,21 +101,6 @@ definitions:
         type: string
       retryable:
         type: boolean
-    type: object
-  models.AttributeInfo:
-    properties:
-      alt:
-        type: string
-      hreflang:
-        type: string
-      rel:
-        type: string
-      sizes:
-        type: string
-      title:
-        type: string
-      type:
-        type: string
     type: object
   models.CacheEntry-models_CachedWebpage:
     properties:
@@ -215,13 +214,11 @@ definitions:
   models.ExecutorResponse:
     properties:
       error: {}
+      llm_result:
+        $ref: '#/definitions/models.LLMResult'
       responses:
         items:
           $ref: '#/definitions/models.ScrapeResponse'
-        type: array
-      task_result:
-        items:
-          type: integer
         type: array
     type: object
   models.FacebookProperties:
@@ -279,7 +276,7 @@ definitions:
         $ref: '#/definitions/models.TwitterProperties'
       urls:
         items:
-          $ref: '#/definitions/models.ScrapedURL'
+          $ref: '#/definitions/urls.ScrapedURL'
         type: array
       warnings:
         items:
@@ -308,6 +305,19 @@ definitions:
         allOf:
         - $ref: '#/definitions/models.TaskOptions'
         description: These options control URL selection behaviour
+    type: object
+  models.LLMResult:
+    properties:
+      reduced:
+        $ref: '#/definitions/models.TaskResult'
+      results:
+        items:
+          $ref: '#/definitions/models.TaskResult'
+        type: array
+      steps:
+        items:
+          $ref: '#/definitions/models.Step'
+        type: array
     type: object
   models.ScrapeRequest:
     properties:
@@ -383,30 +393,10 @@ definitions:
         type: number
       status:
         type: integer
-      task_result:
-        description: 'NOTE(nrydanov): Will be filled only in LLM mode'
-        items:
-          type: integer
-        type: array
       tried_url_options:
         items:
           type: string
         type: array
-    type: object
-  models.ScrapedURL:
-    properties:
-      anchor_text:
-        type: string
-      attributes:
-        $ref: '#/definitions/models.AttributeInfo'
-      original:
-        type: string
-      tag_name:
-        type: string
-      type:
-        type: string
-      url:
-        type: string
     type: object
   models.SocialLinks:
     properties:
@@ -439,6 +429,41 @@ definitions:
           type: string
         type: array
     type: object
+  models.Step:
+    properties:
+      available_urls:
+        items:
+          type: string
+        type: array
+      filtered_as_not_parsed:
+        items:
+          type: string
+        type: array
+      filtered_as_traversed:
+        items:
+          type: string
+        type: array
+      filtered_as_useless:
+        items:
+          type: string
+        type: array
+      filtered_by_robots:
+        items:
+          type: string
+        type: array
+      prefiltered_urls:
+        items:
+          type: string
+        type: array
+      selected_urls:
+        items:
+          type: string
+        type: array
+      suggested_urls:
+        items:
+          type: string
+        type: array
+    type: object
   models.TaskOptions:
     properties:
       prompt:
@@ -448,11 +473,54 @@ definitions:
           type: integer
         type: array
     type: object
+  models.TaskResult:
+    properties:
+      error:
+        $ref: '#/definitions/errors.ScraperError'
+      original_url:
+        type: string
+      result:
+        items:
+          type: integer
+        type: array
+      source_url:
+        type: string
+    type: object
   models.TwitterProperties:
     properties:
       description:
         type: string
       title:
+        type: string
+    type: object
+  urls.AttributeInfo:
+    properties:
+      alt:
+        type: string
+      hreflang:
+        type: string
+      rel:
+        type: string
+      sizes:
+        type: string
+      title:
+        type: string
+      type:
+        type: string
+    type: object
+  urls.ScrapedURL:
+    properties:
+      anchor_text:
+        type: string
+      attributes:
+        $ref: '#/definitions/urls.AttributeInfo'
+      original:
+        type: string
+      tag_name:
+        type: string
+      type:
+        type: string
+      url:
         type: string
     type: object
 info:
@@ -575,6 +643,9 @@ paths:
         name: skip_robots_check
         type: boolean
         x-order: "8"
+      - in: query
+        name: depth
+        type: integer
       - collectionFormat: csv
         description: Don't return full response, only listed fields.
         in: query

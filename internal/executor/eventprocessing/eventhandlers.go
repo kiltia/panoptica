@@ -90,11 +90,11 @@ func (ep *EventProcessor) handleScraperRequest(
 		payload := map[string]any{
 			"error": err,
 		}
-		jsonPayload, err := json.Marshal(payload)
-		if err != nil {
+		jsonPayload, cerr := json.Marshal(payload)
+		if cerr != nil {
 			logger.Errorw(
 				"Error while marshalling error payload",
-				"error", err,
+				"error", cerr,
 			)
 			return
 		}
@@ -104,8 +104,8 @@ func (ep *EventProcessor) handleScraperRequest(
 			event.RequestID.String(),
 			state.RedisResponsePostfix,
 		)
-		if err := ep.pubsub.Notify(ctx, key, string(jsonPayload)); err != nil {
-			logger.Errorw("Error while notifying pubsub", "error", err)
+		if cerr := ep.pubsub.Notify(ctx, key, string(jsonPayload)); cerr != nil {
+			logger.Errorw("Error while notifying pubsub", "error", cerr)
 		} else {
 			logger.Debug("Sent notification for incoming request handler")
 		}
@@ -123,29 +123,29 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 	}
 
-	if err := json.Unmarshal(rawBody, &body); err != nil {
-		logger.Errorw("Error while unmarshalling body", "error", err)
+	if cerr := json.Unmarshal(rawBody, &body); cerr != nil {
+		logger.Errorw("Error while unmarshalling body", "error", cerr)
 		return errors.NewStateProviderError(
 			"Error while unmarshalling body",
 			nil,
-			err,
+			cerr,
 		)
 	}
 
-	if err := ep.state.AddActiveRequest(
+	if cerr := ep.state.AddActiveRequest(
 		ctx,
 		body.URL,
-	); err != nil {
-		logger.Errorw("Error while adding active request", "error", err)
+	); cerr != nil {
+		logger.Errorw("Error while adding active request", "error", cerr)
 		return errors.NewStateProviderError(
 			"Error while adding active request",
 			nil,
-			err,
+			cerr,
 		)
 	}
 	defer func() {
-		if err := ep.state.DeleteActiveRequest(ctx, body.URL); err != nil {
-			logger.Errorw("Failed to delete active request", "error", err)
+		if cerr := ep.state.DeleteActiveRequest(ctx, body.URL); cerr != nil {
+			logger.Errorw("Failed to delete active request", "error", cerr)
 		}
 	}()
 
@@ -215,13 +215,9 @@ func (ep *EventProcessor) handleIncomingRequest(
 		"Handling incoming request",
 	)
 
-	url := event.Request.URL
 	// NOTE(nrydanov): Request patch actions
 	{
-		event.Domain, err = urls.GetDomain(url)
-		if err != nil {
-			return models.ExecutorResponse{Error: err}
-		}
+		event.Domain = urls.GetDomain(event.Request.ParsedURL)
 		// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it in request.
 		event.Request.SkipRobotsCheck = true
 	}
@@ -231,11 +227,11 @@ func (ep *EventProcessor) handleIncomingRequest(
 		return models.ExecutorResponse{Error: err}
 	}
 
-	if err := ep.state.SaveRequestBody(
+	if cerr := ep.state.SaveRequestBody(
 		ctx, event.RequestID, serialized, event.Domain,
-	); err != nil {
-		logger.Errorw("Failed to save request body", "error", err)
-		return models.ExecutorResponse{Error: err}
+	); cerr != nil {
+		logger.Errorw("Failed to save request body", "error", cerr)
+		return models.ExecutorResponse{Error: cerr}
 	} else {
 		logger.Debug("Request body is saved")
 	}

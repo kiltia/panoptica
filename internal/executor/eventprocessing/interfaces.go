@@ -8,6 +8,7 @@ import (
 	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/models"
+	"crawler/pkg/urls"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -126,7 +127,7 @@ type LLMProvider interface {
 	ExtractUsefulUrls(
 		ctx context.Context,
 		prompt string,
-		urls []models.ScrapedURL,
+		urls []urls.ScrapedURL,
 	) ([]string, error)
 	ProcessPage(
 		ctx context.Context,

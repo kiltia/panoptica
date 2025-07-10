@@ -8,6 +8,7 @@ import (
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
 	"crawler/pkg/models"
+	"crawler/pkg/urls"
 	ft "crawler/pkg/util/functools"
 
 	htmltomarkdown "github.com/JohannesKaufmann/html-to-markdown/v2"
@@ -51,7 +52,7 @@ func (hp *HtmlParser) Parse(
 		return models.HtmlData{}, err
 	}
 
-	strUrls := ft.Map(parsedUrls, func(cu models.ScrapedURL) string {
+	strUrls := ft.Map(parsedUrls, func(cu urls.ScrapedURL) string {
 		return cu.URL
 	})
 
@@ -115,8 +116,8 @@ func (hp *HtmlParser) Parse(
 func (hp *HtmlParser) ExtractUrls(
 	node *html.Node,
 	baseUrl string,
-) ([]models.ScrapedURL, []error) {
-	urls := []models.ScrapedURL{}
+) ([]urls.ScrapedURL, []error) {
+	collectedUrls := []urls.ScrapedURL{}
 	errors := []error{}
 
 	var traverse func(*html.Node)
@@ -147,13 +148,13 @@ func (hp *HtmlParser) ExtractUrls(
 						defaultAnchorText := ""
 						anchorText = &defaultAnchorText
 					}
-					url := models.ScrapedURL{
+					url := urls.ScrapedURL{
 						Original:   originalUrl,
 						URL:        finalUrl,
 						Type:       pattern,
 						TagName:    n.Data,
 						AnchorText: anchorText,
-						Attributes: models.AttributeInfo{
+						Attributes: urls.AttributeInfo{
 							Rel:      ft.GetOrNil(attrsMap, "rel"),
 							HrefLang: ft.GetOrNil(attrsMap, "hreflang"),
 							Title:    ft.GetOrNil(attrsMap, "title"),
@@ -162,7 +163,7 @@ func (hp *HtmlParser) ExtractUrls(
 							Sizes:    ft.GetOrNil(attrsMap, "sizes"),
 						},
 					}
-					urls = append(urls, url)
+					collectedUrls = append(collectedUrls, url)
 					break
 				}
 			}
@@ -173,7 +174,7 @@ func (hp *HtmlParser) ExtractUrls(
 	}
 
 	traverse(node)
-	return urls, errors
+	return collectedUrls, errors
 }
 
 func (hp *HtmlParser) extractEmails(node *html.Node) []string {
