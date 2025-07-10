@@ -8,6 +8,7 @@ import (
 	"crawler/internal/scraper/parser/contparser/htmlparser"
 	"crawler/internal/scraper/parser/contparser/tableparser"
 	"crawler/pkg/models"
+	"crawler/pkg/urls"
 
 	"go.uber.org/zap"
 	"golang.org/x/net/html"
@@ -81,8 +82,8 @@ func (p *Parser) ParseUrls(
 	body io.ReadCloser,
 	url string,
 	cparser models.ContentParserType,
-) ([]models.ScrapedURL, error) {
-	var data []models.ScrapedURL
+) ([]urls.ScrapedURL, error) {
+	var data []urls.ScrapedURL
 	switch cparser {
 	case models.ContentParserHtml:
 		doc, err := html.Parse(body)

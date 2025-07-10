@@ -1,4 +1,6 @@
-package models
+package urls
+
+import "net/url"
 
 type ShortUrlInfo struct {
 	URL        string `json:"url"`
@@ -31,12 +33,17 @@ func (cu ScrapedURL) AsDiscovererInput() (string, string) {
 	return anchorText, getPathText(cu.URL)
 }
 
-func (cu ScrapedURL) AsShortUrlInput() ShortUrlInfo {
+func (cu ScrapedURL) AsShortURLInput() ShortUrlInfo {
 	anchorText := ""
 	if cu.AnchorText != nil {
 		anchorText = *cu.AnchorText
 	}
 	return ShortUrlInfo{URL: cu.FinalURL(), AnchorText: anchorText}
+}
+
+func (cu ScrapedURL) AsURL() url.URL {
+	parsedURL, _ := url.Parse(cu.FinalURL())
+	return *parsedURL
 }
 
 type AttributeInfo struct {

@@ -1,0 +1,127 @@
+package urls
+
+import (
+	"net/url"
+	"testing"
+
+	"gotest.tools/assert"
+)
+
+func TestIsSubdomainOfDomain(t *testing.T) {
+	type args struct {
+		domain url.URL
+		sub    url.URL
+	}
+	tests := []struct {
+		name string
+		args args
+		want bool
+	}{
+		{
+			name: "Same domain",
+			args: args{
+				domain: url.URL{Host: "example.com"},
+				sub:    url.URL{Host: "example.com"},
+			},
+			want: true,
+		},
+		{
+			name: "Subdomain is smaller",
+			args: args{
+				domain: url.URL{Host: "contact.apple.com"},
+				sub:    url.URL{Host: "apple.com"},
+			},
+			want: false,
+		},
+		{
+			name: "Different domain",
+			args: args{
+				domain: url.URL{Host: "example.com"},
+				sub:    url.URL{Host: "example2.com"},
+			},
+			want: false,
+		},
+		{
+			name: "Different domain, different TLD",
+			args: args{
+				domain: url.URL{Host: "example.com"},
+				sub:    url.URL{Host: "example.net"},
+			},
+			want: false,
+		},
+		{
+			name: "Same domain, but www",
+			args: args{
+				domain: url.URL{Host: "www.example.com"},
+				sub:    url.URL{Host: "example.com"},
+			},
+			want: true,
+		},
+		{
+			name: "Same domain, but www",
+			args: args{
+				domain: url.URL{Host: "example.com"},
+				sub:    url.URL{Host: "www.example.com"},
+			},
+			want: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := isSubdomainOfDomain(tt.args.domain, tt.args.sub); got != tt.want {
+				t.Errorf("isSubdomainOfDomain() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestUrlParsing(t *testing.T) {
+	type testcase struct {
+		name     string
+		url      string
+		expected url.URL
+		err      bool
+	}
+	testcases := []testcase{
+		{
+			name:     "Simple valid URL with www",
+			url:      "https://www.example.com",
+			expected: url.URL{Scheme: "https", Host: "www.example.com"},
+			err:      false,
+		},
+		{
+			name:     "Simple valid URL with path",
+			url:      "example.com",
+			expected: url.URL{Host: "example.com"},
+			err:      false,
+		},
+		{
+			name:     "Simple valid URL with path and www",
+			url:      "https://www.example.com/path",
+			expected: url.URL{Scheme: "https", Host: "www.example.com", Path: "/path"},
+			err:      false,
+		},
+		{
+			name:     "Valid URL without scheme",
+			url:      "www.example.com/path",
+			expected: url.URL{Host: "www.example.com", Path: "/path"},
+			err:      false,
+		},
+		{
+			url:      "https://www.example.com/path?query=1",
+			expected: url.URL{Scheme: "https", Host: "www.example.com", Path: "/path", RawQuery: "query=1"},
+			err:      false,
+		},
+	}
+	for _, tc := range testcases {
+		t.Run(tc.url, func(t *testing.T) {
+			u, err := ParseRawURL(tc.url)
+			assert.Equal(t, err != nil, tc.err)
+			assert.Equal(t, u.Host, tc.expected.Host)
+			assert.Equal(t, u.Scheme, tc.expected.Scheme)
+			assert.Equal(t, u.Path, tc.expected.Path)
+			assert.Equal(t, u.RawQuery, tc.expected.RawQuery)
+			assert.Equal(t, u.Fragment, tc.expected.Fragment)
+		})
+	}
+}

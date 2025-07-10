@@ -1,12 +1,10 @@
 package models
 
 import (
-	"fmt"
 	"net/url"
-	"regexp"
-	"strings"
 
 	"crawler/pkg/errors"
+	"crawler/pkg/urls"
 
 	"github.com/gin-gonic/gin"
 )
@@ -27,6 +25,8 @@ const (
 
 type ScrapeRequest struct {
 	URL string `form:"url" binding:"required" json:"url" extensions:"x-order=1"`
+
+	ParsedURL url.URL `json:"-"`
 
 	// Don't return full response, only listed fields.
 	Fields []string `form:"field" json:"fields,omitempty"`
@@ -158,7 +158,7 @@ type HtmlData struct {
 	SocialLinks        SocialLinks        `json:"social_links"`
 	FacebookProperties FacebookProperties `json:"facebook_properties"`
 	TwitterProperties  TwitterProperties  `json:"twitter_properties"`
-	Urls               []ScrapedURL       `json:"urls"`
+	Urls               []urls.ScrapedURL  `json:"urls"`
 	Emails             []string           `json:"emails"`
 	Warnings           []string           `json:"warnings"`
 }
@@ -214,12 +214,9 @@ func (resp ScrapeResponse) ToUrlMetadata() (md UrlMetadata) {
 }
 
 func (resp ScrapeResponse) ToDomainMetadata() (md DomainMetadata) {
-	if link, err := url.Parse(resp.OriginalUrl); err == nil {
-		if !link.IsAbs() {
-			link, err = url.Parse("http://" + resp.OriginalUrl)
-		}
+	if link, err := urls.ParseRawURL(resp.OriginalUrl); err == nil {
 		if err == nil {
-			md.Domain = link.Host
+			md.Domain = urls.GetDomain(*link)
 		}
 	}
 	md.Certificate = resp.Certificate
@@ -228,24 +225,4 @@ func (resp ScrapeResponse) ToDomainMetadata() (md DomainMetadata) {
 	}
 
 	return md
-}
-
-func getPathText(finalUrl string) string {
-	parsedURL, _ := url.Parse(finalUrl)
-	urlString := fmt.Sprintf(
-		"%s %s %s",
-		parsedURL.Path,
-		parsedURL.RawQuery,
-		parsedURL.Fragment,
-	)
-
-	nonWordCharRegex := regexp.MustCompile(`[\W_]+`)
-	urlString = nonWordCharRegex.ReplaceAllString(urlString, " ")
-
-	spaceRegex := regexp.MustCompile(`\s+`)
-	urlString = spaceRegex.ReplaceAllString(urlString, " ")
-
-	urlString = strings.TrimSpace(urlString)
-
-	return urlString
 }

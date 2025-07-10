@@ -302,6 +302,12 @@ const docTemplate = `{
             "enum": [
                 "",
                 "unexpected",
+                "event_provider_error",
+                "executor_error",
+                "state_provider_error",
+                "storage_provider_error",
+                "pubsub_provider_error",
+                "llm_error",
                 "decode_error",
                 "invalid_byte",
                 "robots_txt_parse_error",
@@ -318,6 +324,7 @@ const docTemplate = `{
                 "simple_timeout",
                 "headless_timeout",
                 "executor_timeout",
+                "event_provider_timeout",
                 "certificate_error",
                 "headless_not_enabled",
                 "feature_not_implemented"
@@ -325,6 +332,12 @@ const docTemplate = `{
             "x-enum-varnames": [
                 "ErrorCodeNone",
                 "ErrorCodeUnexpected",
+                "ErrorCodeEventProviderError",
+                "ErrorCodeExecutorError",
+                "ErrorCodeStateProviderError",
+                "ErrorCodeStorageError",
+                "ErrorCodePubsubError",
+                "ErrorCodeLLMError",
                 "ErrorCodeDecodeError",
                 "ErrorCodeInvalidByte",
                 "ErrorCodeRobotsTxtParseError",
@@ -341,6 +354,7 @@ const docTemplate = `{
                 "ErrorCodeSimpleTimeout",
                 "ErrorCodeHeadlessTimeout",
                 "ErrorCodeExecutorTimeout",
+                "ErrorCodeEventProviderTimeout",
                 "ErrorCodeCertificateError",
                 "ErrorCodeHeadlessNotEnabled",
                 "ErrorCodeFeatureNotImplemented"
@@ -398,29 +412,6 @@ const docTemplate = `{
                 },
                 "retryable": {
                     "type": "boolean"
-                }
-            }
-        },
-        "models.AttributeInfo": {
-            "type": "object",
-            "properties": {
-                "alt": {
-                    "type": "string"
-                },
-                "hreflang": {
-                    "type": "string"
-                },
-                "rel": {
-                    "type": "string"
-                },
-                "sizes": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
                 }
             }
         },
@@ -636,7 +627,7 @@ const docTemplate = `{
                 "urls": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/models.ScrapedURL"
+                        "$ref": "#/definitions/urls.ScrapedURL"
                     }
                 },
                 "warnings": {
@@ -782,41 +773,11 @@ const docTemplate = `{
                 "status": {
                     "type": "integer"
                 },
-                "task_result": {
-                    "description": "NOTE(nrydanov): Will be filled only in LLM mode",
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
-                },
                 "tried_url_options": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
-                }
-            }
-        },
-        "models.ScrapedURL": {
-            "type": "object",
-            "properties": {
-                "anchor_text": {
-                    "type": "string"
-                },
-                "attributes": {
-                    "$ref": "#/definitions/models.AttributeInfo"
-                },
-                "original": {
-                    "type": "string"
-                },
-                "tag_name": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
                 }
             }
         },
@@ -988,6 +949,52 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "urls.AttributeInfo": {
+            "type": "object",
+            "properties": {
+                "alt": {
+                    "type": "string"
+                },
+                "hreflang": {
+                    "type": "string"
+                },
+                "rel": {
+                    "type": "string"
+                },
+                "sizes": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "urls.ScrapedURL": {
+            "type": "object",
+            "properties": {
+                "anchor_text": {
+                    "type": "string"
+                },
+                "attributes": {
+                    "$ref": "#/definitions/urls.AttributeInfo"
+                },
+                "original": {
+                    "type": "string"
+                },
+                "tag_name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "url": {
                     "type": "string"
                 }
             }
