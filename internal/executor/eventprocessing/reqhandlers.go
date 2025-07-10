@@ -462,7 +462,6 @@ func traversePages(
 			scrapedSlice,
 			func(u models.ScrapedURL) string { return u.FinalURL() },
 		)}
-		zap.S().Debugw("Available URLs", "urls", stepInfo)
 		nResponses := len(traversedPages)
 		zap.S().
 			Debugw(
