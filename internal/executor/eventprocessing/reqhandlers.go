@@ -515,6 +515,7 @@ func traversePages(
 			// NOTE(nrydanov): If there are no more URLs to process or
 			// we've reached hard limit we'll break the loop here
 			if len(filteredUrls) == 0 {
+				steps[d] = &stepInfo
 				break
 			}
 
