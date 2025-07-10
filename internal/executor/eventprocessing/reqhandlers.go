@@ -474,15 +474,15 @@ func traversePages(
 				&stepInfo,
 				scrapedSlice,
 			)
+			if config.C.Executor.StableUsefulUrls {
+				slices.SortFunc(filteredUrls, func(a, b urls.ScrapedURL) int {
+					return strings.Compare(a.FinalURL(), b.FinalURL())
+				})
+			}
 			stepInfo.PrefilteredURLs = functools.Map(
 				filteredUrls,
 				func(u urls.ScrapedURL) string { return u.FinalURL() },
 			)
-			if config.C.Executor.StableUsefulUrls {
-				slices.SortFunc(filteredUrls, func(a, b urls.ScrapedURL) int {
-					return len([]rune(a.FinalURL())) - len([]rune(b.FinalURL()))
-				})
-			}
 			// NOTE(nrydanov): This condition is required to avoid request
 			// without candidates
 			if len(filteredUrls) != 0 {
