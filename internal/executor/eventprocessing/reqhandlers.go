@@ -619,6 +619,7 @@ func llmHandler(
 			return urls.ScrapedURL{URL: u}
 		}),
 	)
+	zap.S().Debugw("Extracted useful urls", "urls", selectedUrls)
 	if err != nil {
 		logger.Errorw("Error while extracting useful urls", "error", err)
 		return models.ExecutorResponse{
