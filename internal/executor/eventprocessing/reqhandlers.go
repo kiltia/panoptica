@@ -444,8 +444,8 @@ func traversePages(
 	robots *robotstxt.RobotsData,
 ) (TraversedPages, []*models.Step, error) {
 	logger.Debugw("Started traversing page")
-	newScrapedURLs := map[string]urls.ScrapedURL{
-		ev.Request.URL: {Original: ev.Request.URL},
+	newScrapedURLs := map[urls.ShortUrlInfo]urls.ScrapedURL{
+		{URL: ev.Request.URL}: {Original: ev.Request.URL},
 	}
 	traversedPages := make(TraversedPages)
 	var err error
@@ -563,10 +563,10 @@ func traversePages(
 				return r.Responses[0]
 			},
 		)
-		newScrapedURLs = map[string]urls.ScrapedURL{}
+		newScrapedURLs = map[urls.ShortUrlInfo]urls.ScrapedURL{}
 		for r := range extracted {
 			for _, u := range r.Parsed.Urls {
-				newScrapedURLs[u.FinalURL()] = u
+				newScrapedURLs[u.AsShortURLInput()] = u
 			}
 			traversedPages[r.FinalUrl] = r
 			if mainPage == nil {

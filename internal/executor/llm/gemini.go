@@ -13,7 +13,6 @@ import (
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
-	"crawler/pkg/util/functools"
 
 	"go.uber.org/zap"
 	"google.golang.org/genai"
@@ -84,11 +83,29 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 		Urls string
 	}
 
+	short := make(map[string][]string)
+
+	for _, u := range candidates {
+		_, ok := short[u.FinalURL()]
+		if !ok {
+			short[u.FinalURL()] = []string{}
+		}
+		if u.AnchorText != nil {
+			short[u.FinalURL()] = append(short[u.FinalURL()], *u.AnchorText)
+		}
+	}
+
+	content := ""
+	for k, v := range short {
+		content += fmt.Sprintf(
+			"---\nURL: %s\nAnchor text: %s\n",
+			k,
+			strings.Join(v, "\n"),
+		)
+	}
+
 	var result bytes.Buffer
-	if err = tmpl.Execute(&result, data{Urls: strings.Join(functools.Map(candidates, func(u urls.ScrapedURL) string {
-		entry := u.AsShortURLInput()
-		return fmt.Sprintf("---\nURL: %s\nAnchor text: %s", entry.URL, entry.AnchorText)
-	}), "\n")}); err != nil {
+	if err = tmpl.Execute(&result, data{Urls: content}); err != nil {
 		zap.S().Errorw("Error while executing Go template", "err", err)
 		return nil, err
 	}
