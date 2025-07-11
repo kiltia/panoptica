@@ -225,7 +225,7 @@ func webVerificationHandler(
 	}
 }
 
-func performURLSelection(
+func baseURLFilter(
 	logger *zap.SugaredLogger,
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
@@ -475,15 +475,15 @@ func traversePages(
 	robots *robotstxt.RobotsData,
 ) (TraversedPages, []*models.Step, error) {
 	logger.Debugw("Started traversing page")
-	scrapedUrls := map[string]urls.ScrapedURL{
+	newScrapedURLs := map[string]urls.ScrapedURL{
 		ev.Request.URL: {Original: ev.Request.URL},
 	}
 	traversedPages := make(TraversedPages)
 	var err error
-	var mainPageUrl *url.URL
+	var mainPage *url.URL
 	steps := make([]*models.Step, ev.Request.Depth)
 	for d := range ev.Request.Depth {
-		scrapedSlice := slices.Collect(maps.Values(scrapedUrls))
+		scrapedSlice := slices.Collect(maps.Values(newScrapedURLs))
 		stepInfo := models.Step{AvailableURLs: functools.Map(
 			scrapedSlice,
 			func(u urls.ScrapedURL) string { return u.FinalURL() },
@@ -504,13 +504,13 @@ func traversePages(
 		} else {
 			// NOTE(nrydanov): This check is required to reduce context length
 			// for the model for costs and quality purposes
-			filteredUrls = performURLSelection(
+			filteredUrls = baseURLFilter(
 				logger,
 				ev,
 				robots,
 				traversedPages,
 				&stepInfo,
-				mainPageUrl,
+				mainPage,
 				scrapedSlice,
 			)
 			if config.C.Executor.StableUsefulUrls {
@@ -543,13 +543,13 @@ func traversePages(
 			}
 			// NOTE(nrydanov): This is double-check to ensure LLM didn't added
 			// any unexpected URLs
-			filteredUrls = performURLSelection(
+			filteredUrls = baseURLFilter(
 				logger,
 				ev,
 				robots,
 				traversedPages,
 				&stepInfo,
-				mainPageUrl,
+				mainPage,
 				filteredUrls,
 			)
 			filteredUrls = filteredUrls[:min(config.C.Executor.UrlsHardLimit, len(filteredUrls))]
@@ -583,14 +583,14 @@ func traversePages(
 				return r.Responses[0]
 			},
 		)
-		scrapedUrls = map[string]urls.ScrapedURL{}
+		newScrapedURLs = map[string]urls.ScrapedURL{}
 		for r := range extracted {
 			for _, u := range r.Parsed.Urls {
-				scrapedUrls[u.FinalURL()] = u
+				newScrapedURLs[u.FinalURL()] = u
 			}
 			traversedPages[r.FinalUrl] = r
-			if mainPageUrl == nil {
-				mainPageUrl, err = urls.ParseRawURL(r.FinalUrl)
+			if mainPage == nil {
+				mainPage, err = urls.ParseRawURL(r.FinalUrl)
 				if err != nil {
 					return traversedPages, steps, err
 				}

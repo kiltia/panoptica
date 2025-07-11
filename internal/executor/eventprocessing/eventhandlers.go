@@ -219,7 +219,13 @@ func (ep *EventProcessor) handleIncomingRequest(
 	{
 		parsedURL, err := urls.ParseRawURL(event.Request.URL)
 		if err != nil {
-			return models.ExecutorResponse{Error: err}
+			return models.ExecutorResponse{
+				Error: errors.NewUnexpectedError(
+					"Unable to parse request URL",
+					nil,
+					err,
+				),
+			}
 		}
 		event.Domain = urls.GetDomain(*parsedURL)
 		// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it in request.
