@@ -44,7 +44,8 @@ func IsUseful(cu ScrapedURL, hostURL url.URL) bool {
 	pathExt := path.Ext(asParsed.Path)
 	extOk := pathExt == "" || slices.Contains(UsefulExtensions, pathExt)
 
-	return asParsed.Hostname() != "" && isSubdomainOfDomain(hostURL, asParsed) &&
+	return asParsed.Hostname() != "" &&
+		isSubdomainOfDomain(hostURL, asParsed) &&
 		cu.Type == "href" &&
 		extOk &&
 		cu.URL != hostURL.String()
