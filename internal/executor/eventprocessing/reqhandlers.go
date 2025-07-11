@@ -238,21 +238,59 @@ func performURLSelection(
 	// parse_rebots_txt=false, because robots is empty in this case.
 	filteredUrls := functools.Filter(
 		candidates,
-		func(url urls.ScrapedURL) bool {
-			ok, err := checkRobotsTxt(
-				logger,
-				*robots,
-				url.FinalURL(),
-				ev.Request.HeadlessStrategy,
-			)
-			ok = ok && err == nil
-			if !ok {
-				stepInfo.FilteredByRobots = append(
-					stepInfo.FilteredByRobots,
-					url.FinalURL(),
-				)
+		func(cand urls.ScrapedURL) bool {
+			finalURL := cand.FinalURL()
+			// NOTE(nrydanov): This removing bad extensions, links outside the domain
+			// and other stuff
+			{
+				useful := urls.IsUseful(cand, *mainPageURL)
+				if !useful {
+					stepInfo.FilteredAsUseless = append(
+						stepInfo.FilteredAsUseless,
+						finalURL,
+					)
+					return false
+				}
 			}
-			return ok
+			// NOTE(nrydanov): Robots.txt check
+			{
+				robotsOk, err := checkRobotsTxt(
+					logger,
+					*robots,
+					cand.FinalURL(),
+					ev.Request.HeadlessStrategy,
+				)
+				robotsOk = robotsOk && err == nil
+				if !robotsOk {
+					stepInfo.FilteredByRobots = append(
+						stepInfo.FilteredByRobots,
+						cand.FinalURL(),
+					)
+					return false
+				}
+			}
+			// NOTE(nrydanov): Remove already processed URLs
+			{
+				_, exists := traversed[cand.FinalURL()]
+				if exists {
+					stepInfo.FilteredAsTraversed = append(
+						stepInfo.FilteredAsTraversed,
+						cand.FinalURL(),
+					)
+					return false
+				}
+			}
+			// NOTE(nrydanov): Filter out URLs that can't be parsed and empty URLS
+			_, err := url.Parse(finalURL)
+			ok := err == nil && finalURL != ""
+			if !ok {
+				stepInfo.FilteredAsNotParsed = append(
+					stepInfo.FilteredAsNotParsed,
+					finalURL,
+				)
+				return false
+			}
+			return true
 		},
 	)
 	// NOTE(nrydanov): Filter out already processed URLs
