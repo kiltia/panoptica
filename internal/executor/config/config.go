@@ -88,7 +88,7 @@ type ExecutorConfig struct {
 	HeadlessTimeout  time.Duration `env:"EXECUTOR_HEADLESS_TIMEOUT, default=45s"`
 	RobotsTxtTimeout time.Duration `env:"EXECUTOR_ROBOTS_TXT_TIMEOUT, default=5s"`
 	RequestTimeout   time.Duration `env:"EXECUTOR_REQUEST_TIMEOUT, default=60s"`
-	UrlsHardLimit    int           `env:"EXECUTOR_HARD_URL_LIMIT, default=400"`
+	UrlsHardLimit    int           `env:"EXECUTOR_HARD_URL_LIMIT, default=200"`
 	StableUsefulUrls bool          `env:"EXECUTOR_STABLE_USEFUL_URLS, default=true"`
 	TaskParallelism  int           `env:"EXECUTOR_TASK_PARALLELISM, default=8"`
 }

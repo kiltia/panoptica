@@ -92,6 +92,8 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 
 	processed := result.String()
 
+	zap.S().Debugw("Processed template", "processed", processed)
+
 	ctx, cancel := context.WithTimeout(ctx, gp.timeout)
 	defer cancel()
 

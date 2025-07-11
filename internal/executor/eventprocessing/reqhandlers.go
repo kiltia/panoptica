@@ -304,10 +304,8 @@ func performURLSelection(
 		},
 	)
 
-	filteredUrls = filteredUrls[:min(config.C.Executor.UrlsHardLimit, len(filteredUrls))]
-
 	zap.S().
-		Debugw("Extracted useful urls", "count", len(filteredUrls), "urls", filteredUrls)
+		Debugw("Filtered URLs", "count", len(filteredUrls), "urls", filteredUrls)
 
 	return filteredUrls
 }
@@ -516,6 +514,7 @@ func traversePages(
 				mainPageUrl,
 				filteredUrls,
 			)
+			filteredUrls = filteredUrls[:min(config.C.Executor.UrlsHardLimit, len(filteredUrls))]
 			// NOTE(nrydanov): If there are no more URLs to process or
 			// we've reached hard limit we'll break the loop here
 			if len(filteredUrls) == 0 {
