@@ -18,6 +18,7 @@ import (
 	"crawler/pkg/util/channels"
 	"crawler/pkg/util/functools"
 
+	"github.com/bits-and-blooms/bloom/v3"
 	"github.com/temoto/robotstxt"
 	"go.uber.org/zap"
 )
@@ -232,8 +233,8 @@ func baseURLFilter(
 	traversed TraversedPages,
 	stepInfo *models.Step,
 	mainPageURL *url.URL,
+	bloomFilter *bloom.BloomFilter,
 	candidates []urls.ScrapedURL,
-	availableURLs []urls.ScrapedURL,
 ) []urls.ScrapedURL {
 	// NOTE(nrydanov): It is okay to perform this check even if we passed
 	// parse_rebots_txt=false, because robots is empty in this case.
@@ -282,25 +283,29 @@ func baseURLFilter(
 				}
 			}
 			// NOTE(nrydanov): Filter out URLs that can't be parsed and empty URLS
-			_, err := url.Parse(finalURL)
-			ok := err == nil && finalURL != ""
-			if !ok {
-				stepInfo.FilteredAsNotParsed = append(
-					stepInfo.FilteredAsNotParsed,
-					finalURL,
-				)
-				return false
+			{
+				_, err := url.Parse(finalURL)
+				ok := err == nil && finalURL != ""
+				if !ok {
+					stepInfo.FilteredAsNotParsed = append(
+						stepInfo.FilteredAsNotParsed,
+						finalURL,
+					)
+					return false
+				}
 			}
 
+			zap.S().Debugw("Number of candidates", "count", len(candidates))
 			// NOTE(nrydanov): 	Filter out URLs that are not in the available URLs
-			for _, candidate := range candidates {
-				if !slices.Contains(availableURLs, candidate) {
+			{
+				present := bloomFilter.Test([]byte(cand.FinalURL()))
+				if !present {
 					stepInfo.Hallucinated = append(
 						stepInfo.Hallucinated,
-						candidate.FinalURL(),
+						cand.FinalURL(),
 					)
+					return false
 				}
-				return false
 			}
 			return true
 		},
@@ -453,19 +458,26 @@ func traversePages(
 			func(u urls.ScrapedURL) string { return u.FinalURL() },
 		)}
 		nResponses := len(traversedPages)
-		zap.S().
+		logger.
 			Debugw(
 				"Started new stage of scraping",
 				"n_responses",
 				nResponses,
 				"depth",
 				d,
+				"candidate_count",
+				len(scrapedSlice),
 			)
 		var filteredUrls []urls.ScrapedURL
 		// NOTE(nrydanov): If there are no responses, we should not filter
 		if nResponses == 0 {
 			filteredUrls = scrapedSlice
 		} else {
+			bloomFilter := bloom.NewWithEstimates(100000, 0.01)
+			for _, u := range scrapedSlice {
+				bloomFilter.Add([]byte(u.FinalURL()))
+			}
+			logger.Debugw("Performing base URL filtering")
 			// NOTE(nrydanov): This check is required to reduce context length
 			// for the model for costs and quality purposes
 			filteredUrls = baseURLFilter(
@@ -475,7 +487,7 @@ func traversePages(
 				traversedPages,
 				&stepInfo,
 				mainPage,
-				scrapedSlice,
+				bloomFilter,
 				scrapedSlice,
 			)
 			if config.C.Executor.StableUsefulUrls {
@@ -490,6 +502,7 @@ func traversePages(
 			// NOTE(nrydanov): This condition is required to avoid request
 			// without candidates
 			if len(filteredUrls) != 0 {
+				logger.Debugw("Performing smart LLM URL selection")
 				filteredUrls, err = ep.llmProcessor.ExtractUsefulUrls(
 					ctx,
 					ev.Request.LLMOptions.URLSelectionOptions.Prompt,
@@ -508,6 +521,7 @@ func traversePages(
 			}
 			// NOTE(nrydanov): This is double-check to ensure LLM didn't added
 			// any unexpected URLs
+			logger.Debugw("Performing post-LLM URL filtering")
 			filteredUrls = baseURLFilter(
 				logger,
 				ev,
@@ -515,8 +529,8 @@ func traversePages(
 				traversedPages,
 				&stepInfo,
 				mainPage,
+				bloomFilter,
 				filteredUrls,
-				scrapedSlice,
 			)
 			filteredUrls = filteredUrls[:min(config.C.Executor.UrlsHardLimit, len(filteredUrls))]
 			// NOTE(nrydanov): If there are no more URLs to process or
