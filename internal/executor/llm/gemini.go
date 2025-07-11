@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
+	"strings"
 	"text/template"
 	"time"
 
@@ -79,13 +81,14 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	}
 
 	type data struct {
-		Urls []urls.ShortUrlInfo
+		Urls string
 	}
 
 	var result bytes.Buffer
-	if err = tmpl.Execute(&result, data{Urls: functools.Map(candidates, func(u urls.ScrapedURL) urls.ShortUrlInfo {
-		return u.AsShortURLInput()
-	})}); err != nil {
+	if err = tmpl.Execute(&result, data{Urls: strings.Join(functools.Map(candidates, func(u urls.ScrapedURL) string {
+		entry := u.AsShortURLInput()
+		return fmt.Sprintf("---\nURL: %s\nAnchor text: %s", entry.URL, entry.AnchorText)
+	}), "\n")}); err != nil {
 		zap.S().Errorw("Error while executing Go template", "err", err)
 		return nil, err
 	}
@@ -97,7 +100,6 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	ctx, cancel := context.WithTimeout(ctx, gp.timeout)
 	defer cancel()
 
-	t := float32(0.0)
 	r, err := gp.client.Models.GenerateContent(
 		ctx,
 		model,
@@ -105,7 +107,6 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 		&genai.GenerateContentConfig{
 			ResponseMIMEType: "application/json",
 			ResponseSchema:   parsedSchema,
-			Temperature:      &t,
 		},
 	)
 	if err != nil {
@@ -184,7 +185,6 @@ func (gp *GeminiProcessor) Process(
 	ctx, cancel := context.WithTimeout(ctx, gp.timeout)
 	defer cancel()
 
-	t := float32(0.0)
 	r, err := gp.client.Models.GenerateContent(
 		ctx,
 		model,
@@ -192,7 +192,6 @@ func (gp *GeminiProcessor) Process(
 		&genai.GenerateContentConfig{
 			ResponseMIMEType: "application/json",
 			ResponseSchema:   parsedSchema,
-			Temperature:      &t,
 		},
 	)
 	if err != nil {
