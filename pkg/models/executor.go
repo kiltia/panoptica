@@ -43,6 +43,7 @@ type Step struct {
 	AvailableURLs       []string `json:"available_urls"`
 	PrefilteredURLs     []string `json:"prefiltered_urls"`
 	SuggestedURLs       []string `json:"suggested_urls"`
+	Hallucinated        []string `json:"hallucinated"`
 	SelectedURLs        []string `json:"selected_urls"`
 	FilteredByRobots    []string `json:"filtered_by_robots"`
 	FilteredAsTraversed []string `json:"filtered_as_traversed"`

@@ -233,6 +233,7 @@ func baseURLFilter(
 	stepInfo *models.Step,
 	mainPageURL *url.URL,
 	candidates []urls.ScrapedURL,
+	availableURLs []urls.ScrapedURL,
 ) []urls.ScrapedURL {
 	// NOTE(nrydanov): It is okay to perform this check even if we passed
 	// parse_rebots_txt=false, because robots is empty in this case.
@@ -290,55 +291,18 @@ func baseURLFilter(
 				)
 				return false
 			}
+
+			// NOTE(nrydanov): 	Filter out URLs that are not in the available URLs
+			for _, candidate := range candidates {
+				if !slices.Contains(availableURLs, candidate) {
+					stepInfo.Hallucinated = append(
+						stepInfo.Hallucinated,
+						candidate.FinalURL(),
+					)
+				}
+				return false
+			}
 			return true
-		},
-	)
-	// NOTE(nrydanov): Filter out already processed URLs
-	filteredUrls = functools.Filter(
-		filteredUrls,
-		func(url urls.ScrapedURL) bool {
-			_, exists := traversed[url.FinalURL()]
-			if exists {
-				stepInfo.FilteredAsTraversed = append(
-					stepInfo.FilteredAsTraversed,
-					url.FinalURL(),
-				)
-			}
-			return !exists
-		},
-	)
-
-	// NOTE(nrydanov): This removing bad extensions, links outside the domain
-	// and other stuff
-	filteredUrls = functools.Filter(
-		filteredUrls,
-		func(cand urls.ScrapedURL) bool {
-			finalURL := cand.FinalURL()
-			useful := urls.IsUseful(cand, *mainPageURL)
-			if !useful {
-				stepInfo.FilteredAsUseless = append(
-					stepInfo.FilteredAsUseless,
-					finalURL,
-				)
-			}
-			return useful
-		},
-	)
-
-	// NOTE(nrydanov): Filter out URLs that can't be parsed and empty URLS
-	filteredUrls = functools.Filter(
-		filteredUrls,
-		func(cand urls.ScrapedURL) bool {
-			finalURL := cand.FinalURL()
-			_, err := url.Parse(finalURL)
-			ok := err == nil && finalURL != ""
-			if !ok {
-				stepInfo.FilteredAsNotParsed = append(
-					stepInfo.FilteredAsNotParsed,
-					finalURL,
-				)
-			}
-			return ok
 		},
 	)
 
@@ -512,6 +476,7 @@ func traversePages(
 				&stepInfo,
 				mainPage,
 				scrapedSlice,
+				scrapedSlice,
 			)
 			if config.C.Executor.StableUsefulUrls {
 				slices.SortFunc(filteredUrls, func(a, b urls.ScrapedURL) int {
@@ -551,6 +516,7 @@ func traversePages(
 				&stepInfo,
 				mainPage,
 				filteredUrls,
+				scrapedSlice,
 			)
 			filteredUrls = filteredUrls[:min(config.C.Executor.UrlsHardLimit, len(filteredUrls))]
 			// NOTE(nrydanov): If there are no more URLs to process or
