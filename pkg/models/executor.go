@@ -3,9 +3,12 @@ package models
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 
 	"crawler/pkg/errors"
 	"crawler/pkg/urls"
+	"crawler/pkg/util/functools"
 
 	"github.com/gin-gonic/gin"
 )
@@ -39,7 +42,7 @@ type TaskResult struct {
 	Error       *errors.ScraperError `json:"error"`
 }
 
-type Step struct {
+type DebugStep struct {
 	AvailableURLs       []string `json:"available_urls"`
 	PrefilteredURLs     []string `json:"prefiltered_urls"`
 	SuggestedURLs       []string `json:"suggested_urls"`
@@ -49,12 +52,42 @@ type Step struct {
 	FilteredAsTraversed []string `json:"filtered_as_traversed"`
 	FilteredAsUseless   []string `json:"filtered_as_useless"`
 	FilteredAsNotParsed []string `json:"filtered_as_not_parsed"`
+	SelectURLPrompt     string   `json:"select_url_prompt"`
+}
+
+func (d *DebugStep) AddAvailableURLs(available map[urls.ShortUrlInfo]urls.ScrapedURL) {
+	urlSlice := functools.Map(slices.Collect(maps.Values(available)), func(u urls.ScrapedURL) string {
+		return u.FinalURL()
+	})
+	d.AvailableURLs = append(d.AvailableURLs, urlSlice...)
+}
+
+func (d *DebugStep) AddPrefilteredURLs(s []urls.ScrapedURL) {
+	urlSlice := functools.Map(s, func(u urls.ScrapedURL) string {
+		return u.FinalURL()
+	})
+	d.PrefilteredURLs = append(d.PrefilteredURLs, urlSlice...)
+}
+
+func (d *DebugStep) AddLLMData(s []urls.ScrapedURL, prompt string) {
+	urlSlice := functools.Map(s, func(u urls.ScrapedURL) string {
+		return u.FinalURL()
+	})
+	d.SuggestedURLs = append(d.SuggestedURLs, urlSlice...)
+	d.SelectURLPrompt = prompt
+}
+
+func (d *DebugStep) AddSelectedURLs(s []urls.ScrapedURL) {
+	urlSlice := functools.Map(s, func(u urls.ScrapedURL) string {
+		return u.FinalURL()
+	})
+	d.SelectedURLs = append(d.SelectedURLs, urlSlice...)
 }
 
 type LLMResult struct {
 	Results       []TaskResult `json:"results"`
 	ReducedResult TaskResult   `json:"reduced"`
-	Steps         []*Step      `json:"steps"`
+	DebugInfo     []*DebugStep `json:"debug"`
 }
 
 type ExecutorResponse struct {

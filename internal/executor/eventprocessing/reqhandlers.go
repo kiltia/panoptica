@@ -109,7 +109,6 @@ func webVerificationHandler(
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
-	var err error
 
 	parsedUrls := []urls.ScrapedURL{{URL: ev.Domain}}
 
@@ -217,10 +216,6 @@ func webVerificationHandler(
 
 	}
 
-	if err != nil {
-		return models.ExecutorResponse{Error: err}
-	}
-
 	return models.ExecutorResponse{
 		Responses: responses,
 	}
@@ -231,7 +226,7 @@ func baseURLFilter(
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 	traversed TraversedPages,
-	stepInfo *models.Step,
+	debugStep *models.DebugStep,
 	mainPageURL *url.URL,
 	bloomFilter *bloom.BloomFilter,
 	candidates []urls.ScrapedURL,
@@ -247,8 +242,8 @@ func baseURLFilter(
 			{
 				useful := urls.IsUseful(cand, *mainPageURL)
 				if !useful {
-					stepInfo.FilteredAsUseless = append(
-						stepInfo.FilteredAsUseless,
+					debugStep.FilteredAsUseless = append(
+						debugStep.FilteredAsUseless,
 						finalURL,
 					)
 					return false
@@ -264,8 +259,8 @@ func baseURLFilter(
 				)
 				robotsOk = robotsOk && err == nil
 				if !robotsOk {
-					stepInfo.FilteredByRobots = append(
-						stepInfo.FilteredByRobots,
+					debugStep.FilteredByRobots = append(
+						debugStep.FilteredByRobots,
 						cand.FinalURL(),
 					)
 					return false
@@ -275,8 +270,8 @@ func baseURLFilter(
 			{
 				_, exists := traversed[cand.FinalURL()]
 				if exists {
-					stepInfo.FilteredAsTraversed = append(
-						stepInfo.FilteredAsTraversed,
+					debugStep.FilteredAsTraversed = append(
+						debugStep.FilteredAsTraversed,
 						cand.FinalURL(),
 					)
 					return false
@@ -287,21 +282,20 @@ func baseURLFilter(
 				_, err := url.Parse(finalURL)
 				ok := err == nil && finalURL != ""
 				if !ok {
-					stepInfo.FilteredAsNotParsed = append(
-						stepInfo.FilteredAsNotParsed,
+					debugStep.FilteredAsNotParsed = append(
+						debugStep.FilteredAsNotParsed,
 						finalURL,
 					)
 					return false
 				}
 			}
 
-			zap.S().Debugw("Number of candidates", "count", len(candidates))
 			// NOTE(nrydanov): 	Filter out URLs that are not in the available URLs
 			{
 				present := bloomFilter.Test([]byte(cand.FinalURL()))
 				if !present {
-					stepInfo.Hallucinated = append(
-						stepInfo.Hallucinated,
+					debugStep.Hallucinated = append(
+						debugStep.Hallucinated,
 						cand.FinalURL(),
 					)
 					return false
@@ -442,7 +436,7 @@ func traversePages(
 	logger *zap.SugaredLogger,
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
-) (TraversedPages, []*models.Step, error) {
+) (TraversedPages, []*models.DebugStep, error) {
 	logger.Debugw("Started traversing page")
 	newScrapedURLs := map[urls.ShortUrlInfo]urls.ScrapedURL{
 		{URL: ev.Request.URL}: {Original: ev.Request.URL},
@@ -450,13 +444,11 @@ func traversePages(
 	traversedPages := make(TraversedPages)
 	var err error
 	var mainPage *url.URL
-	steps := make([]*models.Step, ev.Request.Depth)
+	steps := make([]*models.DebugStep, ev.Request.Depth)
 	for d := range ev.Request.Depth {
 		scrapedSlice := slices.Collect(maps.Values(newScrapedURLs))
-		stepInfo := models.Step{AvailableURLs: functools.Map(
-			scrapedSlice,
-			func(u urls.ScrapedURL) string { return u.FinalURL() },
-		)}
+		debugStep := models.DebugStep{}
+		debugStep.AddAvailableURLs(newScrapedURLs)
 		nResponses := len(traversedPages)
 		logger.
 			Debugw(
@@ -473,7 +465,7 @@ func traversePages(
 		if nResponses == 0 {
 			filteredUrls = scrapedSlice
 		} else {
-			bloomFilter := bloom.NewWithEstimates(100000, 0.01)
+			bloomFilter := bloom.NewWithEstimates(20000, 0.01)
 			for _, u := range scrapedSlice {
 				bloomFilter.Add([]byte(u.FinalURL()))
 			}
@@ -485,7 +477,7 @@ func traversePages(
 				ev,
 				robots,
 				traversedPages,
-				&stepInfo,
+				&debugStep,
 				mainPage,
 				bloomFilter,
 				scrapedSlice,
@@ -495,25 +487,20 @@ func traversePages(
 					return strings.Compare(a.FinalURL(), b.FinalURL())
 				})
 			}
-			stepInfo.PrefilteredURLs = functools.Map(
-				filteredUrls,
-				func(u urls.ScrapedURL) string { return u.FinalURL() },
-			)
+			debugStep.AddPrefilteredURLs(filteredUrls)
 			// NOTE(nrydanov): This condition is required to avoid request
 			// without candidates
 			if len(filteredUrls) != 0 {
+				var prompt string
 				logger.Debugw("Performing smart LLM URL selection")
-				filteredUrls, err = ep.llmProcessor.ExtractUsefulUrls(
+				filteredUrls, prompt, err = ep.llmProcessor.ExtractUsefulUrls(
 					ctx,
 					ev.Request.LLMOptions.URLSelectionOptions.Prompt,
 					ev.Request.LLMOptions.Model,
 					ev.Request.LLMOptions.URLSelectionOptions.Schema,
 					filteredUrls,
 				)
-				stepInfo.SuggestedURLs = functools.Map(
-					filteredUrls,
-					func(u urls.ScrapedURL) string { return u.FinalURL() },
-				)
+				debugStep.AddLLMData(filteredUrls, prompt)
 				if err != nil {
 					logger.Errorw("Error while extracting useful urls", "error", err)
 					return traversedPages, steps, errors.NewLLMError("Error while extracting useful urls", nil, err)
@@ -527,7 +514,7 @@ func traversePages(
 				ev,
 				robots,
 				traversedPages,
-				&stepInfo,
+				&debugStep,
 				mainPage,
 				bloomFilter,
 				filteredUrls,
@@ -536,14 +523,11 @@ func traversePages(
 			// NOTE(nrydanov): If there are no more URLs to process or
 			// we've reached hard limit we'll break the loop here
 			if len(filteredUrls) == 0 {
-				steps[d] = &stepInfo
+				steps[d] = &debugStep
 				break
 			}
 
-			stepInfo.SelectedURLs = functools.Map(
-				filteredUrls,
-				func(u urls.ScrapedURL) string { return u.FinalURL() },
-			)
+			debugStep.AddSelectedURLs(filteredUrls)
 		}
 		scraped, err := ep.emitIncomingRequests(ctx, logger, filteredUrls, ev)
 		if err != nil {
@@ -578,7 +562,7 @@ func traversePages(
 		}
 
 		zap.S().Debugw(fmt.Sprintf("Saved %d responses", len(traversedPages)))
-		steps[d] = &stepInfo
+		steps[d] = &debugStep
 
 	}
 
@@ -615,7 +599,7 @@ func llmHandler(
 		return models.ExecutorResponse{
 			Responses: convertTraversedPages(traversedPages),
 			LLMResult: models.LLMResult{
-				Steps: steps,
+				DebugInfo: steps,
 			},
 			Error: err,
 		}
@@ -638,7 +622,7 @@ func llmHandler(
 		}
 	}
 
-	selectedUrls, err := ep.llmProcessor.ExtractUsefulUrls(
+	selectedUrls, _, err := ep.llmProcessor.ExtractUsefulUrls(
 		ctx,
 		ev.Request.LLMOptions.URLSelectionOptions.Prompt,
 		ev.Request.LLMOptions.Model,
@@ -658,7 +642,7 @@ func llmHandler(
 				err,
 			),
 			LLMResult: models.LLMResult{
-				Steps: steps,
+				DebugInfo: steps,
 			},
 		}
 	}
@@ -685,7 +669,7 @@ func llmHandler(
 		LLMResult: models.LLMResult{
 			Results:       chunkResults,
 			ReducedResult: globalResult,
-			Steps:         steps,
+			DebugInfo:     steps,
 		},
 		Error: err,
 	}

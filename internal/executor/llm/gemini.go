@@ -58,20 +58,20 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	model string,
 	schema json.RawMessage,
 	candidates []urls.ScrapedURL,
-) ([]urls.ScrapedURL, error) {
+) ([]urls.ScrapedURL, string, error) {
 	zap.S().Debugw("Started extracting useful URLs")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
 		zap.S().
 			Errorw("Error while parsing prompt into Go template", "err", err)
-		return nil, err
+		return nil, "", err
 	}
 
 	parsedSchema, err := gp.deserializeSchema(schema)
 	if err != nil {
 		zap.S().
 			Errorw("Error while deserializing schema to genai.Schema", "err", err)
-		return nil, errors.NewBadRequestError(
+		return nil, "", errors.NewBadRequestError(
 			"invalid_argument",
 			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
 			nil,
@@ -107,7 +107,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	var result bytes.Buffer
 	if err = tmpl.Execute(&result, data{Urls: content}); err != nil {
 		zap.S().Errorw("Error while executing Go template", "err", err)
-		return nil, err
+		return nil, "", err
 	}
 
 	processed := result.String()
@@ -129,7 +129,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	if err != nil {
 		zap.S().
 			Errorw("Error while generating content using Gemini", "err", err)
-		return nil, err
+		return nil, processed, err
 	}
 
 	var text []byte
@@ -144,7 +144,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 			"Error while unmarshalling response, no URLs will be returned",
 			"error", err,
 		)
-		return []urls.ScrapedURL{}, errors.NewLLMError(
+		return []urls.ScrapedURL{}, processed, errors.NewLLMError(
 			"LLM response is not valid JSON",
 			map[string]any{"response": string(text)},
 		)
@@ -157,7 +157,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 		}
 	}
 
-	return resultUrls, nil
+	return resultUrls, processed, nil
 }
 
 func (gp *GeminiProcessor) Process(
