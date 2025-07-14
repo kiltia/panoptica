@@ -29,6 +29,7 @@ func NewScraperFilter(
 	mainPageURL *url.URL,
 ) *ScraperFilter {
 	bloomFilter := bloom.NewWithEstimates(100000, 0.01)
+	bloomFilter.Add([]byte(mainPageURL.String()))
 	return &ScraperFilter{
 		bloomFilter:    bloomFilter,
 		robots:         robots,
