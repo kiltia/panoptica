@@ -42,7 +42,7 @@
     "prompt": "Deduplicate and merge all results (emails to emails, phones to phones) into single dictionary. BEGIN CONTENT\n {{.Content}}\n END CONTENT"
   },
   "url_selection_options": {
-    "prompt": "The goal is to find as many URLs as possible, which have high probability of containing information about the leadership and employees of the company and web contacts of the company itself and people from the company. Typical URLs examples are: our team, meet us, about us, leadership, board of directors, contacts, etc. Sort this URLs by priority from the most important to less. Also select diverse URLs and try to ignore URLs that a different only by language code. Here's list of urls: {{.Urls}}",
+    "prompt": "The goal is to find as many URLs as possible, which have high probability of containing information about the leadership and employees of the company and web contacts of the company itself and people from the company. Typical URLs examples are: our team, meet us, about us, leadership, board of directors, contacts, etc. Sort this URLs by priority from the most important to less. Also select diverse URLs and try to ignore URLs that a different only by language code. \n Here's list of urls you will be working on: \n{{.Urls}}",
     "schema": {
       "type": "array",
       "items": {
