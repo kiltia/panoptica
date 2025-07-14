@@ -530,6 +530,68 @@ const docTemplate = `{
                 "ContentParserHtml"
             ]
         },
+        "models.DebugStep": {
+            "type": "object",
+            "properties": {
+                "available_urls": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "filtered_as_not_parsed": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "filtered_as_traversed": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "filtered_as_useless": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "filtered_by_robots": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "hallucinated": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "prefiltered_urls": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "select_url_prompt": {
+                    "type": "string"
+                },
+                "selected_urls": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "suggested_urls": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "models.ExecutionMode": {
             "type": "string",
             "enum": [
@@ -691,6 +753,12 @@ const docTemplate = `{
         "models.LLMResult": {
             "type": "object",
             "properties": {
+                "debug": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.DebugStep"
+                    }
+                },
                 "reduced": {
                     "$ref": "#/definitions/models.TaskResult"
                 },
@@ -698,12 +766,6 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/models.TaskResult"
-                    }
-                },
-                "steps": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/models.Step"
                     }
                 }
             }
@@ -869,70 +931,17 @@ const docTemplate = `{
                 }
             }
         },
-        "models.Step": {
-            "type": "object",
-            "properties": {
-                "available_urls": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "filtered_as_not_parsed": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "filtered_as_traversed": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "filtered_as_useless": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "filtered_by_robots": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "prefiltered_urls": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "selected_urls": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "suggested_urls": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
         "models.TaskOptions": {
             "type": "object",
             "properties": {
-                "prompt": {
-                    "type": "string"
-                },
-                "schema": {
+                "config": {
                     "type": "array",
                     "items": {
                         "type": "integer"
                     }
+                },
+                "prompt": {
+                    "type": "string"
                 }
             }
         },

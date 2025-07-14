@@ -201,6 +201,47 @@ definitions:
     type: string
     x-enum-varnames:
     - ContentParserHtml
+  models.DebugStep:
+    properties:
+      available_urls:
+        items:
+          type: string
+        type: array
+      filtered_as_not_parsed:
+        items:
+          type: string
+        type: array
+      filtered_as_traversed:
+        items:
+          type: string
+        type: array
+      filtered_as_useless:
+        items:
+          type: string
+        type: array
+      filtered_by_robots:
+        items:
+          type: string
+        type: array
+      hallucinated:
+        items:
+          type: string
+        type: array
+      prefiltered_urls:
+        items:
+          type: string
+        type: array
+      select_url_prompt:
+        type: string
+      selected_urls:
+        items:
+          type: string
+        type: array
+      suggested_urls:
+        items:
+          type: string
+        type: array
+    type: object
   models.ExecutionMode:
     enum:
     - single
@@ -308,15 +349,15 @@ definitions:
     type: object
   models.LLMResult:
     properties:
+      debug:
+        items:
+          $ref: '#/definitions/models.DebugStep'
+        type: array
       reduced:
         $ref: '#/definitions/models.TaskResult'
       results:
         items:
           $ref: '#/definitions/models.TaskResult'
-        type: array
-      steps:
-        items:
-          $ref: '#/definitions/models.Step'
         type: array
     type: object
   models.ScrapeRequest:
@@ -429,49 +470,14 @@ definitions:
           type: string
         type: array
     type: object
-  models.Step:
-    properties:
-      available_urls:
-        items:
-          type: string
-        type: array
-      filtered_as_not_parsed:
-        items:
-          type: string
-        type: array
-      filtered_as_traversed:
-        items:
-          type: string
-        type: array
-      filtered_as_useless:
-        items:
-          type: string
-        type: array
-      filtered_by_robots:
-        items:
-          type: string
-        type: array
-      prefiltered_urls:
-        items:
-          type: string
-        type: array
-      selected_urls:
-        items:
-          type: string
-        type: array
-      suggested_urls:
-        items:
-          type: string
-        type: array
-    type: object
   models.TaskOptions:
     properties:
-      prompt:
-        type: string
-      schema:
+      config:
         items:
           type: integer
         type: array
+      prompt:
+        type: string
     type: object
   models.TaskResult:
     properties:
