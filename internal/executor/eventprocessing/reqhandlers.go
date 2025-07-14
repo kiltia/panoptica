@@ -18,7 +18,6 @@ import (
 	"crawler/pkg/util/channels"
 	"crawler/pkg/util/functools"
 
-	"github.com/bits-and-blooms/bloom/v3"
 	"github.com/temoto/robotstxt"
 	"go.uber.org/zap"
 )
@@ -65,9 +64,9 @@ func singleHandler(
 		s.RedisResponsePostfix,
 	), func(msg []byte) {
 		defer close(middlewareCh)
-		resp, err := ep.handlePubsubMessage(ctx, logger, msg, ev.RequestID)
-		if err != nil {
-			logger.Errorw("Error while handling pubsub message", "error", err)
+		resp, handleErr := ep.handlePubsubMessage(ctx, logger, msg, ev.RequestID)
+		if handleErr != nil {
+			logger.Errorw("Error while handling pubsub message", "error", handleErr)
 			return
 		}
 
@@ -109,7 +108,6 @@ func webVerificationHandler(
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
-
 	parsedUrls := []urls.ScrapedURL{{URL: ev.Domain}}
 
 	processedUrls := make(map[string]struct{})
@@ -136,13 +134,6 @@ func webVerificationHandler(
 			)
 			zap.S().Debugw("The number of URLs after useful URLs extraction", "count", len(filteredUrls))
 
-			if err != nil {
-				logger.Errorw("Error while extracting useful urls", "error", err)
-				return models.ExecutorResponse{
-					Responses: responses,
-					Error:     err,
-				}
-			}
 		}
 		filteredUrls = functools.Filter(
 			filteredUrls,
@@ -219,96 +210,6 @@ func webVerificationHandler(
 	return models.ExecutorResponse{
 		Responses: responses,
 	}
-}
-
-func baseURLFilter(
-	logger *zap.SugaredLogger,
-	ev messaging.IncomingRequestEvent,
-	robots *robotstxt.RobotsData,
-	traversed TraversedPages,
-	debugStep *models.DebugStep,
-	mainPageURL *url.URL,
-	bloomFilter *bloom.BloomFilter,
-	candidates []urls.ScrapedURL,
-) []urls.ScrapedURL {
-	// NOTE(nrydanov): It is okay to perform this check even if we passed
-	// parse_rebots_txt=false, because robots is empty in this case.
-	filteredUrls := functools.Filter(
-		candidates,
-		func(cand urls.ScrapedURL) bool {
-			finalURL := cand.FinalURL()
-			// NOTE(nrydanov): This removing bad extensions, links outside the domain
-			// and other stuff
-			{
-				useful := urls.IsUseful(cand, *mainPageURL)
-				if !useful {
-					debugStep.FilteredAsUseless = append(
-						debugStep.FilteredAsUseless,
-						finalURL,
-					)
-					return false
-				}
-			}
-			// NOTE(nrydanov): Robots.txt check
-			{
-				robotsOk, err := checkRobotsTxt(
-					logger,
-					*robots,
-					cand.FinalURL(),
-					ev.Request.HeadlessStrategy,
-				)
-				robotsOk = robotsOk && err == nil
-				if !robotsOk {
-					debugStep.FilteredByRobots = append(
-						debugStep.FilteredByRobots,
-						cand.FinalURL(),
-					)
-					return false
-				}
-			}
-			// NOTE(nrydanov): Remove already processed URLs
-			{
-				_, exists := traversed[cand.FinalURL()]
-				if exists {
-					debugStep.FilteredAsTraversed = append(
-						debugStep.FilteredAsTraversed,
-						cand.FinalURL(),
-					)
-					return false
-				}
-			}
-			// NOTE(nrydanov): Filter out URLs that can't be parsed and empty URLS
-			{
-				_, err := url.Parse(finalURL)
-				ok := err == nil && finalURL != ""
-				if !ok {
-					debugStep.FilteredAsNotParsed = append(
-						debugStep.FilteredAsNotParsed,
-						finalURL,
-					)
-					return false
-				}
-			}
-
-			// NOTE(nrydanov): 	Filter out URLs that are not in the available URLs
-			{
-				present := bloomFilter.Test([]byte(cand.FinalURL()))
-				if !present {
-					debugStep.Hallucinated = append(
-						debugStep.Hallucinated,
-						cand.FinalURL(),
-					)
-					return false
-				}
-			}
-			return true
-		},
-	)
-
-	zap.S().
-		Debugw("Filtered URLs", "count", len(filteredUrls), "urls", filteredUrls)
-
-	return filteredUrls
 }
 
 func llmProcessingStep(
@@ -443,43 +344,24 @@ func traversePages(
 	}
 	traversedPages := make(TraversedPages)
 	var err error
-	var mainPage *url.URL
 	steps := make([]*models.DebugStep, ev.Request.Depth)
+	var filter *ScraperFilter
 	for d := range ev.Request.Depth {
 		scrapedSlice := slices.Collect(maps.Values(newScrapedURLs))
+		filter.Add(scrapedSlice)
 		debugStep := models.DebugStep{}
 		debugStep.AddAvailableURLs(newScrapedURLs)
-		nResponses := len(traversedPages)
-		logger.
-			Debugw(
-				"Started new stage of scraping",
-				"n_responses",
-				nResponses,
-				"depth",
-				d,
-				"candidate_count",
-				len(scrapedSlice),
-			)
 		var filteredUrls []urls.ScrapedURL
 		// NOTE(nrydanov): If there are no responses, we should not filter
-		if nResponses == 0 {
+		if d == 0 {
+			logger.Debugw("First stage of scraping, filtering won't be applied")
 			filteredUrls = scrapedSlice
 		} else {
-			bloomFilter := bloom.NewWithEstimates(20000, 0.01)
-			for _, u := range scrapedSlice {
-				bloomFilter.Add([]byte(u.FinalURL()))
-			}
 			logger.Debugw("Performing base URL filtering")
 			// NOTE(nrydanov): This check is required to reduce context length
 			// for the model for costs and quality purposes
-			filteredUrls = baseURLFilter(
-				logger,
-				ev,
-				robots,
-				traversedPages,
+			filteredUrls = filter.Filter(
 				&debugStep,
-				mainPage,
-				bloomFilter,
 				scrapedSlice,
 			)
 			if config.C.Executor.StableUsefulUrls {
@@ -492,7 +374,7 @@ func traversePages(
 			// without candidates
 			if len(filteredUrls) != 0 {
 				var prompt string
-				logger.Debugw("Performing smart LLM URL selection")
+				logger.Debugw("Performing LLM URL selection")
 				filteredUrls, prompt, err = ep.llmProcessor.ExtractUsefulUrls(
 					ctx,
 					ev.Request.LLMOptions.URLSelectionOptions.Prompt,
@@ -509,14 +391,8 @@ func traversePages(
 			// NOTE(nrydanov): This is double-check to ensure LLM didn't added
 			// any unexpected URLs
 			logger.Debugw("Performing post-LLM URL filtering")
-			filteredUrls = baseURLFilter(
-				logger,
-				ev,
-				robots,
-				traversedPages,
+			filteredUrls = filter.Filter(
 				&debugStep,
-				mainPage,
-				bloomFilter,
 				filteredUrls,
 			)
 			filteredUrls = filteredUrls[:min(config.C.Executor.UrlsHardLimit, len(filteredUrls))]
@@ -553,11 +429,22 @@ func traversePages(
 				newScrapedURLs[u.AsShortURLInput()] = u
 			}
 			traversedPages[r.FinalUrl] = r
-			if mainPage == nil {
-				mainPage, err = urls.ParseRawURL(r.FinalUrl)
+			if filter == nil {
+				mainPage, err := urls.ParseRawURL(r.FinalUrl)
 				if err != nil {
-					return traversedPages, steps, err
+					return traversedPages, steps, errors.NewUnexpectedError(
+						"Error while parsing main page URL",
+						nil,
+						err,
+					)
 				}
+				filter = NewScraperFilter(
+					robots,
+					ev.Request.HeadlessStrategy,
+					logger,
+					traversedPages,
+					mainPage,
+				)
 			}
 		}
 
