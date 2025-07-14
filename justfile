@@ -2,9 +2,9 @@
 
 host := '127.0.0.1'
 port := '8012'
-url := 'https://apple.com'
+url := 'apple.com'
 force_refresh := 'true'
-headless_browser := 'smart'
+headless_browser := 'false'
 mode := 'llm'
 polite := 'false'
 

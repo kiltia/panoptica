@@ -32,7 +32,7 @@ const (
 
 type TaskOptions struct {
 	Prompt string          `binding:"omitempty" json:"prompt"`
-	Schema json.RawMessage `binding:"omitempty" json:"schema"`
+	Config json.RawMessage `binding:"omitempty" json:"config"`
 }
 
 type TaskResult struct {

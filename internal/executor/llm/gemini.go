@@ -34,17 +34,17 @@ func NewGeminiProcessor(
 	return &GeminiProcessor{client: client, timeout: timeout}
 }
 
-func (gp *GeminiProcessor) deserializeSchema(
-	schema json.RawMessage,
-) (*genai.Schema, error) {
-	if schema == nil {
+func (gp *GeminiProcessor) deserializeConfig(
+	config json.RawMessage,
+) (*genai.GenerateContentConfig, error) {
+	if config == nil {
 		return nil, nil
 	}
-	marshalled, err := json.Marshal(schema)
+	marshalled, err := json.Marshal(config)
 	if err != nil {
 		return nil, err
 	}
-	var parsedSchema genai.Schema
+	var parsedSchema genai.GenerateContentConfig
 	if err = json.Unmarshal(marshalled, &parsedSchema); err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	ctx context.Context,
 	prompt string,
 	model string,
-	schema json.RawMessage,
+	generateConfig json.RawMessage,
 	candidates []urls.ScrapedURL,
 ) ([]urls.ScrapedURL, string, error) {
 	zap.S().Debugw("Started extracting useful URLs")
@@ -67,7 +67,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 		return nil, "", err
 	}
 
-	parsedSchema, err := gp.deserializeSchema(schema)
+	parsedConfig, err := gp.deserializeConfig(generateConfig)
 	if err != nil {
 		zap.S().
 			Errorw("Error while deserializing schema to genai.Schema", "err", err)
@@ -121,10 +121,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 		ctx,
 		model,
 		genai.Text(processed),
-		&genai.GenerateContentConfig{
-			ResponseMIMEType: "application/json",
-			ResponseSchema:   parsedSchema,
-		},
+		parsedConfig,
 	)
 	if err != nil {
 		zap.S().
@@ -164,7 +161,7 @@ func (gp *GeminiProcessor) Process(
 	ctx context.Context,
 	prompt string,
 	model string,
-	schema json.RawMessage,
+	generateConfig json.RawMessage,
 	content string,
 ) (models.LLMResponse, string, error) {
 	zap.S().Debugw("Started processing page using Gemini processor")
@@ -175,11 +172,10 @@ func (gp *GeminiProcessor) Process(
 		return models.LLMResponse{}, "", err
 	}
 
-	parsedSchema, err := gp.deserializeSchema(schema)
+	parsedConfig, err := gp.deserializeConfig(generateConfig)
 	if err != nil {
 		zap.S().
 			Errorw("Error while deserializing schema to genai.Schema", "err", err)
-
 		return nil, "", errors.NewBadRequestError(
 			"invalid_argument",
 			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
@@ -206,10 +202,7 @@ func (gp *GeminiProcessor) Process(
 		ctx,
 		model,
 		genai.Text(processed),
-		&genai.GenerateContentConfig{
-			ResponseMIMEType: "application/json",
-			ResponseSchema:   parsedSchema,
-		},
+		parsedConfig,
 	)
 	if err != nil {
 		zap.S().

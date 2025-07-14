@@ -278,7 +278,7 @@ func llmProcessingStep(
 			ctx,
 			ev.Request.LLMOptions.PageProcessingOptions.Prompt,
 			ev.Request.LLMOptions.Model,
-			ev.Request.LLMOptions.PageProcessingOptions.Schema,
+			ev.Request.LLMOptions.PageProcessingOptions.Config,
 			chunk.ChunkData,
 		)
 		if err != nil {
@@ -309,7 +309,7 @@ func llmProcessingStep(
 		ctx,
 		ev.Request.LLMOptions.ResultProcessingOptions.Prompt,
 		ev.Request.LLMOptions.Model,
-		ev.Request.LLMOptions.ResultProcessingOptions.Schema,
+		ev.Request.LLMOptions.ResultProcessingOptions.Config,
 		strings.Join(
 			functools.Map(results, func(r models.TaskResult) string {
 				return string(r.Result)
@@ -347,7 +347,6 @@ func traversePages(
 	var filter *ScraperFilter
 	for d := range ev.Request.Depth {
 		scrapedSlice := slices.Collect(maps.Values(newScrapedURLs))
-		filter.Add(scrapedSlice)
 		debugStep := models.DebugStep{}
 		debugStep.AddAvailableURLs(newScrapedURLs)
 		var filteredUrls []urls.ScrapedURL
@@ -356,6 +355,7 @@ func traversePages(
 			logger.Debugw("First stage of scraping, filtering won't be applied")
 			filteredUrls = scrapedSlice
 		} else {
+			filter.Add(scrapedSlice)
 			logger.Debugw("Performing base URL filtering")
 			// NOTE(nrydanov): This check is required to reduce context length
 			// for the model for costs and quality purposes
@@ -379,7 +379,7 @@ func traversePages(
 					ctx,
 					ev.Request.LLMOptions.URLSelectionOptions.Prompt,
 					ev.Request.LLMOptions.Model,
-					ev.Request.LLMOptions.URLSelectionOptions.Schema,
+					ev.Request.LLMOptions.URLSelectionOptions.Config,
 					filteredUrls,
 				)
 				debugStep.AddLLMData(filteredUrls, prompt)
@@ -513,7 +513,7 @@ func llmHandler(
 		ctx,
 		ev.Request.LLMOptions.URLSelectionOptions.Prompt,
 		ev.Request.LLMOptions.Model,
-		ev.Request.LLMOptions.URLSelectionOptions.Schema,
+		ev.Request.LLMOptions.URLSelectionOptions.Config,
 		functools.Map(successPageURLs, func(u string) urls.ScrapedURL {
 			return urls.ScrapedURL{URL: u}
 		}),
