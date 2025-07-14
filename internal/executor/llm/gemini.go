@@ -48,6 +48,7 @@ func (gp *GeminiProcessor) deserializeConfig(
 	if err = json.Unmarshal(marshalled, &parsedSchema); err != nil {
 		return nil, err
 	}
+	parsedSchema.ResponseMIMEType = "application/json"
 
 	return &parsedSchema, nil
 }
