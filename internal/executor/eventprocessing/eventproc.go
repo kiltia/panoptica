@@ -99,6 +99,8 @@ func (ep *EventProcessor) IncomingRequestProcessor(
 			// is blocking, so we can reach the limit of processors
 			// This shpuld be fixed using rate limiter + dynamic processor pool
 			go func() {
+				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
 				var r models.ExecutorResponse
 				defer close(ev.CallbackCh)
 				defer func() {
