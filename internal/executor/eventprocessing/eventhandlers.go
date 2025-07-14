@@ -217,13 +217,13 @@ func (ep *EventProcessor) handleIncomingRequest(
 
 	// NOTE(nrydanov): Request patch actions
 	{
-		parsedURL, err := urls.ParseRawURL(event.Request.URL)
-		if err != nil {
+		parsedURL, parseErr := urls.ParseRawURL(event.Request.URL)
+		if parseErr != nil {
 			return models.ExecutorResponse{
 				Error: errors.NewUnexpectedError(
 					"Unable to parse request URL",
 					nil,
-					err,
+					parseErr,
 				),
 			}
 		}

@@ -343,7 +343,6 @@ func traversePages(
 		{URL: ev.Request.URL}: {Original: ev.Request.URL},
 	}
 	traversedPages := make(TraversedPages)
-	var err error
 	steps := make([]*models.DebugStep, ev.Request.Depth)
 	var filter *ScraperFilter
 	for d := range ev.Request.Depth {
@@ -374,6 +373,7 @@ func traversePages(
 			// without candidates
 			if len(filteredUrls) != 0 {
 				var prompt string
+				var err error
 				logger.Debugw("Performing LLM URL selection")
 				filteredUrls, prompt, err = ep.llmProcessor.ExtractUsefulUrls(
 					ctx,
@@ -430,12 +430,12 @@ func traversePages(
 			}
 			traversedPages[r.FinalUrl] = r
 			if filter == nil {
-				mainPage, err := urls.ParseRawURL(r.FinalUrl)
-				if err != nil {
+				mainPage, parseErr := urls.ParseRawURL(r.FinalUrl)
+				if parseErr != nil {
 					return traversedPages, steps, errors.NewUnexpectedError(
 						"Error while parsing main page URL",
 						nil,
-						err,
+						parseErr,
 					)
 				}
 				filter = NewScraperFilter(

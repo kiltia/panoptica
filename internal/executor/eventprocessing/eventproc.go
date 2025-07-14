@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"crawler/internal/executor/config"
-	ep "crawler/internal/executor/eventprovider"
+	"crawler/internal/executor/eventprovider"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/models"
 
@@ -123,12 +123,12 @@ func (ep *EventProcessor) IncomingRequestProcessor(
 	}
 }
 
-func (eh *EventProcessor) StartWorkers(
+func (ep *EventProcessor) StartWorkers(
 	ctx context.Context,
 	channels ChannelState,
 	wg *sync.WaitGroup,
 ) {
-	cfg := eh.runtimeConfig
+	cfg := ep.runtimeConfig
 
 	if cfg.EventProvider == config.EventProviderKafka {
 		wg.Add(cfg.KafkaConsumerWorkers)
@@ -141,7 +141,7 @@ func (eh *EventProcessor) StartWorkers(
 				KafkaReader(
 					ctx,
 					&channels,
-					eh.eventProvider.(ep.KafkaEventProvider).Consumer,
+					ep.eventProvider.(eventprovider.KafkaEventProvider).Consumer,
 				)
 			}()
 		}
@@ -153,7 +153,7 @@ func (eh *EventProcessor) StartWorkers(
 				wg.Done()
 				zap.S().Debug("Incoming request processor is closed")
 			}()
-			eh.IncomingRequestProcessor(
+			ep.IncomingRequestProcessor(
 				ctx,
 				channels.IncomingRequests,
 			)
@@ -169,7 +169,7 @@ func (eh *EventProcessor) StartWorkers(
 				wg.Done()
 				zap.S().Debug("Scraper request processor is closed")
 			}()
-			eh.ScraperRequestProcessor(
+			ep.ScraperRequestProcessor(
 				ctx,
 				channels.ScraperRequests,
 			)
@@ -185,7 +185,7 @@ func (eh *EventProcessor) StartWorkers(
 				wg.Done()
 				zap.S().Debug("Scraper response processor is closed")
 			}()
-			eh.ScraperResponseProcessor(
+			ep.ScraperResponseProcessor(
 				ctx,
 				channels.ScraperResponses,
 			)

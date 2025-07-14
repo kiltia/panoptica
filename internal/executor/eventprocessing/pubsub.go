@@ -14,7 +14,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 	ctx context.Context,
 	logger *zap.SugaredLogger,
 	msg []byte,
-	requestId uuid.UUID,
+	requestID uuid.UUID,
 ) (*models.ScrapeResponse, error) {
 	resp := models.ScrapeResponse{}
 
@@ -31,7 +31,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 		return &resp, nil
 	}
 
-	body, err := ep.storage.GetResponse(ctx, requestId)
+	body, err := ep.storage.GetResponse(ctx, requestID)
 	if err != nil {
 		logger.Errorw("Error while getting response", "error", err)
 		return nil, err

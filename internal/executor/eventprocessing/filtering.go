@@ -14,7 +14,6 @@ import (
 
 type ScraperFilter struct {
 	bloomFilter    *bloom.BloomFilter
-	urlHardLimit   int
 	robots         *robotstxt.RobotsData
 	strategy       models.HeadlessStrategy
 	logger         *zap.SugaredLogger
