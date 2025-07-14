@@ -274,7 +274,7 @@ func llmProcessingStep(
 				),
 			}
 		}
-		resp, err := ep.llmProcessor.Process(
+		resp, _, err := ep.llmProcessor.Process(
 			ctx,
 			ev.Request.LLMOptions.PageProcessingOptions.Prompt,
 			ev.Request.LLMOptions.Model,
@@ -305,7 +305,7 @@ func llmProcessingStep(
 	for r := range processed {
 		results = append(results, r)
 	}
-	analysis, err := ep.llmProcessor.Process(
+	analysis, _, err := ep.llmProcessor.Process(
 		ctx,
 		ev.Request.LLMOptions.ResultProcessingOptions.Prompt,
 		ev.Request.LLMOptions.Model,

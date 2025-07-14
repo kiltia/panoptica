@@ -166,13 +166,13 @@ func (gp *GeminiProcessor) Process(
 	model string,
 	schema json.RawMessage,
 	content string,
-) (models.LLMResponse, error) {
+) (models.LLMResponse, string, error) {
 	zap.S().Debugw("Started processing page using Gemini processor")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
 		zap.S().
 			Errorw("Error while parsing prompt into Go template", "err", err)
-		return models.LLMResponse{}, err
+		return models.LLMResponse{}, "", err
 	}
 
 	parsedSchema, err := gp.deserializeSchema(schema)
@@ -180,7 +180,7 @@ func (gp *GeminiProcessor) Process(
 		zap.S().
 			Errorw("Error while deserializing schema to genai.Schema", "err", err)
 
-		return nil, errors.NewBadRequestError(
+		return nil, "", errors.NewBadRequestError(
 			"invalid_argument",
 			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
 			nil,
@@ -195,7 +195,7 @@ func (gp *GeminiProcessor) Process(
 	var result bytes.Buffer
 	if err = tmpl.Execute(&result, data{Content: string(content)}); err != nil {
 		zap.S().Errorw("Error while executing template", "err", err)
-		return models.LLMResponse{}, err
+		return models.LLMResponse{}, "", err
 	}
 	processed := result.String()
 
@@ -214,7 +214,7 @@ func (gp *GeminiProcessor) Process(
 	if err != nil {
 		zap.S().
 			Errorw("Error while generating content using Gemini", "err", err)
-		return models.LLMResponse{}, err
+		return models.LLMResponse{}, processed, err
 	}
 
 	var text []byte
@@ -222,8 +222,8 @@ func (gp *GeminiProcessor) Process(
 		text = append(text, parts.Text...)
 	}
 	if json.Valid(text) {
-		return models.LLMResponse(text), nil
+		return models.LLMResponse(text), processed, nil
 	} else {
-		return text, errors.NewLLMError("LLM response is not valid JSON", map[string]any{"response": string(text)})
+		return text, processed, errors.NewLLMError("LLM response is not valid JSON", map[string]any{"response": string(text)})
 	}
 }
