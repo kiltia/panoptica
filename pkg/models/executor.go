@@ -55,10 +55,15 @@ type DebugStep struct {
 	SelectURLPrompt     string   `json:"select_url_prompt"`
 }
 
-func (d *DebugStep) AddAvailableURLs(available map[urls.ShortUrlInfo]urls.ScrapedURL) {
-	urlSlice := functools.Map(slices.Collect(maps.Values(available)), func(u urls.ScrapedURL) string {
-		return u.FinalURL()
-	})
+func (d *DebugStep) AddAvailableURLs(
+	available map[urls.ShortUrlInfo]urls.ScrapedURL,
+) {
+	urlSlice := functools.Map(
+		slices.Collect(maps.Values(available)),
+		func(u urls.ScrapedURL) string {
+			return u.FinalURL()
+		},
+	)
 	d.AvailableURLs = append(d.AvailableURLs, urlSlice...)
 }
 
