@@ -165,7 +165,7 @@ func webVerificationHandler(
 			})
 		} else {
 			slices.SortFunc(filteredUrls, func(a, b urls.ScrapedURL) int {
-				return len(a.URL) - len(b.URL)
+				return len([]rune(a.URL)) - len([]rune(b.URL))
 			})
 		}
 
