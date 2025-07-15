@@ -57,7 +57,8 @@ func TestIsUseful(t *testing.T) {
 					Type: "href",
 				},
 				hostURL: url.URL{Host: "www.google.com", Scheme: "https"},
-			}, false,
+			},
+			false,
 		},
 		{
 			"URL is not useful, same domain, but not subdomain",
@@ -67,7 +68,8 @@ func TestIsUseful(t *testing.T) {
 					Type: "href",
 				},
 				hostURL: url.URL{Host: "locate.apple.com", Scheme: "https"},
-			}, false,
+			},
+			false,
 		},
 	}
 	for _, tt := range tests {

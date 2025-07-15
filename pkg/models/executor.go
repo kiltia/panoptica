@@ -56,7 +56,7 @@ type DebugStep struct {
 }
 
 func (d *DebugStep) AddAvailableURLs(
-	available map[urls.ShortUrlInfo]urls.ScrapedURL,
+	available map[urls.ShortURLInfo]urls.ScrapedURL,
 ) {
 	urlSlice := functools.Map(
 		slices.Collect(maps.Values(available)),
@@ -89,16 +89,16 @@ func (d *DebugStep) AddSelectedURLs(s []urls.ScrapedURL) {
 	d.SelectedURLs = append(d.SelectedURLs, urlSlice...)
 }
 
-type LLMResult struct {
+type Result struct {
 	Results       []TaskResult `json:"results"`
 	ReducedResult TaskResult   `json:"reduced"`
 	DebugInfo     []*DebugStep `json:"debug"`
 }
 
 type ExecutorResponse struct {
-	Responses []ScrapeResponse `json:"responses"`
-	Error     error            `json:"error,omitempty"`
-	LLMResult LLMResult        `json:"llm_result"`
+	Responses       []ScrapeResponse `json:"responses"`
+	Error           error            `json:"error,omitempty"`
+	ExecutionResult Result           `json:"result"`
 }
 
 type LLMExecutionOptions struct {
