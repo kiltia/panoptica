@@ -48,7 +48,7 @@ func IsUseful(cu ScrapedURL, hostURL url.URL) bool {
 		isSubdomainOfDomain(hostURL, asParsed) &&
 		cu.Type == "href" &&
 		extOk &&
-		cu.URL != hostURL.String()
+		cu.FinalURL() != hostURL.String()
 }
 
 // ExtractUsefulUrls extracts unique useful URLs from a list of URLs.
