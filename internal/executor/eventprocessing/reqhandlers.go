@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"maps"
 	"math/rand/v2"
-	"net/url"
 	"slices"
 	"strings"
 
@@ -110,54 +109,27 @@ func webVerificationHandler(
 ) models.ExecutorResponse {
 	parsedUrls := []urls.ScrapedURL{{URL: ev.Domain}}
 
-	processedUrls := make(map[string]struct{})
-	var responses []models.ScrapeResponse
-	for {
+	traversedPages := make(TraversedPages)
+	var filter *ScraperFilter
+	steps := make([]*models.DebugStep, ev.Request.Depth)
+	for d := range ev.Request.Depth {
+		debugStep := models.DebugStep{}
+		steps[d] = &debugStep
 		zap.S().
-			Debugw("Started new stage of scraping", "n_responses", len(responses))
+			Debugw("Started new stage of scraping", "n_responses", len(traversedPages))
 		var filteredUrls []urls.ScrapedURL
-		if len(responses) == 0 {
+		if len(traversedPages) == 0 {
 			filteredUrls = parsedUrls
 		} else {
-			url, err := url.Parse(responses[0].FinalUrl)
-			if err != nil {
-				logger.Errorw("Error while parsing url", "error", err)
-				return models.ExecutorResponse{
-					Responses: responses,
-					Error:     err,
-				}
-
-			}
-			filteredUrls = urls.ExtractUsefulUrls(
-				url,
+			filter.Add(parsedUrls)
+			filteredUrls = filter.Filter(
+				&debugStep,
 				parsedUrls,
 			)
+			debugStep.AddSelectedURLs(filteredUrls)
 			zap.S().Debugw("The number of URLs after useful URLs extraction", "count", len(filteredUrls))
 
 		}
-		filteredUrls = functools.Filter(
-			filteredUrls,
-			func(url urls.ScrapedURL) bool {
-				ok, err := checkRobotsTxt(
-					logger,
-					*robots,
-					url.URL,
-					ev.Request.HeadlessStrategy,
-				)
-				return ok && err == nil
-			},
-		)
-		zap.S().
-			Debugw("The number of URLs after checking robots.txt restrictions", "count", len(filteredUrls))
-		filteredUrls = functools.Filter(
-			filteredUrls,
-			func(url urls.ScrapedURL) bool {
-				_, ok := processedUrls[url.URL]
-				return !ok
-			},
-		)
-		zap.S().
-			Debugw("The number of URLs after removing already processed URLs", "count", len(filteredUrls))
 
 		if !config.C.Executor.StableUsefulUrls {
 			rand.Shuffle(len(filteredUrls), func(i, j int) {
@@ -169,7 +141,7 @@ func webVerificationHandler(
 			})
 		}
 
-		filteredUrls = filteredUrls[:min(ev.Request.MaxUsefulUrls-len(processedUrls), len(filteredUrls))]
+		filteredUrls = filteredUrls[:min(ev.Request.MaxUsefulUrls-len(traversedPages), len(filteredUrls))]
 		zap.S().
 			Debugw("The number of URLs after max useful URLs limit", "count", len(filteredUrls))
 		if len(filteredUrls) == 0 {
@@ -183,7 +155,7 @@ func webVerificationHandler(
 		if err != nil {
 			logger.Errorw("Error while emitting requests", "error", err)
 			return models.ExecutorResponse{
-				Responses: responses,
+				Responses: convertTraversedPages(traversedPages),
 				Error:     err,
 			}
 		}
@@ -198,17 +170,40 @@ func webVerificationHandler(
 
 		parsedUrls = []urls.ScrapedURL{}
 		for r := range processed {
-			responses = append(responses, r)
+			if len(traversedPages) == 0 {
+				mainPage, parseErr := urls.ParseRawURL(r.FinalUrl)
+				if parseErr != nil {
+					return models.ExecutorResponse{
+						Responses: convertTraversedPages(traversedPages),
+						Error: errors.NewUnexpectedError(
+							"Error while parsing main page URL",
+							nil,
+							parseErr,
+						),
+					}
+				}
+				zap.S().Debugw("Parsed main page URL", "url", mainPage)
+				filter = NewScraperFilter(
+					robots,
+					ev.Request.HeadlessStrategy,
+					logger,
+					traversedPages,
+					mainPage,
+				)
+			}
 			parsedUrls = append(
 				parsedUrls,
 				r.Parsed.Urls...)
-			processedUrls[r.FinalUrl] = struct{}{}
+			traversedPages[r.FinalUrl] = r
 		}
 
 	}
 
 	return models.ExecutorResponse{
-		Responses: responses,
+		Responses: convertTraversedPages(traversedPages),
+		ExecutionResult: models.Result{
+			DebugInfo: steps,
+		},
 	}
 }
 
@@ -339,7 +334,7 @@ func traversePages(
 	robots *robotstxt.RobotsData,
 ) (TraversedPages, []*models.DebugStep, error) {
 	logger.Debugw("Started traversing page")
-	newScrapedURLs := map[urls.ShortUrlInfo]urls.ScrapedURL{
+	newScrapedURLs := map[urls.ShortURLInfo]urls.ScrapedURL{
 		{URL: ev.Request.URL}: {Original: ev.Request.URL},
 	}
 	traversedPages := make(TraversedPages)
@@ -424,7 +419,7 @@ func traversePages(
 				return r.Responses[0]
 			},
 		)
-		newScrapedURLs = map[urls.ShortUrlInfo]urls.ScrapedURL{}
+		newScrapedURLs = map[urls.ShortURLInfo]urls.ScrapedURL{}
 		for r := range extracted {
 			for _, u := range r.Parsed.Urls {
 				newScrapedURLs[u.AsShortURLInput()] = u
@@ -456,6 +451,16 @@ func traversePages(
 	return traversedPages, steps, nil
 }
 
+func convertTraversedPages(
+	traversedPages TraversedPages,
+) []models.ScrapeResponse {
+	var responses []models.ScrapeResponse
+	for _, r := range traversedPages {
+		responses = append(responses, r)
+	}
+	return responses
+}
+
 func llmHandler(
 	ep *EventProcessor,
 	logger *zap.SugaredLogger,
@@ -463,13 +468,6 @@ func llmHandler(
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
-	convertTraversedPages := func(traversedPages TraversedPages) []models.ScrapeResponse {
-		var responses []models.ScrapeResponse
-		for _, r := range traversedPages {
-			responses = append(responses, r)
-		}
-		return responses
-	}
 	// Preconditions
 	if !ep.llmProcessor.Available() {
 		return models.ExecutorResponse{
@@ -485,7 +483,7 @@ func llmHandler(
 	if err != nil {
 		return models.ExecutorResponse{
 			Responses: convertTraversedPages(traversedPages),
-			LLMResult: models.LLMResult{
+			ExecutionResult: models.Result{
 				DebugInfo: steps,
 			},
 			Error: err,
@@ -528,7 +526,7 @@ func llmHandler(
 				nil,
 				err,
 			),
-			LLMResult: models.LLMResult{
+			ExecutionResult: models.Result{
 				DebugInfo: steps,
 			},
 		}
@@ -553,7 +551,7 @@ func llmHandler(
 
 	return models.ExecutorResponse{
 		Responses: convertTraversedPages(traversedPages),
-		LLMResult: models.LLMResult{
+		ExecutionResult: models.Result{
 			Results:       chunkResults,
 			ReducedResult: globalResult,
 			DebugInfo:     steps,
