@@ -7,6 +7,78 @@ import (
 	"gotest.tools/assert"
 )
 
+func TestIsUseful(t *testing.T) {
+	type args struct {
+		cu      ScrapedURL
+		hostURL url.URL
+	}
+	tests := []struct {
+		name string
+		args args
+		want bool
+	}{
+		{
+			name: "URL is useful",
+			args: args{
+				cu: ScrapedURL{
+					URL:  "https://www.apple.com/us/search",
+					Type: "href",
+				},
+				hostURL: url.URL{Host: "www.apple.com", Scheme: "https"},
+			},
+			want: true,
+		},
+		{
+			name: "URL is not useful, no type",
+			args: args{
+				cu: ScrapedURL{
+					URL:  "https://www.apple.com/us/search",
+					Type: "",
+				},
+				hostURL: url.URL{Host: "www.apple.com", Scheme: "https"},
+			},
+		},
+		{
+			"URL is useful and different only by www",
+			args{
+				cu: ScrapedURL{
+					URL:  "https://www.apple.com/us/search",
+					Type: "href",
+				},
+				hostURL: url.URL{Host: "http://apple.com", Scheme: "https"},
+			},
+			false,
+		},
+		{
+			"URL is not useful, not subdomain",
+			args{
+				cu: ScrapedURL{
+					URL:  "https://www.apple.com/us/search",
+					Type: "href",
+				},
+				hostURL: url.URL{Host: "www.google.com", Scheme: "https"},
+			}, false,
+		},
+		{
+			"URL is not useful, same domain, but not subdomain",
+			args{
+				cu: ScrapedURL{
+					URL:  "https://www.apple.com/us/search",
+					Type: "href",
+				},
+				hostURL: url.URL{Host: "locate.apple.com", Scheme: "https"},
+			}, false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsUseful(tt.args.cu, tt.args.hostURL); got != tt.want {
+				t.Errorf("IsUseful() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestIsSubdomainOfDomain(t *testing.T) {
 	type args struct {
 		domain url.URL
