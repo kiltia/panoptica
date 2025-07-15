@@ -110,6 +110,7 @@ func webVerificationHandler(
 	parsedUrls := []urls.ScrapedURL{{URL: ev.Domain}}
 
 	traversedPages := make(TraversedPages)
+	responses := make([]models.ScrapeResponse, 0)
 	var filter *ScraperFilter
 	steps := make([]*models.DebugStep, ev.Request.Depth)
 	for d := range ev.Request.Depth {
@@ -194,6 +195,7 @@ func webVerificationHandler(
 			parsedUrls = append(
 				parsedUrls,
 				r.Parsed.Urls...)
+			responses = append(responses, r)
 			traversedPages[r.FinalUrl] = r
 			if d == 0 {
 				if r.Error != nil {
@@ -212,7 +214,7 @@ func webVerificationHandler(
 	}
 
 	return models.ExecutorResponse{
-		Responses: convertTraversedPages(traversedPages),
+		Responses: responses,
 		ExecutionResult: models.Result{
 			DebugInfo: steps,
 		},
