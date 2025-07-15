@@ -195,6 +195,18 @@ func webVerificationHandler(
 				parsedUrls,
 				r.Parsed.Urls...)
 			traversedPages[r.FinalUrl] = r
+			if d == 0 {
+				if r.Error != nil {
+					return models.ExecutorResponse{
+						Responses: convertTraversedPages(traversedPages),
+						Error: errors.NewExecutorError(
+							"Got an error on scraping the main page",
+							nil,
+							r.Error,
+						),
+					}
+				}
+			}
 		}
 
 	}
@@ -441,6 +453,15 @@ func traversePages(
 					traversedPages,
 					mainPage,
 				)
+			}
+			if d == 0 {
+				if r.Error != nil {
+					return traversedPages, steps, errors.NewExecutorError(
+						"Got an error on scraping the main page",
+						nil,
+						r.Error,
+					)
+				}
 			}
 		}
 
