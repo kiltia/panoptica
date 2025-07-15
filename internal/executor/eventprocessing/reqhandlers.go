@@ -348,6 +348,7 @@ func traversePages(
 	for d := range ev.Request.Depth {
 		scrapedSlice := slices.Collect(maps.Values(newScrapedURLs))
 		debugStep := models.DebugStep{}
+		steps[d] = &debugStep
 		debugStep.AddAvailableURLs(newScrapedURLs)
 		var filteredUrls []urls.ScrapedURL
 		// NOTE(nrydanov): If there are no responses, we should not filter
@@ -449,7 +450,6 @@ func traversePages(
 		}
 
 		zap.S().Debugw(fmt.Sprintf("Saved %d responses", len(traversedPages)))
-		steps[d] = &debugStep
 
 	}
 
