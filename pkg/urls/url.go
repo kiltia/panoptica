@@ -2,7 +2,7 @@ package urls
 
 import "net/url"
 
-type ShortUrlInfo struct {
+type ShortURLInfo struct {
 	URL        string `json:"url"`
 	AnchorText string `json:"anchor_text"`
 }
@@ -33,12 +33,12 @@ func (cu ScrapedURL) AsDiscovererInput() (string, string) {
 	return anchorText, getPathText(cu.URL)
 }
 
-func (cu ScrapedURL) AsShortURLInput() ShortUrlInfo {
+func (cu ScrapedURL) AsShortURLInput() ShortURLInfo {
 	anchorText := ""
 	if cu.AnchorText != nil {
 		anchorText = *cu.AnchorText
 	}
-	return ShortUrlInfo{URL: cu.FinalURL(), AnchorText: anchorText}
+	return ShortURLInfo{URL: cu.FinalURL(), AnchorText: anchorText}
 }
 
 func (cu ScrapedURL) AsURL() url.URL {
