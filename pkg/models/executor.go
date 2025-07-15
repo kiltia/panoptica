@@ -148,7 +148,7 @@ func (r *ExecutorRequest) FromContext(
 	if r.Parser == "" {
 		r.Parser = ContentParserHtml
 	}
-	if r.MaxUsefulUrls == 0 {
+	if r.MaxUsefulUrls == 0 && r.ExecutionMode != StrategySingle {
 		return errors.NewBadRequestError(
 			"invalid_argument",
 			"max_useful_urls must be greater than 0",
