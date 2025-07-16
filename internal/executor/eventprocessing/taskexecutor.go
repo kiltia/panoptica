@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"time"
 
 	"crawler/internal/discoverer"
@@ -12,6 +11,7 @@ import (
 	"crawler/internal/executor/messaging"
 	s "crawler/internal/executor/state"
 	"crawler/pkg/models"
+	"crawler/pkg/urls"
 
 	"go.uber.org/zap"
 	"resty.dev/v3"
@@ -101,7 +101,7 @@ func (e RestyExecutor) testHeadless(
 		zap.S().Debug("Response body requires headless")
 		headlessNeeded = true
 	} else {
-		parsedUrl, err := url.Parse(response.FinalUrl)
+		parsedUrl, err := urls.ParseRawURL(response.FinalUrl)
 		if err != nil {
 			zap.S().Error("Error while parsing url", "error", err)
 			return false, err

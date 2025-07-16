@@ -16,6 +16,7 @@ import (
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
+	"crawler/pkg/urls"
 	"crawler/pkg/util"
 
 	"github.com/go-resty/resty/v2"
@@ -187,7 +188,7 @@ func (f *SimpleFetcher) Do(
 	}
 
 	prevUrl := &url.URL{}
-	currUrl, err := url.Parse(origUrl)
+	currUrl, err := urls.ParseRawURL(origUrl)
 	if err != nil {
 		return data, err
 	}
@@ -310,7 +311,7 @@ func (f *SimpleFetcher) Do(
 				return
 			case data.StatusCode >= 300 && data.StatusCode < 400:
 				prevUrl = currUrl
-				currUrl, err = url.Parse(data.Headers.Get("Location"))
+				currUrl, err = urls.ParseRawURL(data.Headers.Get("Location"))
 				if err != nil {
 					zap.S().Errorw(
 						"Error retrieving redirect location from headers after GET",

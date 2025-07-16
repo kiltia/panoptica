@@ -98,7 +98,7 @@ func (sf *ScraperFilter) Filter(
 			}
 			// NOTE(nrydanov): Filter out URLs that can't be parsed and empty URLS
 			{
-				_, err := url.Parse(finalURL)
+				_, err := urls.ParseRawURL(finalURL)
 				ok := err == nil && finalURL != ""
 				if !ok {
 					debugStep.FilteredAsNotParsed = append(

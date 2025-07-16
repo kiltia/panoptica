@@ -2,12 +2,12 @@ package eventprocessing
 
 import (
 	"fmt"
-	"net/url"
 
 	"crawler/internal/executor/config"
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
+	"crawler/pkg/urls"
 
 	"github.com/temoto/robotstxt"
 	"go.uber.org/zap"
@@ -38,15 +38,11 @@ func checkRobotsTxt(
 	headlessStrategy models.HeadlessStrategy,
 ) (bool, error) {
 	var path string
-	if link, err := url.Parse(requestUrl); err == nil {
-		if !link.IsAbs() {
-			link, err = url.Parse("http://" + requestUrl)
-			if err != nil {
-				return false, err
-			}
-		}
-		path = link.Path
+	link, err := urls.ParseRawURL(requestUrl)
+	if err != nil {
+		return false, err
 	}
+	path = link.Path
 	simpleGroup := robotsData.FindGroup(headers.SimpleUserAgent)
 	headlessGroup := robotsData.FindGroup(headers.HeadlessUserAgent)
 

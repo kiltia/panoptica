@@ -3,10 +3,12 @@ package cache
 import (
 	"net/url"
 	"strings"
+
+	"crawler/pkg/urls"
 )
 
 func buildCacheKey(rawUrl string) (string, error) {
-	parsedURL, err := url.Parse(rawUrl)
+	parsedURL, err := urls.ParseRawURL(rawUrl)
 	if err != nil {
 		return "", err
 	}
