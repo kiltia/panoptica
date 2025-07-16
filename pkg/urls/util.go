@@ -40,15 +40,15 @@ func isSubdomainOfDomain(domain url.URL, sub url.URL) bool {
 
 func IsUseful(cu ScrapedURL, hostURL url.URL) bool {
 	hostURL.Fragment = ""
-	asParsed := cu.AsURL()
-	pathExt := path.Ext(asParsed.Path)
+	finalURL, _ := ParseRawURL(cu.FinalURL())
+	pathExt := path.Ext(finalURL.Path)
 	extOk := pathExt == "" || slices.Contains(UsefulExtensions, pathExt)
 
-	return asParsed.Hostname() != "" &&
-		isSubdomainOfDomain(hostURL, asParsed) &&
+	return finalURL.Hostname() != "" &&
+		isSubdomainOfDomain(hostURL, *finalURL) &&
+		cu.TagName == "a" && cu.AnchorText != nil &&
 		cu.Type == "href" &&
-		extOk &&
-		cu.FinalURL() != hostURL.String()
+		extOk && cu.FinalURL() != hostURL.String()
 }
 
 // ExtractUsefulUrls extracts unique useful URLs from a list of URLs.
