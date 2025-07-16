@@ -1,7 +1,5 @@
 package urls
 
-import "net/url"
-
 type ShortURLInfo struct {
 	URL        string `json:"url"`
 	AnchorText string `json:"anchor_text"`
@@ -39,11 +37,6 @@ func (cu ScrapedURL) AsShortURLInput() ShortURLInfo {
 		anchorText = *cu.AnchorText
 	}
 	return ShortURLInfo{URL: cu.FinalURL(), AnchorText: anchorText}
-}
-
-func (cu ScrapedURL) AsURL() url.URL {
-	parsedURL, _ := url.Parse(cu.FinalURL())
-	return *parsedURL
 }
 
 type AttributeInfo struct {
