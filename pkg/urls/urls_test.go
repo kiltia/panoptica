@@ -22,9 +22,9 @@ func TestIsUseful(t *testing.T) {
 			name: "Simple test",
 			args: args{
 				cu: ScrapedURL{
-					URL:  "https://www.apple.com/us/search",
-					Type: "href",
-					TagName: "a",
+					URL:        "https://www.apple.com/us/search",
+					Type:       "href",
+					TagName:    "a",
 					AnchorText: &anchor,
 				},
 				hostURL: url.URL{Host: "www.apple.com", Scheme: "https"},
@@ -45,9 +45,9 @@ func TestIsUseful(t *testing.T) {
 			"URL is useful and different only by www and scheme",
 			args{
 				cu: ScrapedURL{
-					URL:  "https://www.apple.com/us/search",
-					Type: "href",
-					TagName: "a",
+					URL:        "https://www.apple.com/us/search",
+					Type:       "href",
+					TagName:    "a",
 					AnchorText: &anchor,
 				},
 				hostURL: url.URL{Host: "apple.com", Scheme: "http"},
@@ -80,7 +80,12 @@ func TestIsUseful(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := IsUseful(tt.args.cu, tt.args.hostURL); got != tt.want {
-				t.Errorf("test %s: IsUseful() = %v, want %v", tt.name, got, tt.want)
+				t.Errorf(
+					"test %s: IsUseful() = %v, want %v",
+					tt.name,
+					got,
+					tt.want,
+				)
 			}
 		})
 	}

@@ -1,10 +1,10 @@
 package htmlparser
 
 import (
-	"net/url"
 	"regexp"
 	"strings"
 
+	"crawler/pkg/urls"
 	ft "crawler/pkg/util/functools"
 )
 
@@ -45,7 +45,7 @@ var (
 )
 
 func urlNormalize(s string) string {
-	u, err := url.Parse(s)
+	u, err := urls.ParseRawURL(s)
 	if err != nil {
 		return ""
 	}
