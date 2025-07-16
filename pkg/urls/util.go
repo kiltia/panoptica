@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 
-	"go.uber.org/zap"
 )
 
 var UsefulExtensions = []string{
@@ -26,6 +25,13 @@ func GetDomain(input url.URL) string {
 func isSubdomainOfDomain(domain url.URL, sub url.URL) bool {
 	domainParts := strings.Split(GetDomain(domain), ".")
 	subParts := strings.Split(GetDomain(sub), ".")
+
+	if domainParts[0] == "www" {
+		domainParts = domainParts[1:]
+	}
+	if subParts[0] == "www" {
+		subParts = subParts[1:]
+	}
 
 	diff := len(subParts) - len(domainParts)
 	if diff < 0 {
@@ -44,8 +50,6 @@ func IsUseful(cu ScrapedURL, hostURL url.URL) bool {
 	hostURL.Fragment = ""
 	finalURL, err := ParseRawURL(cu.FinalURL())
 	if err != nil {
-		zap.S().
-			Warnw("Error while parsing URL", "error", err, "url", cu.FinalURL())
 		return false
 	}
 	pathExt := path.Ext(finalURL.Path)
@@ -78,6 +82,7 @@ func ExtractUsefulUrls(
 }
 
 func ParseRawURL(rawURL string) (output *url.URL, err error) {
+	rawURL = strings.Split(rawURL, "#")[0]
 	output, err = url.ParseRequestURI(rawURL)
 	if err != nil || output.Host == "" {
 		output, err = url.ParseRequestURI("https://" + rawURL)

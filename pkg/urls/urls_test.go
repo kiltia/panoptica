@@ -12,17 +12,20 @@ func TestIsUseful(t *testing.T) {
 		cu      ScrapedURL
 		hostURL url.URL
 	}
+	anchor := "Apple"
 	tests := []struct {
 		name string
 		args args
 		want bool
 	}{
 		{
-			name: "URL is useful",
+			name: "Simple test",
 			args: args{
 				cu: ScrapedURL{
 					URL:  "https://www.apple.com/us/search",
 					Type: "href",
+					TagName: "a",
+					AnchorText: &anchor,
 				},
 				hostURL: url.URL{Host: "www.apple.com", Scheme: "https"},
 			},
@@ -39,15 +42,17 @@ func TestIsUseful(t *testing.T) {
 			},
 		},
 		{
-			"URL is useful and different only by www",
+			"URL is useful and different only by www and scheme",
 			args{
 				cu: ScrapedURL{
 					URL:  "https://www.apple.com/us/search",
 					Type: "href",
+					TagName: "a",
+					AnchorText: &anchor,
 				},
-				hostURL: url.URL{Host: "http://apple.com", Scheme: "https"},
+				hostURL: url.URL{Host: "apple.com", Scheme: "http"},
 			},
-			false,
+			true,
 		},
 		{
 			"URL is not useful, not subdomain",
@@ -75,7 +80,7 @@ func TestIsUseful(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := IsUseful(tt.args.cu, tt.args.hostURL); got != tt.want {
-				t.Errorf("IsUseful() = %v, want %v", got, tt.want)
+				t.Errorf("test %s: IsUseful() = %v, want %v", tt.name, got, tt.want)
 			}
 		})
 	}
@@ -186,12 +191,13 @@ func TestUrlParsing(t *testing.T) {
 			err:      false,
 		},
 		{
-			url: "https://www.example.com/path?query=1",
+			url: "https://www.example.com/path?query=1#aboba",
 			expected: url.URL{
 				Scheme:   "https",
 				Host:     "www.example.com",
 				Path:     "/path",
 				RawQuery: "query=1",
+				Fragment: "",
 			},
 			err: false,
 		},
