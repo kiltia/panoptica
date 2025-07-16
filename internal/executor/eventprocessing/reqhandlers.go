@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"math/rand/v2"
 	"slices"
 	"strings"
 
@@ -132,19 +131,11 @@ func webVerificationHandler(
 
 		}
 
-		if !config.C.Executor.StableUsefulUrls {
-			rand.Shuffle(len(filteredUrls), func(i, j int) {
-				filteredUrls[i], filteredUrls[j] = filteredUrls[j], filteredUrls[i]
-			})
-		} else {
-			slices.SortFunc(filteredUrls, func(a, b urls.ScrapedURL) int {
-				return len([]rune(a.URL)) - len([]rune(b.URL))
-			})
-		}
+		filteredUrls = urls.GetPriorityLinks(
+			filteredUrls,
+			ev.Request.MaxUsefulUrls,
+		)
 
-		filteredUrls = filteredUrls[:min(ev.Request.MaxUsefulUrls-len(traversedPages), len(filteredUrls))]
-		zap.S().
-			Debugw("The number of URLs after max useful URLs limit", "count", len(filteredUrls))
 		if len(filteredUrls) == 0 {
 			zap.S().
 				Debugw("No more useful urls found or its number reached the limit.")
@@ -375,7 +366,7 @@ func traversePages(
 			)
 			if config.C.Executor.StableUsefulUrls {
 				slices.SortFunc(filteredUrls, func(a, b urls.ScrapedURL) int {
-					return strings.Compare(a.FinalURL(), b.FinalURL())
+					return -strings.Compare(a.FinalURL(), b.FinalURL())
 				})
 			}
 			debugStep.AddPrefilteredURLs(filteredUrls)
