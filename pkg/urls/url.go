@@ -5,6 +5,8 @@ type ShortURLInfo struct {
 	AnchorText string `json:"anchor_text"`
 }
 
+type RawURL = string
+
 type ScrapedURL struct {
 	Original   string        `json:"original"`
 	URL        string        `json:"url"`
@@ -15,7 +17,7 @@ type ScrapedURL struct {
 	PathText   string        `json:"-"`
 }
 
-func (cu ScrapedURL) FinalURL() string {
+func (cu ScrapedURL) FinalURL() RawURL {
 	if cu.URL == "" {
 		return cu.Original
 	} else {

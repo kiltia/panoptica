@@ -2,6 +2,7 @@ package htmlparser
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 
 	"crawler/pkg/urls"

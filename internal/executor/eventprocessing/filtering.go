@@ -1,6 +1,7 @@
 package eventprocessing
 
 import (
+	"errors"
 	"net/url"
 
 	"crawler/pkg/models"
@@ -13,43 +14,46 @@ import (
 )
 
 type ScraperFilter struct {
-	bloomFilter    *bloom.BloomFilter
-	robots         *robotstxt.RobotsData
-	strategy       models.HeadlessStrategy
-	logger         *zap.SugaredLogger
-	traversedPages TraversedPages
-	mainPageURL    *url.URL
+	bloomFilter *bloom.BloomFilter
+	robots      *robotstxt.RobotsData
+	strategy    models.HeadlessStrategy
+	logger      *zap.SugaredLogger
+	mainPageURL *url.URL
 }
 
 func NewScraperFilter(
 	robots *robotstxt.RobotsData,
 	strategy models.HeadlessStrategy,
 	logger *zap.SugaredLogger,
-	traversedPages TraversedPages,
-	mainPageURL *url.URL,
 ) *ScraperFilter {
 	bloomFilter := bloom.NewWithEstimates(100000, 0.01)
-	bloomFilter.Add([]byte(mainPageURL.String()))
 	return &ScraperFilter{
-		bloomFilter:    bloomFilter,
-		robots:         robots,
-		strategy:       strategy,
-		logger:         logger,
-		traversedPages: traversedPages,
-		mainPageURL:    mainPageURL,
+		bloomFilter: bloomFilter,
+		robots:      robots,
+		strategy:    strategy,
+		logger:      logger,
 	}
 }
 
-func (sf *ScraperFilter) Add(urls []urls.ScrapedURL) {
+func (sf *ScraperFilter) SetMainPageURL(mainPageURL *url.URL) {
+	sf.mainPageURL = mainPageURL
+	sf.bloomFilter.Add([]byte(mainPageURL.String()))
+}
+
+func (sf *ScraperFilter) Add(urls []urls.RawURL) {
 	for _, url := range urls {
-		sf.bloomFilter.Add([]byte(url.FinalURL()))
+		sf.bloomFilter.Add([]byte(url))
 	}
 }
 
 func (sf *ScraperFilter) Filter(
 	debugStep *models.DebugStep,
 	candidates []urls.ScrapedURL,
-) []urls.ScrapedURL {
+	traversedPages TraversedPages,
+) ([]urls.ScrapedURL, error) {
+	if sf.mainPageURL == nil {
+		return nil, errors.New("main page URL is not set")
+	}
 	// NOTE(nrydanov): It is okay to perform this check even if we passed
 	// parse_rebots_txt=false, because robots is empty in this case.
 	filteredUrls := functools.Filter(
@@ -87,7 +91,7 @@ func (sf *ScraperFilter) Filter(
 			}
 			// NOTE(nrydanov): Remove already processed URLs
 			{
-				_, exists := sf.traversedPages[cand.FinalURL()]
+				_, exists := traversedPages[cand.FinalURL()]
 				if exists {
 					debugStep.FilteredAsTraversed = append(
 						debugStep.FilteredAsTraversed,
@@ -124,5 +128,5 @@ func (sf *ScraperFilter) Filter(
 		},
 	)
 
-	return filteredUrls
+	return filteredUrls, nil
 }
