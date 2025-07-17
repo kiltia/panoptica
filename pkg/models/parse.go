@@ -95,6 +95,7 @@ type ScrapeResponse struct {
 	Error            *errors.ScraperError      `json:"error"`
 	TriedUrlOptions  []string                  `json:"tried_url_options"`
 	RobotsTxt        *string                   `json:"-"`
+	MainPage         bool                      `json:"-"`
 }
 
 func (resp *ScrapeResponse) AddRequestData(

@@ -14,6 +14,21 @@ var UsefulExtensions = []string{
 	".html",
 	".css",
 	".js",
+	".htm",
+
+	".json",
+	".xml",
+	".csv",
+
+	".php",
+	".asp",
+	".aspx",
+	".jsp",
+
+	".scss",
+	".less",
+	".ts",
+	".jsx",
 }
 
 func GetDomain(input url.URL) string {
