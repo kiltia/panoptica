@@ -119,14 +119,14 @@ func webVerificationHandler(
 		steps[d] = &models.DebugStep{AvailableURLs: foundSlice}
 		zap.S().Debugw("Started new stage of scraping", "n_responses", len(traversedPages))
 		filter.Add(foundSlice)
-		var filteredUrls []urls.ScrapedURL
+		var filteredURLs []urls.ScrapedURL
 		if d == 0 {
 			for _, u := range foundURLs {
-				filteredUrls = append(filteredUrls, u)
+				filteredURLs = append(filteredURLs, u)
 			}
 		} else {
 			var err error
-			filteredUrls, err = filter.Filter(
+			filteredURLs, err = filter.Filter(
 				steps[d],
 				slices.Collect(maps.Values(foundURLs)),
 				traversedPages,
@@ -143,8 +143,8 @@ func webVerificationHandler(
 				}
 			}
 		}
-		filteredURLs := urls.GetPriorityLinks(
-			filteredUrls,
+		filteredURLs = urls.GetPriorityLinks(
+			filteredURLs,
 			ev.Request.MaxUsefulUrls,
 		)
 
@@ -152,9 +152,9 @@ func webVerificationHandler(
 			break
 		}
 		zap.S().
-			Debugw("Extracted useful urls", "count", len(filteredUrls), "urls", filteredUrls)
+			Debugw("Extracted useful urls", "count", len(filteredURLs), "urls", filteredURLs)
 
-		scraped, err := ep.emitIncomingRequests(ctx, logger, filteredUrls, ev)
+		scraped, err := ep.emitIncomingRequests(ctx, logger, filteredURLs, ev)
 		if err != nil {
 			logger.Errorw("Error while emitting requests", "error", err)
 			return models.ExecutorResponse{
