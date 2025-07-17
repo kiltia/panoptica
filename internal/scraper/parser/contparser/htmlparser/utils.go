@@ -15,7 +15,7 @@ func joinUrls(baseUrlStr string, urlStr string) (string, error) {
 			baseUrlStr, err.Error(),
 		)
 	}
-	parsedURL, err := urls.ParseRawURL(urlStr)
+	parsedURL, err := url.Parse(urlStr)
 	if err != nil {
 		return "", fmt.Errorf(
 			"URL parse error, url: %q, url type: Parsed, reason: %s",
