@@ -188,7 +188,10 @@ func GetPriorityLinks(urls []ScrapedURL, n int) []ScrapedURL {
 		return len([]rune(a.FinalURL())) - len([]rune(b.FinalURL()))
 	})
 
+	highPriority = highPriority[:min(n, len(highPriority))]
+
 	return append(
-		highPriority[:min(n, len(highPriority))],
-		lowPriority[:min(n, len(lowPriority))]...)
+		highPriority,
+		lowPriority[:n-len(highPriority)]...,
+	)
 }
