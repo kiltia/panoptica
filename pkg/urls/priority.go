@@ -2,6 +2,7 @@ package urls
 
 import (
 	"slices"
+	"strings"
 	"sync"
 
 	"crawler/pkg/util/functools"
@@ -125,7 +126,7 @@ func slidingWindow(s string, size int) map[string]struct{} {
 	return out
 }
 
-func getSubstrings(s string, minSize int, maxSize int) map[string]struct{} {
+func getWindows(s string, minSize int, maxSize int) map[string]struct{} {
 	out := make(map[string]struct{})
 	for size := minSize; size <= maxSize; size++ {
 		windowResult := slidingWindow(s, size)
@@ -137,8 +138,13 @@ func getSubstrings(s string, minSize int, maxSize int) map[string]struct{} {
 }
 
 func IsPriorityLink(url ScrapedURL) bool {
-	ss := getSubstrings(
-		url.FinalURL(),
+	parsedURL, err := ParseRawURL(strings.ToLower(url.FinalURL()))
+	if err != nil {
+		return false
+	}
+	path := parsedURL.Path
+	ss := getWindows(
+		path,
 		PriorityLinksMinSize,
 		PriorityLinksMaxSize,
 	)
