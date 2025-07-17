@@ -2,14 +2,15 @@ package urls
 
 import (
 	"slices"
+	"sync"
 
 	"crawler/pkg/util/functools"
 )
 
-const (
-	PriorityLinksMinSize = 3
-	PriorityLinksMaxSize = 6
-)
+var PriorityLinksMinSize = 10000
+var PriorityLinksMaxSize = 0
+
+var SizeInitializer sync.Once
 
 // priorityLinkSet - set of priority keywords for different languages
 var priorityLinkSet = map[string]struct{}{
@@ -152,6 +153,12 @@ func IsPriorityLink(url ScrapedURL) bool {
 }
 
 func GetPriorityLinks(urls []ScrapedURL, n int) []ScrapedURL {
+	SizeInitializer.Do(func() {
+		for s := range priorityLinkSet {
+			PriorityLinksMinSize = min(PriorityLinksMinSize, len(s))
+			PriorityLinksMaxSize = max(PriorityLinksMaxSize, len(s))
+		}
+	})
 	if len(urls) <= n {
 		return urls
 	}
