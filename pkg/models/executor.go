@@ -97,7 +97,7 @@ type Result struct {
 
 type ExecutorResponse struct {
 	Responses       []ScrapeResponse `json:"responses"`
-	Error           error            `json:"error,omitempty"`
+	Error           error            `json:"error"`
 	ExecutionResult Result           `json:"result"`
 }
 
