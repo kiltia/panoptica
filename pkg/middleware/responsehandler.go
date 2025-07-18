@@ -51,37 +51,39 @@ func handleScraperError(c *gin.Context, cerr *errors.ScraperError) {
 	}
 }
 
-func handleGinError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
+func handleGinError(c *gin.Context, err *gin.Error) {
 	switch err.Error() {
 	case "unauthorized":
 		zap.S().Error("API key is invalid or not supplied")
-		respond(c, http.StatusUnauthorized, gin.H{
-			"error": "API key is invalid or not supplied",
-		})
+		respondWithError(c, http.StatusUnauthorized, errors.NewBadRequestError(
+			errors.ErrorCodeInvalidApiKey,
+			"API key is invalid or not supplied",
+			nil,
+		))
 
 	case "server_limit_reached":
 		zap.S().Error(
 			"The server's limit of concurrent connections has been reached",
 		)
-		respond(c, http.StatusTooManyRequests, gin.H{
-			"api_key":               c.Value("api_key"),
-			"max_parallel_requests": cfg.MaxParallelRequests,
-			"request_queue_size":    cfg.RequestQueueSize,
-			"error":                 "The server's limit of concurrent requests has been reached",
-		})
+		respondWithError(c, http.StatusTooManyRequests, errors.NewLimitError(
+			"The server's limit of concurrent requests has been reached",
+			nil,
+		))
 
 	default:
 		zap.S().Errorw("Unexpected error", "error", err)
-		respond(c, http.StatusInternalServerError, gin.H{
-			"error": fmt.Sprintf(
-				"Unexpected error: %v",
+		respondWithError(
+			c,
+			http.StatusInternalServerError,
+			errors.NewUnexpectedError(fmt.Sprintf(
+				"Got unexpected Gin error: %v",
 				err,
-			),
-		})
+			), nil),
+		)
 	}
 }
 
-func handleError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
+func handleError(c *gin.Context, err *gin.Error) {
 	if err.Type == gin.ErrorTypeBind {
 		zap.S().Error("Request parameter binding error")
 		c.JSON(http.StatusUnprocessableEntity, gin.H{
@@ -98,7 +100,7 @@ func handleError(c *gin.Context, cfg config.ServerConfig, err *gin.Error) {
 		return
 	}
 
-	handleGinError(c, cfg, err)
+	handleGinError(c, err)
 }
 
 func ResponseHandler(cfg config.ServerConfig) gin.HandlerFunc {
@@ -114,7 +116,7 @@ func ResponseHandler(cfg config.ServerConfig) gin.HandlerFunc {
 		}
 
 		for _, err := range c.Errors {
-			handleError(c, cfg, err)
+			handleError(c, err)
 		}
 	}
 }

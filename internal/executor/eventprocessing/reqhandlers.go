@@ -117,7 +117,8 @@ func webVerificationHandler(
 	for d := range ev.Request.Depth {
 		foundSlice := slices.Collect(maps.Keys(foundURLs))
 		steps[d] = &models.DebugStep{AvailableURLs: foundSlice}
-		zap.S().Debugw("Started new stage of scraping", "n_responses", len(traversedPages))
+		zap.S().
+			Debugw("Started new stage of scraping", "n_responses", len(traversedPages))
 		filter.Add(foundSlice)
 		var filteredURLs []urls.ScrapedURL
 		if d == 0 {
@@ -230,7 +231,13 @@ func llmHandler(
 		}
 	}
 
-	traversedPages, steps, err := traversePagesWithLLM(ep, ctx, logger, ev, robots)
+	traversedPages, steps, err := traversePagesWithLLM(
+		ep,
+		ctx,
+		logger,
+		ev,
+		robots,
+	)
 	if err != nil {
 		return models.ExecutorResponse{
 			Responses: convertTraversedPages(traversedPages),
@@ -557,7 +564,11 @@ func traversePagesWithLLM(
 
 				mainPage, parseErr := urls.ParseRawURL(r.FinalUrl)
 				if parseErr != nil {
-					return traversedPages, steps, errors.NewUnexpectedError("Error while parsing main page URL", nil, parseErr)
+					return traversedPages, steps, errors.NewUnexpectedError(
+						"Error while parsing main page URL",
+						nil,
+						parseErr,
+					)
 				}
 				filter.SetMainPageURL(mainPage)
 				r.MainPage = true

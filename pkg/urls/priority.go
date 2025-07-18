@@ -8,8 +8,10 @@ import (
 	"crawler/pkg/util/functools"
 )
 
-var PriorityLinksMinSize = 10000
-var PriorityLinksMaxSize = 0
+var (
+	PriorityLinksMinSize = 10000
+	PriorityLinksMaxSize = 0
+)
 
 var SizeInitializer sync.Once
 

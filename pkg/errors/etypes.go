@@ -11,4 +11,5 @@ const (
 	ErrorTypeStatusCode       ErrorType = "status_code"
 	ErrorTypeSsl              ErrorType = "ssl"
 	ErrorTypeBadRequest       ErrorType = "bad_request"
+	ErrorTypeLimit            ErrorType = "limit"
 )
