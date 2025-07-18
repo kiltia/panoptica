@@ -131,6 +131,7 @@ func webVerificationHandler(
 				slices.Collect(maps.Values(foundURLs)),
 				traversedPages,
 			)
+			steps[d].AddPrefilteredURLs(filteredURLs)
 			if err != nil {
 				logger.Errorw("Error while filtering URLs", "error", err)
 				return models.ExecutorResponse{
@@ -147,6 +148,7 @@ func webVerificationHandler(
 			filteredURLs,
 			ev.Request.MaxUsefulUrls,
 		)
+		steps[d].AddSelectedURLs(filteredURLs)
 
 		if len(filteredURLs) == 0 {
 			break
@@ -174,6 +176,10 @@ func webVerificationHandler(
 		foundURLs = map[urls.RawURL]urls.ScrapedURL{}
 		for r := range processed {
 			if d == 0 {
+				r.MainPage = true
+			}
+			traversedPages[r.FinalUrl] = r
+			if d == 0 {
 				mainPage, parseErr := urls.ParseRawURL(r.FinalUrl)
 				if parseErr != nil {
 					return models.ExecutorResponse{
@@ -191,9 +197,7 @@ func webVerificationHandler(
 					}
 				}
 				filter.SetMainPageURL(mainPage)
-				r.MainPage = true
 			}
-			traversedPages[r.FinalUrl] = r
 			for _, u := range r.Parsed.Urls {
 				foundURLs[u.FinalURL()] = u
 			}
