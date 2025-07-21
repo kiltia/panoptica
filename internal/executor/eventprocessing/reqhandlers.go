@@ -165,17 +165,25 @@ func webVerificationHandler(
 				Error:     err,
 			}
 		}
-		processed := channels.Map(
-			ctx,
-			scraped,
-			1,
-			func(r models.ExecutorResponse) models.ScrapeResponse {
-				return r.Responses[0]
-			},
-		)
 
 		foundURLs = map[urls.RawURL]urls.ScrapedURL{}
-		for r := range processed {
+		for resp := range scraped {
+			if resp.Error != nil {
+				return models.ExecutorResponse{
+					Responses: convertTraversedPages(traversedPages),
+					Error:     err,
+				}
+			}
+			if len(resp.Responses) == 0 {
+				return models.ExecutorResponse{
+					Responses: convertTraversedPages(traversedPages),
+					Error: errors.NewUnexpectedError(
+						"No responses from Scraper with empty error",
+						nil,
+					),
+				}
+			}
+			r := resp.Responses[0]
 			if d == 0 {
 				r.MainPage = true
 			}
