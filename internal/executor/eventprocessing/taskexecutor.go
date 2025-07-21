@@ -205,16 +205,15 @@ func (e RestyExecutor) PerformRequest(
 		requestUrl,
 		params,
 	)
+	if err != nil {
+		return nil, err
+	}
 	defer func() {
 		err := rawResponse.Body.Close()
 		if err != nil {
 			zap.S().Error("Error while closing response body", "error", err)
 		}
 	}()
-	if err != nil {
-		return nil, err
-	}
-
 
 	bodyReader := rawResponse.Body
 	var buf bytes.Buffer
