@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"sync"
 	"time"
 
 	"crawler/internal/discoverer"
@@ -20,9 +21,28 @@ import (
 )
 
 type RestyExecutor struct {
-	Client     *resty.Client
-	Config     config.ExecutorConfig
-	Discoverer *discoverer.Discoverer
+	client     *resty.Client
+	config     config.ExecutorConfig
+	discoverer *discoverer.Discoverer
+
+	bufPool *sync.Pool
+}
+
+func NewRestyExecutor(
+	client *resty.Client,
+	config config.ExecutorConfig,
+	discoverer *discoverer.Discoverer,
+) *RestyExecutor {
+	pool := sync.Pool{New: func() any {
+		s := make([]byte, 4*1024*1024)
+		return &s },
+	}
+	return &RestyExecutor{
+		client:     client,
+		config:     config,
+		discoverer: discoverer,
+		bufPool:    &pool,
+	}
 }
 
 func (e RestyExecutor) sendRequest(
@@ -35,10 +55,11 @@ func (e RestyExecutor) sendRequest(
 		"request_url", requestURL,
 		"params", params,
 	)
-	response, err := e.Client.R().
+	response, err := e.client.R().
 		SetHeader("Content-Type", "application/json").
 		WithContext(ctx).
 		SetQueryParams(params).
+		SetDoNotParseResponse(true).
 		Get(requestURL)
 	if err != nil {
 		zap.S().Errorw(
@@ -88,7 +109,7 @@ func (e RestyExecutor) testHeadless(
 	params["headless_browser"] = "false"
 	rawResponse, err := e.sendRequest(
 		ctx,
-		e.Config.GetSimpleAddress(),
+		e.config.GetSimpleAddress(),
 		params,
 	)
 	if err != nil {
@@ -108,7 +129,7 @@ func (e RestyExecutor) testHeadless(
 			zap.S().Error("Error while parsing url", "error", err)
 			return false, err
 		}
-		headlessNeeded, err = e.Discoverer.IsHeadlessNeeded(
+		headlessNeeded, err = e.discoverer.IsHeadlessNeeded(
 			response.Parsed.Urls,
 			parsedUrl,
 		)
@@ -126,7 +147,7 @@ func (e RestyExecutor) PerformRequest(
 	r messaging.ScraperRequestEvent,
 	body models.ScrapeRequest,
 ) ([]byte, error) {
-	requestCtx, cancel := context.WithTimeout(ctx, e.Config.RequestTimeout)
+	requestCtx, cancel := context.WithTimeout(ctx, e.config.RequestTimeout)
 	domain := r.Domain
 	defer func() {
 		err := state.ReleaseLock(
@@ -177,11 +198,11 @@ func (e RestyExecutor) PerformRequest(
 
 	var waitTime time.Duration
 	if headlessNeeded {
-		requestUrl = e.Config.GetHeadlessAddress()
+		requestUrl = e.config.GetHeadlessAddress()
 		params["headless_browser"] = "true"
 		waitTime = r.HeadlessWait
 	} else {
-		requestUrl = e.Config.GetSimpleAddress()
+		requestUrl = e.config.GetSimpleAddress()
 		params["headless_browser"] = "false"
 		waitTime = r.SimpleWait
 	}
@@ -202,9 +223,12 @@ func (e RestyExecutor) PerformRequest(
 		return nil, err
 	}
 
+	tmpBuf := e.bufPool.Get().(*[]byte)
+	defer e.bufPool.Put(tmpBuf)
+
 	bodyReader := rawResponse.Body
 	var buf bytes.Buffer
-	io.Copy(&buf, bodyReader)
+	io.CopyBuffer(&buf, bodyReader, *tmpBuf)
 	return buf.Bytes(), nil
 }
 

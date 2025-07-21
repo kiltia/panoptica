@@ -107,12 +107,11 @@ func main() {
 			initEventProvider(ctx, cfg, channelState),
 			initPubSubProvider(ctx, cfg, &clients),
 			storageProvider,
-			ep.RestyExecutor{
-				// TODO(nrydanov): Adjust client settings here (see https://github.com/kiltia/crawler/issues/143)
-				Client:     clients.GetResty(),
-				Discoverer: discoverer,
-				Config:     config.C.Executor,
-			},
+			ep.NewRestyExecutor(
+				clients.GetResty(),
+				config.C.Executor,
+				discoverer,
+			),
 			clients.GetResty(),
 			llmProcessor,
 			config.C.Runtime,
