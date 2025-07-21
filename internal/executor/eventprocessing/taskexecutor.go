@@ -1,9 +1,11 @@
 package eventprocessing
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"time"
 
 	"crawler/internal/discoverer"
@@ -190,10 +192,20 @@ func (e RestyExecutor) PerformRequest(
 		requestUrl,
 		params,
 	)
+	defer func() {
+		err := rawResponse.Body.Close()
+		if err != nil {
+			zap.S().Error("Error while closing response body", "error", err)
+		}
+	}()
 	if err != nil {
 		return nil, err
 	}
-	return rawResponse.Bytes(), nil
+
+	bodyReader := rawResponse.Body
+	var buf bytes.Buffer
+	io.Copy(&buf, bodyReader)
+	return buf.Bytes(), nil
 }
 
 func parseResponse(
