@@ -26,6 +26,8 @@ func (b *InMemoryStorage) GetResponse(
 		return nil, errors.New("request id not found")
 	}
 
+	delete(b.data, requestID)
+
 	return v, nil
 }
 

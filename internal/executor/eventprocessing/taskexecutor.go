@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"sync"
 	"time"
 
 	"crawler/internal/discoverer"
@@ -24,8 +23,6 @@ type RestyExecutor struct {
 	client     *resty.Client
 	config     config.ExecutorConfig
 	discoverer *discoverer.Discoverer
-
-	bufPool *sync.Pool
 }
 
 func NewRestyExecutor(
@@ -33,15 +30,10 @@ func NewRestyExecutor(
 	config config.ExecutorConfig,
 	discoverer *discoverer.Discoverer,
 ) *RestyExecutor {
-	pool := sync.Pool{New: func() any {
-		s := make([]byte, 4*1024*1024)
-		return &s },
-	}
 	return &RestyExecutor{
 		client:     client,
 		config:     config,
 		discoverer: discoverer,
-		bufPool:    &pool,
 	}
 }
 
@@ -223,12 +215,10 @@ func (e RestyExecutor) PerformRequest(
 		return nil, err
 	}
 
-	tmpBuf := e.bufPool.Get().(*[]byte)
-	defer e.bufPool.Put(tmpBuf)
 
 	bodyReader := rawResponse.Body
 	var buf bytes.Buffer
-	io.CopyBuffer(&buf, bodyReader, *tmpBuf)
+	io.Copy(&buf, bodyReader)
 	return buf.Bytes(), nil
 }
 
