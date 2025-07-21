@@ -107,7 +107,9 @@ func (e RestyExecutor) testHeadless(
 	if err != nil {
 		return false, err
 	}
-	response, err := parseResponse(rawResponse.Bytes())
+	var buf bytes.Buffer
+	io.Copy(&buf, rawResponse.Body)
+	response, err := parseResponse(buf.Bytes())
 	if err != nil {
 		return false, err
 	}
