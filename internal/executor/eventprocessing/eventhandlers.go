@@ -149,7 +149,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		}
 	}()
 
-	resp, err := ep.taskExecutor.PerformRequest(
+	rawResponse, err := ep.taskExecutor.PerformRequest(
 		ep.state,
 		ctx,
 		event,
@@ -163,15 +163,6 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 	}
 
-	rawResponse, err := json.Marshal(resp)
-	if err != nil {
-		logger.Errorw("Error while marshalling response", "error", err)
-		return errors.NewUnexpectedError(
-			"Error while marshalling response",
-			nil,
-			err,
-		)
-	}
 	if err := ep.storage.SaveResponse(ctx, event.RequestID, rawResponse); err != nil {
 		logger.Errorw("Error while saving response", "error", err)
 		return errors.NewStorageProviderError(

@@ -147,7 +147,7 @@ type TaskExecutor interface {
 		ctx context.Context,
 		r messaging.ScraperRequestEvent,
 		body models.ScrapeRequest,
-	) (*models.ScrapeResponse, error)
+	) ([]byte, error)
 }
 
 type EventProcessor struct {

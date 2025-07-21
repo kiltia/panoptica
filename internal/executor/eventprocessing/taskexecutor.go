@@ -123,10 +123,9 @@ func (e RestyExecutor) PerformRequest(
 	ctx context.Context,
 	r messaging.ScraperRequestEvent,
 	body models.ScrapeRequest,
-) (*models.ScrapeResponse, error) {
+) ([]byte, error) {
 	requestCtx, cancel := context.WithTimeout(ctx, e.Config.RequestTimeout)
 	domain := r.Domain
-	var resp models.ScrapeResponse
 	defer func() {
 		err := state.ReleaseLock(
 			requestCtx,
@@ -148,7 +147,7 @@ func (e RestyExecutor) PerformRequest(
 	params, err := body.ToQueryParams()
 	if err != nil {
 		zap.S().Error("Failed to marshal request", "error", err)
-		return &resp, err
+		return nil, err
 	}
 
 	strategy := body.HeadlessStrategy
@@ -166,7 +165,7 @@ func (e RestyExecutor) PerformRequest(
 		<-time.After(r.SimpleWait * time.Second)
 		headlessNeeded, err = e.testHeadless(ctx, params)
 		if err != nil {
-			return &resp, err
+			return nil, err
 		}
 	default:
 		headlessNeeded = false
@@ -192,9 +191,9 @@ func (e RestyExecutor) PerformRequest(
 		params,
 	)
 	if err != nil {
-		return &resp, err
+		return nil, err
 	}
-	return parseResponse(rawResponse.Bytes())
+	return rawResponse.Bytes(), nil
 }
 
 func parseResponse(
