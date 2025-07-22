@@ -16,10 +16,7 @@ func ObjectToMap(obj any) (map[string]any, error) {
 		return nil, err
 	}
 	err = json.Unmarshal(data, &m)
-	if err != nil {
-		return nil, err
-	}
-	return m, nil
+	return m, err
 }
 
 func FilterMapKeys(

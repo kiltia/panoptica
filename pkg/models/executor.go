@@ -166,13 +166,13 @@ func (r ScrapeRequest) AsRestyRequest(
 			for j := 0; j < field.Len(); j++ {
 				value := fmt.Sprintf("%v", field.Index(j).Interface())
 				if value != "" {
-					request.SetQueryParam(tag, value)
+					request.QueryParams.Add(tag, value)
 				}
 			}
 		} else {
 			value := fmt.Sprintf("%v", field.Interface())
-			if value != "" && value != "0" && value != "false" && value != "<nil>" {
-				request.SetQueryParam(tag, value)
+			if value != "" {
+				request.QueryParams.Add(tag, value)
 			}
 		}
 	}

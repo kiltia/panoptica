@@ -159,7 +159,7 @@ func (e RestyExecutor) PerformRequest(
 
 	request, err := body.AsRestyRequest(e.client)
 	if err != nil {
-		zap.S().Error("Failed to marshal request", "error", err)
+		zap.S().Error("Failed to create Resty request", "error", err)
 		return nil, err
 	}
 
