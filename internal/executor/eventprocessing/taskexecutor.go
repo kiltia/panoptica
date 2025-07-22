@@ -104,7 +104,10 @@ func (e RestyExecutor) testHeadless(
 		return false, err
 	}
 	var buf bytes.Buffer
-	io.Copy(&buf, rawResponse.Body)
+	_, err = io.Copy(&buf, rawResponse.Body)
+	if err != nil {
+		return false, err
+	}
 	response, err := parseResponse(buf.Bytes())
 	if err != nil {
 		return false, err
@@ -215,7 +218,10 @@ func (e RestyExecutor) PerformRequest(
 
 	bodyReader := rawResponse.Body
 	var buf bytes.Buffer
-	io.Copy(&buf, bodyReader)
+	_, err = io.Copy(&buf, bodyReader)
+	if err != nil {
+		return nil, err
+	}
 	return buf.Bytes(), nil
 }
 
