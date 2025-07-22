@@ -6,7 +6,7 @@ func NewSslError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return New(
 		ErrorTypeSsl,
 		code,
@@ -25,7 +25,7 @@ func NewCertificateError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewSslError(
 		ErrorCodeCertificateError,
 		reason,

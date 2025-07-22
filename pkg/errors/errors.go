@@ -10,7 +10,7 @@ type ErrorCode string
 
 // A struct, which holds information about any error
 // scraper might potentially produce.
-type ScraperError struct {
+type CrawlerError struct {
 	Type           ErrorType      `json:"error_type"`
 	Code           ErrorCode      `json:"code"`
 	Reason         string         `json:"reason"`
@@ -21,7 +21,7 @@ type ScraperError struct {
 	Inner          []error        `json:"-"`
 }
 
-func (e ScraperError) ToMap() map[string]any {
+func (e CrawlerError) ToMap() map[string]any {
 	result := make(map[string]any)
 	result["error_type"] = e.Type
 	result["code"] = e.Code
@@ -34,7 +34,7 @@ func (e ScraperError) ToMap() map[string]any {
 }
 
 // Implement the [error] interface.
-func (e *ScraperError) Error() string {
+func (e *CrawlerError) Error() string {
 	s := fmt.Sprintf(
 		"crawler error, type: %q, code: %q, retryable: %T",
 		e.Type, e.Code, e.Retryable,
@@ -60,11 +60,11 @@ func (e *ScraperError) Error() string {
 }
 
 // Implement the [error] interface.
-func (e *ScraperError) Unwrap() []error {
+func (e *CrawlerError) Unwrap() []error {
 	return e.Inner
 }
 
-// Constructor of the ScraperError type.
+// Constructor of the CrawlerError type.
 //
 // It is recommended that you use one of the already
 // defined constructors for your specific scenario,
@@ -77,14 +77,14 @@ func New(
 	needHeadless bool,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	repr := ""
 	delim := ""
 	for _, err := range inner {
 		repr += delim + err.Error()
 		delim = "; "
 	}
-	return &ScraperError{
+	return &CrawlerError{
 		Type:           etype,
 		Code:           code,
 		Reason:         reason,

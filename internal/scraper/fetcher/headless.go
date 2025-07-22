@@ -483,8 +483,8 @@ func (f *HeadlessFetcher) headlessNavigate(
 func (f *HeadlessFetcher) handleError(
 	err error,
 	debugInfo map[string]any,
-) *errors.ScraperError {
-	if cerr, ok := err.(*errors.ScraperError); ok {
+) *errors.CrawlerError {
+	if cerr, ok := err.(*errors.CrawlerError); ok {
 		return cerr
 	}
 

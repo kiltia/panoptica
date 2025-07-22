@@ -6,7 +6,7 @@ func NewBadRequestError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return New(
 		ErrorTypeBadRequest,
 		code,

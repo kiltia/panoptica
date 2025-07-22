@@ -8,7 +8,7 @@ func NewTimeoutError(
 	debugInfo map[string]any,
 	needHeadless bool,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return New(
 		ErrorTypeTimeout,
 		code,
@@ -25,7 +25,7 @@ func NewSimpleTimeoutError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewTimeoutError(
 		ErrorCodeSimpleTimeout,
 		reason,
@@ -40,7 +40,7 @@ func NewHeadlessTimeoutError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewTimeoutError(
 		ErrorCodeHeadlessTimeout,
 		reason,
@@ -55,7 +55,7 @@ func NewExecutorTimeoutError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewTimeoutError(
 		ErrorCodeHeadlessTimeout,
 		reason,
