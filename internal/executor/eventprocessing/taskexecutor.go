@@ -40,19 +40,15 @@ func NewRestyExecutor(
 func (e RestyExecutor) sendRequest(
 	ctx context.Context,
 	requestURL string,
-	params map[string]string,
+	request resty.Request,
 ) (*resty.Response, error) {
-	zap.S().Debugw(
-		"Sending request through Resty executor",
-		"request_url", requestURL,
-		"params", params,
-	)
-	response, err := e.client.R().
+	request.
 		SetHeader("Content-Type", "application/json").
-		WithContext(ctx).
-		SetQueryParams(params).
 		SetDoNotParseResponse(true).
-		Get(requestURL)
+		WithContext(ctx)
+	response, err := request.Get(requestURL)
+	zap.S().
+		Debugw("Got response for request through Resty executor", "request", response.Request)
 	if err != nil {
 		zap.S().Errorw(
 			"Error while sending request to Scraper via Resty executor",
@@ -94,15 +90,15 @@ func startHeartbeat(
 
 func (e RestyExecutor) testHeadless(
 	ctx context.Context,
-	params map[string]string,
+	request resty.Request,
 ) (bool, error) {
 	headlessNeeded := false
 
-	params["headless_browser"] = "false"
+	request.SetQueryParam("headless_browser", "false")
 	rawResponse, err := e.sendRequest(
 		ctx,
 		e.config.GetSimpleAddress(),
-		params,
+		request,
 	)
 	if err != nil {
 		return false, err
@@ -161,7 +157,7 @@ func (e RestyExecutor) PerformRequest(
 		domain,
 	)
 
-	params, err := body.ToQueryParams()
+	request, err := body.AsRestyRequest(e.client)
 	if err != nil {
 		zap.S().Error("Failed to marshal request", "error", err)
 		return nil, err
@@ -180,7 +176,7 @@ func (e RestyExecutor) PerformRequest(
 
 	case models.HeadlessStrategySmart:
 		<-time.After(r.SimpleWait * time.Second)
-		headlessNeeded, err = e.testHeadless(ctx, params)
+		headlessNeeded, err = e.testHeadless(ctx, request)
 		if err != nil {
 			return nil, err
 		}
@@ -193,11 +189,11 @@ func (e RestyExecutor) PerformRequest(
 	var waitTime time.Duration
 	if headlessNeeded {
 		requestUrl = e.config.GetHeadlessAddress()
-		params["headless_browser"] = "true"
+		request.SetQueryParam("headless_browser", "true")
 		waitTime = r.HeadlessWait
 	} else {
 		requestUrl = e.config.GetSimpleAddress()
-		params["headless_browser"] = "false"
+		request.SetQueryParam("headless_browser", "false")
 		waitTime = r.SimpleWait
 	}
 
@@ -205,7 +201,7 @@ func (e RestyExecutor) PerformRequest(
 	rawResponse, err := e.sendRequest(
 		requestCtx,
 		requestUrl,
-		params,
+		request,
 	)
 	if err != nil {
 		return nil, err

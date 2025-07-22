@@ -4,11 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 
 	"crawler/pkg/errors"
 	"crawler/pkg/urls"
 	"crawler/pkg/util/functools"
+
+	"resty.dev/v3"
 )
 
 type (
@@ -138,20 +141,43 @@ func (r *PartialParseBody) GetScrapedUrls() []string {
 	return urls
 }
 
-func (r ScrapeRequest) ToQueryParams() (map[string]string, error) {
-	data, err := json.Marshal(r)
-	if err != nil {
-		return nil, err
+func (r ScrapeRequest) AsRestyRequest(
+	client *resty.Client,
+) (resty.Request, error) {
+	request := client.R()
+
+	v := reflect.ValueOf(r)
+	t := reflect.TypeOf(r)
+
+	for i := 0; i < v.NumField(); i++ {
+		field := v.Field(i)
+		fieldType := t.Field(i)
+
+		tag := fieldType.Tag.Get("form")
+		if tag == "" || tag == "-" {
+			continue
+		}
+
+		if !field.CanInterface() {
+			continue
+		}
+
+		if field.Kind() == reflect.Slice || field.Kind() == reflect.Array {
+			for j := 0; j < field.Len(); j++ {
+				value := fmt.Sprintf("%v", field.Index(j).Interface())
+				if value != "" {
+					request.SetQueryParam(tag, value)
+				}
+			}
+		} else {
+			value := fmt.Sprintf("%v", field.Interface())
+			if value != "" && value != "0" && value != "false" && value != "<nil>" {
+				request.SetQueryParam(tag, value)
+			}
+		}
 	}
 
-	var converted map[string]any
-	err = json.Unmarshal(data, &converted)
-
-	result := make(map[string]string)
-	for k, v := range converted {
-		result[k] = fmt.Sprintf("%v", v)
-	}
-	return result, err
+	return *request, nil
 }
 
 type PartialError struct {
