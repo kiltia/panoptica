@@ -8,7 +8,7 @@ func NewUnexpectedError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return New(
 		ErrorTypeUnexpected,
 		ErrorCodeUnexpected,

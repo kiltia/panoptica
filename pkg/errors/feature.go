@@ -10,7 +10,7 @@ func NewFeatureError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return New(
 		ErrorTypeFeature,
 		ecode,
@@ -26,7 +26,7 @@ func NewFeatureError(
 func NewHeadlessNotEnabledError(
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewFeatureError(
 		ErrorCodeHeadlessNotEnabled,
 		"Headless browser not enabled in the config",
@@ -40,7 +40,7 @@ func NewNotImplementedError(
 	featureName string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	reason := fmt.Sprintf(
 		"%s not implemented",
 		featureName,

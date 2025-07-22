@@ -5,7 +5,7 @@ func NewComponentError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return New(
 		ErrorTypeComponent,
 		code,
@@ -21,7 +21,7 @@ func NewStateProviderError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewComponentError(
 		ErrorCodeStateProviderError,
 		reason,
@@ -34,7 +34,7 @@ func NewEventProviderError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewComponentError(
 		ErrorCodeEventProviderError,
 		reason,
@@ -47,7 +47,7 @@ func NewExecutorError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewComponentError(
 		ErrorCodeExecutorError,
 		reason,
@@ -60,7 +60,7 @@ func NewPubsubProviderError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewComponentError(
 		ErrorCodePubsubError,
 		reason,
@@ -73,7 +73,7 @@ func NewStorageProviderError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewComponentError(
 		ErrorCodeStorageError,
 		reason,
@@ -86,7 +86,7 @@ func NewLLMError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return NewComponentError(
 		ErrorCodeLLMError,
 		reason,

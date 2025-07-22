@@ -4,7 +4,7 @@ func NewLimitError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,
-) *ScraperError {
+) *CrawlerError {
 	return New(
 		ErrorTypeLimit,
 		ErrorCodeStatusTooManyRequests,

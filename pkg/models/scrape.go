@@ -48,7 +48,7 @@ type ScrapeResponse struct {
 	HeadlessUsed     bool                      `json:"headless_used"`
 	RequestUserAgent string                    `json:"request_user_agent"`
 	Parsed           HtmlData                  `json:"parsed"`
-	Error            *errors.ScraperError      `json:"error"`
+	Error            *errors.CrawlerError      `json:"error"`
 	TriedUrlOptions  []string                  `json:"tried_url_options"`
 	RobotsTxt        *string                   `json:"-"`
 	MainPage         bool                      `json:"-"`
