@@ -26,6 +26,7 @@ import (
 
 type HeadlessFetcher struct {
 	swapBarrier atomic.Value // chan struct{}
+
 	// chromedp's browser context
 	brCtx context.Context
 
@@ -43,6 +44,8 @@ type HeadlessFetcher struct {
 
 	// HTTP headers that fetcher sends with each request
 	headers network.Headers
+
+	cfg *config.Config
 }
 
 type RequestLifecycle struct {
@@ -177,25 +180,22 @@ func (f *HeadlessFetcher) Healthcheck(ctx context.Context) {
 }
 
 func NewHeadlessFetcher(
-	parent context.Context,
+	ctx context.Context,
+	cfg *config.Config,
 	cclient *cache.MongoClient,
 ) (*HeadlessFetcher, error) {
-	f := HeadlessFetcher{}
-
-	f.cclient = cclient
-
 	// define options for the allocator
 	opts := append(
 		chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.NoSandbox,
 		chromedp.Flag(
 			"headless",
-			!config.C.Headless.ShowBrowser,
+			!cfg.Headless.ShowBrowser,
 		),
 		chromedp.Flag("disable-setuid-sandbox", true),
 		chromedp.Flag("blink-settings", fmt.Sprintf(
 			"imagesEnabled=%t",
-			config.C.Headless.RenderImages,
+			cfg.Headless.RenderImages,
 		)),
 		chromedp.Flag(
 			"ignore-certificate-errors",
@@ -213,30 +213,38 @@ func NewHeadlessFetcher(
 		// NOTE(evgenymng): https://github.com/chromedp/chromedp/issues/557
 		chromedp.Flag("disable-blink-features", "AutomationControlled"),
 		chromedp.ExecPath(
-			config.C.Headless.ExecutablePath,
+			cfg.Headless.ExecutablePath,
 		),
 	)
 
 	// create a new allocator context for the browser
-	f.allocCtx, f.allocCancel = chromedp.NewExecAllocator(parent, opts...)
+	allocCtx, allocCancel := chromedp.NewExecAllocator(ctx, opts...)
 	// create a browser context with the allocator
-	f.brCtx, f.brCancel = chromedp.NewContext(
-		f.allocCtx,
+	brCtx, brCancel := chromedp.NewContext(
+		allocCtx,
 	)
-
-	f.headers = headers.HeadlessClientHeaders()
 
 	ch := make(chan struct{})
 	close(ch)
-	f.swapBarrier.Store(ch)
+	swapBarrier := atomic.Value{}
+	swapBarrier.Store(ch)
 
 	// call [Run] for the first time to initialize the browser
-	err := chromedp.Run(f.brCtx)
+	err := chromedp.Run(brCtx)
 	if err != nil {
 		return nil, err
 	}
 
-	return &f, nil
+	return &HeadlessFetcher{
+		cclient:     cclient,
+		cfg:         cfg,
+		allocCtx:    allocCtx,
+		allocCancel: allocCancel,
+		brCtx:       brCtx,
+		brCancel:    brCancel,
+		headers:     headers.HeadlessClientHeaders(),
+		swapBarrier: swapBarrier,
+	}, nil
 }
 
 func (f *HeadlessFetcher) Do(
@@ -350,7 +358,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	logger := zap.S().With(zap.String("url", requestUrl))
 	headlessCtx, cancel := context.WithTimeout(
 		ctx,
-		config.C.Headless.Timeout,
+		f.cfg.Headless.Timeout,
 	)
 	defer cancel()
 	// NOTE(nrydanov): This is required as the headless browser sometimes
@@ -421,7 +429,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 			case <-ctx.Done():
 				logger.Debug("Context is done, closing channel")
 				return ctx.Err()
-			case <-time.After(config.C.Headless.NetworkTimeout):
+			case <-time.After(f.cfg.Headless.NetworkTimeout):
 				logger.Warn(
 					"Timeout waiting for tasks to finish, the rest will be abandoned",
 				)

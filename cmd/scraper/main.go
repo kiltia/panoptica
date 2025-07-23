@@ -24,10 +24,11 @@ import (
 
 func main() {
 	var sharedCfg pubconfig.Config
+	var cfg config.Config
 	if err := pubconfig.Load(&sharedCfg); err != nil {
 		log.Fatalf("loading shared config: %v", err)
 	}
-	if err := pubconfig.Load(&config.C); err != nil {
+	if err := pubconfig.Load(&cfg); err != nil {
 		log.Fatalf("loading service config: %v", err)
 	}
 
@@ -39,7 +40,7 @@ func main() {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			err := ss.OnStartup(ctx)
+			err := ss.OnStartup(ctx, &cfg)
 			if err != nil {
 				zap.S().Fatalw("startup application", "error", err)
 			}

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"crawler/internal/scraper/config"
-	"crawler/internal/scraper/metadata"
+	"crawler/pkg/models"
 
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
@@ -15,16 +15,13 @@ import (
 
 type ClickHouseClient struct {
 	conn         driver.Conn
-	queue        chan metadata.Metadata
+	queue        chan models.Metadata
 	canCloseConn chan bool
+	cfg          *config.Config
 }
 
-func New(
-	host string,
-	port string,
-	database string,
-	username string,
-	password string,
+func NewClickHouseClient(
+	cfg *config.Config,
 ) (
 	client *ClickHouseClient,
 	err error,
@@ -32,11 +29,17 @@ func New(
 	zap.S().Info("Opening connection to the ClickHouse server")
 	var conn driver.Conn
 	conn, err = clickhouse.Open(&clickhouse.Options{
-		Addr: []string{fmt.Sprintf("%s:%s", host, port)},
+		Addr: []string{
+			fmt.Sprintf(
+				"%s:%s",
+				cfg.Metadata.Connection.Host,
+				cfg.Metadata.Connection.Port,
+			),
+		},
 		Auth: clickhouse.Auth{
-			Database: database,
-			Username: username,
-			Password: password,
+			Database: cfg.Metadata.Connection.Database,
+			Username: cfg.Metadata.Connection.Username,
+			Password: cfg.Metadata.Connection.Password,
 		},
 	})
 	if err != nil {
@@ -50,17 +53,18 @@ func New(
 	client = &ClickHouseClient{
 		conn: conn,
 		queue: make(
-			chan metadata.Metadata,
-			config.C.Metadata.BatchSize,
+			chan models.Metadata,
+			cfg.Metadata.BatchSize,
 		),
 		canCloseConn: make(chan bool, 1),
+		cfg:          cfg,
 	}
 	return client, err
 }
 
 func (client *ClickHouseClient) Push(
 	ctx context.Context,
-	rec metadata.Metadata,
+	rec models.Metadata,
 ) {
 	select {
 	case <-ctx.Done():
@@ -76,8 +80,8 @@ func (client *ClickHouseClient) Push(
 func (client *ClickHouseClient) QueueMonitor(ctx context.Context) {
 	zap.S().Debug("Watching over the metadata queue")
 
-	nextUnload := time.Now().Add(config.C.Metadata.UnloadTimeout)
-	var buffer []metadata.Metadata
+	nextUnload := time.Now().Add(client.cfg.Metadata.UnloadTimeout)
+	var buffer []models.Metadata
 Loop:
 	for {
 		select {
@@ -91,10 +95,10 @@ Loop:
 
 		case rec := <-client.queue:
 			buffer = append(buffer, rec)
-			if len(buffer) >= config.C.Metadata.BatchSize {
+			if len(buffer) >= client.cfg.Metadata.BatchSize {
 				client.unloadBatch(ctx, buffer)
 				buffer = nil
-				nextUnload = time.Now().Add(config.C.Metadata.UnloadTimeout)
+				nextUnload = time.Now().Add(client.cfg.Metadata.UnloadTimeout)
 			}
 
 		case <-time.After(time.Until(nextUnload)):
@@ -104,7 +108,7 @@ Loop:
 				)
 				client.unloadBatch(ctx, buffer)
 				buffer = nil
-				nextUnload = time.Now().Add(config.C.Metadata.UnloadTimeout)
+				nextUnload = time.Now().Add(client.cfg.Metadata.UnloadTimeout)
 			}
 		}
 	}
@@ -121,7 +125,7 @@ func (client *ClickHouseClient) Close() {
 
 func (client *ClickHouseClient) unloadBatch(
 	ctx context.Context,
-	batch []metadata.Metadata,
+	batch []models.Metadata,
 ) {
 	zap.S().Debug("Unloading metadata batch to the database")
 

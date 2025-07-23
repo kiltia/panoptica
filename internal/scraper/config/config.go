@@ -52,5 +52,3 @@ type Config struct {
 	Headless       HeadlessConfig     `env:", prefix=HEADLESS_"`
 	Mongo          DbConnectionConfig `env:", prefix=MONGO_"`
 }
-
-var C Config
