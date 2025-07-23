@@ -17,15 +17,15 @@ import (
 	"go.uber.org/zap"
 )
 
-func initProducer(
-	cfg config.Config,
+func initKafkaProducer(
+	cfg *config.KafkaConfig,
 ) *kafka.Producer {
 	zap.S().Info(
 		"Initializing Kafka writer",
 	)
 	p, err := kafka.NewProducer(
 		&kafka.ConfigMap{
-			"bootstrap.servers":        cfg.Kafka.Broker,
+			"bootstrap.servers":        cfg.Broker,
 			"allow.auto.create.topics": true,
 		},
 	)
@@ -42,9 +42,9 @@ func initProducer(
 	return p
 }
 
-func initConsumer(
+func initKafkaConsumer(
 	ctx context.Context,
-	cfg config.KafkaConfig,
+	cfg *config.KafkaConfig,
 	requiredTopics []string,
 ) *kafka.Consumer {
 	zap.S().Info(
@@ -112,7 +112,7 @@ func initConsumer(
 
 func initEventProvider(
 	ctx context.Context,
-	cfg config.Config,
+	cfg *config.Config,
 	channels ep.ChannelState,
 ) ep.EventProvider {
 	switch cfg.Runtime.EventProvider {
@@ -120,15 +120,15 @@ func initEventProvider(
 		zap.S().Info(
 			"Initializing Kafka event provider",
 		)
-		consumer := initConsumer(
+		consumer := initKafkaConsumer(
 			ctx,
-			cfg.Kafka,
+			&cfg.Kafka,
 			[]string{
 				cfg.Kafka.EventsTopic,
 			},
 		)
-		producer := initProducer(cfg)
-		return eprovider.NewKafkaEventProvider(producer, consumer, &cfg)
+		producer := initKafkaProducer(&cfg.Kafka)
+		return eprovider.NewKafkaEventProvider(producer, consumer, &cfg.Kafka)
 	case config.EventProviderBare:
 		zap.S().Info(
 			"Initializing bare event provider",
@@ -145,7 +145,7 @@ func initEventProvider(
 
 func initStorageProvider(
 	ctx context.Context,
-	cfg config.Config,
+	cfg *config.Config,
 	clients *executor.ClientContainer,
 ) ep.StorageProvider {
 	zap.S().Info("Initializing storage provider")
@@ -167,12 +167,12 @@ func initStorageProvider(
 
 func initStateProvider(
 	ctx context.Context,
-	cfg config.Config,
+	cfg *config.Config,
 	clients *executor.ClientContainer,
 ) ep.RequestStateProvider {
 	switch cfg.Runtime.StateProvider {
 	case config.StateProviderRedis:
-		return state.NewRedisState(clients.GetRedis(ctx), &cfg)
+		return state.NewRedisState(clients.GetRedis(ctx), &cfg.Redis)
 	case config.StateProviderInMemory:
 		return state.NewInMemoryState()
 	default:
@@ -186,7 +186,7 @@ func initStateProvider(
 
 func initPubSubProvider(
 	ctx context.Context,
-	cfg config.Config,
+	cfg *config.Config,
 	clients *executor.ClientContainer,
 ) ep.PubSubProvider {
 	switch cfg.Runtime.PubSubProvider {

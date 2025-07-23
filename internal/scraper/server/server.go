@@ -19,7 +19,7 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 	if cfg.EnableCache {
 		zap.S().Debug("Initializing MongoDB client")
 		var err error
-		state.AppState.MongoClient, err = cache.New(ctx, cfg)
+		state.AppState.MongoClient, err = cache.NewMongoClient(ctx, &cfg.Mongo)
 		if err != nil {
 			zap.S().Debug(
 				"Error in the MongoDB client initialization",
@@ -32,8 +32,8 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 	if cfg.Metadata.Output == config.MetadataOutputClickhouse {
 		zap.S().Debug("Initializing ClickHouse client")
 		var err error
-		state.AppState.ClickHouseClient, err = clickhouse.NewClickHouseClient(
-			cfg,
+		state.AppState.ClickHouseClient, err = clickhouse.NewMetadataClient(
+			&cfg.Metadata,
 		)
 		if err != nil {
 			zap.S().Debug(

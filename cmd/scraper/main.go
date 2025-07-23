@@ -57,7 +57,7 @@ func registerHandlers(
 	return func(f *fizz.Fizz) {
 		mw := []gin.HandlerFunc{
 			gzip.Gzip(gzip.DefaultCompression),
-			middleware.ServerLimitMiddleware(sharedCfg.Server),
+			middleware.ServerLimitMiddleware(&sharedCfg.Server),
 		}
 
 		// register handlers

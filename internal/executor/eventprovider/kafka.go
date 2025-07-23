@@ -16,13 +16,13 @@ type KafkaEventProvider struct {
 	producer *kafka.Producer
 	consumer *kafka.Consumer
 
-	cfg *config.Config
+	cfg *config.KafkaConfig
 }
 
 func NewKafkaEventProvider(
 	producer *kafka.Producer,
 	consumer *kafka.Consumer,
-	cfg *config.Config,
+	cfg *config.KafkaConfig,
 ) *KafkaEventProvider {
 	return &KafkaEventProvider{
 		producer: producer,
@@ -53,7 +53,7 @@ func (k KafkaEventProvider) FireScraperResponse(
 
 	err = k.producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{
-			Topic:     &k.cfg.Kafka.EventsTopic,
+			Topic:     &k.cfg.EventsTopic,
 			Partition: kafka.PartitionAny,
 		},
 		Value: payload,
@@ -89,7 +89,7 @@ func (k KafkaEventProvider) FireScraperRequest(
 
 	return k.producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{
-			Topic:     &k.cfg.Kafka.EventsTopic,
+			Topic:     &k.cfg.EventsTopic,
 			Partition: kafka.PartitionAny,
 		},
 		Value: payload,
@@ -120,7 +120,7 @@ func (k KafkaEventProvider) FireIncomingRequest(
 
 	return k.producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{
-			Topic:     &k.cfg.Kafka.EventsTopic,
+			Topic:     &k.cfg.EventsTopic,
 			Partition: kafka.PartitionAny,
 		},
 		Value: payload,

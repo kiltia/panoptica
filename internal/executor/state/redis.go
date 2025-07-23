@@ -22,10 +22,10 @@ const (
 
 type RedisState struct {
 	client *redis.Client
-	cfg    *config.Config
+	cfg    *config.RedisConfig
 }
 
-func NewRedisState(client *redis.Client, cfg *config.Config) *RedisState {
+func NewRedisState(client *redis.Client, cfg *config.RedisConfig) *RedisState {
 	return &RedisState{
 		client: client,
 		cfg:    cfg,
@@ -45,7 +45,7 @@ func (r RedisState) SaveRequestBody(
 		RedisRequestBodyPostfix,
 	)
 
-	err := r.client.Set(ctx, bodyKey, body, r.cfg.Redis.Expiration).
+	err := r.client.Set(ctx, bodyKey, body, r.cfg.Expiration).
 		Err()
 	return err
 }
@@ -139,7 +139,7 @@ func (r RedisState) TryLockDomain(
 		domain,
 		RedisInProgressPostfix,
 	)
-	return r.client.SetNX(ctx, key, requestID.String(), r.cfg.Redis.HeartbeatTimeout).
+	return r.client.SetNX(ctx, key, requestID.String(), r.cfg.HeartbeatTimeout).
 		Result()
 }
 
@@ -161,7 +161,7 @@ func (r RedisState) Heartbeat(
 	ctx context.Context,
 	key string,
 ) error {
-	return r.client.Expire(ctx, key, r.cfg.Redis.HeartbeatTimeout).Err()
+	return r.client.Expire(ctx, key, r.cfg.HeartbeatTimeout).Err()
 }
 
 func (r RedisState) GetRequestBody(

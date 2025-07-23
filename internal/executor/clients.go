@@ -123,7 +123,7 @@ func (c *ClientContainer) GetRedis(ctx context.Context) *redis.Client {
 }
 
 func (c *ClientContainer) GetMongo(ctx context.Context) *mongo.Client {
-	c.InitMongoClient(ctx, c.cfg.Mongo)
+	c.InitMongoClient(ctx, &c.cfg.Mongo)
 	return c.Mongo.Client
 }
 
@@ -146,7 +146,7 @@ func (c *ClientContainer) GetGemini() *genai.Client {
 
 func (c *ClientContainer) InitMongoClient(
 	ctx context.Context,
-	cfg config.MongoConfig,
+	cfg *config.MongoConfig,
 ) {
 	c.Mongo.init.Do(func() {
 		zap.S().Info(

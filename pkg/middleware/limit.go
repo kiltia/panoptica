@@ -12,7 +12,7 @@ import (
 // on the parameters set in the config. It performs as much requests
 // as it can in parallel. Other get enqueued. If more requests
 // are coming, they are simply cancelled with Too Many Requests.
-func ServerLimitMiddleware(cfg config.ServerConfig) gin.HandlerFunc {
+func ServerLimitMiddleware(cfg *config.ServerConfig) gin.HandlerFunc {
 	// static state
 	parallel := make(
 		chan struct{},

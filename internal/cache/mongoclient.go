@@ -25,42 +25,51 @@ type MongoClient struct {
 	requestTimeout time.Duration
 	ctx            context.Context
 	cancel         context.CancelFunc
-	cfg            *config.Config
+	cfg            *config.MongoConfig
 }
 
-func New(pctx context.Context, cfg *config.Config) (*MongoClient, error) {
-	mc := MongoClient{cfg: cfg, requestTimeout: 10 * time.Second}
-	mc.ctx, mc.cancel = context.WithCancel(pctx)
+func NewMongoClient(
+	ctx context.Context,
+	cfg *config.MongoConfig,
+) (*MongoClient, error) {
+	mongoCtx, mongoCancel := context.WithCancel(ctx)
 
 	client, err := mongo.Connect(
-		mc.ctx,
+		mongoCtx,
 		options.Client().SetAuth(options.Credential{
-			Username: cfg.Mongo.Username,
-			Password: cfg.Mongo.Password,
+			Username: cfg.Username,
+			Password: cfg.Password,
 		}).SetHosts(
 			[]string{
 				fmt.Sprintf(
 					"%s:%s",
-					cfg.Mongo.Host,
-					cfg.Mongo.Port,
+					cfg.Host,
+					cfg.Port,
 				),
 			},
 		),
 	)
 	if err != nil {
+		mongoCancel()
 		return nil, err
 	}
 
-	ctx, cancel := context.WithTimeout(mc.ctx, 2*time.Second)
+	pingCtx, cancel := context.WithTimeout(mongoCtx, 2*time.Second)
 	defer cancel()
 
-	err = client.Ping(ctx, readpref.Primary())
+	err = client.Ping(pingCtx, readpref.Primary())
 	if err != nil {
+		mongoCancel()
 		return nil, err
 	}
 
-	mc.client = client
-	return &mc, nil
+	return &MongoClient{
+		client:         client,
+		requestTimeout: 10 * time.Second,
+		ctx:            mongoCtx,
+		cancel:         mongoCancel,
+		cfg:            cfg,
+	}, nil
 }
 
 // Update or insert webpage data in the database.
@@ -172,7 +181,7 @@ func upsert[T any](
 		Data:         data,
 	}
 
-	collection := mc.client.Database(mc.cfg.Mongo.Database).
+	collection := mc.client.Database(mc.cfg.Database).
 		Collection(string(collName))
 	opts := options.Update().SetUpsert(true)
 
@@ -200,7 +209,7 @@ func get[T any](
 		return nil, err
 	}
 
-	collection := mc.client.Database(mc.cfg.Mongo.Database).
+	collection := mc.client.Database(mc.cfg.Database).
 		Collection(string(collName))
 
 	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)

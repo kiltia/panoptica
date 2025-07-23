@@ -76,9 +76,9 @@ func main() {
 			),
 		}
 
-		storageProvider := initStorageProvider(ctx, cfg, clients)
+		storageProvider := initStorageProvider(ctx, &cfg, clients)
 		// NOTE(nrydanov): Currently the only one implementation
-		pubsubProvider := initPubSubProvider(ctx, cfg, clients)
+		pubsubProvider := initPubSubProvider(ctx, &cfg, clients)
 
 		// NOTE(nrydanov): This goroutine will automatically close on
 		// pubsubProvider.Close() call.
@@ -98,13 +98,14 @@ func main() {
 		)
 
 		eventProcessor := ep.NewEventProcessor(
-			initStateProvider(ctx, cfg, clients),
-			initEventProvider(ctx, cfg, channels),
-			initPubSubProvider(ctx, cfg, clients),
+			initStateProvider(ctx, &cfg, clients),
+			initEventProvider(ctx, &cfg, channels),
+			initPubSubProvider(ctx, &cfg, clients),
 			storageProvider,
 			ep.NewRestyExecutor(
 				clients.GetResty(),
-				&cfg,
+				&cfg.Executor,
+				&cfg.Redis,
 				discoverer,
 			),
 			clients.GetResty(),
@@ -136,7 +137,7 @@ func registerHandlers(
 ) func(*fizz.Fizz) {
 	mws := []gin.HandlerFunc{
 		gzip.Gzip(gzip.DefaultCompression),
-		middleware.ServerLimitMiddleware(sharedCfg.Server),
+		middleware.ServerLimitMiddleware(&sharedCfg.Server),
 	}
 
 	return func(f *fizz.Fizz) {
