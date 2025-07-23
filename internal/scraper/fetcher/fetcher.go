@@ -30,13 +30,13 @@ func NewFetcher(
 ) (*Fetcher, error) {
 	var err error
 	f := Fetcher{}
-	f.simple, err = NewSimpleFetcher(ctx, cfg, cclient)
+	f.simple, err = NewSimpleFetcher(ctx, &cfg.Simple, cclient)
 	if err != nil {
 		return nil, err
 	}
 
 	if cfg.EnableHeadless {
-		f.headless, err = NewHeadlessFetcher(ctx, cfg, cclient)
+		f.headless, err = NewHeadlessFetcher(ctx, &cfg.Headless, cclient)
 		go f.headless.Healthcheck(ctx)
 		if err != nil {
 			return nil, err

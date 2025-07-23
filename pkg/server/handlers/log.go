@@ -18,22 +18,6 @@ func LogHandler(
 ) func(c *gin.Context, in *models.LogInput) error {
 	return func(c *gin.Context, in *models.LogInput) error {
 		previousLevel := cfg.Log.Level.Level()
-		// TODO(evgenymng): remove after tests
-		// parsedLevel, err := zapcore.ParseLevel(request.Level)
-		// if err != nil {
-		// 	c.JSON(http.StatusBadRequest, gin.H{
-		// 		"error": err.Error(),
-		// 	})
-		// 	return
-		// }
-
-		// t, err := time.ParseDuration(request.Duration)
-		// if err != nil {
-		// 	c.JSON(http.StatusBadRequest, gin.H{
-		// 		"error": err.Error(),
-		// 	})
-		// 	return
-		// }
 
 		logger := zap.S().With(
 			"level", in.Level,

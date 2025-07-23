@@ -13,17 +13,17 @@ import (
 	"go.uber.org/zap"
 )
 
-type ClickHouseClient struct {
+type MetadataClient struct {
 	conn         driver.Conn
 	queue        chan models.Metadata
 	canCloseConn chan bool
-	cfg          *config.Config
+	cfg          *config.MetadataConfig
 }
 
-func NewClickHouseClient(
-	cfg *config.Config,
+func NewMetadataClient(
+	cfg *config.MetadataConfig,
 ) (
-	client *ClickHouseClient,
+	client *MetadataClient,
 	err error,
 ) {
 	zap.S().Info("Opening connection to the ClickHouse server")
@@ -32,14 +32,14 @@ func NewClickHouseClient(
 		Addr: []string{
 			fmt.Sprintf(
 				"%s:%s",
-				cfg.Metadata.Connection.Host,
-				cfg.Metadata.Connection.Port,
+				cfg.Connection.Host,
+				cfg.Connection.Port,
 			),
 		},
 		Auth: clickhouse.Auth{
-			Database: cfg.Metadata.Connection.Database,
-			Username: cfg.Metadata.Connection.Username,
-			Password: cfg.Metadata.Connection.Password,
+			Database: cfg.Connection.Database,
+			Username: cfg.Connection.Username,
+			Password: cfg.Connection.Password,
 		},
 	})
 	if err != nil {
@@ -50,11 +50,11 @@ func NewClickHouseClient(
 	}
 
 	zap.S().Info("Successfully connected to the ClickHouse server")
-	client = &ClickHouseClient{
+	client = &MetadataClient{
 		conn: conn,
 		queue: make(
 			chan models.Metadata,
-			cfg.Metadata.BatchSize,
+			cfg.BatchSize,
 		),
 		canCloseConn: make(chan bool, 1),
 		cfg:          cfg,
@@ -62,7 +62,7 @@ func NewClickHouseClient(
 	return client, err
 }
 
-func (client *ClickHouseClient) Push(
+func (mc *MetadataClient) Push(
 	ctx context.Context,
 	rec models.Metadata,
 ) {
@@ -72,15 +72,15 @@ func (client *ClickHouseClient) Push(
 		return
 	default:
 		zap.S().Debug("Pushing metadata into the queue")
-		client.queue <- rec
+		mc.queue <- rec
 		zap.S().Debug("Pushed metadata into the queue")
 	}
 }
 
-func (client *ClickHouseClient) QueueMonitor(ctx context.Context) {
+func (mc *MetadataClient) QueueMonitor(ctx context.Context) {
 	zap.S().Debug("Watching over the metadata queue")
 
-	nextUnload := time.Now().Add(client.cfg.Metadata.UnloadTimeout)
+	nextUnload := time.Now().Add(mc.cfg.UnloadTimeout)
 	var buffer []models.Metadata
 Loop:
 	for {
@@ -88,17 +88,17 @@ Loop:
 		case <-ctx.Done():
 			zap.S().Debug("Context is cancelled, unloading and exiting")
 			if len(buffer) > 0 {
-				client.unloadBatch(context.Background(), buffer)
+				mc.unloadBatch(context.Background(), buffer)
 			}
-			client.canCloseConn <- true
+			mc.canCloseConn <- true
 			break Loop
 
-		case rec := <-client.queue:
+		case rec := <-mc.queue:
 			buffer = append(buffer, rec)
-			if len(buffer) >= client.cfg.Metadata.BatchSize {
-				client.unloadBatch(ctx, buffer)
+			if len(buffer) >= mc.cfg.BatchSize {
+				mc.unloadBatch(ctx, buffer)
 				buffer = nil
-				nextUnload = time.Now().Add(client.cfg.Metadata.UnloadTimeout)
+				nextUnload = time.Now().Add(mc.cfg.UnloadTimeout)
 			}
 
 		case <-time.After(time.Until(nextUnload)):
@@ -106,9 +106,9 @@ Loop:
 				zap.S().Debug(
 					"Too much time has passed since last operation, unloading now",
 				)
-				client.unloadBatch(ctx, buffer)
+				mc.unloadBatch(ctx, buffer)
 				buffer = nil
-				nextUnload = time.Now().Add(client.cfg.Metadata.UnloadTimeout)
+				nextUnload = time.Now().Add(mc.cfg.UnloadTimeout)
 			}
 		}
 	}
@@ -116,14 +116,14 @@ Loop:
 	zap.S().Debug("Stopped watching over the metadata queue")
 }
 
-func (client *ClickHouseClient) Close() {
-	<-client.canCloseConn
-	_ = client.conn.Close()
-	close(client.queue)
-	close(client.canCloseConn)
+func (mc *MetadataClient) Close() {
+	<-mc.canCloseConn
+	_ = mc.conn.Close()
+	close(mc.queue)
+	close(mc.canCloseConn)
 }
 
-func (client *ClickHouseClient) unloadBatch(
+func (mc *MetadataClient) unloadBatch(
 	ctx context.Context,
 	batch []models.Metadata,
 ) {
@@ -138,7 +138,7 @@ func (client *ClickHouseClient) unloadBatch(
 			"Sending query to the database",
 		)
 
-		err := client.conn.AsyncInsert(ctx, query, false, params...)
+		err := mc.conn.AsyncInsert(ctx, query, false, params...)
 		// NOTE(evgenymng): err != nil doesn't guarantee, that there
 		// aren't any errors during the insertion operation.
 		if err != nil {
