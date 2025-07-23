@@ -3,8 +3,6 @@ package config
 
 import (
 	"context"
-	"encoding/json"
-	"log"
 	"sync/atomic"
 	"time"
 
@@ -42,10 +40,5 @@ type Config struct {
 }
 
 func Load(i any) error {
-	if err := envconfig.Process(context.Background(), i); err != nil {
-		return err
-	}
-	text, _ := json.MarshalIndent(i, "", "\t")
-	log.Println(string(text))
-	return nil
+	return envconfig.Process(context.Background(), i)
 }

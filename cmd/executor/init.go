@@ -128,9 +128,7 @@ func initEventProvider(
 			},
 		)
 		producer := initProducer(cfg)
-		return eprovider.KafkaEventProvider{
-			Producer: producer, Consumer: consumer,
-		}
+		return eprovider.NewKafkaEventProvider(producer, consumer, &cfg)
 	case config.EventProviderBare:
 		zap.S().Info(
 			"Initializing bare event provider",
@@ -174,9 +172,7 @@ func initStateProvider(
 ) ep.RequestStateProvider {
 	switch cfg.Runtime.StateProvider {
 	case config.StateProviderRedis:
-		return state.RedisState{
-			Client: clients.GetRedis(ctx),
-		}
+		return state.NewRedisState(clients.GetRedis(ctx), &cfg)
 	case config.StateProviderInMemory:
 		return state.NewInMemoryState()
 	default:

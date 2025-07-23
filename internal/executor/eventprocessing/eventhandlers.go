@@ -241,6 +241,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 		ep,
 		logger,
 		ctx,
+		ep.cfg,
 		event,
 		robots,
 	)

@@ -34,15 +34,15 @@ type SimpleFetcher struct {
 
 	// Fetcher's cache client.
 	cclient *cache.MongoClient
+
+	cfg *config.Config
 }
 
 func NewSimpleFetcher(
 	ctx context.Context,
+	cfg *config.Config,
 	cclient *cache.MongoClient,
 ) (*SimpleFetcher, error) {
-	f := SimpleFetcher{}
-	f.cclient = cclient
-
 	transport := &http.Transport{
 		DisableKeepAlives: true,
 		TLSClientConfig: &tls.Config{
@@ -51,7 +51,7 @@ func NewSimpleFetcher(
 		},
 		TLSHandshakeTimeout: 10 * time.Second,
 		DialContext: (&net.Dialer{ // TCP connection options
-			Timeout: config.C.Simple.Timeout,
+			Timeout: cfg.Simple.Timeout,
 		}).DialContext,
 	}
 
@@ -65,8 +65,8 @@ func NewSimpleFetcher(
 	}
 
 	// main HTTP client
-	f.httpClient = resty.New().
-		SetTimeout(config.C.Simple.Timeout).
+	httpClient := resty.New().
+		SetTimeout(cfg.Simple.Timeout).
 		SetHeaders(headers.SimpleClientHeaders()).
 		SetRetryCount(2).
 		SetCloseConnection(true).
@@ -76,9 +76,13 @@ func NewSimpleFetcher(
 		SetCookieJar(jar).
 		SetDebug(false).
 		SetLogger(zap.S())
+	httpClient.SetTransport(transport)
 
-	f.httpClient.SetTransport(transport)
-	return &f, nil
+	return &SimpleFetcher{
+		cclient:    cclient,
+		cfg:        cfg,
+		httpClient: httpClient,
+	}, nil
 }
 
 // NOTE(evgenymng, nrydanov): this entire logic should (probably?) be moved to
@@ -205,14 +209,14 @@ func (f *SimpleFetcher) Do(
 		// NOTE(evgenymng): Make sure we get a clear error message:
 		// "dial tcp: timeout", or something similar to that. Not
 		// just "context canceled".
-		config.C.Simple.Timeout+1*time.Second,
+		f.cfg.Simple.Timeout+1*time.Second,
 	)
 	defer cancel()
 
 	go func() {
 		defer close(okCh)
 		defer close(errCh)
-		for range config.C.Simple.MaxRedirects {
+		for range f.cfg.Simple.MaxRedirects {
 			currUrl = prevUrl.ResolveReference(currUrl)
 			currUrlStr := currUrl.String()
 			debugInfo["url"] = currUrlStr

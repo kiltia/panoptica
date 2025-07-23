@@ -144,7 +144,7 @@ func (ep *EventProcessor) StartWorkers(
 				KafkaReader(
 					ctx,
 					&channels,
-					ep.eventProvider.(eventprovider.KafkaEventProvider).Consumer,
+					ep.eventProvider.(eventprovider.KafkaEventProvider).GetConsumer(),
 				)
 			}()
 		}

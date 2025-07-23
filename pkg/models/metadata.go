@@ -3,11 +3,11 @@ package models
 import (
 	"fmt"
 
-	"crawler/internal/scraper/config"
 	"crawler/pkg/errors"
 )
 
 type Metadata interface {
+	GetTable() string
 	InsertQuery() string
 	QueryParams() []any
 }
@@ -50,10 +50,14 @@ const urlInsertQuery = `
     )
 `
 
+func (md UrlMetadata) GetTable() string {
+	return "url_metadata"
+}
+
 func (md UrlMetadata) InsertQuery() string {
 	return fmt.Sprintf(
 		urlInsertQuery,
-		config.C.Metadata.UrlTable,
+		md.GetTable(),
 	)
 }
 
@@ -89,16 +93,20 @@ const domainInsertQueryNoCertificate = `
         (?, ?, now(), 'direct', '')
 `
 
+func (md DomainMetadata) GetTable() string {
+	return "domain_metadata"
+}
+
 func (md DomainMetadata) InsertQuery() string {
 	if md.Certificate == nil {
 		return fmt.Sprintf(
 			domainInsertQueryNoCertificate,
-			config.C.Metadata.DomainTable,
+			md.GetTable(),
 		)
 	}
 	return fmt.Sprintf(
 		domainInsertQuery,
-		config.C.Metadata.DomainTable,
+		md.GetTable(),
 	)
 }
 

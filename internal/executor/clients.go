@@ -24,6 +24,10 @@ type ClientWrapper[T any] struct {
 	init   sync.Once
 }
 
+func NewClientContainer(cfg *config.Config) *ClientContainer {
+	return &ClientContainer{cfg: cfg}
+}
+
 type ClientContainer struct {
 	Resty  ClientWrapper[resty.Client]
 	Redis  ClientWrapper[redis.Client]
@@ -31,7 +35,7 @@ type ClientContainer struct {
 	OpenAI ClientWrapper[openai.Client]
 	Gemini ClientWrapper[genai.Client]
 
-	Cfg config.Config
+	cfg *config.Config
 }
 
 func (c *ClientContainer) InitRedisClient(ctx context.Context) {
@@ -46,9 +50,9 @@ func (c *ClientContainer) InitRedisClient(ctx context.Context) {
 
 		c.Redis.Client = redis.NewClient(
 			&redis.Options{
-				Addr:     config.C.Redis.GetAddr(),
-				Username: config.C.Redis.Username,
-				Password: config.C.Redis.Password,
+				Addr:     c.cfg.Redis.GetAddr(),
+				Username: c.cfg.Redis.Username,
+				Password: c.cfg.Redis.Password,
 			},
 		)
 
@@ -70,8 +74,8 @@ func (c *ClientContainer) InitOpenAIClient() {
 			"Initializing OpenAI client",
 		)
 		client := openai.NewClient(
-			option.WithAPIKey(config.C.OpenAI.ApiKey),
-			option.WithBaseURL(config.C.OpenAI.BaseUrl),
+			option.WithAPIKey(c.cfg.OpenAI.ApiKey),
+			option.WithBaseURL(c.cfg.OpenAI.BaseUrl),
 		)
 		_, err := client.Chat.Completions.New(
 			context.TODO(),
@@ -100,7 +104,7 @@ func (c *ClientContainer) initGeminiClient() {
 			"Initializing Gemini client",
 		)
 		client, err := genai.NewClient(context.TODO(), &genai.ClientConfig{
-			APIKey: config.C.Gemini.ApiKey,
+			APIKey: c.cfg.Gemini.ApiKey,
 		})
 		if err != nil {
 			zap.S().Fatalw(
@@ -119,7 +123,7 @@ func (c *ClientContainer) GetRedis(ctx context.Context) *redis.Client {
 }
 
 func (c *ClientContainer) GetMongo(ctx context.Context) *mongo.Client {
-	c.InitMongoClient(ctx, c.Cfg.Mongo)
+	c.InitMongoClient(ctx, c.cfg.Mongo)
 	return c.Mongo.Client
 }
 
@@ -134,7 +138,7 @@ func (c *ClientContainer) GetOpenAI() *openai.Client {
 }
 
 func (c *ClientContainer) GetGemini() *genai.Client {
-	if c.Cfg.Runtime.EnableLLM {
+	if c.cfg.Runtime.EnableLLM {
 		c.initGeminiClient()
 	}
 	return c.Gemini.Client

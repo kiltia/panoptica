@@ -13,13 +13,13 @@ import (
 	"go.uber.org/zap"
 )
 
-func OnStartup(ctx context.Context) error {
+func OnStartup(ctx context.Context, cfg *config.Config) error {
 	zap.S().Debug("Initializing application state")
 
-	if config.C.EnableCache {
+	if cfg.EnableCache {
 		zap.S().Debug("Initializing MongoDB client")
 		var err error
-		state.AppState.MongoClient, err = cache.New(ctx)
+		state.AppState.MongoClient, err = cache.New(ctx, cfg)
 		if err != nil {
 			zap.S().Debug(
 				"Error in the MongoDB client initialization",
@@ -29,15 +29,11 @@ func OnStartup(ctx context.Context) error {
 		zap.S().Debug("MongoDB client initialized")
 	}
 
-	if config.C.Metadata.Output == config.MetadataOutputClickhouse {
+	if cfg.Metadata.Output == config.MetadataOutputClickhouse {
 		zap.S().Debug("Initializing ClickHouse client")
 		var err error
-		state.AppState.ClickHouseClient, err = clickhouse.New(
-			config.C.Metadata.Connection.Host,
-			config.C.Metadata.Connection.Port,
-			config.C.Metadata.Connection.Database,
-			config.C.Metadata.Connection.Username,
-			config.C.Metadata.Connection.Password,
+		state.AppState.ClickHouseClient, err = clickhouse.NewClickHouseClient(
+			cfg,
 		)
 		if err != nil {
 			zap.S().Debug(
@@ -54,7 +50,7 @@ func OnStartup(ctx context.Context) error {
 
 	zap.S().Debug("Initializing Fetcher")
 	var err error
-	state.AppState.Fetcher, err = fetcher.New(ctx, state.AppState.MongoClient)
+	state.AppState.Fetcher, err = fetcher.NewFetcher(ctx, cfg, state.AppState.MongoClient)
 	if err != nil {
 		return err
 	}

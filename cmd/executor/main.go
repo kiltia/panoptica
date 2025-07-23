@@ -29,13 +29,13 @@ import (
 
 func main() {
 	var sharedCfg pubconfig.Config
+	var cfg config.Config
 	if err := pubconfig.Load(&sharedCfg); err != nil {
 		log.Fatalf("loading shared config: %v", err)
 	}
-	if err := pubconfig.Load(&config.C); err != nil {
+	if err := pubconfig.Load(&cfg); err != nil {
 		log.Fatalf("loading service config: %v", err)
 	}
-	cfg := config.C
 
 	pkglog.Init(&sharedCfg.Log)
 
@@ -45,7 +45,7 @@ func main() {
 	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		// NOTE(nrydanov): Container can panic later if some of the clients
 		// can't be initialized. Maybe we need to reconsider this behaviour.
-		clients := executor.ClientContainer{Cfg: cfg}
+		clients := executor.NewClientContainer(&cfg)
 
 		zap.S().Debug("Initializing discoverer")
 		discoverer, err := discoverer.NewFromFile(
@@ -76,9 +76,9 @@ func main() {
 			),
 		}
 
-		storageProvider := initStorageProvider(ctx, cfg, &clients)
+		storageProvider := initStorageProvider(ctx, cfg, clients)
 		// NOTE(nrydanov): Currently the only one implementation
-		pubsubProvider := initPubSubProvider(ctx, cfg, &clients)
+		pubsubProvider := initPubSubProvider(ctx, cfg, clients)
 
 		// NOTE(nrydanov): This goroutine will automatically close on
 		// pubsubProvider.Close() call.
@@ -98,18 +98,18 @@ func main() {
 		)
 
 		eventProcessor := ep.NewEventProcessor(
-			initStateProvider(ctx, cfg, &clients),
+			initStateProvider(ctx, cfg, clients),
 			initEventProvider(ctx, cfg, channels),
-			initPubSubProvider(ctx, cfg, &clients),
+			initPubSubProvider(ctx, cfg, clients),
 			storageProvider,
 			ep.NewRestyExecutor(
 				clients.GetResty(),
-				config.C.Executor,
+				&cfg,
 				discoverer,
 			),
 			clients.GetResty(),
 			llmProcessor,
-			config.C.Runtime,
+			&cfg,
 		)
 
 		eventProcessor.StartWorkers(ctx, channels, wg)

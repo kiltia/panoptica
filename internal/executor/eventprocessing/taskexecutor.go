@@ -22,18 +22,18 @@ import (
 
 type RestyExecutor struct {
 	client     *resty.Client
-	config     config.ExecutorConfig
+	cfg        *config.Config
 	discoverer *discoverer.Discoverer
 }
 
 func NewRestyExecutor(
 	client *resty.Client,
-	config config.ExecutorConfig,
+	cfg *config.Config,
 	discoverer *discoverer.Discoverer,
 ) *RestyExecutor {
 	return &RestyExecutor{
 		client:     client,
-		config:     config,
+		cfg:        cfg,
 		discoverer: discoverer,
 	}
 }
@@ -63,6 +63,7 @@ func (e RestyExecutor) sendRequest(
 
 func startHeartbeat(
 	requestCtx context.Context,
+	cfg *config.Config,
 	state RequestStateProvider,
 	domain string,
 ) {
@@ -70,7 +71,7 @@ func startHeartbeat(
 		select {
 		case <-requestCtx.Done():
 			return
-		case <-time.After(config.C.Redis.HeartbeatInterval):
+		case <-time.After(cfg.Redis.HeartbeatInterval):
 			key := fmt.Sprintf(
 				"%s:%s:%s",
 				s.CrawlingPrefix,
@@ -94,7 +95,7 @@ func (e RestyExecutor) testHeadless(
 	request.SetQueryParam("headless_browser", "false")
 	rawResponse, err := e.sendRequest(
 		ctx,
-		e.config.GetSimpleAddress(),
+		e.cfg.Executor.GetSimpleAddress(),
 		request,
 	)
 	if err != nil {
@@ -135,7 +136,10 @@ func (e RestyExecutor) PerformRequest(
 	r messaging.ScraperRequestEvent,
 	body models.ScrapeRequest,
 ) ([]byte, error) {
-	requestCtx, cancel := context.WithTimeout(ctx, e.config.RequestTimeout)
+	requestCtx, cancel := context.WithTimeout(
+		ctx,
+		e.cfg.Executor.RequestTimeout,
+	)
 	domain := r.Domain
 	defer func() {
 		err := state.ReleaseLock(
@@ -151,6 +155,7 @@ func (e RestyExecutor) PerformRequest(
 
 	go startHeartbeat(
 		requestCtx,
+		e.cfg,
 		state,
 		domain,
 	)
@@ -185,11 +190,11 @@ func (e RestyExecutor) PerformRequest(
 
 	var waitTime time.Duration
 	if headlessNeeded {
-		requestUrl = e.config.GetHeadlessAddress()
+		requestUrl = e.cfg.Executor.GetHeadlessAddress()
 		request.SetQueryParam("headless_browser", "true")
 		waitTime = r.HeadlessWait
 	} else {
-		requestUrl = e.config.GetSimpleAddress()
+		requestUrl = e.cfg.Executor.GetSimpleAddress()
 		request.SetQueryParam("headless_browser", "false")
 		waitTime = r.SimpleWait
 	}

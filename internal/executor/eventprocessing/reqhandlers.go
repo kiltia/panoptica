@@ -32,6 +32,7 @@ type ExecutionHandler func(
 	ep *EventProcessor,
 	logger *zap.SugaredLogger,
 	ctx context.Context,
+	cfg *config.Config,
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse
@@ -61,6 +62,7 @@ func singleHandler(
 	ep *EventProcessor,
 	logger *zap.SugaredLogger,
 	ctx context.Context,
+	cfg *config.Config,
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
@@ -132,7 +134,7 @@ func singleHandler(
 // MapReduceExecutorRequest type inside as it does type assertion
 func webVerificationHandler(
 	ep *EventProcessor, logger *zap.SugaredLogger,
-	ctx context.Context, ev messaging.IncomingRequestEvent,
+	ctx context.Context, cfg *config.Config, ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
 	request := ev.Request.(*models.WebVerificationRequest)
@@ -169,6 +171,7 @@ func llmHandler(
 	ep *EventProcessor,
 	logger *zap.SugaredLogger,
 	ctx context.Context,
+	cfg *config.Config,
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
@@ -275,6 +278,7 @@ func llmProcessingStep(
 	request *models.LLMExecutorRequest,
 	responses []models.ScrapeResponse,
 ) ([]models.TaskResult, models.TaskResult, error) {
+	cfg := ep.cfg
 	// Early validation
 	if len(responses) == 0 {
 		return nil, models.TaskResult{
@@ -292,7 +296,7 @@ func llmProcessingStep(
 		chunks = channels.Map(
 			ctx,
 			channels.Stream(ctx, responses),
-			config.C.Executor.TaskParallelism,
+			cfg.Executor.TaskParallelism,
 			func(r models.ScrapeResponse) chunk {
 				return chunk{
 					FinalURL:  r.FinalUrl,
@@ -308,7 +312,7 @@ func llmProcessingStep(
 	processed := channels.Map(
 		ctx,
 		chunks,
-		config.C.Executor.TaskParallelism,
+		cfg.Executor.TaskParallelism,
 		func(chunk chunk) models.TaskResult {
 			return processChunk(ctx, ep, request, chunk)
 		},

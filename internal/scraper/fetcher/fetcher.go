@@ -19,19 +19,25 @@ type Fetcher struct {
 	headless *HeadlessFetcher
 	simple   *SimpleFetcher
 	parser   *parser.Parser
+	cfg      *config.Config
 }
 
 // Creates new [Fetcher] instance.
-func New(ctx context.Context, cclient *cache.MongoClient) (*Fetcher, error) {
+func NewFetcher(
+	ctx context.Context,
+	cfg *config.Config,
+	cclient *cache.MongoClient,
+) (*Fetcher, error) {
 	var err error
 	f := Fetcher{}
-	f.simple, err = NewSimpleFetcher(ctx, cclient)
+	f.simple, err = NewSimpleFetcher(ctx, cfg, cclient)
 	if err != nil {
 		return nil, err
 	}
 
-	if config.C.EnableHeadless {
-		f.headless, err = NewHeadlessFetcher(ctx, cclient)
+	if cfg.EnableHeadless {
+		f.headless, err = NewHeadlessFetcher(ctx, cfg, cclient)
+		go f.headless.Healthcheck(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -60,7 +66,7 @@ func (f *Fetcher) Fetch(
 
 // Frees all resources, closes remaining connections.
 func (f *Fetcher) Close() {
-	if config.C.EnableHeadless {
+	if f.cfg.EnableHeadless {
 		f.headless.Close()
 	}
 }

@@ -139,5 +139,3 @@ type Config struct {
 func (c MongoConfig) GetAddr() string {
 	return fmt.Sprintf("%s:%s", c.Host, c.Port)
 }
-
-var C Config

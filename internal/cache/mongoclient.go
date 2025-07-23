@@ -22,27 +22,27 @@ import (
 
 type MongoClient struct {
 	client         *mongo.Client
-	databaseName   string
 	requestTimeout time.Duration
 	ctx            context.Context
 	cancel         context.CancelFunc
+	cfg            *config.Config
 }
 
-func New(pctx context.Context) (*MongoClient, error) {
-	mc := MongoClient{}
+func New(pctx context.Context, cfg *config.Config) (*MongoClient, error) {
+	mc := MongoClient{cfg: cfg, requestTimeout: 10 * time.Second}
 	mc.ctx, mc.cancel = context.WithCancel(pctx)
 
 	client, err := mongo.Connect(
 		mc.ctx,
 		options.Client().SetAuth(options.Credential{
-			Username: config.C.Mongo.Username,
-			Password: config.C.Mongo.Password,
+			Username: cfg.Mongo.Username,
+			Password: cfg.Mongo.Password,
 		}).SetHosts(
 			[]string{
 				fmt.Sprintf(
 					"%s:%s",
-					config.C.Mongo.Host,
-					config.C.Mongo.Port,
+					cfg.Mongo.Host,
+					cfg.Mongo.Port,
 				),
 			},
 		),
@@ -60,8 +60,6 @@ func New(pctx context.Context) (*MongoClient, error) {
 	}
 
 	mc.client = client
-	mc.requestTimeout = 10 * time.Second
-	mc.databaseName = config.C.Mongo.Database
 	return &mc, nil
 }
 
@@ -174,7 +172,7 @@ func upsert[T any](
 		Data:         data,
 	}
 
-	collection := mc.client.Database(mc.databaseName).
+	collection := mc.client.Database(mc.cfg.Mongo.Database).
 		Collection(string(collName))
 	opts := options.Update().SetUpsert(true)
 
@@ -202,7 +200,7 @@ func get[T any](
 		return nil, err
 	}
 
-	collection := mc.client.Database(mc.databaseName).
+	collection := mc.client.Database(mc.cfg.Mongo.Database).
 		Collection(string(collName))
 
 	ctx, cancel := context.WithTimeout(mc.ctx, mc.requestTimeout)

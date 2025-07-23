@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"crawler/internal/executor/config"
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
@@ -42,6 +41,7 @@ type TraversalConfig struct {
 	Domain           string
 	Depth            int
 	StableURLs       bool // Whether to apply stable sorting for deterministic results
+	URLHardLimit     int
 	HeadlessStrategy models.HeadlessStrategy
 	Request          models.MapReduceRequest
 	EnableDebug      bool
@@ -174,7 +174,7 @@ func (pt *PageTraverser) processDepthLevel(
 	}
 
 	// Postprocess URLs after strategy selection
-	selectedURLs = pt.postprocess(selectedURLs, config.StableURLs)
+	selectedURLs = pt.postprocess(selectedURLs, config.StableURLs, config.URLHardLimit)
 
 	if len(selectedURLs) == 0 {
 		return depthProcessingResult{
@@ -254,6 +254,7 @@ func (pt *PageTraverser) preprocess(
 func (pt *PageTraverser) postprocess(
 	urlsList []urls.ScrapedURL,
 	stableURLs bool,
+	hardLimit int,
 ) []urls.ScrapedURL {
 	// Apply stable sorting after strategy selection if needed
 	if stableURLs {
@@ -263,8 +264,8 @@ func (pt *PageTraverser) postprocess(
 	}
 
 	// Apply hard limit (safety limit that overrides everything)
-	if len(urlsList) > config.C.Executor.UrlsHardLimit {
-		urlsList = urlsList[:config.C.Executor.UrlsHardLimit]
+	if len(urlsList) > hardLimit {
+		urlsList = urlsList[:hardLimit]
 	}
 
 	return urlsList

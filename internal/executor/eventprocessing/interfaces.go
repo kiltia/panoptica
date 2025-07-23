@@ -158,6 +158,7 @@ type EventProcessor struct {
 	taskExecutor  TaskExecutor
 	httpClient    *resty.Client
 	llmProcessor  *llm.GeminiProcessor
+	cfg           *config.Config
 
 	runtimeConfig config.RuntimeConfig
 }
@@ -170,7 +171,7 @@ func NewEventProcessor(
 	taskExecutor TaskExecutor,
 	httpClient *resty.Client,
 	llmProcessor *llm.GeminiProcessor,
-	runtimeConfig config.RuntimeConfig,
+	cfg *config.Config,
 ) *EventProcessor {
 	return &EventProcessor{
 		state:         stateProvider,
@@ -179,7 +180,7 @@ func NewEventProcessor(
 		storage:       storageProvider,
 		taskExecutor:  taskExecutor,
 		httpClient:    httpClient,
-		runtimeConfig: runtimeConfig,
 		llmProcessor:  llmProcessor,
+		cfg:           cfg,
 	}
 }

@@ -13,8 +13,26 @@ import (
 )
 
 type KafkaEventProvider struct {
-	Producer *kafka.Producer
-	Consumer *kafka.Consumer
+	producer *kafka.Producer
+	consumer *kafka.Consumer
+
+	cfg *config.Config
+}
+
+func NewKafkaEventProvider(
+	producer *kafka.Producer,
+	consumer *kafka.Consumer,
+	cfg *config.Config,
+) *KafkaEventProvider {
+	return &KafkaEventProvider{
+		producer: producer,
+		consumer: consumer,
+		cfg:      cfg,
+	}
+}
+
+func (k KafkaEventProvider) GetConsumer() *kafka.Consumer {
+	return k.consumer
 }
 
 func (k KafkaEventProvider) FireScraperResponse(
@@ -33,9 +51,9 @@ func (k KafkaEventProvider) FireScraperResponse(
 		return err
 	}
 
-	err = k.Producer.Produce(&kafka.Message{
+	err = k.producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{
-			Topic:     &config.C.Kafka.EventsTopic,
+			Topic:     &k.cfg.Kafka.EventsTopic,
 			Partition: kafka.PartitionAny,
 		},
 		Value: payload,
@@ -69,9 +87,9 @@ func (k KafkaEventProvider) FireScraperRequest(
 		return err
 	}
 
-	return k.Producer.Produce(&kafka.Message{
+	return k.producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{
-			Topic:     &config.C.Kafka.EventsTopic,
+			Topic:     &k.cfg.Kafka.EventsTopic,
 			Partition: kafka.PartitionAny,
 		},
 		Value: payload,
@@ -100,9 +118,9 @@ func (k KafkaEventProvider) FireIncomingRequest(
 		return err
 	}
 
-	return k.Producer.Produce(&kafka.Message{
+	return k.producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{
-			Topic:     &config.C.Kafka.EventsTopic,
+			Topic:     &k.cfg.Kafka.EventsTopic,
 			Partition: kafka.PartitionAny,
 		},
 		Value: payload,
