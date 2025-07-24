@@ -2,8 +2,6 @@ package models
 
 import (
 	"crawler/pkg/errors"
-
-	"github.com/gin-gonic/gin"
 )
 
 type TableRequest struct {
@@ -13,15 +11,6 @@ type TableRequest struct {
 	SkipRobotsCheck  bool             `query:"skip_robots_check" json:"skip_robots_check,omitzero"                                            description:"Force skip robots.txt check"`
 	ClassNames       []string         `query:"class"             json:"class,omitempty"                                                       description:"HTML class names to match found &lt;table&gt; elements against. Matches all class names if none supplied"`
 	UnwrapLinks      bool             `query:"unwrap_links"      json:"unwrap_links,omitzero"                                                 description:"Unwrap links from &lt;a&gt; and similar elements, or just extract their text"`
-}
-
-func (r *TableRequest) FromContext(
-	c *gin.Context,
-) (err error) {
-	if err = c.ShouldBindQuery(&r); err != nil {
-		return err
-	}
-	return err
 }
 
 type TableResponse struct {

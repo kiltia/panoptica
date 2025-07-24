@@ -15,16 +15,11 @@ import (
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
+	"github.com/loopfz/gadgeto/tonic"
+	"github.com/wI2L/fizz"
 	_ "go.uber.org/automaxprocs"
 	"go.uber.org/zap"
 )
-
-//	@title	Web Scraper
-//	@version
-
-//	@securityDefinitions.apikey	ApiKeyAuth
-//	@in							query
-//	@name						api_key
 
 func main() {
 	var sharedCfg pubconfig.Config
@@ -33,25 +28,9 @@ func main() {
 
 	log.Init(&sharedCfg.Log)
 
-	traceIdHeader := "X-Trace-Id"
+	f := server.NewFizzEngine(&sharedCfg.Server)
 
 	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
-		gin.SetMode(sharedCfg.Server.Mode)
-		r := gin.New()
-
-		mw := []gin.HandlerFunc{
-			gzip.Gzip(gzip.DefaultCompression),
-			middleware.ResponseHandler(sharedCfg.Server),
-			middleware.TraceIdMiddleware([]string{traceIdHeader}),
-			middleware.ServerLimitMiddleware(sharedCfg.Server),
-		}
-
-		// register handlers
-		v1 := r.Group("", mw...)
-		{
-			v1.GET("/parse", handlers.GetParse)
-			v1.GET("/table", handlers.GetTable)
-		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -59,9 +38,31 @@ func main() {
 			if err != nil {
 				zap.S().Fatalw("Failed to startup application", "error", err)
 			}
-			server.Serve(ctx, r, &sharedCfg)
+			server.Serve(ctx, f, &sharedCfg, registerHandlers(&sharedCfg))
 			ss.OnShutdown()
 		}()
 		zap.S().Info("Application started")
 	})
+}
+
+func registerHandlers(
+	sharedCfg *pubconfig.Config,
+) func(*fizz.Fizz) {
+	return func(f *fizz.Fizz) {
+		mw := []gin.HandlerFunc{
+			gzip.Gzip(gzip.DefaultCompression),
+			middleware.ServerLimitMiddleware(sharedCfg.Server),
+		}
+
+		// register handlers
+		grp := f.Group("", "", "", mw...)
+		{
+			grp.GET("/parse", []fizz.OperationOption{
+				fizz.Summary("Parse the webpage and extract content"),
+			}, tonic.Handler(handlers.GetParse, 200))
+			grp.GET("/table", []fizz.OperationOption{
+				fizz.Summary("Parse the webpage and extract tables"),
+			}, tonic.Handler(handlers.GetTable, 200))
+		}
+	}
 }
