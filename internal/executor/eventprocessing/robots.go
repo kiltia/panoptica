@@ -1,9 +1,6 @@
 package eventprocessing
 
 import (
-	"fmt"
-
-	"crawler/internal/executor/config"
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
@@ -12,24 +9,6 @@ import (
 	"github.com/temoto/robotstxt"
 	"go.uber.org/zap"
 )
-
-func (ep *EventProcessor) getRobotsTxt(
-	domain string,
-) (*robotstxt.RobotsData, error) {
-	robotsUrl := fmt.Sprintf(
-		"https://%s/robots.txt",
-		domain,
-	)
-	zap.S().Debugw("Gettings robots.txt from url", "url", robotsUrl)
-	resp, err := ep.httpClient.R().
-		SetTimeout(config.C.Executor.RobotsTxtTimeout).
-		Get(robotsUrl)
-	if err != nil {
-		return nil, err
-	}
-
-	return robotstxt.FromStatusAndBytes(resp.StatusCode(), resp.Bytes())
-}
 
 func checkRobotsTxt(
 	logger *zap.SugaredLogger,

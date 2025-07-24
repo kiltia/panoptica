@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"time"
 
 	"crawler/internal/discoverer"
@@ -208,6 +209,12 @@ func (e RestyExecutor) PerformRequest(
 	)
 	if err != nil {
 		return nil, err
+	}
+	if rawResponse.StatusCode() != http.StatusOK {
+		return nil, fmt.Errorf(
+			"unexpected status code: %d",
+			rawResponse.StatusCode(),
+		)
 	}
 	defer func() {
 		err := rawResponse.Body.Close()

@@ -11,6 +11,7 @@ import (
 	"crawler/internal/executor/messaging"
 	s "crawler/internal/executor/state"
 	"crawler/pkg/errors"
+	"crawler/pkg/headers"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
 	"crawler/pkg/util/channels"
@@ -19,6 +20,8 @@ import (
 	"github.com/temoto/robotstxt"
 	"go.uber.org/zap"
 )
+
+type TraversedPages = map[urls.RawURL]models.ScrapeResponse
 
 type ExecutionHandler func(
 	ep *EventProcessor,
@@ -44,6 +47,8 @@ func GetHandler(
 	}
 }
 
+// NOTE(nrydanov): This function should only be called on event with
+// ExecutorRequest type inside as it does type assertion
 func singleHandler(
 	ep *EventProcessor,
 	logger *zap.SugaredLogger,
@@ -52,6 +57,7 @@ func singleHandler(
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
 	var err error
+	request := ev.Request.(*models.ExecutorRequest)
 
 	middlewareCh := make(chan models.ExecutorResponse)
 
@@ -62,11 +68,7 @@ func singleHandler(
 		s.RedisResponsePostfix,
 	), func(msg []byte) {
 		defer close(middlewareCh)
-		resp, handleErr := ep.handlePubsubMessage(ctx, logger, msg, ev.RequestID)
-		if handleErr != nil {
-			logger.Errorw("Error while handling pubsub message", "error", handleErr)
-			return
-		}
+		resp, _ := ep.handlePubsubMessage(ctx, logger, msg, ev.RequestID)
 
 		middlewareCh <- models.ExecutorResponse{
 			Responses: []models.ScrapeResponse{*resp},
@@ -80,7 +82,26 @@ func singleHandler(
 		)}
 	}
 
-	if err := ep.emitScraperRequest(ctx, logger, ev, robots); err != nil {
+	scraperRequestEvent := messaging.ScraperRequestEvent{
+		RequestID: ev.RequestID,
+		Domain:    ev.Domain,
+	}
+
+	if request.EnableCrawlDelay {
+		scraperRequestEvent.SimpleWait = robots.FindGroup(
+			headers.SimpleUserAgent,
+		).CrawlDelay
+		scraperRequestEvent.HeadlessWait = robots.FindGroup(
+			headers.HeadlessUserAgent,
+		).CrawlDelay
+	}
+
+	if err := ep.emitScraperRequest(
+		ctx,
+		logger,
+		scraperRequestEvent,
+		request.EnableDomainLock,
+	); err != nil {
 		logger.Debugw("Error while emitting scraper request", "error", err)
 		return models.ExecutorResponse{Error: err}
 	} else {
@@ -99,22 +120,25 @@ func singleHandler(
 	}
 }
 
+// NOTE(nrydanov): This function should only be called on event with
+// MapReduceExecutorRequest type inside as it does type assertion
 func webVerificationHandler(
 	ep *EventProcessor, logger *zap.SugaredLogger,
 	ctx context.Context, ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
+	request := ev.Request.(*models.BaseMapReduceRequest)
 	foundURLs := map[urls.RawURL]urls.ScrapedURL{
 		ev.Domain: {URL: ev.Domain},
 	}
 	traversedPages := make(TraversedPages)
 	filter := NewScraperFilter(
 		robots,
-		ev.Request.HeadlessStrategy,
+		request.HeadlessStrategy,
 		logger,
 	)
-	steps := make([]*models.DebugStep, ev.Request.Depth)
-	for d := range ev.Request.Depth {
+	steps := make([]*models.DebugStep, request.Depth)
+	for d := range request.Depth {
 		foundSlice := slices.Collect(maps.Keys(foundURLs))
 		steps[d] = &models.DebugStep{AvailableURLs: foundSlice}
 		zap.S().
@@ -147,7 +171,7 @@ func webVerificationHandler(
 		}
 		filteredURLs = urls.GetPriorityLinks(
 			filteredURLs,
-			ev.Request.MaxUsefulUrls,
+			request.MaxUsefulUrls,
 		)
 		steps[d].AddSelectedURLs(filteredURLs)
 
@@ -157,7 +181,13 @@ func webVerificationHandler(
 		zap.S().
 			Debugw("Extracted useful urls", "count", len(filteredURLs), "urls", filteredURLs)
 
-		scraped, err := ep.emitIncomingRequests(ctx, logger, filteredURLs, ev)
+		scraped, err := ep.emitIncomingRequests(
+			ctx,
+			logger,
+			filteredURLs,
+			ev.Request.(models.MapReduceRequest),
+			ev.Domain,
+		)
 		if err != nil {
 			logger.Errorw("Error while emitting requests", "error", err)
 			return models.ExecutorResponse{
@@ -228,6 +258,7 @@ func llmHandler(
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
+	request := ev.Request.(*models.LLMExecutorRequest)
 	// Preconditions
 	if !ep.llmProcessor.Available() {
 		return models.ExecutorResponse{
@@ -243,8 +274,9 @@ func llmHandler(
 		ep,
 		ctx,
 		logger,
-		ev,
+		request,
 		robots,
+		ev.Domain,
 	)
 	if err != nil {
 		return models.ExecutorResponse{
@@ -275,9 +307,9 @@ func llmHandler(
 
 	selectedUrls, _, err := ep.llmProcessor.ExtractUsefulUrls(
 		ctx,
-		ev.Request.LLMOptions.URLSelectionOptions.Prompt,
-		ev.Request.LLMOptions.Model,
-		ev.Request.LLMOptions.URLSelectionOptions.Config,
+		request.LLMOptions.URLSelectionOptions.Prompt,
+		request.LLMOptions.Model,
+		request.LLMOptions.URLSelectionOptions.Config,
 		functools.Map(successPageURLs, func(u string) urls.ScrapedURL {
 			return urls.ScrapedURL{URL: u}
 		}),
@@ -300,7 +332,7 @@ func llmHandler(
 
 	// NOTE(nrydanov): It is expected that ExtractUsefulUrls call returns
 	// URLs in order of ther importance
-	selectedUrls = selectedUrls[:min(ev.Request.MaxUsefulUrls, len(selectedUrls))]
+	selectedUrls = selectedUrls[:min(request.MaxUsefulUrls, len(selectedUrls))]
 
 	selected := make([]models.ScrapeResponse, 0)
 	for _, url := range selectedUrls {
@@ -311,7 +343,7 @@ func llmHandler(
 		ctx,
 		logger,
 		ep,
-		ev,
+		request,
 		selected,
 	)
 
@@ -330,7 +362,7 @@ func llmProcessingStep(
 	ctx context.Context,
 	logger *zap.SugaredLogger,
 	ep *EventProcessor,
-	ev messaging.IncomingRequestEvent,
+	request *models.LLMExecutorRequest,
 	responses []models.ScrapeResponse,
 ) ([]models.TaskResult, models.TaskResult, error) {
 	type chunk struct {
@@ -338,7 +370,7 @@ func llmProcessingStep(
 		ChunkData string
 	}
 	var chunks <-chan chunk
-	switch ev.Request.LLMOptions.GroupingStrategy {
+	switch request.LLMOptions.GroupingStrategy {
 	case models.GroupingStrategyPage:
 		chunks = channels.Map(
 			ctx,
@@ -375,7 +407,7 @@ func llmProcessingStep(
 			}()
 			return out
 		}
-		chunks = createChunkStream(responses, ev.Request.LLMOptions.ChunkSize)
+		chunks = createChunkStream(responses, request.LLMOptions.ChunkSize)
 
 	}
 	mapper := func(chunk chunk) models.TaskResult {
@@ -390,9 +422,9 @@ func llmProcessingStep(
 		}
 		resp, _, err := ep.llmProcessor.Process(
 			ctx,
-			ev.Request.LLMOptions.PageProcessingOptions.Prompt,
-			ev.Request.LLMOptions.Model,
-			ev.Request.LLMOptions.PageProcessingOptions.Config,
+			request.LLMOptions.PageProcessingOptions.Prompt,
+			request.LLMOptions.Model,
+			request.LLMOptions.PageProcessingOptions.Config,
 			chunk.ChunkData,
 		)
 		if err != nil {
@@ -421,9 +453,9 @@ func llmProcessingStep(
 	}
 	analysis, _, err := ep.llmProcessor.Process(
 		ctx,
-		ev.Request.LLMOptions.ResultProcessingOptions.Prompt,
-		ev.Request.LLMOptions.Model,
-		ev.Request.LLMOptions.ResultProcessingOptions.Config,
+		request.LLMOptions.ResultProcessingOptions.Prompt,
+		request.LLMOptions.Model,
+		request.LLMOptions.ResultProcessingOptions.Config,
 		strings.Join(
 			functools.Map(results, func(r models.TaskResult) string {
 				return string(r.Result)
@@ -443,27 +475,26 @@ func llmProcessingStep(
 	}
 }
 
-type TraversedPages = map[urls.RawURL]models.ScrapeResponse
-
 func traversePagesWithLLM(
 	ep *EventProcessor,
 	ctx context.Context,
 	logger *zap.SugaredLogger,
-	ev messaging.IncomingRequestEvent,
+	request *models.LLMExecutorRequest,
 	robots *robotstxt.RobotsData,
+	domain string,
 ) (TraversedPages, []*models.DebugStep, error) {
 	logger.Debugw("Started traversing page")
 	foundURLs := map[urls.RawURL]urls.ScrapedURL{
-		ev.Request.URL: {Original: ev.Request.URL},
+		request.URL: {Original: request.URL},
 	}
 	traversedPages := make(TraversedPages)
-	steps := make([]*models.DebugStep, ev.Request.Depth)
+	steps := make([]*models.DebugStep, request.Depth)
 	filter := NewScraperFilter(
 		robots,
-		ev.Request.HeadlessStrategy,
+		request.HeadlessStrategy,
 		logger,
 	)
-	for d := range ev.Request.Depth {
+	for d := range request.Depth {
 		foundSlice := slices.Collect(maps.Keys(foundURLs))
 		steps[d] = &models.DebugStep{AvailableURLs: foundSlice}
 		var filteredUrls []urls.ScrapedURL
@@ -506,9 +537,9 @@ func traversePagesWithLLM(
 				logger.Debugw("Performing LLM URL selection")
 				filteredUrls, prompt, err = ep.llmProcessor.ExtractUsefulUrls(
 					ctx,
-					ev.Request.LLMOptions.URLSelectionOptions.Prompt,
-					ev.Request.LLMOptions.Model,
-					ev.Request.LLMOptions.URLSelectionOptions.Config,
+					request.LLMOptions.URLSelectionOptions.Prompt,
+					request.LLMOptions.Model,
+					request.LLMOptions.URLSelectionOptions.Config,
 					filteredUrls,
 				)
 				steps[d].AddLLMData(filteredUrls, prompt)
@@ -542,7 +573,13 @@ func traversePagesWithLLM(
 
 			steps[d].AddSelectedURLs(filteredUrls)
 		}
-		scraped, err := ep.emitIncomingRequests(ctx, logger, filteredUrls, ev)
+		scraped, err := ep.emitIncomingRequests(
+			ctx,
+			logger,
+			filteredUrls,
+			request,
+			domain,
+		)
 		if err != nil {
 			logger.Errorw("Error while emitting requests", "error", err)
 			return traversedPages, steps, err

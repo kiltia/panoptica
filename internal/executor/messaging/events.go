@@ -25,7 +25,7 @@ type ScraperResponseEvent struct {
 type IncomingRequestEvent struct {
 	RequestID  uuid.UUID                    `json:"request_id"`
 	Domain     string                       `json:"-"`
-	Request    *models.ExecutorRequest      `json:"request"`
+	Request    models.Request               `json:"request"`
 	CallbackCh chan models.ExecutorResponse `json:"-"`
 }
 

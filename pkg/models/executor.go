@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net/url"
 	"reflect"
 	"slices"
 
@@ -11,6 +12,7 @@ import (
 	"crawler/pkg/urls"
 	"crawler/pkg/util/functools"
 
+	"github.com/temoto/robotstxt"
 	"resty.dev/v3"
 )
 
@@ -111,6 +113,59 @@ type LLMExecutionOptions struct {
 	ChunkSize               int              `json:"chunk_size"`
 }
 
+type Request interface {
+	GetRobotsTxt(*resty.Client) (*robotstxt.RobotsData, error)
+
+	GetBaseRequest() *ExecutorRequest
+}
+
+func (r ExecutorRequest) GetRobotsTxt(
+	httpClient *resty.Client,
+) (*robotstxt.RobotsData, error) {
+	if r.SkipRobotsCheck {
+		return &robotstxt.RobotsData{}, nil
+	}
+	var resp []byte
+	var status int
+	type robotsResult struct {
+		data   []byte
+		status int
+		err    error
+	}
+	var results []robotsResult
+	for _, schema := range []string{"https", "http"} {
+		robotsURL := fmt.Sprintf(
+			"%s://%s/robots.txt",
+			schema,
+			r.ParsedURL.Hostname(),
+		)
+		r, err := httpClient.R().
+			Get(robotsURL)
+		if err != nil {
+			continue
+		}
+		results = append(results, robotsResult{
+			data:   r.Bytes(),
+			status: r.StatusCode(),
+			err:    err,
+		})
+		break
+	}
+
+	for _, result := range results {
+		if result.err == nil && result.status < 400 {
+			return robotstxt.FromStatusAndBytes(result.status, result.data)
+		}
+	}
+
+	return robotstxt.FromStatusAndBytes(status, resp)
+}
+
+type MapReduceRequest interface {
+	Request
+	ConvertToSingleRequest() ExecutorRequest
+}
+
 type ExecutorRequest struct {
 	ScrapeRequest
 	ExecutionMode    ExecutionMode `query:"mode"               validate:"omitempty,oneof=single wv llm" enums:"single,wv,llm" default:"single" description:"Execution mode controls how and when new scraper requests are sent"`
@@ -126,7 +181,54 @@ type ExecutorRequest struct {
 	// NOTE(evgenymng): These options will not be used for binding, but they will
 	// appear in the marshalled JSON. This is my workaround. @nrydanov is set
 	// to rework the entire model.
-	LLMOptions LLMExecutionOptions `json:"llm_options,omitzero" binding:"-"`
+	LLMOptions     LLMExecutionOptions `json:"llm_options,omitzero" binding:"-"`
+	ExecutorFields []string            `form:"executor_fields"    binding:"omitempty"`
+
+	// Computed fields
+	ParsedURL *url.URL
+}
+
+func (r *ExecutorRequest) GetBaseRequest() *ExecutorRequest {
+	return r
+}
+
+var _ Request = (*ExecutorRequest)(nil)
+
+type BaseMapReduceRequest struct {
+	ExecutorRequest
+
+	// Selects max number of URs will be scraped from domain
+	MaxUsefulUrls int `form:"max_useful_urls" binding:"min=1"`
+
+	// Controls number of iterations of the scraping process
+	Depth int `form:"depth" binding:"min=1"`
+}
+
+func (r *BaseMapReduceRequest) GetBaseRequest() *ExecutorRequest {
+	return &r.ExecutorRequest
+}
+
+var _ Request = (*BaseMapReduceRequest)(nil)
+
+func (r *BaseMapReduceRequest) ConvertToSingleRequest() ExecutorRequest {
+	request := r.ExecutorRequest
+	// NOTE(nrydanov): Only single requests are supposed to be used for now
+	request.ExecutionMode = StrategySingle
+	// NOTE(nrydanov): If request is proxied via Executor, then robots will
+	// be checked by him
+	request.SkipRobotsCheck = true
+	return request
+}
+
+type LLMExecutorRequest struct {
+	BaseMapReduceRequest
+	/* LLM Mode */
+	// These options controls LLM mode behaviour
+	LLMOptions LLMExecutionOptions `binding:"omitempty" json:"llm_options"`
+}
+
+func (r *LLMExecutorRequest) GetExecutorFields() []string {
+	return r.ExecutorFields
 }
 
 type PartialParsed struct {

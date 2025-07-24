@@ -12,7 +12,6 @@ import (
 	"crawler/pkg/urls"
 
 	"github.com/google/uuid"
-	"github.com/temoto/robotstxt"
 	"go.uber.org/zap"
 )
 
@@ -84,7 +83,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		"Handling crawler request",
 	)
 
-	var err error
+	var err *errors.CrawlerError
 
 	defer func() {
 		payload := map[string]any{
@@ -113,23 +112,25 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	var body models.ScrapeRequest
 
-	rawBody, err := ep.state.GetRequestBody(ctx, event.RequestID)
-	if err != nil {
+	rawBody, cerr := ep.state.GetRequestBody(ctx, event.RequestID)
+	if cerr != nil {
 		logger.Errorw("Error while getting body", "error", err)
-		return errors.NewStateProviderError(
+		err = errors.NewStateProviderError(
 			"Error while getting body",
 			nil,
-			err,
+			cerr,
 		)
+		return err
 	}
 
 	if cerr := json.Unmarshal(rawBody, &body); cerr != nil {
 		logger.Errorw("Error while unmarshalling body", "error", cerr)
-		return errors.NewStateProviderError(
+		err = errors.NewStateProviderError(
 			"Error while unmarshalling body",
 			nil,
 			cerr,
 		)
+		return err
 	}
 
 	if cerr := ep.state.AddActiveRequest(
@@ -137,11 +138,12 @@ func (ep *EventProcessor) handleScraperRequest(
 		body.URL,
 	); cerr != nil {
 		logger.Errorw("Error while adding active request", "error", cerr)
-		return errors.NewStateProviderError(
+		err = errors.NewStateProviderError(
 			"Error while adding active request",
 			nil,
 			cerr,
 		)
+		return err
 	}
 	defer func() {
 		if cerr := ep.state.DeleteActiveRequest(ctx, body.URL); cerr != nil {
@@ -149,27 +151,29 @@ func (ep *EventProcessor) handleScraperRequest(
 		}
 	}()
 
-	rawResponse, err := ep.taskExecutor.PerformRequest(
+	rawResponse, cerr := ep.taskExecutor.PerformRequest(
 		ep.state,
 		ctx,
 		event,
 		body,
 	)
-	if err != nil {
-		return errors.NewExecutorError(
+	if cerr != nil {
+		err = errors.NewExecutorError(
 			"Task executor failed to perform request",
 			nil,
-			err,
+			cerr,
 		)
+		return err
 	}
 
 	if err := ep.storage.SaveResponse(ctx, event.RequestID, rawResponse); err != nil {
 		logger.Errorw("Error while saving response", "error", err)
-		return errors.NewStorageProviderError(
+		cerr = errors.NewStorageProviderError(
 			"Error while saving response",
 			nil,
 			err,
 		)
+		return err
 	} else {
 		logger.Debug("Response is saved")
 	}
@@ -185,11 +189,12 @@ func (ep *EventProcessor) handleScraperRequest(
 			"Error while firing crawler response event",
 			"error", err,
 		)
-		return errors.NewEventProviderError(
-			"Error while firing crawler response event",
+		cerr = errors.NewEventProviderError(
+			"Error while firing scraper response event",
 			nil,
 			err,
 		)
+		return err
 	}
 
 	return nil
@@ -206,22 +211,9 @@ func (ep *EventProcessor) handleIncomingRequest(
 		"Handling incoming request",
 	)
 
-	// NOTE(nrydanov): Request patch actions
-	{
-		parsedURL, parseErr := urls.ParseRawURL(event.Request.URL)
-		if parseErr != nil {
-			return models.ExecutorResponse{
-				Error: errors.NewUnexpectedError(
-					"Unable to parse request URL",
-					nil,
-					parseErr,
-				),
-			}
-		}
-		event.Domain = urls.GetDomain(*parsedURL)
-		// NOTE(nrydanov): Robots.txt will be checked on Executor side, no need to check it in request.
-		event.Request.SkipRobotsCheck = true
-	}
+	baseRequest := event.Request.GetBaseRequest()
+
+	event.Domain = urls.GetDomain(*baseRequest.ParsedURL)
 
 	serialized, err := json.Marshal(event.Request)
 	if err != nil {
@@ -237,15 +229,9 @@ func (ep *EventProcessor) handleIncomingRequest(
 		logger.Debug("Request body is saved")
 	}
 
-	var robots *robotstxt.RobotsData
-	if event.Request.SkipRobotsCheck {
-		robots = &robotstxt.RobotsData{}
-	} else {
-		robots, err = ep.getRobotsTxt(event.Domain)
-		if err != nil {
-			logger.Debugw("Error while getting robots.txt", "error", err)
-			robots = &robotstxt.RobotsData{}
-		}
+	robots, err := event.Request.GetRobotsTxt(ep.httpClient)
+	if err != nil {
+		return models.ExecutorResponse{Error: err}
 	}
 
 	return handlerFunc(

@@ -46,7 +46,7 @@ func fetchData(
 		data, err = state.AppState.Fetcher.Fetch(ctx, tryUrl.String(), opts)
 		if err == nil {
 			break
-		} else if cerr, ok := err.(*errors.ScraperError); ok && !cerr.Retryable {
+		} else if cerr, ok := err.(*errors.CrawlerError); ok && !cerr.Retryable {
 			break
 		}
 	}

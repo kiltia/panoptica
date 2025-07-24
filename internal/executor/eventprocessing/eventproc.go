@@ -90,23 +90,24 @@ func (ep *EventProcessor) IncomingRequestProcessor(
 			if !ok {
 				return
 			}
+			baseRequest := ev.Request.GetBaseRequest()
 			logger := zap.S().With(
 				"request_id", ev.RequestID.String(),
 				"domain", ev.Domain,
-				"url", ev.Request.URL,
+				"url", baseRequest.URL,
 			)
 			// NOTE(nrydanov): This is required as handling incoming request
 			// is blocking, so we can reach the limit of processors
 			// This shpuld be fixed using rate limiter + dynamic processor pool
 			go func() {
-				ctx, cancel := context.WithCancel(context.Background())
+				procCtx, cancel := context.WithCancel(ctx)
 				defer cancel()
 				var r models.ExecutorResponse
 				defer close(ev.CallbackCh)
 				defer func() {
 					ev.CallbackCh <- r
 				}()
-				handlerFunc, err := GetHandler(ev.Request.ExecutionMode)
+				handlerFunc, err := GetHandler(baseRequest.ExecutionMode)
 				if err != nil {
 					logger.Errorw(
 						"Error while getting handler",
@@ -115,7 +116,7 @@ func (ep *EventProcessor) IncomingRequestProcessor(
 					return
 				}
 				r = ep.handleIncomingRequest(
-					ctx,
+					procCtx,
 					ev,
 					logger,
 					handlerFunc,

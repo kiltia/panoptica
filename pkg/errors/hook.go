@@ -14,7 +14,7 @@ func ErrorHook(c *gin.Context, e error) (int, any) {
 			"error":   "Invalid request parameters",
 			"details": e,
 		}
-	} else if cerr, ok := e.(*ScraperError); ok {
+	} else if cerr, ok := e.(*CrawlerError); ok {
 		if cerr.Type == ErrorTypeUnexpected {
 			return http.StatusInternalServerError, gin.H{
 				"error": e.Error(),
