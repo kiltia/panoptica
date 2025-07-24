@@ -17,7 +17,6 @@ type FetchOptions struct {
 	Strat                 models.HeadlessStrategy
 	HeadlessRandomPercent int
 	ForceRefresh          bool
-	TraceId               string
 	SkipRobotsCheck       bool
 	UrlParser             models.ContentParserType
 }

@@ -26,14 +26,6 @@ import (
 	"go.uber.org/zap"
 )
 
-//	@title Scraper Executor
-//	@description Scraper Executor is an extension of the old Orb Scraper.
-//  You can use it to perform polite scraping and use some advanced strategies
-//	@version
-
-// @securityDefinitions.apikey	ApiKeyAuth
-// @in							query
-// @name						api_key
 func main() {
 	var sharedCfg pubconfig.Config
 	pubconfig.Load(&sharedCfg) // initialize the shared config

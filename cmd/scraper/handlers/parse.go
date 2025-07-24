@@ -15,72 +15,48 @@ import (
 	"go.uber.org/zap"
 )
 
-// Parse controller.
-//
-//	@summary	Fetch and parse website content
-//	@tags		crawling
-//	@accept		plain
-//
-//	@produce	json
-//
-//	@param		request	query		models.ScrapeRequest false	"Query params"
-//
-//	@success	200		{object}	models.ScrapeResponse
-//
-//	@router		/parse [get]
-//
-//	@security	ApiKeyAuth
-func GetParse(c *gin.Context) {
-	var resp models.ScrapeResponse
-	var req models.ScrapeRequest
-	err := req.FromContext(c)
-	if err != nil {
-		_ = c.Error(err).SetType(gin.ErrorTypeBind)
-		return
-	}
-	zap.S().Debug("Query parameters validation successful")
-
+func GetParse(
+	c *gin.Context,
+	in *models.ScrapeRequest,
+) (*models.ScrapeResponse, error) {
 	defer func() {
-		c.Set("resp", resp)
-		if req.DebugSleep != 0 {
-			time.Sleep(time.Duration(req.DebugSleep) * time.Second)
-		}
-		if err != nil {
-			_ = c.Error(err)
+		if in.DebugSleep != 0 {
+			time.Sleep(time.Duration(in.DebugSleep) * time.Second)
 		}
 	}()
 
-	resp.AddRequestData(&req)
+	out := &models.ScrapeResponse{}
+	out.AddRequestData(in)
 
 	opts := fetcher.FetchOptions{
-		Url:             req.URL,
-		Strat:           req.HeadlessStrategy,
-		ForceRefresh:    req.ForceRefresh,
-		UrlParser:       req.Parser,
-		SkipRobotsCheck: req.SkipRobotsCheck,
+		Url:             in.URL,
+		Strat:           in.HeadlessStrategy,
+		ForceRefresh:    in.ForceRefresh,
+		UrlParser:       in.Parser,
+		SkipRobotsCheck: in.SkipRobotsCheck,
 	}
-
-	data, triedOptions, err := fetchData(c.Request.Context(), opts)
-
-	resp.AddFetchedData(triedOptions, &data)
-
+	data, triedOptions, err := fetchData(c, opts)
+	out.AddFetchedData(triedOptions, &data)
 	if err != nil && data.StatusCode == 0 {
-		return
+		return out, err
 	}
 
-	parsed, err := parseData(data, req.Parser)
+	parsed, err := parseData(data, in.Parser)
 	if err != nil {
-		return
+		return out, err
 	}
 	zap.S().Debug("Website data parsing successful")
 
-	resp.AddParsedData(&parsed)
+	out.AddParsedData(&parsed)
 
-	if cloudflareRegex.MatchString(resp.Parsed.FullText) ||
-		(strings.Contains(resp.Parsed.Header, "Sorry you have been blocked") && strings.Contains(resp.Parsed.Header, "Cloudflare")) {
+	// NOTE(evgenymng): This is hilarious...
+	if cloudflareRegex.MatchString(out.Parsed.FullText) ||
+		(strings.Contains(out.Parsed.Header, "Sorry you have been blocked") && strings.Contains(out.Parsed.Header, "Cloudflare")) {
 		zap.S().Debug("Cloudflare ban detected")
-		err = errors.NewCloudflareBanError(map[string]any{})
+		return out, errors.NewCloudflareBanError(map[string]any{})
 	}
+
+	return out, nil
 }
 
 var cloudflareRegex = regexp.MustCompile(
