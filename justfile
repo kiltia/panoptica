@@ -56,25 +56,7 @@ check-format:
 lint:
     @golangci-lint run ./cmd/... ./internal/... ./pkg/...
 
-gen-docs:
-    swag init \
-        -d ./cmd/scraper,./pkg/  --parseInternal \
-        -o ./docs/v1/scraper \
-        --packageName scraperdocs \
-        --parseDependency \
-        --parseInternal
-    swag init \
-        -d ./cmd/executor,./pkg/ \
-        -o ./docs/v1/executor \
-        --packageName executordocs \
-        --parseDependency \
-        --parseInternal
-
-format-docs:
-    swag fmt \
-        -d ./cmd/scraper/handlers/,./cmd/executor/handlers,./pkg/server/handlers
-
-pre-commit: format format-docs gen-docs
+pre-commit: format
 
 # Tests
 
