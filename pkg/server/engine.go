@@ -2,9 +2,11 @@ package server
 
 import (
 	"fmt"
+	"reflect"
 
 	"crawler/pkg/config"
 	"crawler/pkg/errors"
+	"crawler/pkg/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/loopfz/gadgeto/tonic"
@@ -32,6 +34,13 @@ func NewFizzEngine(cfg *config.ServerConfig) *fizz.Fizz {
 
 	f := fizz.NewFromEngine(e)
 	gen := f.Generator()
+	// NOTE(evgenymng): This is a workaround for the issue with Fizz
+	// not being able to generate a valid type name for the generic type
+	// (it stuffs it with \[ and \] and breaks the OpenAPI spec).
+	gen.OverrideTypeName(
+		reflect.TypeOf(&models.CacheEntry[models.CachedWebpage]{}),
+		"ModelsCacheEntry_ModelsCachedWebpage",
+	)
 	gen.SetServers([]*openapi.Server{
 		{
 			Description: "Local deployment",
