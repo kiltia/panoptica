@@ -11,7 +11,6 @@ import (
 	"crawler/pkg/server/handlers"
 
 	"github.com/gin-contrib/pprof"
-	"github.com/gin-gonic/gin"
 	"github.com/loopfz/gadgeto/tonic"
 	"github.com/wI2L/fizz"
 	"go.uber.org/zap"
@@ -99,11 +98,9 @@ func registerCommonHandlers(
 					"Temporarily set the log level to the given value",
 				),
 			},
-			tonic.Handler(func(c *gin.Context) {
-				// NOTE(evgenymng): What a mess, why does it need the global context...
-				// Can't we just use gin's context, which is already available?
-				handlers.LogHandler(cfg, ctx)
-			}, 200),
+			// NOTE(evgenymng): What a mess, why does it need the global context...
+			// Can't we just use gin's context, which is already available?
+			tonic.Handler(handlers.LogHandler(cfg, ctx), 200),
 		)
 		grp.GET(
 			"/ping",
