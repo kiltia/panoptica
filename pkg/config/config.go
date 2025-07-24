@@ -29,9 +29,16 @@ type ServerConfig struct {
 	RequestQueueSize    int    `env:"REQUEST_QUEUE_SIZE, default=10"`
 }
 
+type DocsConfig struct {
+	Title       string `env:"TITLE, default=API"`
+	Description string `env:"DESCRIPTION"`
+}
+
 type Config struct {
-	Log    LogConfig    `env:", prefix=LOG_"`
-	Server ServerConfig `env:", prefix=SERVER_"`
+	Release string       `env:"RELEASE, default=unknown"`
+	Log     LogConfig    `env:", prefix=LOG_"`
+	Server  ServerConfig `env:", prefix=SERVER_"`
+	Docs    DocsConfig   `env:", prefix=DOCS_"`
 }
 
 func Load(i any) {

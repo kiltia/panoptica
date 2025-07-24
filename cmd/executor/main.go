@@ -18,10 +18,10 @@ import (
 	"crawler/pkg/middleware"
 	"crawler/pkg/server"
 
-	_ "crawler/docs/v1/executor"
-
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
+	"github.com/loopfz/gadgeto/tonic"
+	"github.com/wI2L/fizz"
 	_ "go.uber.org/automaxprocs"
 	"go.uber.org/zap"
 )
@@ -46,8 +46,6 @@ func main() {
 		Infow("Starting the Executor service", "release", os.Getenv("RELEASE"))
 
 	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
-		gin.SetMode(sharedCfg.Server.Mode)
-
 		// NOTE(nrydanov): Container can panic later if some of the clients
 		// can't be initialized. Maybe we need to reconsider this behaviour.
 		clients := executor.ClientContainer{Cfg: cfg}
@@ -69,7 +67,7 @@ func main() {
 			zap.S().Info("Discoverer initialized")
 		}
 
-		channelState := ep.ChannelState{
+		channels := ep.ChannelState{
 			IncomingRequests: make(
 				chan messaging.IncomingRequestEvent,
 			),
@@ -104,7 +102,7 @@ func main() {
 
 		eventProcessor := ep.NewEventProcessor(
 			initStateProvider(ctx, cfg, &clients),
-			initEventProvider(ctx, cfg, channelState),
+			initEventProvider(ctx, cfg, channels),
 			initPubSubProvider(ctx, cfg, &clients),
 			storageProvider,
 			ep.NewRestyExecutor(
@@ -117,28 +115,43 @@ func main() {
 			config.C.Runtime,
 		)
 
-		eventProcessor.StartWorkers(ctx, channelState, wg)
+		eventProcessor.StartWorkers(ctx, channels, wg)
 
-		mw := []gin.HandlerFunc{
-			gzip.Gzip(gzip.DefaultCompression),
-			middleware.ResponseHandler(sharedCfg.Server),
-			middleware.ServerLimitMiddleware(sharedCfg.Server),
-		}
-
-		e := gin.New()
-
-		g := e.Group("", mw...)
-		{
-			g.POST("/parse", func(c *gin.Context) {
-				handlers.GetParse(c, &channelState)
-			})
-		}
+		f := server.NewFizzEngine(&sharedCfg.Server)
 
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			server.Start(ctx, e, &sharedCfg)
+			server.Serve(
+				ctx,
+				f,
+				&sharedCfg,
+				registerHandlers(&sharedCfg, &channels),
+			)
 		}()
 		zap.S().Info("Application started")
 	})
+}
+
+func registerHandlers(
+	sharedCfg *pubconfig.Config,
+	channels *ep.ChannelState,
+) func(*fizz.Fizz) {
+	mws := []gin.HandlerFunc{
+		gzip.Gzip(gzip.DefaultCompression),
+		middleware.ServerLimitMiddleware(sharedCfg.Server),
+	}
+
+	return func(f *fizz.Fizz) {
+		grp := f.Group("", "LLM-Driven Tasks", "", mws...)
+		{
+			grp.POST("/parse", []fizz.OperationOption{
+				fizz.Summary("Perform an LLM task"),
+				fizz.Description(
+					"Parse the website, starting from the given URL, " +
+						"scrape URLs, explore other pages, and perform the given task",
+				),
+			}, tonic.Handler(handlers.GetParse(channels), 200))
+		}
+	}
 }

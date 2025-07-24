@@ -44,6 +44,7 @@ const (
 	ErrorCodeFeatureNotImplemented ErrorCode = "feature_not_implemented"
 
 	// type: BadRequest
-	ErrorCodeInvalidUrl    = "invalid_url"
-	ErrorCodeInvalidApiKey = "invalid_api_key"
+	ErrorCodeInvalidUrl             = "invalid_url"
+	ErrorCodeInvalidApiKey          = "invalid_api_key"
+	ErrorCodeLogLevelAlreadyChanged = "log_level_already_changed"
 )

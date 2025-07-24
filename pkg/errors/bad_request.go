@@ -1,6 +1,6 @@
 package errors
 
-// Base constructor for all bad request
+// Base constructor for all bad request errors.
 func NewBadRequestError(
 	code ErrorCode,
 	reason string,

@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"encoding/json"
-	"net/http"
 
 	ep "crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/messaging"
@@ -35,73 +34,52 @@ func filterOutputFields(
 	return mapResp, nil
 }
 
-// Parse controller.
-//
-//	@summary	Fetch and parse website content
-//	@tags		scraping
-//	@accept		json
-//
-//	@produce	json
-//
-//	@param		request		query		models.ExecutorRequest		false	"Scraping parameters"
-//	@param		llm_options	body		models.LLMExecutionOptions	false	"LLM parameters"
-//
-//	@success	200			{object}	models.ExecutorResponse
-//
-//	@router		/parse [post]
-func GetParse(c *gin.Context, channels *ep.ChannelState) {
-	zap.S().Info("Handling new parse request")
-	var request models.ExecutorRequest
-	err := request.FromContext(c)
-	zap.S().Debugw("Request is parsed", "request", request)
-	if err != nil {
-		c.Set("resp", gin.H{
-			"error":      "Failed to validate input parameters",
-			"error_repr": err.Error(),
-		})
-		c.Set("status", http.StatusUnprocessableEntity)
-		return
-	}
+func GetParse(
+	channels *ep.ChannelState,
+) func(*gin.Context, *models.ExecutorRequest) (any, error) {
+	return func(c *gin.Context, in *models.ExecutorRequest) (any, error) {
+		zap.S().Info("Handling new parse request")
 
-	if request.Polite {
-		request.EnableDomainLock = true
-		request.EnableCrawlDelay = true
-		request.SkipRobotsCheck = false
-	}
-
-	handlerCh := make(chan models.ExecutorResponse)
-
-	channels.IncomingRequests <- messaging.IncomingRequestEvent{
-		Request:    request,
-		CallbackCh: handlerCh,
-		RequestID:  uuid.New(),
-	}
-	zap.S().Debug("Request via HTTP is sent to channel")
-
-	select {
-	case r := <-handlerCh:
-		zap.S().Debug("Response is recieved by HTTP handler")
-		if r.Error != nil {
-			_ = c.Error(r.Error)
-			return
+		if in.Parser == "" {
+			in.Parser = models.ContentParserHtml
 		}
-		if request.Fields != nil {
-			respMap, err := filterOutputFields(request.Fields, r)
-			if err != nil {
-				_ = c.Error(err)
-				return
+		if in.Polite {
+			in.EnableDomainLock = true
+			in.EnableCrawlDelay = true
+			in.SkipRobotsCheck = false
+		}
+
+		handlerCh := make(chan models.ExecutorResponse)
+
+		channels.IncomingRequests <- messaging.IncomingRequestEvent{
+			Request:    in,
+			CallbackCh: handlerCh,
+			RequestID:  uuid.New(),
+		}
+		zap.S().Debug("Request via HTTP is sent to channel")
+
+		select {
+		case r := <-handlerCh:
+			zap.S().Debug("Response is recieved by HTTP handler")
+			if r.Error != nil {
+				return nil, r.Error
 			}
-			c.Set("resp", respMap)
-		} else {
-			c.Set("resp", r)
-		}
-	case <-c.Done():
-		_ = c.Error(
-			errors.NewExecutorTimeoutError(
-				"Handler context is done, request is timed out",
+			if in.Fields != nil {
+				respMap, err := filterOutputFields(in.Fields, r)
+				if err != nil {
+					return nil, err
+				}
+				// NOTE(evgenymng): It's a shame we don't return models.ExecutorResponse,
+				// the response schema will not appear in the OpenAPI spec.
+				return respMap, nil
+			} else {
+				return r, nil
+			}
+		case <-c.Done():
+			return nil, errors.NewExecutorTimeoutError(
+				"Handler context has expired, request is timed out",
 				nil,
-			),
-		)
-		return
+			)
+		}
 	}
 }

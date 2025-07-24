@@ -3,8 +3,6 @@ package models
 import (
 	"crawler/pkg/errors"
 	"crawler/pkg/urls"
-
-	"github.com/gin-gonic/gin"
 )
 
 type HeadlessStrategy string
@@ -22,56 +20,14 @@ const (
 )
 
 type ScrapeRequest struct {
-	URL string `form:"url" binding:"required" json:"url" extensions:"x-order=1"`
-
-	// Don't return full response, only listed fields.
-	Fields []string `form:"field" json:"fields,omitempty"`
-
-	// Parser type.
-	Parser ContentParserType `form:"parser" json:"parser,omitzero" enums:"html" swaggerignore:"true"`
-
-	// NOTE(evgenymng): This is for the backwards compatibility with
-	// the Contact Extractor.
-	Tag string `form:"-" json:"tag,omitempty" swaggerignore:"true"`
-
-	// Headless browser mode (false, true).
-	HeadlessStrategy HeadlessStrategy `form:"headless_browser" binding:"omitempty,oneof=false true smart" json:"headless_browser,omitzero" enums:"false,true,smart" extensions:"x-order=2"`
-
-	// Retry timeouts (with headless, then with fake user-agent).
-	SmartRetries bool `form:"smart_retries" json:"smart_retries,omitzero" swaggerignore:"true"`
-
-	// Force skip robots.txt check.
-	SkipRobotsCheck bool `form:"skip_robots_check" json:"skip_robots_check,omitzero" extensions:"x-order=8"`
-
-	// Masquerade as a regular browser client, not as "orbbot".
-	// Only for headless mode, debug purposes only.
-	FakeUserAgent bool `form:"fake_user_agent" json:"fake_user_agent,omitzero" swaggerignore:"true"`
-
-	// Don't try to download page if it's not already in the cache.
-	ReadOnly bool `form:"read_only" json:"read_only,omitzero" swaggerignore:"true"`
-
-	// Add debug information to json response.
-	Debug bool `form:"debug" json:"debug,omitzero" swaggerignore:"true"`
-
-	// Refresh cached version; works with tag (rewrites cached version with
-	// the one got from the ms).
-	ForceRefresh bool `form:"force_refresh" json:"force_refresh,omitzero" extensions:"x-order=3"`
-
-	// Sleep for a given amount of seconds before returning the response.
-	// Useful for debugging.
-	DebugSleep int `form:"debug_sleep" binding:"omitempty" json:"debug_sleep,omitzero" swaggerignore:"true"`
-}
-
-func (r *ScrapeRequest) FromContext(
-	c *gin.Context,
-) (err error) {
-	if err = c.ShouldBindQuery(r); err != nil {
-		return err
-	}
-	if r.Parser == "" {
-		r.Parser = ContentParserHtml
-	}
-	return err
+	URL              string            `query:"url"               json:"url"                        validate:"required"`
+	Fields           []string          `query:"field"             json:"fields,omitempty"                                                       description:"Don't return full response, only listed fields"`
+	Parser           ContentParserType `query:"parser"            json:"parser,omitzero"            validate:"omitempty,oneof=html"             description:"Parser type"                                                       enums:"html"             default:"html"`
+	Tag              string            `query:"-"                 json:"tag,omitzero"                                                           description:"For the backwards compatibility with the Contact Extractor"`
+	HeadlessStrategy HeadlessStrategy  `query:"headless_browser"  json:"headless_browser,omitzero"  validate:"omitempty,oneof=false true smart" description:"Headless browser mode"                                             enums:"false,true,smart" default:"false"`
+	SkipRobotsCheck  bool              `query:"skip_robots_check" json:"skip_robots_check,omitzero"                                             description:"Force skip robots.txt check"`
+	ForceRefresh     bool              `query:"force_refresh"     json:"force_refresh,omitzero"                                                 description:"Force refresh cached data"`
+	DebugSleep       int               `query:"debug_sleep"       json:"debug_sleep,omitzero"                                                   description:"Sleep for a given amount of seconds before returning the response"`
 }
 
 // The Scraper response which is returned after the full parse request.

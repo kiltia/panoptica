@@ -12,62 +12,23 @@ import (
 
 	"github.com/gin-contrib/pprof"
 	"github.com/gin-gonic/gin"
-	swaggerfiles "github.com/swaggo/files"
-	ginswagger "github.com/swaggo/gin-swagger"
+	"github.com/loopfz/gadgeto/tonic"
+	"github.com/wI2L/fizz"
 	"go.uber.org/zap"
 )
 
-func Start(ctx context.Context, e *gin.Engine, cfg *config.Config) {
-	// debug or release
-	gin.SetMode(cfg.Server.Mode)
-
-	g := e.Group("")
-	{
-		g.GET("/docs", func(c *gin.Context) {
-			c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
-		})
-		g.GET(
-			"/swagger/*any",
-			ginswagger.WrapHandler(swaggerfiles.Handler),
-		)
-
-		g.GET(
-			"/log",
-			func(c *gin.Context) {
-				handlers.LogHandler(
-					cfg,
-					c,
-					ctx,
-				)
-			},
-		)
-		g.GET(
-			"/ping",
-			handlers.GetPing,
-		)
-		g.GET(
-			"/version",
-			handlers.GetVersion,
-		)
-		g.GET(
-			"/delay",
-			handlers.GetDelay,
-		)
-		if cfg.Server.EnablePprof {
-			pprof.Register(g)
-		}
-	}
-
-	// disable trusted proxy warning
-	if err := e.SetTrustedProxies(nil); err != nil {
-		zap.S().Fatal(
-			"Failed to configure trusted proxies settings",
-		)
-	}
+func Serve(
+	ctx context.Context,
+	f *fizz.Fizz,
+	cfg *config.Config,
+	register func(*fizz.Fizz),
+) {
+	registerCommonHandlers(f, cfg, ctx)
+	register(f)
 
 	// create new server
 	srv := &http.Server{
-		Handler: e,
+		Handler: f,
 		Addr: fmt.Sprintf(
 			"%s:%d",
 			cfg.Server.Host,
@@ -113,4 +74,53 @@ type JsonString string
 func (js *JsonString) UnmarshalJSON(b []byte) error {
 	*js = JsonString(b)
 	return nil
+}
+
+func registerCommonHandlers(
+	f *fizz.Fizz,
+	cfg *config.Config,
+	ctx context.Context,
+) {
+	if cfg.Server.EnablePprof {
+		pprofGrp := f.Engine().Group("")
+		pprof.Register(pprofGrp)
+	}
+	if cfg.Server.EnableDocs {
+		registerDocRoutes(f, cfg)
+	}
+
+	grp := f.Group("", "", "")
+	{
+		grp.GET(
+			"/log",
+			[]fizz.OperationOption{
+				fizz.Summary("Change the log level"),
+				fizz.Description(
+					"Temporarily set the log level to the given value",
+				),
+			},
+			tonic.Handler(func(c *gin.Context) {
+				// NOTE(evgenymng): What a mess, why does it need the global context...
+				// Can't we just use gin's context, which is already available?
+				handlers.LogHandler(cfg, ctx)
+			}, 200),
+		)
+		grp.GET(
+			"/ping",
+			[]fizz.OperationOption{
+				fizz.Summary("Ping the service"),
+			},
+			tonic.Handler(handlers.GetPing, 200),
+		)
+		grp.GET(
+			"/version",
+			[]fizz.OperationOption{
+				fizz.Summary("Get the service version"),
+				fizz.Description(
+					"Get the value from the `RELEASE` environment variable",
+				),
+			},
+			tonic.Handler(handlers.GetVersion, 200),
+		)
+	}
 }

@@ -13,8 +13,6 @@ import (
 	"crawler/pkg/middleware"
 	"crawler/pkg/server"
 
-	_ "crawler/docs/v1/scraper"
-
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	_ "go.uber.org/automaxprocs"
@@ -61,7 +59,7 @@ func main() {
 			if err != nil {
 				zap.S().Fatalw("Failed to startup application", "error", err)
 			}
-			server.Start(ctx, r, &sharedCfg)
+			server.Serve(ctx, r, &sharedCfg)
 			ss.OnShutdown()
 		}()
 		zap.S().Info("Application started")
