@@ -37,10 +37,15 @@ func NewFizzEngine(cfg *config.ServerConfig) *fizz.Fizz {
 	// NOTE(evgenymng): This is a workaround for the issue with Fizz
 	// not being able to generate a valid type name for the generic type
 	// (it stuffs it with \[ and \] and breaks the OpenAPI spec).
-	gen.OverrideTypeName(
+	if err := gen.OverrideTypeName(
 		reflect.TypeOf(&models.CacheEntry[models.CachedWebpage]{}),
 		"ModelsCacheEntry_ModelsCachedWebpage",
-	)
+	); err != nil {
+		zap.S().Fatal(
+			"Failed to override type name for CacheEntry[CachedWebpage]",
+			zap.Error(err),
+		)
+	}
 	gen.SetServers([]*openapi.Server{
 		{
 			Description: "Local deployment",
