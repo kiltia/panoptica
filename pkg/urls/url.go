@@ -1,5 +1,10 @@
 package urls
 
+import (
+	"net/url"
+	"strings"
+)
+
 type ShortURLInfo struct {
 	URL        string `json:"url"`
 	AnchorText string `json:"anchor_text"`
@@ -48,4 +53,18 @@ type AttributeInfo struct {
 	Type     *string `json:"type"`
 	Alt      *string `json:"alt"`
 	Sizes    *string `json:"sizes"`
+}
+
+func ParseRawURL(rawURL string) (output *url.URL, err error) {
+	rawURL = strings.Split(rawURL, "#")[0]
+	output, err = url.ParseRequestURI(rawURL)
+	if err != nil || output.Host == "" {
+		output, err = url.ParseRequestURI("https://" + rawURL)
+		if err != nil {
+			return
+		}
+		output.Scheme = ""
+	}
+
+	return
 }

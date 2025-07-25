@@ -168,9 +168,7 @@ func (resp ScrapeResponse) ToUrlMetadata() (md UrlMetadata) {
 
 func (resp ScrapeResponse) ToDomainMetadata() (md DomainMetadata) {
 	if link, err := urls.ParseRawURL(resp.OriginalUrl); err == nil {
-		if err == nil {
-			md.Domain = urls.GetDomain(*link)
-		}
+		md.Domain = urls.ExtractDomain(*link)
 	}
 	md.Certificate = resp.Certificate
 	if resp.RobotsTxt != nil {

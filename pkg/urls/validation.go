@@ -14,7 +14,7 @@ var urlRegex = regexp.MustCompile(
 
 // ValidateURL validates URL by regex match. This is required as urls.Parse()
 // doesn't always work as expected and pass wrong URLs to the fetcher.
-func ValidateURL(originalURL string) error {
+func ValidateURL(originalURL string) *errors.CrawlerError {
 	if !urlRegex.MatchString(originalURL) {
 		msg := "URL does not pass basic validation"
 		zap.S().Warn(msg)

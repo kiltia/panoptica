@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 
-
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
