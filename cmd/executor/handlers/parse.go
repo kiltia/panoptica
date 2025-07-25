@@ -17,30 +17,9 @@ func GetSingleRequest(
 	return func(c *gin.Context, in *models.ExecutorRequest) (*models.ExecutorResponse, error) {
 		zap.S().Info("Handling new parse request")
 
-		handlerCh := make(chan models.ExecutorResponse)
-
 		in.ExecutionMode = models.StrategySingle
 
-		channels.IncomingRequests <- messaging.IncomingRequestEvent{
-			Request:    in,
-			CallbackCh: handlerCh,
-			RequestID:  uuid.New(),
-		}
-		zap.S().Debug("Request via HTTP is sent to channel")
-
-		select {
-		case r := <-handlerCh:
-			zap.S().Debug("Response is recieved by HTTP handler")
-			if r.Error != nil {
-				return nil, r.Error
-			}
-			return &r, nil
-		case <-c.Done():
-			return nil, errors.NewExecutorTimeoutError(
-				"Handler context has expired, request is timed out",
-				nil,
-			)
-		}
+		return submitAndWait(channels, c, in)
 	}
 }
 
@@ -50,30 +29,9 @@ func GetWebVerificationRequest(
 	return func(c *gin.Context, in *models.WebVerificationRequest) (*models.ExecutorResponse, error) {
 		zap.S().Infow("Handling new WV parse request", "request", in)
 
-		handlerCh := make(chan models.ExecutorResponse)
-
 		in.ExecutionMode = models.StrategyWV
 
-		channels.IncomingRequests <- messaging.IncomingRequestEvent{
-			Request:    in,
-			CallbackCh: handlerCh,
-			RequestID:  uuid.New(),
-		}
-		zap.S().Debug("Request via HTTP is sent to channel")
-
-		select {
-		case r := <-handlerCh:
-			zap.S().Debug("Response is recieved by HTTP handler")
-			if r.Error != nil {
-				return nil, r.Error
-			}
-			return &r, nil
-		case <-c.Done():
-			return nil, errors.NewExecutorTimeoutError(
-				"Handler context has expired, request is timed out",
-				nil,
-			)
-		}
+		return submitAndWait(channels, c, in)
 	}
 }
 
@@ -83,28 +41,37 @@ func PostLLMRequest(
 	return func(c *gin.Context, in *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
 		zap.S().Info("Handling new parse request")
 
-		handlerCh := make(chan models.ExecutorResponse)
 		in.ExecutionMode = models.StrategyLLM
 
-		channels.IncomingRequests <- messaging.IncomingRequestEvent{
-			Request:    in,
-			CallbackCh: handlerCh,
-			RequestID:  uuid.New(),
-		}
-		zap.S().Debug("Request via HTTP is sent to channel")
+		return submitAndWait(channels, c, in)
+	}
+}
 
-		select {
-		case r := <-handlerCh:
-			zap.S().Debug("Response is recieved by HTTP handler")
-			if r.Error != nil {
-				return nil, r.Error
-			}
-			return &r, nil
-		case <-c.Done():
-			return nil, errors.NewExecutorTimeoutError(
-				"Handler context has expired, request is timed out",
-				nil,
-			)
+func submitAndWait(
+	channels *ep.ChannelState,
+	c *gin.Context,
+	request models.Request,
+) (*models.ExecutorResponse, error) {
+	handlerCh := make(chan models.ExecutorResponse)
+
+	channels.IncomingRequests <- messaging.IncomingRequestEvent{
+		Request:    request,
+		CallbackCh: handlerCh,
+		RequestID:  uuid.New(),
+	}
+	zap.S().Debug("Request via HTTP is sent to channel")
+
+	select {
+	case r := <-handlerCh:
+		zap.S().Debug("Response is recieved by HTTP handler")
+		if r.Error != nil {
+			return nil, r.Error
 		}
+		return &r, nil
+	case <-c.Done():
+		return nil, errors.NewExecutorTimeoutError(
+			"Handler context has expired, request is timed out",
+			nil,
+		)
 	}
 }
