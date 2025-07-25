@@ -68,13 +68,6 @@ type MessageMetadata struct {
 	Domain string `json:"domain"`
 }
 
-type JsonString string
-
-func (js *JsonString) UnmarshalJSON(b []byte) error {
-	*js = JsonString(b)
-	return nil
-}
-
 func registerCommonHandlers(
 	f *fizz.Fizz,
 	cfg *config.Config,
