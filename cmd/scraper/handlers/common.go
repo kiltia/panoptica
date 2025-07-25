@@ -65,8 +65,8 @@ func GetUrlOptions(parsedUrl *url.URL) (
 	}
 
 	var hostPrefixes []string
-	if strings.HasPrefix(host, "www.") {
-		host = strings.TrimPrefix(host, "www.")
+	if after, trimmed := strings.CutPrefix(host, "www."); trimmed {
+		host = after
 		hostPrefixes = []string{"www."}
 	} else {
 		hostPrefixes = []string{"", "www."}
