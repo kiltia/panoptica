@@ -22,28 +22,24 @@ func fetchData(
 	triedOptions []string,
 	err error,
 ) {
-	err = urls.ValidateURL(opts.Url)
+	valErr := urls.ValidateURL(opts.Url)
+	if valErr != nil {
+		return data, triedOptions, err
+	}
+
+	parsedURL, err := urls.ParseRawURL(opts.Url)
 	if err != nil {
 		return data, triedOptions, err
 	}
 
-	parsedUrl, err := url.ParseRequestURI(opts.Url)
-	if err != nil {
-		parsedUrl, err = url.ParseRequestURI("http://" + opts.Url)
-		if err != nil {
-			return data, triedOptions, err
-		}
-		parsedUrl.Scheme = ""
-	}
-
-	urlOptions, err := GetUrlOptions(parsedUrl)
+	urlOptions, err := GetUrlOptions(parsedURL)
 	if err != nil {
 		return data, triedOptions, err
 	}
 	zap.S().Debugw("URL variants", "variants", urlOptions)
-	for _, tryUrl := range urlOptions {
-		triedOptions = append(triedOptions, tryUrl.String())
-		data, err = state.AppState.Fetcher.Fetch(ctx, tryUrl.String(), opts)
+	for _, tryURL := range urlOptions {
+		triedOptions = append(triedOptions, tryURL.String())
+		data, err = state.AppState.Fetcher.Fetch(ctx, tryURL.String(), opts)
 		if err == nil {
 			break
 		} else if cerr, ok := err.(*errors.CrawlerError); ok && !cerr.Retryable {
