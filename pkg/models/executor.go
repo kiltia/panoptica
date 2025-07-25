@@ -102,6 +102,7 @@ type ExecutorResponse struct {
 	Responses       []ScrapeResponse `json:"responses"`
 	Error           error            `json:"error"`
 	ExecutionResult Result           `json:"result"`
+	DebugInfo       []*DebugStep     `json:"debug"`
 }
 
 type LLMExecutionOptions struct {
@@ -173,19 +174,8 @@ type ExecutorRequest struct {
 	EnableDomainLock bool          `query:"enable_domain_lock"                                                                                 description:"Only 1 request per domain can be sent simultaneously"`
 	Polite           bool          `query:"polite"                                                                                             description:"Shortcut for EnableCrawlDelay=true, EnableDomainLock=true and SkipRobotsCheck=false"`
 
-	/* Both LLM and WV modes */
-	MaxUsefulUrls int `query:"max_useful_urls" validate:"required_unless=ExecutionMode single,ne=0" description:"Selects max number of URLs will be scraped from domain"`
-	Depth         int `query:"depth"`
-
-	// These options control LLM mode behavior
-	// NOTE(evgenymng): These options will not be used for binding, but they will
-	// appear in the marshalled JSON. This is my workaround. @nrydanov is set
-	// to rework the entire model.
-	LLMOptions     LLMExecutionOptions `json:"llm_options,omitzero" binding:"-"`
-	ExecutorFields []string            `form:"executor_fields"    binding:"omitempty"`
-
 	// Computed fields
-	ParsedURL *url.URL
+	ParsedURL *url.URL `json:"-"`
 }
 
 func (r *ExecutorRequest) GetBaseRequest() *ExecutorRequest {
@@ -198,10 +188,14 @@ type BaseMapReduceRequest struct {
 	ExecutorRequest
 
 	// Selects max number of URs will be scraped from domain
-	MaxUsefulUrls int `form:"max_useful_urls" binding:"min=1"`
+	MaxUsefulUrls int `query:"max_useful_urls" binding:"min=1"`
 
 	// Controls number of iterations of the scraping process
-	Depth int `form:"depth" binding:"min=1"`
+	Depth int `query:"depth" binding:"min=1"`
+}
+
+type WebVerificationRequest struct {
+	BaseMapReduceRequest
 }
 
 func (r *BaseMapReduceRequest) GetBaseRequest() *ExecutorRequest {
@@ -224,11 +218,7 @@ type LLMExecutorRequest struct {
 	BaseMapReduceRequest
 	/* LLM Mode */
 	// These options controls LLM mode behaviour
-	LLMOptions LLMExecutionOptions `binding:"omitempty" json:"llm_options"`
-}
-
-func (r *LLMExecutorRequest) GetExecutorFields() []string {
-	return r.ExecutorFields
+	LLMOptions LLMExecutionOptions `json:"llm_options"`
 }
 
 type PartialParsed struct {
@@ -255,7 +245,7 @@ func (r ScrapeRequest) AsRestyRequest(
 		field := v.Field(i)
 		fieldType := t.Field(i)
 
-		tag := fieldType.Tag.Get("form")
+		tag := fieldType.Tag.Get("query")
 		if tag == "" || tag == "-" {
 			continue
 		}
