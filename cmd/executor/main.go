@@ -137,13 +137,26 @@ func registerHandlers(
 	return func(f *fizz.Fizz) {
 		grp := f.Group("", "LLM-Driven Tasks", "", mws...)
 		{
-			grp.POST("/parse", []fizz.OperationOption{
-				fizz.Summary("Perform an LLM task"),
+			grp.GET("/parse", []fizz.OperationOption{
+				fizz.Summary("Perform an Single-Page request to the website"),
+				fizz.Description(
+					"Scrape the web page on the given URL",
+				),
+			}, tonic.Handler(handlers.GetSingleRequest(channels), 200))
+			grp.GET("/parse-wv", []fizz.OperationOption{
+				fizz.Summary("Perform an Web Verification-like logic"),
+				fizz.Description(
+					"Parse the website, starting from the given URL, " +
+						"scrape URLs, collect useful links and collect content from them",
+				),
+			}, tonic.Handler(handlers.GetWebVerificationRequest(channels), 200))
+			grp.POST("/parse-llm", []fizz.OperationOption{
+				fizz.Summary("Perform an generic LLM map-reduce request logic"),
 				fizz.Description(
 					"Parse the website, starting from the given URL, " +
 						"scrape URLs, explore other pages, and perform the given task",
 				),
-			}, tonic.Handler(handlers.GetParse(channels), 200))
+			}, tonic.Handler(handlers.PostLLMRequest(channels), 200))
 		}
 	}
 }

@@ -49,7 +49,7 @@ func (e RestyExecutor) sendRequest(
 		WithContext(ctx)
 	response, err := request.Get(requestURL)
 	zap.S().
-		Debugw("Got response for request through Resty executor", "request", response.Request)
+		Debugw("Got response for request through Resty executor", "request", response)
 	if err != nil {
 		zap.S().Errorw(
 			"Error while sending request to Scraper via Resty executor",

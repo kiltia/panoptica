@@ -127,7 +127,14 @@ func webVerificationHandler(
 	ctx context.Context, ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
-	request := ev.Request.(*models.BaseMapReduceRequest)
+	request := ev.Request.(*models.WebVerificationRequest)
+	logger.Debugw(
+		"Handling web verification request",
+		"depth",
+		request.Depth,
+		"max_useful_urls",
+		request.MaxUsefulUrls,
+	)
 	foundURLs := map[urls.RawURL]urls.ScrapedURL{
 		ev.Domain: {URL: ev.Domain},
 	}
@@ -141,8 +148,12 @@ func webVerificationHandler(
 	for d := range request.Depth {
 		foundSlice := slices.Collect(maps.Keys(foundURLs))
 		steps[d] = &models.DebugStep{AvailableURLs: foundSlice}
-		zap.S().
-			Debugw("Started new stage of scraping", "n_responses", len(traversedPages))
+		logger.
+			Debugw(
+				"Started new stage of scraping",
+				"n_responses",
+				len(traversedPages),
+			)
 		filter.Add(foundSlice)
 		var filteredURLs []urls.ScrapedURL
 		if d == 0 {

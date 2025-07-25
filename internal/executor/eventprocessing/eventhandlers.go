@@ -121,6 +121,8 @@ func (ep *EventProcessor) handleScraperRequest(
 			cerr,
 		)
 		return err
+	} else {
+		logger.Debugw("Request body is retrieved", "body", string(rawBody))
 	}
 
 	if cerr := json.Unmarshal(rawBody, &body); cerr != nil {
@@ -207,11 +209,15 @@ func (ep *EventProcessor) handleIncomingRequest(
 	handlerFunc ExecutionHandler,
 ) models.ExecutorResponse {
 	var err error
-	logger.Debug(
+	logger.Debugw(
 		"Handling incoming request",
 	)
 
 	baseRequest := event.Request.GetBaseRequest()
+	baseRequest.ParsedURL, err = urls.ParseRawURL(baseRequest.URL)
+	if err != nil {
+		return models.ExecutorResponse{Error: err}
+	}
 
 	event.Domain = urls.GetDomain(*baseRequest.ParsedURL)
 
@@ -226,11 +232,12 @@ func (ep *EventProcessor) handleIncomingRequest(
 		logger.Errorw("Failed to save request body", "error", cerr)
 		return models.ExecutorResponse{Error: cerr}
 	} else {
-		logger.Debug("Request body is saved")
+		logger.Debugw("Request body is saved", "body", string(serialized))
 	}
 
 	robots, err := event.Request.GetRobotsTxt(ep.httpClient)
 	if err != nil {
+		logger.Debugw("Error while getting robots.txt", "error", err)
 		return models.ExecutorResponse{Error: err}
 	}
 
