@@ -18,19 +18,6 @@ func NewContentError(
 	)
 }
 
-// Constructor for content decoding
-func NewContentDecodeError(
-	debugInfo map[string]any,
-	inner ...error,
-) *CrawlerError {
-	return NewContentError(
-		ErrorCodeDecodeError,
-		"Could not decode site contents",
-		debugInfo,
-		inner...,
-	)
-}
-
 // Constructor for "invalid byte"
 func NewInvalidByteError(
 	reason string,

@@ -135,6 +135,7 @@ require (
 	golang.org/x/crypto v0.40.0 // indirect
 	golang.org/x/mod v0.26.0 // indirect
 	golang.org/x/sync v0.16.0 // indirect
+	golang.org/x/telemetry v0.0.0-20250710130107-8d8967aff50b // indirect
 	golang.org/x/term v0.33.0 // indirect
 	golang.org/x/tools v0.35.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20250707201910-8d1bb00bc6a7 // indirect
@@ -163,6 +164,7 @@ tool (
 	github.com/a8m/envsubst/cmd/envsubst
 	github.com/fatih/gomodifytags
 	github.com/segmentio/golines
+	golang.org/x/tools/cmd/deadcode
 	golang.org/x/tools/cmd/goimports
 	mvdan.cc/gofumpt
 )

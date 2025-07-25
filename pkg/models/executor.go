@@ -225,14 +225,6 @@ type PartialParsed struct {
 	Urls []urls.ScrapedURL `json:"urls"`
 }
 
-func (r *PartialParseBody) GetScrapedUrls() []string {
-	var urls []string
-	for _, url := range r.Parsed.Urls {
-		urls = append(urls, url.URL)
-	}
-	return urls
-}
-
 func (r ScrapeRequest) AsRestyRequest(
 	client *resty.Client,
 ) (resty.Request, error) {
