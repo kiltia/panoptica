@@ -227,7 +227,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 		return models.ExecutorResponse{Error: err}
 	}
 
-	event.Domain = urls.GetDomain(*baseRequest.ParsedURL)
+	event.Domain = urls.ExtractDomain(*baseRequest.ParsedURL)
 
 	serialized, err := json.Marshal(event.Request)
 	if err != nil {
@@ -243,6 +243,8 @@ func (ep *EventProcessor) handleIncomingRequest(
 		logger.Debugw("Request body is saved", "body", string(serialized))
 	}
 
+	// NOTE(nrydanov): Has request as side effect in case robots.txt is not
+	// skipped
 	robots, err := event.Request.GetRobotsTxt(ep.httpClient)
 	if err != nil {
 		logger.Debugw("Error while getting robots.txt", "error", err)

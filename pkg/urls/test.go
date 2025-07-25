@@ -206,16 +206,75 @@ func TestUrlParsing(t *testing.T) {
 			},
 			err: false,
 		},
+		{
+			url:      "htt://www.example.com/path?query=1#aboba",
+			expected: url.URL{},
+			err:      true,
+		},
+		{
+			url:      "http://https://www.example.com/path?query=1#aboba",
+			expected: url.URL{},
+			err:      true,
+		},
 	}
 	for _, tc := range testcases {
 		t.Run(tc.url, func(t *testing.T) {
 			u, err := ParseRawURL(tc.url)
-			assert.Equal(t, err != nil, tc.err)
+			t.Log(u)
 			assert.Equal(t, u.Host, tc.expected.Host)
 			assert.Equal(t, u.Scheme, tc.expected.Scheme)
 			assert.Equal(t, u.Path, tc.expected.Path)
 			assert.Equal(t, u.RawQuery, tc.expected.RawQuery)
 			assert.Equal(t, u.Fragment, tc.expected.Fragment)
+			assert.Equal(t, err != nil, tc.err)
+		})
+	}
+}
+
+func TestDomainExtraction(t *testing.T) {
+	type args struct {
+		input string
+	}
+	tests := []struct {
+		name string
+		args args
+		want string
+	}{
+		{
+			name: "Simple domain",
+			args: args{
+				input: "example.com",
+			},
+			want: "example.com",
+		},
+		{
+			name: "Domain with www",
+			args: args{
+				input: "www.example.com",
+			},
+			want: "example.com",
+		},
+		{
+			name: "Domain with subdomain",
+			args: args{
+				input: "example.com/path",
+			},
+			want: "example.com",
+		},
+		{
+			name: "Subdomain",
+			args: args{
+				input: "https://example.com/path",
+			},
+			want: "example.com",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			parsedURL, _ := ParseRawURL(tt.args.input)
+			if got := ExtractDomain(*parsedURL); got != tt.want {
+				t.Errorf("ExtractDomain() = %v, want %v", got, tt.want)
+			}
 		})
 	}
 }
