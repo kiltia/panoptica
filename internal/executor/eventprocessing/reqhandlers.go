@@ -68,7 +68,10 @@ func singleHandler(
 		s.RedisResponsePostfix,
 	), func(msg []byte) {
 		defer close(middlewareCh)
-		resp, _ := ep.handlePubsubMessage(ctx, logger, msg, ev.RequestID)
+		resp, err := ep.handlePubsubMessage(ctx, logger, msg, ev.RequestID)
+		if err != nil {
+			middlewareCh <- models.ExecutorResponse{Error: err}
+		}
 
 		middlewareCh <- models.ExecutorResponse{
 			Responses: []models.ScrapeResponse{*resp},
@@ -212,7 +215,7 @@ func webVerificationHandler(
 			if resp.Error != nil {
 				return models.ExecutorResponse{
 					Responses: convertTraversedPages(traversedPages),
-					Error:     err,
+					Error:     resp.Error,
 				}
 			}
 			if len(resp.Responses) == 0 {

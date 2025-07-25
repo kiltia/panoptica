@@ -12,7 +12,7 @@ func NewBadRequestError(
 		code,
 		reason,
 		false,
-		true,
+		false,
 		debugInfo,
 		inner...,
 	)

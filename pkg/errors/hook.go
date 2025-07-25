@@ -15,14 +15,11 @@ func ErrorHook(c *gin.Context, e error) (int, any) {
 			"details": e,
 		}
 	} else if cerr, ok := e.(*CrawlerError); ok {
+		payload := cerr.ToMap()
 		if cerr.Type == ErrorTypeUnexpected {
-			return http.StatusInternalServerError, gin.H{
-				"error": e.Error(),
-			}
+			return http.StatusInternalServerError, payload
 		} else {
-			return http.StatusOK, gin.H{
-				"error": e.Error(),
-			}
+			return http.StatusOK, payload
 		}
 	}
 
