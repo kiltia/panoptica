@@ -170,7 +170,7 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	if err := ep.storage.SaveResponse(ctx, event.RequestID, rawResponse); err != nil {
 		logger.Errorw("Error while saving response", "error", err)
-		cerr = errors.NewStorageProviderError(
+		err = errors.NewStorageProviderError(
 			"Error while saving response",
 			nil,
 			err,
@@ -191,7 +191,7 @@ func (ep *EventProcessor) handleScraperRequest(
 			"Error while firing crawler response event",
 			"error", err,
 		)
-		cerr = errors.NewEventProviderError(
+		err = errors.NewEventProviderError(
 			"Error while firing scraper response event",
 			nil,
 			err,
