@@ -99,10 +99,11 @@ type Result struct {
 }
 
 type ExecutorResponse struct {
-	Responses       []ScrapeResponse `json:"responses"`
-	Error           error            `json:"error"`
-	ExecutionResult Result           `json:"result"`
-	DebugInfo       []*DebugStep     `json:"debug"`
+	Responses []ScrapeResponse `json:"responses"`
+	// Should only be set in case of internal executor error
+	Error           error        `json:"error"`
+	ExecutionResult Result       `json:"result"`
+	DebugInfo       []*DebugStep `json:"debug"`
 }
 
 type LLMExecutionOptions struct {
