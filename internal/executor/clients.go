@@ -178,6 +178,6 @@ func (c *ClientContainer) InitRestyClient() {
 		zap.S().Info(
 			"Initializing Resty client",
 		)
-		c.Resty.Client = resty.New().SetDebug(true)
+		c.Resty.Client = resty.New()
 	})
 }
