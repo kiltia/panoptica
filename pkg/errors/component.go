@@ -49,7 +49,7 @@ func NewExecutorError(
 	inner ...error,
 ) *CrawlerError {
 	return NewComponentError(
-		ErrorCodeExecutorError,
+		ErrorCodeTaskExecutorError,
 		reason,
 		debugInfo,
 		inner...,
