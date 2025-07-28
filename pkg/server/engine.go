@@ -34,6 +34,19 @@ func NewFizzEngine(cfg *config.ServerConfig) *fizz.Fizz {
 
 	f := fizz.NewFromEngine(e)
 	gen := f.Generator()
+	overrides(gen)
+
+	gen.SetServers([]*openapi.Server{
+		{
+			Description: "Local deployment",
+			URL:         fmt.Sprintf("http://localhost:%d", cfg.Port),
+		},
+	})
+
+	return f
+}
+
+func overrides(gen *openapi.Generator) {
 	// NOTE(evgenymng): This is a workaround for the issue with Fizz
 	// not being able to generate a valid type name for the generic type
 	// (it stuffs it with \[ and \] and breaks the OpenAPI spec).
@@ -46,12 +59,16 @@ func NewFizzEngine(cfg *config.ServerConfig) *fizz.Fizz {
 			zap.Error(err),
 		)
 	}
-	gen.SetServers([]*openapi.Server{
-		{
-			Description: "Local deployment",
-			URL:         fmt.Sprintf("http://localhost:%d", cfg.Port),
-		},
-	})
-
-	return f
+	if err := gen.OverrideDataType(reflect.TypeOf(&models.LogLevelInput{}), "string", "string"); err != nil {
+		zap.S().Fatal(
+			"Failed to override data type for LogLevelInput",
+			zap.Error(err),
+		)
+	}
+	if err := gen.OverrideDataType(reflect.TypeOf(&models.DurationInput{}), "string", "string"); err != nil {
+		zap.S().Fatal(
+			"Failed to override data type for DurationInput",
+			zap.Error(err),
+		)
+	}
 }
