@@ -37,7 +37,8 @@ func (ep *EventProcessor) handlePubsubMessage(
 	}
 
 	body, err := ep.storage.GetResponse(ctx, requestID)
-	zap.S().Debugw("Got response from storage provider", "response", string(body))
+	zap.S().
+		Debugw("Got response from storage provider", "response", string(body))
 	if err != nil {
 		return nil, errors.NewStorageProviderError(
 			"Error while getting response",

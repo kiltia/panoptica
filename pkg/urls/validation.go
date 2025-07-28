@@ -1,9 +1,8 @@
 package urls
 
 import (
-	"regexp"
-
 	"errors"
+	"regexp"
 
 	"go.uber.org/zap"
 )

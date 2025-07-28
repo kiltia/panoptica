@@ -27,13 +27,25 @@ func (ep *EventProcessor) emitScraperRequest(
 	domainLock bool,
 ) error {
 	logger.Debug("Emitting request")
-	locked, err := ep.state.TryLockDomain(ctx, requestEvent.Domain, requestEvent.RequestID)
+	locked, err := ep.state.TryLockDomain(
+		ctx,
+		requestEvent.Domain,
+		requestEvent.RequestID,
+	)
 	if err != nil {
-		return errors.NewStateProviderError("Got an error while trying to lock domain", nil, err)
+		return errors.NewStateProviderError(
+			"Got an error while trying to lock domain",
+			nil,
+			err,
+		)
 	}
 	if locked || !domainLock {
 		if err := ep.eventProvider.FireScraperRequest(logger, requestEvent); err != nil {
-			return errors.NewEventProviderError("Failed to fire crawler request", nil, err)
+			return errors.NewEventProviderError(
+				"Failed to fire crawler request",
+				nil,
+				err,
+			)
 		}
 	} else {
 		if err := ep.state.AddPendingRequests(ctx, []uuid.UUID{requestEvent.RequestID}, requestEvent.Domain); err != nil {

@@ -1,10 +1,11 @@
 package eventprocessing
 
 import (
+	"errors"
+
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
-	"errors"
 
 	"github.com/temoto/robotstxt"
 )
