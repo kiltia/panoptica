@@ -27,10 +27,6 @@ func (ep *EventProcessor) handleScraperResponse(
 
 	err := ep.state.ClearRequestData(ctx, event.Domain, event.RequestID)
 	if err != nil {
-		logger.Errorw(
-			"Error while clearing request data",
-			"error", err,
-		)
 		return errors.NewStateProviderError(
 			"Error while clearing request data",
 			nil,
@@ -40,7 +36,6 @@ func (ep *EventProcessor) handleScraperResponse(
 
 	requestID, err := ep.state.GetNextRequest(ctx, event.Domain)
 	if err != nil {
-		logger.Errorw("Error while getting next request", "error", err)
 		return errors.NewStateProviderError(
 			"Error while getting next request",
 			nil,
@@ -56,10 +51,6 @@ func (ep *EventProcessor) handleScraperResponse(
 				Domain:    event.Domain,
 			},
 		); err != nil {
-			logger.Errorw(
-				"Error while firing crawler request",
-				"error", err,
-			)
 			return errors.NewEventProviderError(
 				"Error while firing crawler request",
 				nil,
@@ -83,18 +74,13 @@ func (ep *EventProcessor) handleScraperRequest(
 		"Handling crawler request",
 	)
 
-	var err *errors.CrawlerError
-
+	var err error
 	defer func() {
 		payload := map[string]any{
 			"error": err,
 		}
-		jsonPayload, cerr := json.Marshal(payload)
-		if cerr != nil {
-			logger.Errorw(
-				"Error while marshalling error payload",
-				"error", cerr,
-			)
+		jsonPayload, merr := json.Marshal(payload)
+		if merr != nil {
 			return
 		}
 		key := fmt.Sprintf(
@@ -103,8 +89,8 @@ func (ep *EventProcessor) handleScraperRequest(
 			event.RequestID.String(),
 			state.RedisResponsePostfix,
 		)
-		if cerr := ep.pubsub.Notify(ctx, key, string(jsonPayload)); cerr != nil {
-			logger.Errorw("Error while notifying pubsub", "error", cerr)
+		if err := ep.pubsub.Notify(ctx, key, string(jsonPayload)); err != nil {
+			logger.Errorw("Error while notifying pubsub", "error", err)
 		} else {
 			logger.Debug("Sent notification for incoming request handler")
 		}
@@ -112,90 +98,77 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	var body models.ScrapeRequest
 
-	rawBody, cerr := ep.state.GetRequestBody(ctx, event.RequestID)
-	if cerr != nil {
-		logger.Errorw("Error while getting body", "error", err)
+	rawBody, err := ep.state.GetRequestBody(ctx, event.RequestID)
+	if err != nil {
 		err = errors.NewStateProviderError(
-			"Error while getting body",
+			"Error while getting request body from state",
 			nil,
-			cerr,
+			err,
 		)
 		return err
 	} else {
 		logger.Debugw("Request body is retrieved", "body", string(rawBody))
 	}
 
-	if cerr := json.Unmarshal(rawBody, &body); cerr != nil {
-		logger.Errorw("Error while unmarshalling body", "error", cerr)
+	if err = json.Unmarshal(rawBody, &body); err != nil {
 		err = errors.NewStateProviderError(
-			"Error while unmarshalling body",
-			nil,
-			cerr,
-		)
+			"Error while unmarshalling request body",
+			nil, err)
 		return err
 	}
 
-	if cerr := ep.state.AddActiveRequest(
+	if err = ep.state.AddActiveRequest(
 		ctx,
 		body.URL,
-	); cerr != nil {
-		logger.Errorw("Error while adding active request", "error", cerr)
+	); err != nil {
 		err = errors.NewStateProviderError(
-			"Error while adding active request",
+			"Error while adding active request to state",
 			nil,
-			cerr,
+			err,
 		)
 		return err
 	}
 	defer func() {
-		if cerr := ep.state.DeleteActiveRequest(ctx, body.URL); cerr != nil {
-			logger.Errorw("Failed to delete active request", "error", cerr)
+		if err := ep.state.DeleteActiveRequest(ctx, body.URL); err != nil {
+			logger.Errorw("Failed to delete active request", "error", err)
 		}
 	}()
 
-	rawResponse, cerr := ep.taskExecutor.PerformRequest(
+	var rawResponse []byte
+	rawResponse, err = ep.taskExecutor.PerformRequest(
 		ep.state,
 		ctx,
 		event,
 		body,
 	)
-	if cerr != nil {
+	if err != nil {
 		err = errors.NewExecutorError(
 			"Task executor failed to perform request",
 			nil,
-			cerr,
+			err,
 		)
 		return err
 	}
 
-	if err := ep.storage.SaveResponse(ctx, event.RequestID, rawResponse); err != nil {
-		logger.Errorw("Error while saving response", "error", err)
+	if err = ep.storage.SaveResponse(ctx, event.RequestID, rawResponse); err != nil {
 		err = errors.NewStorageProviderError(
-			"Error while saving response",
-			nil,
-			err,
-		)
+			"Error while saving response to storage",
+			nil, err)
 		return err
 	} else {
 		logger.Debug("Response is saved")
 	}
 
-	if err := ep.eventProvider.FireScraperResponse(
+	if err = ep.eventProvider.FireScraperResponse(
 		logger,
 		messaging.ScraperResponseEvent{
 			RequestID: event.RequestID,
 			Domain:    event.Domain,
 		},
 	); err != nil {
-		logger.Errorw(
-			"Error while firing crawler response event",
-			"error", err,
-		)
 		err = errors.NewEventProviderError(
-			"Error while firing scraper response event",
-			nil,
-			err,
-		)
+			"Error while firing scraper response event to event provider",
+			nil, err)
 		return err
 	}
 
@@ -216,11 +189,17 @@ func (ep *EventProcessor) handleIncomingRequest(
 	baseRequest := event.Request.GetBaseRequest()
 	validateErr := urls.ValidateURL(baseRequest.URL)
 	if validateErr != nil {
-		return models.ExecutorResponse{Error: errors.NewBadRequestError(
-			errors.ErrorCodeInvalidUrl,
-			validateErr.Reason,
-			nil,
-		)}
+		return models.ExecutorResponse{
+			Responses: []models.ScrapeResponse{
+				{
+					Error: errors.NewBadRequestError(
+						errors.ErrorCodeInvalidUrl,
+						validateErr.Error(),
+						nil,
+					),
+				},
+			},
+		}
 	}
 	baseRequest.ParsedURL, err = urls.ParseRawURL(baseRequest.URL)
 	if err != nil {
@@ -234,11 +213,10 @@ func (ep *EventProcessor) handleIncomingRequest(
 		return models.ExecutorResponse{Error: err}
 	}
 
-	if cerr := ep.state.SaveRequestBody(
+	if err := ep.state.SaveRequestBody(
 		ctx, event.RequestID, serialized, event.Domain,
-	); cerr != nil {
-		logger.Errorw("Failed to save request body", "error", cerr)
-		return models.ExecutorResponse{Error: cerr}
+	); err != nil {
+		return models.ExecutorResponse{Error: err}
 	} else {
 		logger.Debugw("Request body is saved", "body", string(serialized))
 	}

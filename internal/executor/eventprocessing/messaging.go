@@ -27,34 +27,18 @@ func (ep *EventProcessor) emitScraperRequest(
 	domainLock bool,
 ) error {
 	logger.Debug("Emitting request")
-
-	if err := func() error {
-		locked, err := ep.state.TryLockDomain(ctx, requestEvent.Domain, requestEvent.RequestID)
-		if err != nil {
-			logger.Errorw("Got an error while trying to lock domain", "error", err)
-			return errors.NewStateProviderError("Got an error while trying to lock domain", nil, err)
-		} else {
-			logger.Debug("Tried to lock domain")
+	locked, err := ep.state.TryLockDomain(ctx, requestEvent.Domain, requestEvent.RequestID)
+	if err != nil {
+		return errors.NewStateProviderError("Got an error while trying to lock domain", nil, err)
+	}
+	if locked || !domainLock {
+		if err := ep.eventProvider.FireScraperRequest(logger, requestEvent); err != nil {
+			return errors.NewEventProviderError("Failed to fire crawler request", nil, err)
 		}
-		if locked || !domainLock {
-			if err := ep.eventProvider.FireScraperRequest(logger, requestEvent); err != nil {
-				logger.Errorw("Failed to fire crawler request", "error", err)
-				return errors.NewEventProviderError("Failed to fire crawler request", nil, err)
-			} else {
-				logger.Debug("Fired new crawler request")
-			}
-		} else {
-			if err := ep.state.AddPendingRequests(ctx, []uuid.UUID{requestEvent.RequestID}, requestEvent.Domain); err != nil {
-				logger.Errorw("Failed to add pending request", "error", err)
-				return errors.NewStateProviderError("Failed to add pending request", nil, err)
-			} else {
-				logger.Debug("Added URL to list of pending URLs for domain")
-			}
+	} else {
+		if err := ep.state.AddPendingRequests(ctx, []uuid.UUID{requestEvent.RequestID}, requestEvent.Domain); err != nil {
+			return errors.NewStateProviderError("Failed to add pending request", nil, err)
 		}
-		return nil
-	}(); err != nil {
-		logger.Errorw("Error while emitting scraper request", "error", err)
-		return err
 	}
 
 	return nil
@@ -62,7 +46,6 @@ func (ep *EventProcessor) emitScraperRequest(
 
 func (ep *EventProcessor) emitIncomingRequests(
 	ctx context.Context,
-	logger *zap.SugaredLogger,
 	urls []urls.ScrapedURL,
 	r models.MapReduceRequest,
 	domain string,
@@ -80,9 +63,6 @@ func (ep *EventProcessor) emitIncomingRequests(
 		// TODO(nrydanov): Do there smth better
 		serializedBody, err := json.Marshal(newRequest)
 		if err != nil {
-			logger.Errorw(
-				"Error while marshalling request", "error", err,
-			)
 			return nil, err
 		}
 		if err = ep.state.SaveRequestBody(
@@ -91,9 +71,6 @@ func (ep *EventProcessor) emitIncomingRequests(
 			serializedBody,
 			domain,
 		); err != nil {
-			logger.Errorw(
-				"Error while saving request body", "error", err,
-			)
 			return nil, errors.NewStateProviderError(
 				"Error while saving request body",
 				nil,
@@ -107,9 +84,6 @@ func (ep *EventProcessor) emitIncomingRequests(
 				Request:    &newRequest,
 				CallbackCh: chs[i],
 			}); err != nil {
-			logger.Errorw(
-				"Error while firing crawler request", "error", err,
-			)
 			return nil, errors.NewEventProviderError(
 				"Error while firing crawler request",
 				nil,

@@ -15,7 +15,7 @@ func GetSingleRequest(
 	channels *ep.ChannelState,
 ) func(*gin.Context, *models.ExecutorRequest) (*models.ExecutorResponse, error) {
 	return func(c *gin.Context, in *models.ExecutorRequest) (*models.ExecutorResponse, error) {
-		zap.S().Info("Handling new parse request")
+		zap.S().Debug("Handling new parse request")
 
 		in.ExecutionMode = models.StrategySingle
 
@@ -27,7 +27,7 @@ func GetWebVerificationRequest(
 	channels *ep.ChannelState,
 ) func(*gin.Context, *models.WebVerificationRequest) (*models.ExecutorResponse, error) {
 	return func(c *gin.Context, in *models.WebVerificationRequest) (*models.ExecutorResponse, error) {
-		zap.S().Infow("Handling new WV parse request", "request", in)
+		zap.S().Debugw("Handling new WV parse request", "request", in)
 
 		in.ExecutionMode = models.StrategyWV
 
@@ -39,7 +39,7 @@ func PostLLMRequest(
 	channels *ep.ChannelState,
 ) func(*gin.Context, *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
 	return func(c *gin.Context, in *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
-		zap.S().Info("Handling new parse request")
+		zap.S().Debug("Handling new parse request")
 
 		in.ExecutionMode = models.StrategyLLM
 
@@ -63,7 +63,6 @@ func submitAndWait(
 
 	select {
 	case r := <-handlerCh:
-		zap.S().Debug("Response is recieved by HTTP handler")
 		if r.Error != nil {
 			return nil, r.Error
 		}

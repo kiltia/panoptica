@@ -237,7 +237,6 @@ func parseResponse(
 ) (*models.ScrapeResponse, error) {
 	var result models.ScrapeResponse
 	if err := json.Unmarshal(raw, &result); err != nil {
-		zap.S().Errorw("JSON unmarshal error", "error", err)
 		return &models.ScrapeResponse{}, err
 	}
 

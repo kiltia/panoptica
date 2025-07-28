@@ -75,7 +75,6 @@ func (sf *ScraperFilter) Filter(
 			// NOTE(nrydanov): Robots.txt check
 			{
 				robotsOk, err := checkRobotsTxt(
-					sf.logger,
 					*sf.robots,
 					cand.FinalURL(),
 					sf.strategy,

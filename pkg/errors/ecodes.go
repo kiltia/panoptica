@@ -7,7 +7,7 @@ const (
 
 	// type: Component
 	ErrorCodeEventProviderError ErrorCode = "event_provider_error"
-	ErrorCodeExecutorError      ErrorCode = "executor_error"
+	ErrorCodeTaskExecutorError  ErrorCode = "task_executor_error"
 	ErrorCodeStateProviderError ErrorCode = "state_provider_error"
 	ErrorCodeStorageError       ErrorCode = "storage_provider_error"
 	ErrorCodePubsubError        ErrorCode = "pubsub_provider_error"

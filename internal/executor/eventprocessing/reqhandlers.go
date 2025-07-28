@@ -77,7 +77,6 @@ func singleHandler(
 			Responses: []models.ScrapeResponse{*resp},
 		}
 	}); err != nil {
-		logger.Errorw("Error while subscribing to response", "error", err)
 		return models.ExecutorResponse{Error: errors.NewPubsubProviderError(
 			"Error while subscribing to response",
 			nil,
@@ -105,14 +104,10 @@ func singleHandler(
 		scraperRequestEvent,
 		request.EnableDomainLock,
 	); err != nil {
-		logger.Debugw("Error while emitting scraper request", "error", err)
 		return models.ExecutorResponse{Error: err}
-	} else {
-		logger.Debug("Scraper request is emitted")
 	}
 	select {
 	case <-ctx.Done():
-		logger.Error("Response subscription is expired, returning an error")
 		return models.ExecutorResponse{Error: errors.NewExecutorTimeoutError(
 			"Response subscription is expired",
 			nil,
@@ -172,7 +167,6 @@ func webVerificationHandler(
 			)
 			steps[d].AddPrefilteredURLs(filteredURLs)
 			if err != nil {
-				logger.Errorw("Error while filtering URLs", "error", err)
 				return models.ExecutorResponse{
 					Responses: convertTraversedPages(traversedPages),
 					Error: errors.NewUnexpectedError(
@@ -197,13 +191,11 @@ func webVerificationHandler(
 
 		scraped, err := ep.emitIncomingRequests(
 			ctx,
-			logger,
 			filteredURLs,
 			ev.Request.(models.MapReduceRequest),
 			ev.Domain,
 		)
 		if err != nil {
-			logger.Errorw("Error while emitting requests", "error", err)
 			return models.ExecutorResponse{
 				Responses: convertTraversedPages(traversedPages),
 				Error:     err,
@@ -330,7 +322,6 @@ func llmHandler(
 	)
 	zap.S().Debugw("Extracted useful urls", "urls", selectedUrls)
 	if err != nil {
-		logger.Errorw("Error while extracting useful urls", "error", err)
 		return models.ExecutorResponse{
 			Responses: convertTraversedPages(traversedPages),
 			Error: errors.NewLLMError(
@@ -355,7 +346,6 @@ func llmHandler(
 
 	chunkResults, globalResult, err := llmProcessingStep(
 		ctx,
-		logger,
 		ep,
 		request,
 		selected,
@@ -374,7 +364,6 @@ func llmHandler(
 
 func llmProcessingStep(
 	ctx context.Context,
-	logger *zap.SugaredLogger,
 	ep *EventProcessor,
 	request *models.LLMExecutorRequest,
 	responses []models.ScrapeResponse,
@@ -442,7 +431,6 @@ func llmProcessingStep(
 			chunk.ChunkData,
 		)
 		if err != nil {
-			logger.Errorw("Error while processing page", "error", err)
 			return models.TaskResult{
 				SourceURL: chunk.FinalURL,
 				Error: errors.NewLLMError(
@@ -530,7 +518,6 @@ func traversePagesWithLLM(
 				traversedPages,
 			)
 			if err != nil {
-				logger.Errorw("Error while filtering URLs", "error", err)
 				return traversedPages, steps, errors.NewUnexpectedError(
 					"Error while filtering URLs",
 					nil,
@@ -558,7 +545,6 @@ func traversePagesWithLLM(
 				)
 				steps[d].AddLLMData(filteredUrls, prompt)
 				if err != nil {
-					logger.Errorw("Error while extracting useful urls", "error", err)
 					return traversedPages, steps, errors.NewLLMError("Error while extracting useful urls", nil, err)
 				}
 			}
@@ -571,7 +557,6 @@ func traversePagesWithLLM(
 				traversedPages,
 			)
 			if err != nil {
-				logger.Errorw("Error while filtering URLs", "error", err)
 				return traversedPages, steps, errors.NewUnexpectedError(
 					"Error while filtering URLs",
 					nil,
@@ -589,13 +574,11 @@ func traversePagesWithLLM(
 		}
 		scraped, err := ep.emitIncomingRequests(
 			ctx,
-			logger,
 			filteredUrls,
 			request,
 			domain,
 		)
 		if err != nil {
-			logger.Errorw("Error while emitting requests", "error", err)
 			return traversedPages, steps, err
 		}
 		extracted := channels.Map(

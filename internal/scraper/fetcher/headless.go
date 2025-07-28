@@ -305,7 +305,6 @@ func (f *HeadlessFetcher) Close() {
 }
 
 func extractCertificate(
-	logger *zap.SugaredLogger,
 	ctx context.Context,
 ) ([]byte, error) {
 	var currUrl string
@@ -326,10 +325,6 @@ func extractCertificate(
 			sslCert[0],
 		)
 		if err != nil {
-			logger.Errorw(
-				"Failed to decode certificate from base64",
-				zap.Error(err),
-			)
 			return nil, err
 		}
 
@@ -406,7 +401,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 			return nil
 		}),
 		chromedp.ActionFunc(func(ctx context.Context) error {
-			certBytes, err := extractCertificate(logger, ctx)
+			certBytes, err := extractCertificate(ctx)
 			if err != nil {
 				return err
 			}

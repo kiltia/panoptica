@@ -109,7 +109,7 @@ func (ep *EventProcessor) IncomingRequestProcessor(
 				}()
 				handlerFunc, err := GetHandler(baseRequest.ExecutionMode)
 				if err != nil {
-					logger.Errorw(
+					logger.Fatalw(
 						"Error while getting handler",
 						"error", err,
 					)

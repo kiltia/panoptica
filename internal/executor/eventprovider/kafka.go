@@ -54,7 +54,6 @@ func (k KafkaEventProvider) FireScraperResponse(
 		},
 	}, nil)
 	if err != nil {
-		logger.Errorw("Error while sending message to Kafka", zap.Error(err))
 		return err
 	}
 
@@ -77,7 +76,7 @@ func (k KafkaEventProvider) FireScraperRequest(
 		return err
 	}
 
-	err = k.Producer.Produce(&kafka.Message{
+	return k.Producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{
 			Topic:     &config.C.Kafka.EventsTopic,
 			Partition: kafka.PartitionAny,
@@ -94,14 +93,6 @@ func (k KafkaEventProvider) FireScraperRequest(
 			},
 		},
 	}, nil)
-
-	if err != nil {
-		logger.Errorw("Error while sending message to Kafka", zap.Error(err))
-	} else {
-		logger.Debug("Message sent to Kafka")
-	}
-
-	return nil
 }
 
 func (k KafkaEventProvider) FireIncomingRequest(
@@ -113,14 +104,10 @@ func (k KafkaEventProvider) FireIncomingRequest(
 	)
 	payload, err := json.Marshal(r)
 	if err != nil {
-		logger.Errorw(
-			"Error while marshalling IncomingRequestEvent",
-			err,
-		)
 		return err
 	}
 
-	err = k.Producer.Produce(&kafka.Message{
+	return k.Producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{
 			Topic:     &config.C.Kafka.EventsTopic,
 			Partition: kafka.PartitionAny,
@@ -137,11 +124,4 @@ func (k KafkaEventProvider) FireIncomingRequest(
 			},
 		},
 	}, nil)
-	if err != nil {
-		logger.Errorw("Error while sending message to Kafka", zap.Error(err))
-	} else {
-		logger.Debug("Message sent to Kafka")
-	}
-
-	return nil
 }

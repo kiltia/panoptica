@@ -1,17 +1,15 @@
 package eventprocessing
 
 import (
-	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
+	"errors"
 
 	"github.com/temoto/robotstxt"
-	"go.uber.org/zap"
 )
 
 func checkRobotsTxt(
-	logger *zap.SugaredLogger,
 	robotsData robotstxt.RobotsData,
 	requestUrl string,
 	headlessStrategy models.HeadlessStrategy,
@@ -35,14 +33,6 @@ func checkRobotsTxt(
 	case models.HeadlessStrategyFalse:
 		return simpleAllowed, nil
 	default:
-		logger.Errorw(
-			"Unexpected headless strategy",
-			"strategy",
-			headlessStrategy,
-		)
-		return false, errors.NewUnexpectedError(
-			"Unexpected headless strategy",
-			nil,
-		)
+		return false, errors.New("unexpected headless strategy")
 	}
 }
