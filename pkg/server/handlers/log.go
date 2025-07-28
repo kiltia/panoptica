@@ -63,7 +63,7 @@ func LogHandler(
 			select {
 			case <-globalCtx.Done():
 				return
-			case <-time.After(in.Duration):
+			case <-time.After(in.Duration.Duration):
 				cfg.Log.Level.SetLevel(previousLevel)
 				cfg.Log.Active.Store(false)
 			}
