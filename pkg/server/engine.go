@@ -21,7 +21,7 @@ func NewFizzEngine(cfg *config.ServerConfig) *fizz.Fizz {
 	gin.SetMode(cfg.Mode)
 
 	// the hook that will intercept and handle all API errors
-	tonic.SetErrorHook(errors.ErrorHook)
+	tonic.SetErrorHook(errors.ErrorHook(zap.S()))
 
 	e := gin.New()
 

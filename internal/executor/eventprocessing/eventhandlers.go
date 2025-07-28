@@ -142,7 +142,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		body,
 	)
 	if err != nil {
-		err = errors.NewExecutorError(
+		err = errors.NewTaskExecutorError(
 			"Task executor failed to perform request",
 			nil,
 			err,
