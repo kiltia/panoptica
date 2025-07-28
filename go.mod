@@ -25,7 +25,7 @@ require (
 	go.uber.org/zap v1.27.0
 	golang.org/x/net v0.42.0
 	golang.org/x/text v0.27.0
-	google.golang.org/genai v1.15.0
+	google.golang.org/genai v1.17.0
 	gotest.tools v2.2.0+incompatible
 	resty.dev/v3 v3.0.0-beta.3
 )
