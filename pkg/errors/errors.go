@@ -2,6 +2,8 @@ package errors
 
 import (
 	"fmt"
+
+	"go.uber.org/zap"
 )
 
 type ErrorType string
@@ -14,20 +16,21 @@ type CrawlerError struct {
 	Type           ErrorType      `json:"error_type"`
 	Code           ErrorCode      `json:"code"`
 	Reason         string         `json:"reason"`
-	DebugInfo      map[string]any `json:"context"` // NOTE(evgenymng): subject to change
+	DebugInfo      map[string]any `json:"debug_info"` // NOTE(evgenymng): subject to change
 	ErrorRepr      string         `json:"error_repr"`
 	HeadlessNeeded bool           `json:"headless_needed"`
 	Retryable      bool           `json:"retryable"`
 	Inner          []error        `json:"-"`
 }
 
-func (e CrawlerError) ToMap() map[string]any {
+func (e *CrawlerError) ToMap() map[string]any {
+	zap.S().Debugw("Converting error to map", "error", e.Error())
 	result := make(map[string]any)
 	result["error_type"] = e.Type
 	result["code"] = e.Code
 	result["reason"] = e.Reason
 	result["context"] = e.DebugInfo
-	result["error_repr"] = e.ErrorRepr
+	result["error_repr"] = e.Error()
 	result["headless_needed"] = e.HeadlessNeeded
 	result["retryable"] = e.Retryable
 	return result
@@ -78,20 +81,15 @@ func New(
 	debugInfo map[string]any,
 	inner ...error,
 ) *CrawlerError {
-	repr := ""
-	delim := ""
-	for _, err := range inner {
-		repr += delim + err.Error()
-		delim = "; "
-	}
-	return &CrawlerError{
+	c := &CrawlerError{
 		Type:           etype,
 		Code:           code,
 		Reason:         reason,
 		DebugInfo:      debugInfo,
-		ErrorRepr:      repr,
 		Retryable:      retryable,
 		HeadlessNeeded: needHeadless,
 		Inner:          inner,
 	}
+	c.ErrorRepr = c.Error()
+	return c
 }

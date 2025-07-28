@@ -1,29 +1,33 @@
 package errors
 
 import (
-	"errors"
+	stderrors "errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/loopfz/gadgeto/tonic"
+	"go.uber.org/zap"
 )
 
-func ErrorHook(c *gin.Context, e error) (int, any) {
-	if errors.Is(e, &tonic.BindError{}) {
-		return http.StatusBadRequest, gin.H{
-			"error":   "Invalid request parameters",
-			"details": e,
+func ErrorHook(logger *zap.SugaredLogger) func(*gin.Context, error) (int, any) {
+	return func(c *gin.Context, e error) (int, any) {
+		logger.Error(e)
+		if stderrors.Is(e, &tonic.BindError{}) {
+			return http.StatusBadRequest, NewBadRequestError(
+				ErrorCodeValidationError,
+				"Incoming request is invalid",
+				nil,
+				e,
+			)
+		} else if cerr, ok := e.(*CrawlerError); ok {
+			payload := cerr.ToMap()
+			if cerr.Type == ErrorTypeUnexpected {
+				return http.StatusInternalServerError, payload
+			} else {
+				return http.StatusOK, payload
+			}
 		}
-	} else if cerr, ok := e.(*CrawlerError); ok {
-		payload := cerr.ToMap()
-		if cerr.Type == ErrorTypeUnexpected {
-			return http.StatusInternalServerError, payload
-		} else {
-			return http.StatusOK, payload
-		}
+		return http.StatusInternalServerError, NewUnexpectedError("Catched unexpected error", nil, e)
 	}
 
-	return http.StatusInternalServerError, gin.H{
-		"error": e.Error(),
-	}
 }

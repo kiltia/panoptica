@@ -43,7 +43,7 @@ func NewEventProviderError(
 	)
 }
 
-func NewExecutorError(
+func NewTaskExecutorError(
 	reason string,
 	debugInfo map[string]any,
 	inner ...error,

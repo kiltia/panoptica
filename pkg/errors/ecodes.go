@@ -47,4 +47,5 @@ const (
 	ErrorCodeInvalidUrl             = "invalid_url"
 	ErrorCodeInvalidApiKey          = "invalid_api_key"
 	ErrorCodeLogLevelAlreadyChanged = "log_level_already_changed"
+	ErrorCodeValidationError        = "validation_error"
 )
