@@ -11,7 +11,6 @@ import (
 	"crawler/pkg/urls"
 	"crawler/pkg/util/functools"
 
-	"github.com/temoto/robotstxt"
 	"resty.dev/v3"
 )
 
@@ -115,51 +114,27 @@ type LLMExecutionOptions struct {
 }
 
 type Request interface {
-	GetRobotsTxt(*resty.Client) (*robotstxt.RobotsData, error)
+	GetRobotsTxtURL() string
+	GetRobotsTxtURLs() []string
+	ShouldSkipRobotsCheck() bool
 
 	GetBaseRequest() *ExecutorRequest
 }
 
-func (r ExecutorRequest) GetRobotsTxt(
-	httpClient *resty.Client,
-) (*robotstxt.RobotsData, error) {
-	if r.SkipRobotsCheck {
-		return &robotstxt.RobotsData{}, nil
-	}
-	var resp []byte
-	var status int
-	type robotsResult struct {
-		data   []byte
-		status int
-		err    error
-	}
-	var results []robotsResult
-	for _, schema := range []string{"https", "http"} {
-		robotsURL := fmt.Sprintf(
-			"%s://%s/robots.txt",
-			schema,
-			r.ParsedURL.Hostname(),
-		)
-		r, err := httpClient.R().
-			Get(robotsURL)
-		if err != nil {
-			continue
-		}
-		results = append(results, robotsResult{
-			data:   r.Bytes(),
-			status: r.StatusCode(),
-			err:    err,
-		})
-		break
-	}
+func (r ExecutorRequest) GetRobotsTxtURL() string {
+	return fmt.Sprintf("https://%s/robots.txt", r.ParsedURL.Hostname())
+}
 
-	for _, result := range results {
-		if result.err == nil && result.status < 400 {
-			return robotstxt.FromStatusAndBytes(result.status, result.data)
-		}
+func (r ExecutorRequest) GetRobotsTxtURLs() []string {
+	hostname := r.ParsedURL.Hostname()
+	return []string{
+		fmt.Sprintf("https://%s/robots.txt", hostname),
+		fmt.Sprintf("http://%s/robots.txt", hostname),
 	}
+}
 
-	return robotstxt.FromStatusAndBytes(status, resp)
+func (r ExecutorRequest) ShouldSkipRobotsCheck() bool {
+	return r.SkipRobotsCheck
 }
 
 type MapReduceRequest interface {

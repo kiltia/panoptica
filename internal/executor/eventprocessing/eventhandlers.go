@@ -12,6 +12,7 @@ import (
 	"crawler/pkg/urls"
 
 	"github.com/google/uuid"
+	"github.com/temoto/robotstxt"
 	"go.uber.org/zap"
 )
 
@@ -234,13 +235,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 		logger.Debugw("Request body is saved", "body_size", len(serialized))
 	}
 
-	// NOTE(nrydanov): Has request as side effect in case robots.txt is not
-	// skipped
-	robots, err := event.Request.GetRobotsTxt(ep.httpClient)
-	if err != nil {
-		logger.Debugw("getting robots.txt", "error", err)
-		return models.ExecutorResponse{Error: err}
-	}
+	robots := ep.fetchRobotsTxt(event.Request, logger)
 
 	return handlerFunc(
 		ep,
@@ -249,4 +244,42 @@ func (ep *EventProcessor) handleIncomingRequest(
 		event,
 		robots,
 	)
+}
+
+func (ep *EventProcessor) fetchRobotsTxt(
+	request models.Request,
+	logger *zap.SugaredLogger,
+) *robotstxt.RobotsData {
+	if request.ShouldSkipRobotsCheck() {
+		return &robotstxt.RobotsData{}
+	}
+
+	var resp []byte
+	var status int
+	var err error
+
+	// Try https first, then http as fallback
+	for _, robotsURL := range request.GetRobotsTxtURLs() {
+		r, reqErr := ep.httpClient.R().Get(robotsURL)
+		if reqErr != nil {
+			continue
+		}
+		resp = r.Bytes()
+		status = r.StatusCode()
+		err = nil
+		break
+	}
+
+	if err != nil {
+		logger.Debugw("getting robots.txt", "error", err)
+		return &robotstxt.RobotsData{}
+	}
+
+	robots, err := robotstxt.FromStatusAndBytes(status, resp)
+	if err != nil {
+		logger.Debugw("parsing robots.txt", "error", err)
+		return &robotstxt.RobotsData{}
+	}
+
+	return robots
 }
