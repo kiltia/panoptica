@@ -124,12 +124,18 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	if cached == nil { // fetch from the web
 		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
 		if err != nil {
-			return nil, true, fmt.Errorf("error fetching robots.txt from website: %w", err)
+			return nil, true, fmt.Errorf(
+				"error fetching robots.txt from website: %w",
+				err,
+			)
 		}
 
 		robotsBytes := resp.Body()
 		content = string(robotsBytes)
-		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), robotsBytes)
+		robots, err = robotstxt.FromStatusAndBytes(
+			resp.StatusCode(),
+			robotsBytes,
+		)
 		if err != nil {
 			return &content, true, errors.New(
 				errors.ErrorTypeContent,
@@ -146,7 +152,8 @@ func (f *SimpleFetcher) handleRobotsTxt(
 				Content: content,
 			}
 			if err = f.cclient.UpsertRobots(data); err != nil {
-				zap.S().Warnw("caching robots.txt", "error", err, "url", robotsUrlStr)
+				zap.S().
+					Warnw("caching robots.txt", "error", err, "url", robotsUrlStr)
 			}
 		}
 	}

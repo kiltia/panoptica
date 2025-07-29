@@ -53,7 +53,11 @@ func GetParse(
 	if cloudflareRegex.MatchString(out.Parsed.FullText) ||
 		(strings.Contains(out.Parsed.Header, "Sorry you have been blocked") && strings.Contains(out.Parsed.Header, "Cloudflare")) {
 		zap.S().Debug("Cloudflare ban detected")
-		return out, errors.New(errors.ErrorTypeContent, "Blocked by cloudflare", errors.WithErrorCode(errors.ErrorCodeCloudflareBan))
+		return out, errors.New(
+			errors.ErrorTypeContent,
+			"Blocked by cloudflare",
+			errors.WithErrorCode(errors.ErrorCodeCloudflareBan),
+		)
 	}
 
 	return out, nil

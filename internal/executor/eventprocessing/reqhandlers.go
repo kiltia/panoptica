@@ -43,7 +43,10 @@ func GetHandler(
 		return llmHandler, nil
 	default:
 		zap.S().Warnw("Unexpected execution mode", "mode", mode)
-		return nil, errors.New(errors.ErrorTypeUnexpected, "Unexpected execution mode")
+		return nil, errors.New(
+			errors.ErrorTypeUnexpected,
+			"Unexpected execution mode",
+		)
 	}
 }
 
@@ -460,7 +463,9 @@ func llmProcessingStep(
 		),
 	)
 	if err != nil {
-		return results, models.TaskResult{Error: fmt.Errorf("processing LLM results: %w", err)}, nil
+		return results, models.TaskResult{
+			Error: fmt.Errorf("processing LLM results: %w", err),
+		}, nil
 	} else {
 		return results, models.TaskResult{Result: analysis}, err
 	}

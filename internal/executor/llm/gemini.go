@@ -190,7 +190,10 @@ func (gp *GeminiProcessor) Process(
 
 	var result bytes.Buffer
 	if err = tmpl.Execute(&result, data{Content: string(content)}); err != nil {
-		return models.LLMResponse{}, "", fmt.Errorf("error while executing template: %w", err)
+		return models.LLMResponse{}, "", fmt.Errorf(
+			"error while executing template: %w",
+			err,
+		)
 	}
 	processed := result.String()
 

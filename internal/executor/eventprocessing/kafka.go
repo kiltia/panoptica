@@ -86,8 +86,9 @@ func KafkaReader(
 				-1,
 			)
 			if err != nil {
-				zap.S().Debug(
-					"reading message",
+				zap.S().Errorw(
+					"reading Kafka message",
+					"error", err,
 				)
 				break
 			}

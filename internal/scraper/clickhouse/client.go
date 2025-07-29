@@ -40,7 +40,10 @@ func New(
 		},
 	})
 	if err != nil {
-		return nil, fmt.Errorf("opening connection to ClickHouse server: %w", err)
+		return nil, fmt.Errorf(
+			"opening connection to ClickHouse server: %w",
+			err,
+		)
 	}
 
 	zap.S().Info("Successfully connected to the ClickHouse server")

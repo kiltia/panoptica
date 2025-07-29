@@ -153,7 +153,8 @@ func New(errorType ErrorType, reason string, opts ...Opt) *CrawlerError {
 	}
 
 	// Apply default retryable setting based on error type
-	if retryable, exists := defaultRetryableByType[errorType]; exists && retryable {
+	if retryable, exists := defaultRetryableByType[errorType]; exists &&
+		retryable {
 		ce.Retryable = true
 	}
 

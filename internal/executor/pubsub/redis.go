@@ -35,7 +35,10 @@ func (r *RedisPubSub) startListening(
 	goCh := make(chan *redis.Message)
 	err := r.pubsub.Subscribe(ctx, channel)
 	if err != nil {
-		return nil, fmt.Errorf("failed to start listening for a new Redis pubsub channel: %w", err)
+		return nil, fmt.Errorf(
+			"failed to start listening for a new Redis pubsub channel: %w",
+			err,
+		)
 	}
 	r.mapping.Store(channel, goCh)
 	return goCh, nil
@@ -44,7 +47,10 @@ func (r *RedisPubSub) startListening(
 func (r *RedisPubSub) stopListening(ctx context.Context, channel string) error {
 	v, loaded := r.mapping.Load(channel)
 	if !loaded {
-		return fmt.Errorf("redis pub/sub provider was unable to find channel during unsubscribe operation: %s", channel)
+		return fmt.Errorf(
+			"redis pub/sub provider was unable to find channel during unsubscribe operation: %s",
+			channel,
+		)
 	}
 	defer close(v.(chan *redis.Message))
 	defer r.mapping.Delete(channel)
@@ -94,7 +100,10 @@ func (r *RedisPubSub) Subscribe(
 ) error {
 	eventCh, err := r.startListening(ctx, channel)
 	if err != nil {
-		return fmt.Errorf("failed to start listening for a new Redis pubsub channel: %w", err)
+		return fmt.Errorf(
+			"failed to start listening for a new Redis pubsub channel: %w",
+			err,
+		)
 	} else {
 		zap.S().Debugw("Started listening Redis channel for request", "channel", channel)
 	}
