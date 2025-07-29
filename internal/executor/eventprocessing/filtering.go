@@ -13,7 +13,7 @@ import (
 	"go.uber.org/zap"
 )
 
-type ScraperFilter struct {
+type BaseScraperFilter struct {
 	bloomFilter *bloom.BloomFilter
 	robots      *robotstxt.RobotsData
 	strategy    models.HeadlessStrategy
@@ -21,13 +21,13 @@ type ScraperFilter struct {
 	mainPageURL *url.URL
 }
 
-func NewScraperFilter(
+func NewBaseScraperFilter(
 	robots *robotstxt.RobotsData,
 	strategy models.HeadlessStrategy,
 	logger *zap.SugaredLogger,
-) *ScraperFilter {
+) *BaseScraperFilter {
 	bloomFilter := bloom.NewWithEstimates(100000, 0.01)
-	return &ScraperFilter{
+	return &BaseScraperFilter{
 		bloomFilter: bloomFilter,
 		robots:      robots,
 		strategy:    strategy,
@@ -35,23 +35,23 @@ func NewScraperFilter(
 	}
 }
 
-func (sf *ScraperFilter) SetMainPageURL(mainPageURL *url.URL) {
-	sf.mainPageURL = mainPageURL
-	sf.bloomFilter.Add([]byte(mainPageURL.String()))
+func (f *BaseScraperFilter) SetMainPageURL(mainPageURL *url.URL) {
+	f.mainPageURL = mainPageURL
+	f.bloomFilter.Add([]byte(mainPageURL.String()))
 }
 
-func (sf *ScraperFilter) Add(urls []urls.RawURL) {
-	for _, url := range urls {
-		sf.bloomFilter.Add([]byte(url))
+func (f *BaseScraperFilter) Add(urls []string) {
+	for _, u := range urls {
+		f.bloomFilter.Add([]byte(u))
 	}
 }
 
-func (sf *ScraperFilter) Filter(
+func (f *BaseScraperFilter) Filter(
 	debugStep *models.DebugStep,
 	candidates []urls.ScrapedURL,
 	traversedPages TraversedPages,
 ) ([]urls.ScrapedURL, error) {
-	if sf.mainPageURL == nil {
+	if f.mainPageURL == nil {
 		return nil, fmt.Errorf("main page URL is not set")
 	}
 	// NOTE(nrydanov): It is okay to perform this check even if we passed
@@ -63,7 +63,7 @@ func (sf *ScraperFilter) Filter(
 			// NOTE(nrydanov): This removing bad extensions, links outside the domain
 			// and other stuff
 			{
-				useful := urls.IsUseful(cand, *sf.mainPageURL)
+				useful := urls.IsUseful(cand, *f.mainPageURL)
 				if !useful {
 					debugStep.FilteredAsUseless = append(
 						debugStep.FilteredAsUseless,
@@ -75,9 +75,9 @@ func (sf *ScraperFilter) Filter(
 			// NOTE(nrydanov): Robots.txt check
 			{
 				robotsOk, err := checkRobotsTxt(
-					*sf.robots,
+					*f.robots,
 					cand.FinalURL(),
-					sf.strategy,
+					f.strategy,
 				)
 				robotsOk = robotsOk && err == nil
 				if !robotsOk {
@@ -114,7 +114,7 @@ func (sf *ScraperFilter) Filter(
 
 			// NOTE(nrydanov): 	Filter out URLs that are not in the available URLs
 			{
-				present := sf.bloomFilter.Test([]byte(cand.FinalURL()))
+				present := f.bloomFilter.Test([]byte(cand.FinalURL()))
 				if !present {
 					debugStep.Hallucinated = append(
 						debugStep.Hallucinated,

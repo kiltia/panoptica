@@ -109,7 +109,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 		return err
 	} else {
-		zap.S().Debugw("Request body is retrieved", "body", string(rawBody),
+		zap.S().Debugw("Request body is retrieved", "body_size", len(rawBody),
 			"request_id", event.RequestID.String(),
 			"domain", event.Domain)
 	}
@@ -231,7 +231,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	); err != nil {
 		return models.ExecutorResponse{Error: err}
 	} else {
-		logger.Debugw("Request body is saved", "body", string(serialized))
+		logger.Debugw("Request body is saved", "body_size", len(serialized))
 	}
 
 	// NOTE(nrydanov): Has request as side effect in case robots.txt is not

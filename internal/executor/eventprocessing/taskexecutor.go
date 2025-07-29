@@ -49,7 +49,7 @@ func (e RestyExecutor) sendRequest(
 		WithContext(ctx)
 	response, err := request.Get(requestURL)
 	zap.S().
-		Debugw("Got response for request through Resty executor", "request", response)
+		Debugw("Got response for request through Resty executor", "status", response.StatusCode(), "url", requestURL)
 	if err != nil {
 		return nil, err
 	}

@@ -21,6 +21,11 @@ import (
 	"go.uber.org/zap"
 )
 
+type chunk struct {
+	FinalURL  string
+	ChunkData string
+}
+
 type TraversedPages = map[urls.RawURL]models.ScrapeResponse
 
 type ExecutionHandler func(
@@ -138,127 +143,27 @@ func webVerificationHandler(
 		"max_useful_urls",
 		request.MaxUsefulUrls,
 	)
-	foundURLs := map[urls.RawURL]urls.ScrapedURL{
-		ev.Domain: {URL: ev.Domain},
+
+	strategy := NewWebVerificationStrategy(request.MaxUsefulUrls)
+	traverser := NewPageTraverser(ep, logger, robots, strategy)
+
+	config := TraversalConfig{
+		StartingURL:      ev.Domain,
+		Domain:           ev.Domain,
+		Depth:            request.Depth,
+		StableURLs:       config.C.Executor.StableUsefulUrls,
+		HeadlessStrategy: request.HeadlessStrategy,
+		Request:          request,
 	}
-	traversedPages := make(TraversedPages)
-	filter := NewScraperFilter(
-		robots,
-		request.HeadlessStrategy,
-		logger,
-	)
-	steps := make([]*models.DebugStep, request.Depth)
-	for d := range request.Depth {
-		foundSlice := slices.Collect(maps.Keys(foundURLs))
-		steps[d] = &models.DebugStep{AvailableURLs: foundSlice}
-		logger.
-			Debugw(
-				"Started new stage of scraping",
-				"n_responses",
-				len(traversedPages),
-			)
-		filter.Add(foundSlice)
-		var filteredURLs []urls.ScrapedURL
-		if d == 0 {
-			for _, u := range foundURLs {
-				filteredURLs = append(filteredURLs, u)
-			}
-		} else {
-			var err error
-			filteredURLs, err = filter.Filter(
-				steps[d],
-				slices.Collect(maps.Values(foundURLs)),
-				traversedPages,
-			)
-			steps[d].AddPrefilteredURLs(filteredURLs)
-			if err != nil {
-				return models.ExecutorResponse{
-					Responses: convertTraversedPages(traversedPages),
-					Error: errors.New(
-						errors.ErrorTypeUnexpected,
-						"filtering URLs",
-						errors.WithInner(err),
-					),
-				}
-			}
-		}
-		filteredURLs = urls.GetPriorityLinks(
-			filteredURLs,
-			request.MaxUsefulUrls,
-		)
-		steps[d].AddSelectedURLs(filteredURLs)
 
-		if len(filteredURLs) == 0 {
-			break
-		}
-		zap.S().
-			Debugw("Extracted useful urls", "count", len(filteredURLs), "urls", filteredURLs)
-
-		scraped, err := ep.emitIncomingRequests(
-			ctx,
-			filteredURLs,
-			ev.Request.(models.MapReduceRequest),
-			ev.Domain,
-		)
-		if err != nil {
-			return models.ExecutorResponse{
-				Responses: convertTraversedPages(traversedPages),
-				Error:     err,
-			}
-		}
-
-		foundURLs = map[urls.RawURL]urls.ScrapedURL{}
-		for resp := range scraped {
-			if resp.Error != nil {
-				return models.ExecutorResponse{
-					Responses: convertTraversedPages(traversedPages),
-					Error:     resp.Error,
-				}
-			}
-			if len(resp.Responses) == 0 {
-				return models.ExecutorResponse{
-					Responses: convertTraversedPages(traversedPages),
-					Error: errors.New(
-						errors.ErrorTypeUnexpected,
-						"no responses from scraper with empty error",
-					),
-				}
-			}
-			r := resp.Responses[0]
-			if d == 0 {
-				r.MainPage = true
-			}
-			traversedPages[r.FinalUrl] = r
-			if d == 0 {
-				mainPage, parseErr := urls.ParseRawURL(r.FinalUrl)
-				if parseErr != nil {
-					return models.ExecutorResponse{
-						Responses: convertTraversedPages(traversedPages),
-						Error: errors.New(
-							errors.ErrorTypeUnexpected,
-							"parsing main page URL",
-							errors.WithInner(parseErr),
-						),
-					}
-				}
-				if r.Error != nil {
-					return models.ExecutorResponse{
-						Responses: convertTraversedPages(traversedPages),
-					}
-				}
-				filter.SetMainPageURL(mainPage)
-			}
-			for _, u := range r.Parsed.Urls {
-				foundURLs[u.FinalURL()] = u
-			}
-		}
-	}
+	result := traverser.TraversePages(ctx, config)
 
 	return models.ExecutorResponse{
-		Responses: convertTraversedPages(traversedPages),
+		Responses: convertTraversedPages(result.TraversedPages),
 		ExecutionResult: models.Result{
-			DebugInfo: steps,
+			DebugInfo: result.DebugSteps,
 		},
+		Error: result.Error,
 	}
 }
 
@@ -280,23 +185,31 @@ func llmHandler(
 		}
 	}
 
-	traversedPages, steps, err := traversePagesWithLLM(
-		ep,
-		ctx,
-		logger,
-		request,
-		robots,
-		ev.Domain,
-	)
-	if err != nil {
+	strategy := NewLLMStrategy(ep.llmProcessor, request, request.MaxUsefulUrls)
+	traverser := NewPageTraverser(ep, logger, robots, strategy)
+
+	config := TraversalConfig{
+		StartingURL:      request.URL,
+		Domain:           ev.Domain,
+		Depth:            request.Depth,
+		StableURLs:       config.C.Executor.StableUsefulUrls,
+		HeadlessStrategy: request.HeadlessStrategy,
+		Request:          request,
+	}
+
+	traversalResult := traverser.TraversePages(ctx, config)
+	if traversalResult.Error != nil {
 		return models.ExecutorResponse{
-			Responses: convertTraversedPages(traversedPages),
+			Responses: convertTraversedPages(traversalResult.TraversedPages),
 			ExecutionResult: models.Result{
-				DebugInfo: steps,
+				DebugInfo: traversalResult.DebugSteps,
 			},
-			Error: err,
+			Error: traversalResult.Error,
 		}
 	}
+
+	traversedPages := traversalResult.TraversedPages
+	steps := traversalResult.DebugSteps
 
 	logger.Debugw(
 		"Selecting between the following URLs",
@@ -368,10 +281,18 @@ func llmProcessingStep(
 	request *models.LLMExecutorRequest,
 	responses []models.ScrapeResponse,
 ) ([]models.TaskResult, models.TaskResult, error) {
-	type chunk struct {
-		FinalURL  string
-		ChunkData string
+
+	// Early validation
+	if len(responses) == 0 {
+		return nil, models.TaskResult{
+			Error: errors.New(
+				errors.ErrorTypeBadRequest,
+				"no responses to process",
+			),
+		}, nil
 	}
+
+	// Create chunks based on grouping strategy
 	var chunks <-chan chunk
 	switch request.LLMOptions.GroupingStrategy {
 	case models.GroupingStrategyPage:
@@ -387,236 +308,152 @@ func llmProcessingStep(
 			},
 		)
 	case models.GroupingStrategyChunk:
-		createChunkStream := func(
-			responses []models.ScrapeResponse,
-			chunkSize int,
-		) <-chan chunk {
-			out := make(chan chunk)
-			go func() {
-				defer close(out)
-				for _, r := range responses {
-					completeParts := len(r.Parsed.FullText) / chunkSize
-					for i := 0; i < len(r.Parsed.FullText); i += chunkSize {
-						chunkData := string(
-							r.Parsed.FullText[i:min(i+chunkSize, len(r.Parsed.FullText))],
-						)
-						out <- chunk{FinalURL: r.FinalUrl, ChunkData: chunkData}
-					}
-					lastChunk := string(
-						r.Parsed.FullText[completeParts*chunkSize:],
-					)
-					out <- chunk{FinalURL: r.FinalUrl, ChunkData: lastChunk}
-				}
-			}()
-			return out
-		}
-		chunks = createChunkStream(responses, request.LLMOptions.ChunkSize)
+		chunks = createTextChunks(responses, request.LLMOptions.ChunkSize)
+	}
 
-	}
-	mapper := func(chunk chunk) models.TaskResult {
-		if chunk.ChunkData == "" {
-			return models.TaskResult{
-				SourceURL: chunk.FinalURL,
-				Error: errors.New(
-					errors.ErrorTypeComponent,
-					"LLM task got empty response",
-					errors.WithErrorCode(errors.ErrorCodeLLMError),
-				),
-			}
-		}
-		resp, _, err := ep.llmProcessor.Process(
-			ctx,
-			request.LLMOptions.PageProcessingOptions.Prompt,
-			request.LLMOptions.Model,
-			request.LLMOptions.PageProcessingOptions.Config,
-			chunk.ChunkData,
-		)
-		if err != nil {
-			return models.TaskResult{
-				SourceURL: chunk.FinalURL,
-				Error:     err,
-			}
-		} else {
-			return models.TaskResult{SourceURL: chunk.FinalURL, Result: resp}
-		}
-	}
+	// Process chunks through LLM
 	processed := channels.Map(
 		ctx,
 		chunks,
 		config.C.Executor.TaskParallelism,
-		mapper,
+		func(chunk chunk) models.TaskResult {
+			return processChunk(ctx, ep, request, chunk)
+		},
 	)
+
+	// Collect results
 	var results []models.TaskResult
 	for r := range processed {
 		results = append(results, r)
 	}
+
+	if len(results) == 0 {
+		return nil, models.TaskResult{
+			Error: errors.New(
+				errors.ErrorTypeComponent,
+				"no results produced from chunks",
+			),
+		}, nil
+	}
+
+	// Combine results for final analysis
+	finalResult, err := combineResults(ctx, ep, request, results)
+	return results, finalResult, err
+}
+
+// createTextChunks creates a stream of text chunks from responses
+func createTextChunks(responses []models.ScrapeResponse, chunkSize int) <-chan chunk {
+	out := make(chan chunk)
+	go func() {
+		defer close(out)
+		for _, r := range responses {
+			text := r.Parsed.FullText
+			if len(text) == 0 {
+				continue
+			}
+
+			// Create chunks without creating duplicate last chunk
+			for i := 0; i < len(text); i += chunkSize {
+				end := min(i+chunkSize, len(text))
+				chunkData := text[i:end]
+
+				if strings.TrimSpace(chunkData) != "" {
+					out <- chunk{
+						FinalURL:  r.FinalUrl,
+						ChunkData: chunkData,
+					}
+				}
+			}
+		}
+	}()
+	return out
+}
+
+// processChunk processes a single chunk through LLM
+func processChunk(
+	ctx context.Context,
+	ep *EventProcessor,
+	request *models.LLMExecutorRequest,
+	chunk chunk,
+) models.TaskResult {
+	if strings.TrimSpace(chunk.ChunkData) == "" {
+		return models.TaskResult{
+			SourceURL: chunk.FinalURL,
+			Error: errors.New(
+				errors.ErrorTypeBadRequest,
+				"chunk content is empty",
+			),
+		}
+	}
+
+	resp, _, err := ep.llmProcessor.Process(
+		ctx,
+		request.LLMOptions.PageProcessingOptions.Prompt,
+		request.LLMOptions.Model,
+		request.LLMOptions.PageProcessingOptions.Config,
+		chunk.ChunkData,
+	)
+
+	if err != nil {
+		return models.TaskResult{
+			SourceURL: chunk.FinalURL,
+			Error:     fmt.Errorf("LLM processing failed: %w", err),
+		}
+	}
+
+	return models.TaskResult{
+		SourceURL: chunk.FinalURL,
+		Result:    resp,
+	}
+}
+
+// combineResults combines individual chunk results into final analysis
+func combineResults(
+	ctx context.Context,
+	ep *EventProcessor,
+	request *models.LLMExecutorRequest,
+	results []models.TaskResult,
+) (models.TaskResult, error) {
+	// Filter out results with errors
+	var validResults []models.TaskResult
+	for _, r := range results {
+		if r.Error == nil && len(r.Result) > 0 {
+			validResults = append(validResults, r)
+		}
+	}
+
+	if len(validResults) == 0 {
+		return models.TaskResult{
+			Error: errors.New(
+				errors.ErrorTypeComponent,
+				"no valid results for final analysis",
+			),
+		}, nil
+	}
+
+	// Combine results with better separator
+	combinedContent := strings.Join(
+		functools.Map(validResults, func(r models.TaskResult) string {
+			return string(r.Result)
+		}),
+		"\n---\n",
+	)
+
 	analysis, _, err := ep.llmProcessor.Process(
 		ctx,
 		request.LLMOptions.ResultProcessingOptions.Prompt,
 		request.LLMOptions.Model,
 		request.LLMOptions.ResultProcessingOptions.Config,
-		strings.Join(
-			functools.Map(results, func(r models.TaskResult) string {
-				return string(r.Result)
-			}),
-			"\n",
-		),
+		combinedContent,
 	)
+
 	if err != nil {
-		return results, models.TaskResult{
-			Error: fmt.Errorf("processing LLM results: %w", err),
+		return models.TaskResult{
+			Error: fmt.Errorf("final analysis failed: %w", err),
 		}, nil
-	} else {
-		return results, models.TaskResult{Result: analysis}, err
-	}
-}
-
-func traversePagesWithLLM(
-	ep *EventProcessor,
-	ctx context.Context,
-	logger *zap.SugaredLogger,
-	request *models.LLMExecutorRequest,
-	robots *robotstxt.RobotsData,
-	domain string,
-) (TraversedPages, []*models.DebugStep, error) {
-	logger.Debugw("Started traversing page")
-	foundURLs := map[urls.RawURL]urls.ScrapedURL{
-		request.URL: {Original: request.URL},
-	}
-	traversedPages := make(TraversedPages)
-	steps := make([]*models.DebugStep, request.Depth)
-	filter := NewScraperFilter(
-		robots,
-		request.HeadlessStrategy,
-		logger,
-	)
-	for d := range request.Depth {
-		foundSlice := slices.Collect(maps.Keys(foundURLs))
-		steps[d] = &models.DebugStep{AvailableURLs: foundSlice}
-		var filteredUrls []urls.ScrapedURL
-		filter.Add(foundSlice)
-		// NOTE(nrydanov): If there are no responses, we should not filter
-		if d == 0 {
-			logger.Debugw("First stage of scraping, filtering won't be applied")
-			for _, u := range foundURLs {
-				filteredUrls = append(filteredUrls, u)
-			}
-		} else {
-			var err error
-			logger.Debugw("Performing base URL filtering")
-			// NOTE(nrydanov): This check is required to reduce context length
-			// for the model for costs and quality purposes
-			filteredUrls, err = filter.Filter(
-				steps[d],
-				slices.Collect(maps.Values(foundURLs)),
-				traversedPages,
-			)
-			if err != nil {
-				return traversedPages, steps, errors.New(
-					errors.ErrorTypeUnexpected,
-					"filtering URLs",
-					errors.WithInner(err),
-				)
-			}
-			if config.C.Executor.StableUsefulUrls {
-				slices.SortFunc(filteredUrls, func(a, b urls.ScrapedURL) int {
-					return -strings.Compare(a.FinalURL(), b.FinalURL())
-				})
-			}
-			steps[d].AddPrefilteredURLs(filteredUrls)
-			// NOTE(nrydanov): This condition is required to avoid request
-			// without candidates
-			if len(filteredUrls) != 0 {
-				var prompt string
-				var err error
-				logger.Debugw("Performing LLM URL selection")
-				filteredUrls, prompt, err = ep.llmProcessor.ExtractUsefulUrls(
-					ctx,
-					request.LLMOptions.URLSelectionOptions.Prompt,
-					request.LLMOptions.Model,
-					request.LLMOptions.URLSelectionOptions.Config,
-					filteredUrls,
-				)
-				steps[d].AddLLMData(filteredUrls, prompt)
-				if err != nil {
-					return traversedPages, steps, err
-				}
-			}
-			// NOTE(nrydanov): This is double-check to ensure LLM didn't added
-			// any unexpected URLs
-			logger.Debugw("Performing post-LLM URL filtering")
-			filteredUrls, err = filter.Filter(
-				steps[d],
-				filteredUrls,
-				traversedPages,
-			)
-			if err != nil {
-				return traversedPages, steps, errors.New(
-					errors.ErrorTypeUnexpected,
-					"filtering URLs",
-					errors.WithInner(err),
-				)
-			}
-			filteredUrls = filteredUrls[:min(config.C.Executor.UrlsHardLimit, len(filteredUrls))]
-			// NOTE(nrydanov): If there are no more URLs to process or
-			// we've reached hard limit we'll break the loop here
-			if len(filteredUrls) == 0 {
-				break
-			}
-
-			steps[d].AddSelectedURLs(filteredUrls)
-		}
-		scraped, err := ep.emitIncomingRequests(
-			ctx,
-			filteredUrls,
-			request,
-			domain,
-		)
-		if err != nil {
-			return traversedPages, steps, err
-		}
-		extracted := channels.Map(
-			ctx,
-			scraped,
-			// NOTE(nrydanov): It's better to keep single-thread here as
-			// task is simple
-			1,
-			func(r models.ExecutorResponse) models.ScrapeResponse {
-				if len(r.Responses) == 0 {
-					return models.ScrapeResponse{}
-				}
-				return r.Responses[0]
-			},
-		)
-		foundURLs = map[string]urls.ScrapedURL{}
-		for r := range extracted {
-			for _, u := range r.Parsed.Urls {
-				foundURLs[u.FinalURL()] = u
-			}
-			if d == 0 {
-				if r.Error != nil {
-					return traversedPages, steps, nil
-				}
-
-				mainPage, parseErr := urls.ParseRawURL(r.FinalUrl)
-				if parseErr != nil {
-					return traversedPages, steps, errors.New(
-						errors.ErrorTypeUnexpected,
-						"parsing main page URL",
-						errors.WithInner(parseErr),
-					)
-				}
-				filter.SetMainPageURL(mainPage)
-				r.MainPage = true
-			}
-			traversedPages[r.FinalUrl] = r
-		}
-
-		zap.S().Debugw(fmt.Sprintf("Saved %d responses", len(traversedPages)))
-
 	}
 
-	return traversedPages, steps, nil
+	return models.TaskResult{Result: analysis}, nil
 }
 
 func convertTraversedPages(

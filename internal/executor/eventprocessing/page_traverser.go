@@ -1,0 +1,433 @@
+package eventprocessing
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"crawler/internal/executor/config"
+	"crawler/pkg/errors"
+	"crawler/pkg/models"
+	"crawler/pkg/urls"
+
+	"github.com/temoto/robotstxt"
+	"go.uber.org/zap"
+)
+
+// URLSelectionStrategy defines how URLs are selected at each depth level
+type URLSelectionStrategy interface {
+	SelectURLs(
+		ctx context.Context,
+		depth int,
+		filteredURLs []urls.ScrapedURL,
+		traversedPages TraversedPages,
+		step *models.DebugStep,
+		filter *BaseScraperFilter,
+	) ([]urls.ScrapedURL, error)
+}
+
+// PageTraverser handles the common logic of traversing pages with different URL selection strategies
+type PageTraverser struct {
+	eventProcessor    *EventProcessor
+	logger            *zap.SugaredLogger
+	robots            *robotstxt.RobotsData
+	selectionStrategy URLSelectionStrategy
+}
+
+// TraversalConfig contains configuration for page traversal
+type TraversalConfig struct {
+	StartingURL      string
+	Domain           string
+	Depth            int
+	StableURLs       bool // Whether to apply stable sorting for deterministic results
+	HeadlessStrategy models.HeadlessStrategy
+	Request          models.MapReduceRequest
+}
+
+// TraversalResult contains the results of page traversal
+type TraversalResult struct {
+	TraversedPages TraversedPages
+	DebugSteps     []*models.DebugStep
+	Error          error
+}
+
+func NewPageTraverser(
+	ep *EventProcessor,
+	logger *zap.SugaredLogger,
+	robots *robotstxt.RobotsData,
+	strategy URLSelectionStrategy,
+) *PageTraverser {
+	return &PageTraverser{
+		eventProcessor:    ep,
+		logger:            logger,
+		robots:            robots,
+		selectionStrategy: strategy,
+	}
+}
+
+func (pt *PageTraverser) TraversePages(
+	ctx context.Context,
+	config TraversalConfig,
+) TraversalResult {
+	// Initialize traversal state
+	foundURLs := map[urls.RawURL]urls.ScrapedURL{
+		config.StartingURL: {URL: config.StartingURL, Original: config.StartingURL},
+	}
+	traversedPages := make(TraversedPages)
+	steps := make([]*models.DebugStep, config.Depth)
+	filter := NewBaseScraperFilter(
+		pt.robots,
+		config.HeadlessStrategy,
+		pt.logger,
+	)
+
+	// Main traversal loop
+	for d := range config.Depth {
+		result := pt.processDepthLevel(
+			ctx,
+			d,
+			foundURLs,
+			traversedPages,
+			steps,
+			filter,
+			config,
+		)
+
+		if result.Error != nil {
+			return TraversalResult{
+				TraversedPages: traversedPages,
+				DebugSteps:     steps,
+				Error:          result.Error,
+			}
+		}
+
+		foundURLs = result.NextFoundURLs
+
+		// Break if no more URLs to process
+		if len(foundURLs) == 0 {
+			break
+		}
+	}
+
+	return TraversalResult{
+		TraversedPages: traversedPages,
+		DebugSteps:     steps,
+		Error:          nil,
+	}
+}
+
+type depthProcessingResult struct {
+	NextFoundURLs map[urls.RawURL]urls.ScrapedURL
+	Error         error
+}
+
+func (pt *PageTraverser) processDepthLevel(
+	ctx context.Context,
+	depth int,
+	foundURLs map[urls.RawURL]urls.ScrapedURL,
+	traversedPages TraversedPages,
+	steps []*models.DebugStep,
+	filter *BaseScraperFilter,
+	config TraversalConfig,
+) depthProcessingResult {
+	foundSlice := slices.Collect(maps.Keys(foundURLs))
+	steps[depth] = &models.DebugStep{AvailableURLs: foundSlice}
+
+	pt.logger.Debugw(
+		"Started new stage of scraping",
+		"depth", depth,
+		"n_responses", len(traversedPages),
+	)
+
+	filter.Add(foundSlice)
+	filteredURLs, err := pt.applyBaseFiltering(depth, foundURLs, traversedPages, filter, steps[depth])
+	if err != nil {
+		return depthProcessingResult{Error: err}
+	}
+
+	// Preprocess URLs before strategy selection
+	filteredURLs = pt.preprocess(filteredURLs, config.StableURLs)
+
+	// Apply URL selection strategy
+	selectedURLs, err := pt.selectionStrategy.SelectURLs(
+		ctx,
+		depth,
+		filteredURLs,
+		traversedPages,
+		steps[depth],
+		filter,
+	)
+	if err != nil {
+		return depthProcessingResult{Error: err}
+	}
+
+	// Postprocess URLs after strategy selection
+	selectedURLs = pt.postprocess(selectedURLs, config.StableURLs)
+
+	if len(selectedURLs) == 0 {
+		return depthProcessingResult{NextFoundURLs: map[urls.RawURL]urls.ScrapedURL{}}
+	}
+
+	steps[depth].AddSelectedURLs(selectedURLs)
+	pt.logger.Debugw("Selected URLs for scraping", "count", len(selectedURLs), "urls", selectedURLs)
+
+	// Emit requests and process responses
+	return pt.processRequests(ctx, depth, selectedURLs, traversedPages, filter, config)
+}
+
+func (pt *PageTraverser) applyBaseFiltering(
+	depth int,
+	foundURLs map[urls.RawURL]urls.ScrapedURL,
+	traversedPages TraversedPages,
+	filter *BaseScraperFilter,
+	step *models.DebugStep,
+) ([]urls.ScrapedURL, error) {
+	var filteredURLs []urls.ScrapedURL
+
+	if depth == 0 {
+		// First level: no filtering, use main page URL
+		for _, u := range foundURLs {
+			filteredURLs = append(filteredURLs, u)
+		}
+	} else {
+		// Apply base filtering for subsequent levels
+		var err error
+		filteredURLs, err = filter.Filter(
+			step,
+			slices.Collect(maps.Values(foundURLs)),
+			traversedPages,
+		)
+		if err != nil {
+			return nil, errors.New(
+				errors.ErrorTypeUnexpected,
+				"filtering URLs",
+				errors.WithInner(err),
+			)
+		}
+		step.AddPrefilteredURLs(filteredURLs)
+	}
+
+	return filteredURLs, nil
+}
+
+func (pt *PageTraverser) preprocess(
+	urlsList []urls.ScrapedURL,
+	stableURLs bool,
+) []urls.ScrapedURL {
+	// Apply stable sorting before strategy selection for deterministic results
+	if stableURLs {
+		slices.SortFunc(urlsList, func(a, b urls.ScrapedURL) int {
+			return -strings.Compare(a.FinalURL(), b.FinalURL())
+		})
+	}
+
+	return urlsList
+}
+
+func (pt *PageTraverser) postprocess(
+	urlsList []urls.ScrapedURL,
+	stableURLs bool,
+) []urls.ScrapedURL {
+	// Apply stable sorting after strategy selection if needed
+	if stableURLs {
+		slices.SortFunc(urlsList, func(a, b urls.ScrapedURL) int {
+			return -strings.Compare(a.FinalURL(), b.FinalURL())
+		})
+	}
+
+	// Apply hard limit (safety limit that overrides everything)
+	if len(urlsList) > config.C.Executor.UrlsHardLimit {
+		urlsList = urlsList[:config.C.Executor.UrlsHardLimit]
+	}
+
+	return urlsList
+}
+
+func (pt *PageTraverser) processRequests(
+	ctx context.Context,
+	depth int,
+	selectedURLs []urls.ScrapedURL,
+	traversedPages TraversedPages,
+	filter *BaseScraperFilter,
+	config TraversalConfig,
+) depthProcessingResult {
+	// Emit scraping requests
+	scraped, err := pt.eventProcessor.emitIncomingRequests(
+		ctx,
+		selectedURLs,
+		config.Request,
+		config.Domain,
+	)
+	if err != nil {
+		return depthProcessingResult{Error: err}
+	}
+
+	// Process responses
+	nextFoundURLs := map[urls.RawURL]urls.ScrapedURL{}
+
+	for resp := range scraped {
+		if resp.Error != nil {
+			return depthProcessingResult{Error: resp.Error}
+		}
+
+		if len(resp.Responses) == 0 {
+			return depthProcessingResult{
+				Error: errors.New(
+					errors.ErrorTypeUnexpected,
+					"no responses from scraper with empty error",
+				),
+			}
+		}
+
+		r := resp.Responses[0]
+
+		// Handle first depth specially
+		if depth == 0 {
+			if err := pt.handleMainPage(r, filter); err != nil {
+				return depthProcessingResult{Error: err}
+			}
+			r.MainPage = true
+		}
+
+		// Store response
+		traversedPages[r.FinalUrl] = r
+
+		// Extract URLs for next iteration
+		for _, u := range r.Parsed.Urls {
+			nextFoundURLs[u.FinalURL()] = u
+		}
+	}
+
+	pt.logger.Debugw(fmt.Sprintf("Processed %d responses", len(traversedPages)))
+
+	return depthProcessingResult{
+		NextFoundURLs: nextFoundURLs,
+		Error:         nil,
+	}
+}
+
+func (pt *PageTraverser) handleMainPage(
+	response models.ScrapeResponse,
+	filter *BaseScraperFilter,
+) error {
+	if response.Error != nil {
+		return nil // Allow main page errors to be handled by caller
+	}
+
+	mainPage, parseErr := urls.ParseRawURL(response.FinalUrl)
+	if parseErr != nil {
+		return errors.New(
+			errors.ErrorTypeUnexpected,
+			"parsing main page URL",
+			errors.WithInner(parseErr),
+		)
+	}
+
+	filter.SetMainPageURL(mainPage)
+	return nil
+}
+
+// WebVerificationStrategy implements URLSelectionStrategy for web verification
+type WebVerificationStrategy struct {
+	maxUsefulUrls int
+}
+
+func NewWebVerificationStrategy(maxUsefulUrls int) *WebVerificationStrategy {
+	return &WebVerificationStrategy{
+		maxUsefulUrls: maxUsefulUrls,
+	}
+}
+
+func (wv *WebVerificationStrategy) SelectURLs(
+	ctx context.Context,
+	depth int,
+	filteredURLs []urls.ScrapedURL,
+	traversedPages TraversedPages,
+	step *models.DebugStep,
+	filter *BaseScraperFilter,
+) ([]urls.ScrapedURL, error) {
+	if depth == 0 {
+		return filteredURLs, nil
+	}
+
+	// Use priority-based selection for web verification with maxUsefulUrls limit
+	return urls.GetPriorityLinks(filteredURLs, wv.maxUsefulUrls), nil
+}
+
+// LLMStrategy implements URLSelectionStrategy for LLM-based selection
+type LLMStrategy struct {
+	llmProcessor  LLMProcessor
+	request       *models.LLMExecutorRequest
+	maxUsefulUrls int
+}
+
+func NewLLMStrategy(llmProcessor LLMProcessor, request *models.LLMExecutorRequest, maxUsefulUrls int) *LLMStrategy {
+	return &LLMStrategy{
+		llmProcessor:  llmProcessor,
+		request:       request,
+		maxUsefulUrls: maxUsefulUrls,
+	}
+}
+
+func (llm *LLMStrategy) SelectURLs(
+	ctx context.Context,
+	depth int,
+	filteredURLs []urls.ScrapedURL,
+	traversedPages TraversedPages,
+	step *models.DebugStep,
+	filter *BaseScraperFilter,
+) ([]urls.ScrapedURL, error) {
+	if depth == 0 {
+		return filteredURLs, nil
+	}
+
+	if len(filteredURLs) == 0 {
+		return filteredURLs, nil
+	}
+
+	// Apply LLM-based URL selection
+	selectedURLs, prompt, err := llm.llmProcessor.ExtractUsefulUrls(
+		ctx,
+		llm.request.LLMOptions.URLSelectionOptions.Prompt,
+		llm.request.LLMOptions.Model,
+		llm.request.LLMOptions.URLSelectionOptions.Config,
+		filteredURLs,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	step.AddLLMData(selectedURLs, prompt)
+
+	// Apply post-LLM filtering to ensure LLM didn't add unexpected URLs
+	selectedURLs, err = filter.Filter(step, selectedURLs, traversedPages)
+	if err != nil {
+		return nil, errors.New(
+			errors.ErrorTypeUnexpected,
+			"post-LLM filtering URLs",
+			errors.WithInner(err),
+		)
+	}
+
+	// Apply maxUsefulUrls limit for LLM strategy
+	if len(selectedURLs) > llm.maxUsefulUrls {
+		selectedURLs = selectedURLs[:llm.maxUsefulUrls]
+	}
+
+	return selectedURLs, nil
+}
+
+// LLMProcessor interface to avoid circular dependencies
+type LLMProcessor interface {
+	ExtractUsefulUrls(
+		ctx context.Context,
+		prompt string,
+		model string,
+		config json.RawMessage,
+		urls []urls.ScrapedURL,
+	) ([]urls.ScrapedURL, string, error)
+}

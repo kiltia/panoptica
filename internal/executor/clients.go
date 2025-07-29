@@ -34,7 +34,8 @@ type ClientContainer struct {
 	Cfg config.Config
 }
 
-func (c *ClientContainer) InitRedisClient(ctx context.Context) {
+func (c *ClientContainer) InitRedisClient(ctx context.Context) error {
+	var initErr error
 	c.Redis.init.Do(func() {
 		zap.S().Info(
 			"Initializing Redis client",
@@ -54,17 +55,17 @@ func (c *ClientContainer) InitRedisClient(ctx context.Context) {
 
 		result := c.Redis.Client.Ping(ctx)
 		if result.Err() != nil || result.Val() != "PONG" {
-			zap.S().Fatalw(
-				"establishing connection to Redis",
-				"error", result.Err(),
-			)
+			initErr = fmt.Errorf("establishing connection to Redis: %w", result.Err())
+			return
 		}
 
 		zap.S().Info("Redis client initialized")
 	})
+	return initErr
 }
 
-func (c *ClientContainer) InitOpenAIClient() {
+func (c *ClientContainer) InitOpenAIClient() error {
+	var initErr error
 	c.OpenAI.init.Do(func() {
 		zap.S().Info(
 			"Initializing OpenAI client",
@@ -83,13 +84,13 @@ func (c *ClientContainer) InitOpenAIClient() {
 			},
 		)
 		if err != nil {
-			zap.S().Fatalw(
-				"initializing OpenAI client",
-				"error", err,
-			)
+			initErr = fmt.Errorf("initializing OpenAI client: %w", err)
+			return
 		}
 		c.OpenAI.Client = &client
+		zap.S().Info("OpenAI client initialized")
 	})
+	return initErr
 }
 
 func (c *ClientContainer) initGeminiClient() {
