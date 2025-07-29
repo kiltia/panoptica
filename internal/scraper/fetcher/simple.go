@@ -61,11 +61,7 @@ func NewSimpleFetcher(
 	}
 	jar, err := cookiejar.New(&options)
 	if err != nil {
-		zap.S().Errorw(
-			"initializing cookie jar",
-			"error", err,
-		)
-		return nil, err
+		return nil, fmt.Errorf("initializing cookie jar: %w", err)
 	}
 
 	// main HTTP client
@@ -319,11 +315,7 @@ func (f *SimpleFetcher) Do(
 				prevUrl = currUrl
 				currUrl, err = urls.ParseRawURL(data.Headers.Get("Location"))
 				if err != nil {
-					zap.S().Errorw(
-						"Error retrieving redirect location from headers after GET",
-						"error", err,
-					)
-					errCh <- err
+					errCh <- fmt.Errorf("error retrieving redirect location from headers after GET: %w", err)
 					return
 				}
 

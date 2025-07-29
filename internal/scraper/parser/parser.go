@@ -41,7 +41,7 @@ func (p *Parser) FullParse(
 		data, err = p.htmlParser.Parse(content, url)
 		// NOTE(evgenymng): possibly more parsers here
 	default:
-		zap.S().Errorw("Unexpected parser type", "parser", string(cparser))
+		// Error will be logged in error hook
 	}
 	if err != nil {
 		return models.ParserResult{}, err

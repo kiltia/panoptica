@@ -248,10 +248,6 @@ func (f *HeadlessFetcher) Do(
 	err error,
 ) {
 	if f == nil {
-		zap.S().Error(
-			"Attempt to perform headless browser fetch, " +
-				"when it wasn't enabled in the first place.",
-		)
 		return data, errors.New(
 			errors.ErrorTypeFeature,
 			"Attempt to perform headless browser fetch, when it wasn't enabled in the first place",
