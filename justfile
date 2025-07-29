@@ -5,26 +5,34 @@ port := '8012'
 url := 'apple.com'
 force_refresh := 'true'
 headless_browser := 'false'
-mode := 'llm'
 polite := 'false'
 
 
-parse-test:
+single-test:
     http GET {{host}}:{{port}}/parse \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='{{url}}' \
         headless_browser=={{headless_browser}} \
         force_refresh=={{force_refresh}} \
-        mode=={{mode}} \
         polite=={{polite}}
 
-llm-test:
-    http POST {{host}}:{{port}}/parse \
+wv-test:
+    http GET {{host}}:{{port}}/parse-wv \
         api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='{{url}}' \
         headless_browser=={{headless_browser}} \
         force_refresh=={{force_refresh}} \
-        mode==llm \
+        polite=={{polite}} \
+        max_useful_urls==20 \
+        depth==3
+
+
+llm-test:
+    http POST {{host}}:{{port}}/parse-llm \
+        api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
+        url=='{{url}}' \
+        headless_browser=={{headless_browser}} \
+        force_refresh=={{force_refresh}} \
         max_useful_urls==20 \
         depth==3 \
         polite=={{polite}} < examples/llm.json
