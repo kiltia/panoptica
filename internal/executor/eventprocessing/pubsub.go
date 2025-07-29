@@ -21,10 +21,10 @@ func (ep *EventProcessor) handlePubsubMessage(
 	zap.S().Debugw("Got message from pubsub", "message", string(msg))
 
 	if err := json.Unmarshal(msg, &resp); err != nil {
-		return nil, errors.NewPubsubProviderError(
+		return nil, errors.New(
+			errors.ErrorTypeUnexpected,
 			"Error while unmarshalling message",
-			nil,
-			err,
+			errors.WithInner(err),
 		)
 	}
 
@@ -40,10 +40,10 @@ func (ep *EventProcessor) handlePubsubMessage(
 	zap.S().
 		Debugw("Got response from storage provider", "response", string(body))
 	if err != nil {
-		return nil, errors.NewStorageProviderError(
+		return nil, errors.New(
+			errors.ErrorTypeComponent,
 			"Error while getting response",
-			nil,
-			err,
+			errors.WithErrorCode(errors.ErrorCodeStorageError),
 		)
 	}
 	logger.Debug("Handler got response from storage provider")

@@ -27,19 +27,21 @@ func (ep *EventProcessor) handleScraperResponse(
 
 	err := ep.state.ClearRequestData(ctx, event.Domain, event.RequestID)
 	if err != nil {
-		return errors.NewStateProviderError(
+		return errors.New(
+			errors.ErrorTypeComponent,
 			"Error while clearing request data",
-			nil,
-			err,
+			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodeEventProviderError),
 		)
 	}
 
 	requestID, err := ep.state.GetNextRequest(ctx, event.Domain)
 	if err != nil {
-		return errors.NewStateProviderError(
+		return errors.New(
+			errors.ErrorTypeComponent,
 			"Error while getting next request",
-			nil,
-			err,
+			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 		)
 	}
 
@@ -51,10 +53,10 @@ func (ep *EventProcessor) handleScraperResponse(
 				Domain:    event.Domain,
 			},
 		); err != nil {
-			return errors.NewEventProviderError(
+			return errors.New(
+				errors.ErrorTypeComponent,
 				"Error while firing crawler request",
-				nil,
-				err,
+				errors.WithInner(err),
 			)
 		}
 	}
@@ -100,10 +102,10 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	rawBody, err := ep.state.GetRequestBody(ctx, event.RequestID)
 	if err != nil {
-		err = errors.NewStateProviderError(
+		err = errors.New(
+			errors.ErrorTypeComponent,
 			"Error while getting request body from state",
-			nil,
-			err,
+			errors.WithInner(err),
 		)
 		return err
 	} else {
@@ -111,9 +113,12 @@ func (ep *EventProcessor) handleScraperRequest(
 	}
 
 	if err = json.Unmarshal(rawBody, &body); err != nil {
-		err = errors.NewStateProviderError(
+		err = errors.New(
+			errors.ErrorTypeComponent,
 			"Error while unmarshalling request body",
-			nil, err)
+			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
+		)
 		return err
 	}
 
@@ -121,10 +126,11 @@ func (ep *EventProcessor) handleScraperRequest(
 		ctx,
 		body.URL,
 	); err != nil {
-		err = errors.NewStateProviderError(
+		err = errors.New(
+			errors.ErrorTypeComponent,
 			"Error while adding active request to state",
-			nil,
-			err,
+			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 		)
 		return err
 	}
@@ -142,18 +148,21 @@ func (ep *EventProcessor) handleScraperRequest(
 		body,
 	)
 	if err != nil {
-		err = errors.NewTaskExecutorError(
+		err = errors.New(
+			errors.ErrorTypeComponent,
 			"Task executor failed to perform request",
-			nil,
-			err,
+			errors.WithInner(err),
 		)
 		return err
 	}
 
 	if err = ep.storage.SaveResponse(ctx, event.RequestID, rawResponse); err != nil {
-		err = errors.NewStorageProviderError(
+		err = errors.New(
+			errors.ErrorTypeComponent,
 			"Error while saving response to storage",
-			nil, err)
+			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodeStorageError),
+		)
 		return err
 	} else {
 		logger.Debug("Response is saved")
@@ -166,9 +175,10 @@ func (ep *EventProcessor) handleScraperRequest(
 			Domain:    event.Domain,
 		},
 	); err != nil {
-		err = errors.NewEventProviderError(
+		err = errors.New(
+			errors.ErrorTypeComponent,
 			"Error while firing scraper response event to event provider",
-			nil, err)
+			nil, errors.WithInner(err))
 		return err
 	}
 
@@ -192,10 +202,10 @@ func (ep *EventProcessor) handleIncomingRequest(
 		return models.ExecutorResponse{
 			Responses: []models.ScrapeResponse{
 				{
-					Error: errors.NewBadRequestError(
-						errors.ErrorCodeInvalidUrl,
-						validateErr.Error(),
-						nil,
+					Error: errors.New(
+						errors.ErrorTypeBadRequest,
+						fmt.Errorf("validating URL: %w", validateErr.Error()).
+							Error(),
 					),
 				},
 			},

@@ -43,7 +43,7 @@ func GetHandler(
 		return llmHandler, nil
 	default:
 		zap.S().Warnw("Unexpected execution mode", "mode", mode)
-		return nil, errors.NewUnexpectedError("Unexpected execution mode", nil)
+		return nil, errors.New(errors.ErrorTypeUnexpected, "Unexpected execution mode")
 	}
 }
 
@@ -77,10 +77,11 @@ func singleHandler(
 			Responses: []models.ScrapeResponse{*resp},
 		}
 	}); err != nil {
-		return models.ExecutorResponse{Error: errors.NewPubsubProviderError(
+		return models.ExecutorResponse{Error: errors.New(
+			errors.ErrorTypeComponent,
 			"Error while subscribing to response",
-			nil,
-			err,
+			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodePubsubError),
 		)}
 	}
 
@@ -108,9 +109,10 @@ func singleHandler(
 	}
 	select {
 	case <-ctx.Done():
-		return models.ExecutorResponse{Error: errors.NewExecutorTimeoutError(
+		return models.ExecutorResponse{Error: errors.New(
+			errors.ErrorTypeUnexpected,
 			"Response subscription is expired",
-			nil,
+			errors.WithErrorCode(errors.ErrorCodeExecutorTimeout),
 		)}
 	case resp := <-middlewareCh:
 		logger.Debug("Handler got response from subscription")
@@ -169,10 +171,10 @@ func webVerificationHandler(
 			if err != nil {
 				return models.ExecutorResponse{
 					Responses: convertTraversedPages(traversedPages),
-					Error: errors.NewUnexpectedError(
+					Error: errors.New(
+						errors.ErrorTypeUnexpected,
 						"Error while filtering URLs",
-						nil,
-						err,
+						errors.WithInner(err),
 					),
 				}
 			}
@@ -213,9 +215,9 @@ func webVerificationHandler(
 			if len(resp.Responses) == 0 {
 				return models.ExecutorResponse{
 					Responses: convertTraversedPages(traversedPages),
-					Error: errors.NewUnexpectedError(
+					Error: errors.New(
+						errors.ErrorTypeUnexpected,
 						"No responses from Scraper with empty error",
-						nil,
 					),
 				}
 			}
@@ -229,10 +231,10 @@ func webVerificationHandler(
 				if parseErr != nil {
 					return models.ExecutorResponse{
 						Responses: convertTraversedPages(traversedPages),
-						Error: errors.NewUnexpectedError(
+						Error: errors.New(
+							errors.ErrorTypeUnexpected,
 							"Error while parsing main page URL",
-							nil,
-							parseErr,
+							errors.WithInner(parseErr),
 						),
 					}
 				}
@@ -268,10 +270,9 @@ func llmHandler(
 	// Preconditions
 	if !ep.llmProcessor.Available() {
 		return models.ExecutorResponse{
-			Error: errors.NewFeatureError(
-				"llm_not_enabled",
+			Error: errors.New(
+				errors.ErrorTypeFeature,
 				"LLM processor is disabled at startup",
-				nil,
 			),
 		}
 	}
@@ -324,11 +325,7 @@ func llmHandler(
 	if err != nil {
 		return models.ExecutorResponse{
 			Responses: convertTraversedPages(traversedPages),
-			Error: errors.NewLLMError(
-				"Error while extracting useful urls",
-				nil,
-				err,
-			),
+			Error:     err,
 			ExecutionResult: models.Result{
 				DebugInfo: steps,
 			},
@@ -417,9 +414,10 @@ func llmProcessingStep(
 		if chunk.ChunkData == "" {
 			return models.TaskResult{
 				SourceURL: chunk.FinalURL,
-				Error: errors.NewLLMError(
+				Error: errors.New(
+					errors.ErrorTypeComponent,
 					"LLM task failed, got empty response",
-					nil,
+					errors.WithErrorCode(errors.ErrorCodeLLMError),
 				),
 			}
 		}
@@ -433,11 +431,7 @@ func llmProcessingStep(
 		if err != nil {
 			return models.TaskResult{
 				SourceURL: chunk.FinalURL,
-				Error: errors.NewLLMError(
-					"Failed to process page",
-					nil,
-					err,
-				),
+				Error:     err,
 			}
 		} else {
 			return models.TaskResult{SourceURL: chunk.FinalURL, Result: resp}
@@ -467,11 +461,7 @@ func llmProcessingStep(
 	)
 	if err != nil {
 		zap.S().Errorw("Error while processing LLM results", "error", err)
-		return results, models.TaskResult{Error: errors.NewLLMError(
-			"Error while processing LLM results",
-			nil,
-			err,
-		)}, nil
+		return results, models.TaskResult{Error: err}, nil
 	} else {
 		return results, models.TaskResult{Result: analysis}, err
 	}
@@ -518,10 +508,10 @@ func traversePagesWithLLM(
 				traversedPages,
 			)
 			if err != nil {
-				return traversedPages, steps, errors.NewUnexpectedError(
+				return traversedPages, steps, errors.New(
+					errors.ErrorTypeUnexpected,
 					"Error while filtering URLs",
-					nil,
-					err,
+					errors.WithInner(err),
 				)
 			}
 			if config.C.Executor.StableUsefulUrls {
@@ -545,7 +535,7 @@ func traversePagesWithLLM(
 				)
 				steps[d].AddLLMData(filteredUrls, prompt)
 				if err != nil {
-					return traversedPages, steps, errors.NewLLMError("Error while extracting useful urls", nil, err)
+					return traversedPages, steps, err
 				}
 			}
 			// NOTE(nrydanov): This is double-check to ensure LLM didn't added
@@ -557,10 +547,10 @@ func traversePagesWithLLM(
 				traversedPages,
 			)
 			if err != nil {
-				return traversedPages, steps, errors.NewUnexpectedError(
+				return traversedPages, steps, errors.New(
+					errors.ErrorTypeUnexpected,
 					"Error while filtering URLs",
-					nil,
-					err,
+					errors.WithInner(err),
 				)
 			}
 			filteredUrls = filteredUrls[:min(config.C.Executor.UrlsHardLimit, len(filteredUrls))]
@@ -606,10 +596,10 @@ func traversePagesWithLLM(
 
 				mainPage, parseErr := urls.ParseRawURL(r.FinalUrl)
 				if parseErr != nil {
-					return traversedPages, steps, errors.NewUnexpectedError(
+					return traversedPages, steps, errors.New(
+						errors.ErrorTypeUnexpected,
 						"Error while parsing main page URL",
-						nil,
-						parseErr,
+						errors.WithInner(parseErr),
 					)
 				}
 				filter.SetMainPageURL(mainPage)

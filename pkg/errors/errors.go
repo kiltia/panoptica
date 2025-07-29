@@ -2,13 +2,71 @@ package errors
 
 import (
 	"fmt"
-
-	"go.uber.org/zap"
 )
 
 type ErrorType string
 
 type ErrorCode string
+
+const (
+	ErrorTypeNone          ErrorType = ""
+	ErrorTypeUnexpected    ErrorType = "unexpected"
+	ErrorTypeFeature       ErrorType = "feature"
+	ErrorTypeComponent     ErrorType = "component"
+	ErrorTypeNetwork       ErrorType = "network"
+	ErrorTypeContent       ErrorType = "content"
+	ErrorTypeBadStatusCode ErrorType = "bad_status_code"
+	ErrorTypeBadRequest    ErrorType = "bad_request"
+)
+
+const (
+
+	// type: Component
+	ErrorCodeEventProviderError ErrorCode = "event_provider_error"
+	ErrorCodeTaskExecutorError  ErrorCode = "task_executor_error"
+	ErrorCodeStateProviderError ErrorCode = "state_provider_error"
+	ErrorCodeStorageError       ErrorCode = "storage_provider_error"
+	ErrorCodePubsubError        ErrorCode = "pubsub_provider_error"
+	ErrorCodeLLMError           ErrorCode = "llm_error"
+
+	// type: Content
+	ErrorCodeDecodeError         ErrorCode = "decode_error"
+	ErrorCodeInvalidByte         ErrorCode = "invalid_byte"
+	ErrorCodeRobotsTxtParseError ErrorCode = "robots_txt_parse_error"
+	ErrorCodeDisallowed          ErrorCode = "disallowed"
+	ErrorCodeBadStatus           ErrorCode = "bad_status_code"
+	ErrorCodeCloudflareBan       ErrorCode = "cloudflare_ban"
+
+	// type: Network
+	ErrorCodeDnsNotFound           ErrorCode = "dns_not_found"
+	ErrorCodeNetOpFailed           ErrorCode = "network_operation_failed"
+	ErrorCodeAddressError          ErrorCode = "address_error"
+	ErrorCodeTooManyRedirects      ErrorCode = "too_many_redirects"
+	ErrorCodeStatusForbidden       ErrorCode = "status_forbidden"
+	ErrorCodeStatusTooManyRequests ErrorCode = "status_too_many_requests"
+	ErrorCodeBlockedByClient       ErrorCode = "blocked_by_client"
+
+	// type: Timeout
+	ErrorCodeSimpleTimeout   ErrorCode = "simple_timeout"
+	ErrorCodeHeadlessTimeout ErrorCode = "headless_timeout"
+	ErrorCodeExecutorTimeout ErrorCode = "executor_timeout"
+
+	// type: SSL
+	ErrorCodeCertificateError ErrorCode = "certificate_error"
+
+	// type: Feature
+	ErrorCodeHeadlessNotEnabled    ErrorCode = "headless_not_enabled"
+	ErrorCodeFeatureNotImplemented ErrorCode = "feature_not_implemented"
+
+	// type: BadRequest
+	ErrorCodeInvalidUrl    ErrorCode = "invalid_url"
+	ErrorCodeInvalidApiKey ErrorCode = "invalid_api_key"
+	// TODO(nrydanov): Remove this... and current log level changing logic
+	ErrorCodeLogLevelAlreadyChanged ErrorCode = "log_level_already_changed"
+	ErrorCodeValidationError        ErrorCode = "validation_error"
+)
+
+type Opt func(*CrawlerError)
 
 // A struct, which holds information about any error
 // scraper might potentially produce.
@@ -24,7 +82,6 @@ type CrawlerError struct {
 }
 
 func (e *CrawlerError) ToMap() map[string]any {
-	zap.S().Debugw("Converting error to map", "error", e.Error())
 	result := make(map[string]any)
 	result["error_type"] = e.Type
 	result["code"] = e.Code
@@ -39,17 +96,18 @@ func (e *CrawlerError) ToMap() map[string]any {
 // Implement the [error] interface.
 func (e *CrawlerError) Error() string {
 	s := fmt.Sprintf(
-		"crawler error, type: %q, code: %q, retryable: %T",
-		e.Type, e.Code, e.Retryable,
+		"crawler error, type: %q",
+		e.Type,
 	)
+	if e.Code != "" {
+		s += fmt.Sprintf(", code: %q", e.Code)
+	}
+	s += fmt.Sprintf(", retryable: %T", e.Retryable)
 	if e.Reason != "" {
 		s += fmt.Sprintf(", reason: %q", e.Reason)
 	}
 	if e.DebugInfo != nil {
 		s += fmt.Sprintf(", debug info: %+v", e.DebugInfo)
-	}
-	if e.ErrorRepr != "" {
-		s += fmt.Sprintf(", error repr: %q", e.ErrorRepr)
 	}
 	if e.Inner != nil {
 		s += ", caused by"
@@ -72,24 +130,55 @@ func (e *CrawlerError) Unwrap() []error {
 // It is recommended that you use one of the already
 // defined constructors for your specific scenario,
 // or define a new one.
-func New(
-	etype ErrorType,
-	code ErrorCode,
-	reason string,
-	retryable bool,
-	needHeadless bool,
-	debugInfo map[string]any,
-	inner ...error,
-) *CrawlerError {
-	c := &CrawlerError{
-		Type:           etype,
-		Code:           code,
-		Reason:         reason,
-		DebugInfo:      debugInfo,
-		Retryable:      retryable,
-		HeadlessNeeded: needHeadless,
-		Inner:          inner,
+func New(errorType ErrorType, reason string, opts ...Opt) *CrawlerError {
+	ce := &CrawlerError{
+		Type:   errorType,
+		Reason: reason,
 	}
-	c.ErrorRepr = c.Error()
-	return c
+	for _, o := range opts {
+		o(ce)
+	}
+	return ce
+}
+
+func WithErrorCode(code ErrorCode) Opt {
+	return func(e *CrawlerError) {
+		e.Code = code
+	}
+}
+
+func WithReason(reason string) Opt {
+	return func(e *CrawlerError) {
+		e.Reason = reason
+	}
+}
+
+func WithDebugInfo(debugInfo map[string]any) Opt {
+	return func(e *CrawlerError) {
+		e.DebugInfo = debugInfo
+	}
+}
+
+func WithRetryable() Opt {
+	return func(e *CrawlerError) {
+		e.Retryable = true
+	}
+}
+
+func WithHeadlessNeeded() Opt {
+	return func(e *CrawlerError) {
+		e.HeadlessNeeded = true
+	}
+}
+
+func WithInner(inner ...error) Opt {
+	return func(e *CrawlerError) {
+		e.Inner = inner
+	}
+}
+
+func (e *CrawlerError) AddOpts(opts ...Opt) {
+	for _, o := range opts {
+		o(e)
+	}
 }

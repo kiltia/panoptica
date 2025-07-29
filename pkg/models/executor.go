@@ -8,7 +8,6 @@ import (
 	"reflect"
 	"slices"
 
-	"crawler/pkg/errors"
 	"crawler/pkg/urls"
 	"crawler/pkg/util/functools"
 
@@ -39,10 +38,10 @@ type TaskOptions struct {
 }
 
 type TaskResult struct {
-	SourceURL   string               `json:"source_url"`
-	OriginalURL string               `json:"original_url"`
-	Result      json.RawMessage      `json:"result"`
-	Error       *errors.CrawlerError `json:"error"`
+	SourceURL   string          `json:"source_url"`
+	OriginalURL string          `json:"original_url"`
+	Result      json.RawMessage `json:"result"`
+	Error       error           `json:"error"`
 }
 
 type DebugStep struct {

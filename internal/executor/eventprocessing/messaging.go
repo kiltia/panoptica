@@ -33,23 +33,30 @@ func (ep *EventProcessor) emitScraperRequest(
 		requestEvent.RequestID,
 	)
 	if err != nil {
-		return errors.NewStateProviderError(
-			"Got an error while trying to lock domain",
-			nil,
-			err,
+		return errors.New(
+			errors.ErrorTypeComponent,
+			"got an error while trying to lock domain",
+			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 		)
 	}
 	if locked || !domainLock {
 		if err := ep.eventProvider.FireScraperRequest(logger, requestEvent); err != nil {
-			return errors.NewEventProviderError(
-				"Failed to fire crawler request",
-				nil,
-				err,
+			return errors.New(
+				errors.ErrorTypeComponent,
+				"failed to fire crawler request",
+				errors.WithErrorCode(errors.ErrorCodeEventProviderError),
+				errors.WithInner(err),
 			)
 		}
 	} else {
 		if err := ep.state.AddPendingRequests(ctx, []uuid.UUID{requestEvent.RequestID}, requestEvent.Domain); err != nil {
-			return errors.NewStateProviderError("Failed to add pending request", nil, err)
+			return errors.New(
+				errors.ErrorTypeComponent,
+				"Failed to add pending request",
+				errors.WithErrorCode(errors.ErrorCodeStateProviderError),
+				errors.WithInner(err),
+			)
 		}
 	}
 
@@ -83,10 +90,11 @@ func (ep *EventProcessor) emitIncomingRequests(
 			serializedBody,
 			domain,
 		); err != nil {
-			return nil, errors.NewStateProviderError(
+			return nil, errors.New(
+				errors.ErrorTypeComponent,
 				"Error while saving request body",
-				nil,
-				err,
+				errors.WithInner(err),
+				errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 			)
 		}
 
@@ -96,10 +104,10 @@ func (ep *EventProcessor) emitIncomingRequests(
 				Request:    &newRequest,
 				CallbackCh: chs[i],
 			}); err != nil {
-			return nil, errors.NewEventProviderError(
+			return nil, errors.New(
+				errors.ErrorTypeComponent,
 				"Error while firing crawler request",
-				nil,
-				err,
+				errors.WithInner(err),
 			)
 		}
 	}

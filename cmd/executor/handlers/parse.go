@@ -68,8 +68,10 @@ func submitAndWait(
 		}
 		return &r, nil
 	case <-c.Done():
-		return nil, errors.NewExecutorTimeoutError(
+		return nil, errors.New(
+			errors.ErrorTypeUnexpected,
 			"Handler context has expired, request is timed out",
+			errors.WithErrorCode(errors.ErrorCodeExecutorTimeout),
 			nil,
 		)
 	}

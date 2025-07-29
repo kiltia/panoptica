@@ -12,13 +12,9 @@ import (
 func ErrorHook(logger *zap.SugaredLogger) func(*gin.Context, error) (int, any) {
 	return func(c *gin.Context, e error) (int, any) {
 		logger.Error(e)
-		if stderrors.Is(e, &tonic.BindError{}) {
-			return http.StatusBadRequest, NewBadRequestError(
-				ErrorCodeValidationError,
-				"Incoming request is invalid",
-				nil,
-				e,
-			)
+		var be tonic.BindError
+		if stderrors.As(e, &be) {
+			return http.StatusBadRequest, New(ErrorTypeBadRequest, e.Error())
 		} else if cerr, ok := e.(*CrawlerError); ok {
 			payload := cerr.ToMap()
 			if cerr.Type == ErrorTypeUnexpected {
@@ -27,7 +23,9 @@ func ErrorHook(logger *zap.SugaredLogger) func(*gin.Context, error) (int, any) {
 				return http.StatusOK, payload
 			}
 		}
-		return http.StatusInternalServerError, NewUnexpectedError("Catched unexpected error", nil, e)
+		return http.StatusInternalServerError, New(
+			ErrorTypeUnexpected,
+			e.Error(),
+		)
 	}
-
 }

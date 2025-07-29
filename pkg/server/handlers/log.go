@@ -44,7 +44,7 @@ func LogHandler(
 		for {
 			old := cfg.Log.Active.Load()
 			if old {
-				return errors.NewBadRequestError(
+				return errors.New(
 					"log_level_already_switched",
 					"Logging is already changed via API, try again later",
 					nil,

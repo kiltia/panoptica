@@ -72,11 +72,10 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	if err != nil {
 		zap.S().
 			Errorw("Error while deserializing schema to genai.Schema", "err", err)
-		return nil, "", errors.NewBadRequestError(
-			"invalid_argument",
+		return nil, "", errors.New(
+			errors.ErrorTypeBadRequest,
 			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
-			nil,
-			err,
+			errors.WithInner(err),
 		)
 	}
 
@@ -142,9 +141,11 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 			"Error while unmarshalling response, no URLs will be returned",
 			"error", err,
 		)
-		return []urls.ScrapedURL{}, processed, errors.NewLLMError(
+		return []urls.ScrapedURL{}, processed, errors.New(
+			errors.ErrorTypeComponent,
 			"LLM response is not valid JSON",
-			map[string]any{"response": string(text)},
+			errors.WithDebugInfo(map[string]any{"response": string(text)}),
+			errors.WithErrorCode(errors.ErrorCodeLLMError),
 		)
 	}
 
@@ -177,11 +178,10 @@ func (gp *GeminiProcessor) Process(
 	if err != nil {
 		zap.S().
 			Errorw("Error while deserializing schema to genai.Schema", "err", err)
-		return nil, "", errors.NewBadRequestError(
-			"invalid_argument",
+		return nil, "", errors.New(
+			errors.ErrorTypeBadRequest,
 			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
-			nil,
-			err,
+			errors.WithInner(err),
 		)
 	}
 
@@ -218,6 +218,13 @@ func (gp *GeminiProcessor) Process(
 	if json.Valid(text) {
 		return models.LLMResponse(text), processed, nil
 	} else {
-		return text, processed, errors.NewLLMError("LLM response is not valid JSON", map[string]any{"response": string(text)})
+		return text, processed, errors.New(
+			errors.ErrorTypeComponent,
+			"LLM response is not valid JSON",
+			errors.WithErrorCode(errors.ErrorCodeLLMError),
+			errors.WithDebugInfo(
+				map[string]any{"response": string(text)},
+			),
+		)
 	}
 }

@@ -32,9 +32,10 @@ func (p BareEventProvider) FireScraperResponse(
 			"event",
 			r,
 		)
-		return errors.NewEventProviderError(
+		return errors.New(
+			errors.ErrorTypeComponent,
 			"Event provider can't send event to channel after timeout",
-			nil,
+			errors.WithErrorCode(errors.ErrorCodeEventProviderError),
 		)
 	}
 }
@@ -53,9 +54,10 @@ func (p BareEventProvider) FireScraperRequest(
 			"event",
 			r,
 		)
-		return errors.NewEventProviderError(
+		return errors.New(
+			errors.ErrorTypeComponent,
 			"Event provider can't send event to channel after timeout",
-			nil,
+			errors.WithErrorCode(errors.ErrorCodeEventProviderError),
 		)
 	}
 }
@@ -74,9 +76,10 @@ func (p BareEventProvider) FireIncomingRequest(
 			"event",
 			r,
 		)
-		return errors.NewEventProviderError(
+		return errors.New(
+			errors.ErrorTypeComponent,
 			"Event provider can't send event to channel after timeout",
-			nil,
+			errors.WithErrorCode(errors.ErrorCodeEventProviderError),
 		)
 	}
 }
