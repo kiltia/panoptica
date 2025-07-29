@@ -168,6 +168,10 @@ func New(errorType ErrorType, reason string, opts ...Opt) *CrawlerError {
 func WithErrorCode(code ErrorCode) Opt {
 	return func(e *CrawlerError) {
 		e.Code = code
+		// Check if this error code requires headless mode
+		if headlessNeeded, exists := defaultHeadlessNeededByCodes[code]; exists && headlessNeeded {
+			e.HeadlessNeeded = true
+		}
 	}
 }
 
