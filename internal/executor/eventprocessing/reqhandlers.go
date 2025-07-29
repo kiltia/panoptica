@@ -148,7 +148,6 @@ func webVerificationHandler(
 	traverser := NewPageTraverser(ep, logger, robots, strategy)
 
 	config := TraversalConfig{
-		StartingURL:      ev.Domain,
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
 		StableURLs:       config.C.Executor.StableUsefulUrls,
@@ -189,7 +188,6 @@ func llmHandler(
 	traverser := NewPageTraverser(ep, logger, robots, strategy)
 
 	config := TraversalConfig{
-		StartingURL:      request.URL,
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
 		StableURLs:       config.C.Executor.StableUsefulUrls,

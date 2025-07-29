@@ -69,7 +69,13 @@ func (ep *EventProcessor) scheduleScraperRequest(
 	return nil
 }
 
-func (ep *EventProcessor) emitIncomingRequests(
+// createResponseStream converts a list of URLs into individual executor requests and processes them concurrently.
+// It performs the following operations:
+// 1. Converts MapReduceRequest into individual ExecutorRequest for each URL
+// 2. Saves each request to state storage with unique UUID
+// 3. Creates response channels and fires IncomingRequestEvent for each URL
+// 4. Returns a fan-in channel that streams all responses
+func (ep *EventProcessor) createResponseStream(
 	ctx context.Context,
 	urls []urls.ScrapedURL,
 	r models.MapReduceRequest,

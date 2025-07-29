@@ -39,7 +39,6 @@ type PageTraverser struct {
 
 // TraversalConfig contains configuration for page traversal
 type TraversalConfig struct {
-	StartingURL      string
 	Domain           string
 	Depth            int
 	StableURLs       bool // Whether to apply stable sorting for deterministic results
@@ -73,8 +72,9 @@ func (pt *PageTraverser) TraversePages(
 	config TraversalConfig,
 ) TraversalResult {
 	// Initialize traversal state
+	startingURL := config.Request.GetBaseRequest().URL
 	foundURLs := map[urls.RawURL]urls.ScrapedURL{
-		config.StartingURL: {URL: config.StartingURL, Original: config.StartingURL},
+		startingURL: {URL: startingURL, Original: startingURL},
 	}
 	traversedPages := make(TraversedPages)
 	steps := make([]*models.DebugStep, config.Depth)
@@ -254,8 +254,7 @@ func (pt *PageTraverser) processRequests(
 	filter *BaseScraperFilter,
 	config TraversalConfig,
 ) depthProcessingResult {
-	// Emit scraping requests
-	scraped, err := pt.eventProcessor.emitIncomingRequests(
+	scraped, err := pt.eventProcessor.createResponseStream(
 		ctx,
 		selectedURLs,
 		config.Request,
