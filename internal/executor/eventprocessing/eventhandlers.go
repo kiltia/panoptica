@@ -204,8 +204,9 @@ func (ep *EventProcessor) handleIncomingRequest(
 				{
 					Error: errors.New(
 						errors.ErrorTypeBadRequest,
-						fmt.Errorf("validating URL: %w", validateErr.Error()).
-							Error(),
+						fmt.Sprintf("validating URL: %s", validateErr.Error()),
+						errors.WithErrorCode(errors.ErrorCodeInvalidUrl),
+						errors.WithInner(validateErr),
 					),
 				},
 			},

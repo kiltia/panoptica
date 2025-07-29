@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	stderrors "errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
@@ -118,19 +119,21 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		content = cached.Data.Content
 		robots, err = robotstxt.FromString(content)
 		if err != nil {
-			return &content, false, errors.NewUnexpectedError(
+			return &content, false, errors.New(
+				errors.ErrorTypeUnexpected,
 				"Failed to parse cached robots.txt",
-				debugInfo,
-				err,
+				errors.WithDebugInfo(debugInfo),
+				errors.WithInner(err),
 			)
 		}
 	} else { // fetch from the web
 		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
 		if err != nil {
-			return nil, true, errors.NewUnexpectedError(
+			return nil, true, errors.New(
+				errors.ErrorTypeUnexpected,
 				"Error fetching robots.txt from the website. Allowing access",
-				debugInfo,
-				err,
+				errors.WithDebugInfo(debugInfo),
+				errors.WithInner(err),
 			)
 		}
 
@@ -140,7 +143,13 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		if err != nil {
 			return &content,
 				true,
-				errors.NewRobotsTxtParseError(debugInfo, err)
+				errors.New(
+					errors.ErrorTypeContent,
+					"Failed to parse robots.txt",
+					errors.WithErrorCode(errors.ErrorCodeRobotsTxtParseError),
+					errors.WithDebugInfo(debugInfo),
+					errors.WithInner(err),
+				)
 		}
 
 		if f.cclient != nil {
@@ -150,10 +159,11 @@ func (f *SimpleFetcher) handleRobotsTxt(
 				Content: content,
 			}
 			if err = f.cclient.UpsertRobots(data); err != nil {
-				return &content, false, errors.NewUnexpectedError(
+				return &content, false, errors.New(
+					errors.ErrorTypeUnexpected,
 					"Error writing robots.txt to the cache",
-					debugInfo,
-					err,
+					errors.WithDebugInfo(debugInfo),
+					errors.WithInner(err),
 				)
 			}
 		}
@@ -165,7 +175,12 @@ func (f *SimpleFetcher) handleRobotsTxt(
 		return &content, true, nil
 	}
 	if !grp.Test(currUrl.Path) {
-		return &content, false, errors.NewDisallowedError(debugInfo)
+		return &content, false, errors.New(
+			errors.ErrorTypeContent,
+			"Request disallowed by robots.txt",
+			errors.WithErrorCode(errors.ErrorCodeDisallowed),
+			errors.WithDebugInfo(debugInfo),
+		)
 	}
 
 	return &content, true, nil
@@ -307,7 +322,13 @@ func (f *SimpleFetcher) Do(
 			data.Redirects = append(data.Redirects, currUrlStr)
 			switch {
 			case data.StatusCode >= 400:
-				errCh <- errors.NewSiteErrorStatusError(data.StatusCode, debugInfo)
+				errCh <- errors.New(
+					errors.ErrorTypeBadStatusCode,
+					fmt.Sprintf("HTTP error status code: %d", data.StatusCode),
+					errors.WithErrorCode(errors.ErrorCodeBadStatus),
+					errors.WithDebugInfo(debugInfo),
+					errors.WithRetryable(),
+				)
 				return
 			case data.StatusCode >= 300 && data.StatusCode < 400:
 				prevUrl = currUrl
@@ -322,7 +343,12 @@ func (f *SimpleFetcher) Do(
 				}
 
 				if slices.Contains(redirectBlacklist, currUrl.Host) {
-					err = errors.NewBlackListRedirectError(debugInfo)
+					err = errors.New(
+						errors.ErrorTypeNetwork,
+						"Redirect to blacklisted domain",
+						errors.WithErrorCode(errors.ErrorCodeStatusForbidden),
+						errors.WithDebugInfo(debugInfo),
+					)
 					zap.S().Debug("Got redirect on domain from blacklist")
 					errCh <- err
 					return
@@ -346,7 +372,13 @@ func (f *SimpleFetcher) Do(
 			}
 		}
 
-		errCh <- errors.NewTooManyRedirectsError(debugInfo)
+		errCh <- errors.New(
+			errors.ErrorTypeNetwork,
+			"Too many redirects",
+			errors.WithErrorCode(errors.ErrorCodeTooManyRedirects),
+			errors.WithDebugInfo(debugInfo),
+			errors.WithRetryable(),
+		)
 	}()
 
 	select {
@@ -355,10 +387,13 @@ func (f *SimpleFetcher) Do(
 	case err := <-errCh:
 		return data, f.handleError(err, debugInfo)
 	case <-ctx.Done():
-		return data, errors.NewSimpleTimeoutError(
+		return data, errors.New(
+			errors.ErrorTypeNetwork,
 			"Simple fetcher operation timed out",
-			debugInfo,
-			ctx.Err(),
+			errors.WithErrorCode(errors.ErrorCodeSimpleTimeout),
+			errors.WithDebugInfo(debugInfo),
+			errors.WithInner(ctx.Err()),
+			errors.WithRetryable(),
 		)
 	}
 }
@@ -391,37 +426,79 @@ func (f *SimpleFetcher) handleError(
 	var timeoutError *url.Error
 
 	if stderrors.As(err, &dnsErr) {
-		return errors.NewDnsError(debugInfo, err)
+		return errors.New(
+			errors.ErrorTypeNetwork,
+			"DNS resolution failed",
+			errors.WithErrorCode(errors.ErrorCodeDnsNotFound),
+			errors.WithDebugInfo(debugInfo),
+			errors.WithInner(err),
+			errors.WithRetryable(),
+		)
 	} else if stderrors.As(err, &opErr) {
 		opFields := debugInfo
 		opFields["op"] = opErr.Op
 		opFields["net"] = opErr.Net
 		opFields["source"] = opErr.Source
 		opFields["address"] = opErr.Addr
-		return errors.NewNetworkOperationError("Could not establish connection", opFields, err)
+		return errors.New(
+			errors.ErrorTypeNetwork,
+			"Could not establish connection",
+			errors.WithErrorCode(errors.ErrorCodeNetOpFailed),
+			errors.WithDebugInfo(opFields),
+			errors.WithInner(err),
+			errors.WithRetryable(),
+		)
 	} else if stderrors.As(err, &addrErr) {
 		addrFields := debugInfo
 		addrFields["address"] = addrErr.Addr
-		return errors.NewAddressError(addrErr.Error(), addrFields, err)
+		return errors.New(
+			errors.ErrorTypeNetwork,
+			addrErr.Error(),
+			errors.WithErrorCode(errors.ErrorCodeAddressError),
+			errors.WithDebugInfo(addrFields),
+			errors.WithInner(err),
+			errors.WithRetryable(),
+		)
 	} else if stderrors.As(err, &timeoutError) {
-		return errors.NewSimpleTimeoutError("TLS handshake timeout reached", debugInfo, err)
+		return errors.New(
+			errors.ErrorTypeNetwork,
+			"TLS handshake timeout reached",
+			errors.WithErrorCode(errors.ErrorCodeSimpleTimeout),
+			errors.WithDebugInfo(debugInfo),
+			errors.WithInner(err),
+			errors.WithRetryable(),
+		)
 	} else if stderrors.As(err, &unknownNetErr) {
 		netFields := debugInfo
 		netFields["network"] = unknownNetErr
-		return errors.NewNetworkError(errors.ErrorCodeUnexpected, err.Error(), netFields, err)
+		return errors.New(
+			errors.ErrorTypeNetwork,
+			err.Error(),
+			errors.WithDebugInfo(netFields),
+			errors.WithInner(err),
+			errors.WithRetryable(),
+		)
 	}
 
 	strErr := err.Error()
 	if strErr == "invalid byte in chunk length" {
-		return errors.NewInvalidByteError(
+		return errors.New(
+			errors.ErrorTypeContent,
 			"Invalid byte in chunk length",
-			debugInfo,
-			err,
+			errors.WithErrorCode(errors.ErrorCodeInvalidByte),
+			errors.WithDebugInfo(debugInfo),
+			errors.WithInner(err),
+			errors.WithRetryable(),
 		)
 	}
 
 	zap.S().Debug(
 		"Unknown error in simple error handling routine",
 	)
-	return errors.NewUnexpectedError(err.Error(), debugInfo, err)
+	return errors.New(
+		errors.ErrorTypeUnexpected,
+		err.Error(),
+		errors.WithDebugInfo(debugInfo),
+		errors.WithInner(err),
+	)
 }
