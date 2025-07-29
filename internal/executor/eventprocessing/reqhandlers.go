@@ -107,7 +107,7 @@ func singleHandler(
 		).CrawlDelay
 	}
 
-	if err := ep.emitScraperRequest(
+	if err := ep.scheduleScraperRequest(
 		ctx,
 		logger,
 		scraperRequestEvent,

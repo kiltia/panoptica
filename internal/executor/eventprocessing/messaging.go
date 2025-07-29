@@ -20,13 +20,19 @@ type ChannelState struct {
 	ScraperResponses chan messaging.ScraperResponseEvent
 }
 
-func (ep *EventProcessor) emitScraperRequest(
+// scheduleScraperRequest manages domain-level concurrency control and schedules scraper requests.
+// It implements the following logic:
+// 1. If domainLock is enabled, tries to acquire an exclusive lock for the domain
+// 2. If lock is acquired (or domainLock is disabled), immediately sends the request to scraper
+// 3. If domain is already locked by another request, adds this request to pending queue
+// 4. Pending requests will be processed when the domain lock is released
+func (ep *EventProcessor) scheduleScraperRequest(
 	ctx context.Context,
 	logger *zap.SugaredLogger,
 	requestEvent messaging.ScraperRequestEvent,
 	domainLock bool,
 ) error {
-	logger.Debug("Emitting request")
+	logger.Debug("Scheduling scraper request")
 	locked, err := ep.state.TryLockDomain(
 		ctx,
 		requestEvent.Domain,
