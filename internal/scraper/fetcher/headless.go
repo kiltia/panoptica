@@ -252,8 +252,10 @@ func (f *HeadlessFetcher) Do(
 			"Attempt to perform headless browser fetch, " +
 				"when it wasn't enabled in the first place.",
 		)
-		return data, errors.NewHeadlessNotEnabledError(
-			map[string]any{},
+		return data, errors.New(
+			errors.ErrorTypeFeature,
+			"Attempt to perform headless browser fetch, when it wasn't enabled in the first place",
+			errors.WithErrorCode(errors.ErrorCodeHeadlessNotEnabled),
 		)
 	}
 
@@ -485,10 +487,13 @@ func (f *HeadlessFetcher) handleError(
 
 	if stderrors.Is(err, context.Canceled) {
 		zap.S().Debug("Headless request is timed out")
-		return errors.NewHeadlessTimeoutError(
+		return errors.New(
+			errors.ErrorTypeNetwork,
 			"Headless request is timed out",
-			debugInfo,
-			err,
+			errors.WithErrorCode(errors.ErrorCodeHeadlessTimeout),
+			errors.WithDebugInfo(debugInfo),
+			errors.WithInner(err),
+			errors.WithRetryable(),
 		)
 	}
 
@@ -496,22 +501,39 @@ func (f *HeadlessFetcher) handleError(
 	// https://source.chromium.org/chromium/chromium/src/+/main:net/base/net_error_list.h
 	strErr := err.Error()
 	if strings.Contains(strErr, "net::ERR_NAME_NOT_RESOLVED") {
-		return errors.NewDnsError(debugInfo, err)
+		return errors.New(
+			errors.ErrorTypeNetwork,
+			"DNS resolution failed",
+			errors.WithErrorCode(errors.ErrorCodeDnsNotFound),
+			errors.WithDebugInfo(debugInfo),
+			errors.WithInner(err),
+			errors.WithRetryable(),
+		)
 	} else if strings.Contains(strErr, "net::ERR_CERT") {
-		return errors.NewCertificateError(
+		return errors.New(
+			errors.ErrorTypeNetwork,
 			"Something is wrong with the SSL certificate",
-			debugInfo,
-			err,
+			errors.WithErrorCode(errors.ErrorCodeCertificateError),
+			errors.WithDebugInfo(debugInfo),
+			errors.WithInner(err),
 		)
 	} else if strings.Contains(strErr, "net:ERR_BLOCKED_BY_CLIENT") {
-		return errors.NewBlockedByClientError(
-			debugInfo,
-			err,
+		return errors.New(
+			errors.ErrorTypeNetwork,
+			"Request blocked by client",
+			errors.WithErrorCode(errors.ErrorCodeBlockedByClient),
+			errors.WithDebugInfo(debugInfo),
+			errors.WithInner(err),
 		)
 	} else {
 		zap.S().Debug(
 			"Unknown error in headless error handling routine",
 		)
-		return errors.NewUnexpectedError(err.Error(), debugInfo, err)
+		return errors.New(
+			errors.ErrorTypeUnexpected,
+			err.Error(),
+			errors.WithDebugInfo(debugInfo),
+			errors.WithInner(err),
+		)
 	}
 }

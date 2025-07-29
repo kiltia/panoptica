@@ -5,22 +5,27 @@ import (
 	"net/url"
 	"strings"
 
+	"crawler/pkg/errors"
 	"crawler/pkg/urls"
 )
 
 func joinUrls(baseUrlStr string, urlStr string) (string, error) {
 	baseURL, err := urls.ParseRawURL(baseUrlStr)
 	if err != nil {
-		return "", fmt.Errorf(
-			"URL parse error, url: %q, url type: Base, reason: %s",
-			baseUrlStr, err.Error(),
+		return "", errors.New(
+			errors.ErrorTypeBadRequest,
+			fmt.Sprintf("URL parse error, url: %q, url type: Base", baseUrlStr),
+			errors.WithErrorCode(errors.ErrorCodeInvalidUrl),
+			errors.WithInner(err),
 		)
 	}
 	parsedURL, err := url.Parse(urlStr)
 	if err != nil {
-		return "", fmt.Errorf(
-			"URL parse error, url: %q, url type: Parsed, reason: %s",
-			urlStr, err.Error(),
+		return "", errors.New(
+			errors.ErrorTypeBadRequest,
+			fmt.Sprintf("URL parse error, url: %q, url type: Parsed", urlStr),
+			errors.WithErrorCode(errors.ErrorCodeInvalidUrl),
+			errors.WithInner(err),
 		)
 	}
 	resolvedURL := baseURL.ResolveReference(parsedURL).String()
