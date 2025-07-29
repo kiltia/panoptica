@@ -53,7 +53,11 @@ func OnStartup(ctx context.Context) error {
 	}
 
 	zap.S().Debug("Initializing Fetcher")
-	state.AppState.Fetcher = fetcher.New(ctx, state.AppState.MongoClient)
+	var err error
+	state.AppState.Fetcher, err = fetcher.New(ctx, state.AppState.MongoClient)
+	if err != nil {
+		return err
+	}
 	zap.S().Debug("Fetcher initialized")
 
 	zap.S().Debug("Initializing Parser")

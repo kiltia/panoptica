@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log"
 	"sync"
 
 	"crawler/cmd/scraper/handlers"
@@ -9,7 +10,7 @@ import (
 	ss "crawler/internal/scraper/server"
 	pubconfig "crawler/pkg/config"
 	"crawler/pkg/launch"
-	"crawler/pkg/log"
+	pkglog "crawler/pkg/log"
 	"crawler/pkg/middleware"
 	"crawler/pkg/server"
 
@@ -23,10 +24,14 @@ import (
 
 func main() {
 	var sharedCfg pubconfig.Config
-	pubconfig.Load(&sharedCfg) // initialize the shared config
-	pubconfig.Load(&config.C)  // initialize the service config
+	if err := pubconfig.Load(&sharedCfg); err != nil {
+		log.Fatalf("loading shared config: %v", err)
+	}
+	if err := pubconfig.Load(&config.C); err != nil {
+		log.Fatalf("loading service config: %v", err)
+	}
 
-	log.Init(&sharedCfg.Log)
+	pkglog.Init(&sharedCfg.Log)
 
 	f := server.NewFizzEngine(&sharedCfg.Server)
 
@@ -36,7 +41,7 @@ func main() {
 			defer wg.Done()
 			err := ss.OnStartup(ctx)
 			if err != nil {
-				zap.S().Fatalw("Failed to startup application", "error", err)
+				zap.S().Fatalw("startup application", "error", err)
 			}
 			server.Serve(ctx, f, &sharedCfg, registerHandlers(&sharedCfg))
 			ss.OnShutdown()

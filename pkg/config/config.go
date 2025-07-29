@@ -41,10 +41,11 @@ type Config struct {
 	Docs    DocsConfig   `env:", prefix=DOCS_"`
 }
 
-func Load(i any) {
+func Load(i any) error {
 	if err := envconfig.Process(context.Background(), i); err != nil {
-		log.Fatal(err)
+		return err
 	}
 	text, _ := json.MarshalIndent(i, "", "\t")
 	log.Println(string(text))
+	return nil
 }

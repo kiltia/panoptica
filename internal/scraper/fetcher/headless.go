@@ -493,7 +493,6 @@ func (f *HeadlessFetcher) handleError(
 			errors.WithErrorCode(errors.ErrorCodeHeadlessTimeout),
 			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
-			errors.WithRetryable(),
 		)
 	}
 
@@ -507,7 +506,6 @@ func (f *HeadlessFetcher) handleError(
 			errors.WithErrorCode(errors.ErrorCodeDnsNotFound),
 			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
-			errors.WithRetryable(),
 		)
 	} else if strings.Contains(strErr, "net::ERR_CERT") {
 		return errors.New(

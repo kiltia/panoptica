@@ -17,6 +17,7 @@ import (
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
+
 	"crawler/pkg/urls"
 	"crawler/pkg/util"
 
@@ -61,7 +62,7 @@ func NewSimpleFetcher(
 	jar, err := cookiejar.New(&options)
 	if err != nil {
 		zap.S().Errorw(
-			"Cookie jar initialization failed",
+			"initializing cookie jar",
 			"error", err,
 		)
 		return nil, err
@@ -109,67 +110,52 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	if f.cclient != nil {
 		cached, err = f.cclient.GetRobots(robotsUrlStr)
 		if err != nil {
-			zap.S().Warnw("Failed to fetch data from the cache", "error", err)
+			zap.S().Warnw("fetching data from cache", "error", err)
 		}
 	}
 
 	var content string
 	var robots *robotstxt.RobotsData
-	if cached != nil { // parse from the cache
+
+	if cached != nil { // try to parse from cache first
 		content = cached.Data.Content
 		robots, err = robotstxt.FromString(content)
 		if err != nil {
-			return &content, false, errors.New(
-				errors.ErrorTypeUnexpected,
-				"Failed to parse cached robots.txt",
-				errors.WithDebugInfo(debugInfo),
-				errors.WithInner(err),
-			)
+			return nil, false, fmt.Errorf("parsing cached robots.txt: %w", err)
 		}
-	} else { // fetch from the web
+	}
+
+	if cached == nil { // fetch from the web
 		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
 		if err != nil {
-			return nil, true, errors.New(
-				errors.ErrorTypeUnexpected,
-				"Error fetching robots.txt from the website. Allowing access",
-				errors.WithDebugInfo(debugInfo),
-				errors.WithInner(err),
-			)
+			return nil, true, fmt.Errorf("error fetching robots.txt from website: %w", err)
 		}
 
 		robotsBytes := resp.Body()
 		content = string(robotsBytes)
 		robots, err = robotstxt.FromStatusAndBytes(resp.StatusCode(), robotsBytes)
 		if err != nil {
-			return &content,
-				true,
-				errors.New(
-					errors.ErrorTypeContent,
-					"Failed to parse robots.txt",
-					errors.WithErrorCode(errors.ErrorCodeRobotsTxtParseError),
-					errors.WithDebugInfo(debugInfo),
-					errors.WithInner(err),
-				)
+			return &content, true, errors.New(
+				errors.ErrorTypeContent,
+				"parsing robots.txt",
+				errors.WithErrorCode(errors.ErrorCodeRobotsTxtParseError),
+				errors.WithDebugInfo(debugInfo),
+				errors.WithInner(err),
+			)
 		}
 
 		if f.cclient != nil {
-			content := string(resp.Body())
 			data := models.CachedRobots{
 				Url:     robotsUrlStr,
 				Content: content,
 			}
 			if err = f.cclient.UpsertRobots(data); err != nil {
-				return &content, false, errors.New(
-					errors.ErrorTypeUnexpected,
-					"Error writing robots.txt to the cache",
-					errors.WithDebugInfo(debugInfo),
-					errors.WithInner(err),
-				)
+				zap.S().Warnw("caching robots.txt", "error", err, "url", robotsUrlStr)
 			}
 		}
 	}
 
-	// group that matches crawler's user agent
+	// check if request is allowed by robots.txt
 	grp := robots.FindGroup(headers.SimpleUserAgent)
 	if grp == nil {
 		return &content, true, nil
@@ -236,7 +222,7 @@ func (f *SimpleFetcher) Do(
 				)
 				if err != nil {
 					zap.S().Warnw(
-						"Failed to fetch data from the cache",
+						"fetching data from cache",
 						"error", err,
 					)
 					err = nil
@@ -257,7 +243,7 @@ func (f *SimpleFetcher) Do(
 					data.RobotsTxt = robotsTxt
 
 					if !allowed {
-						zap.S().Debug("robots.txt check failed")
+						zap.S().Debug("robots.txt check disallowed")
 						errCh <- err
 						return
 					}
@@ -312,7 +298,7 @@ func (f *SimpleFetcher) Do(
 					)
 					if err != nil {
 						zap.S().Warnw(
-							"Failed to store data in the cache",
+							"storing data in cache",
 							"error", err,
 						)
 					}
@@ -327,7 +313,6 @@ func (f *SimpleFetcher) Do(
 					fmt.Sprintf("HTTP error status code: %d", data.StatusCode),
 					errors.WithErrorCode(errors.ErrorCodeBadStatus),
 					errors.WithDebugInfo(debugInfo),
-					errors.WithRetryable(),
 				)
 				return
 			case data.StatusCode >= 300 && data.StatusCode < 400:
@@ -377,7 +362,6 @@ func (f *SimpleFetcher) Do(
 			"Too many redirects",
 			errors.WithErrorCode(errors.ErrorCodeTooManyRedirects),
 			errors.WithDebugInfo(debugInfo),
-			errors.WithRetryable(),
 		)
 	}()
 
@@ -393,7 +377,6 @@ func (f *SimpleFetcher) Do(
 			errors.WithErrorCode(errors.ErrorCodeSimpleTimeout),
 			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(ctx.Err()),
-			errors.WithRetryable(),
 		)
 	}
 }
@@ -428,11 +411,10 @@ func (f *SimpleFetcher) handleError(
 	if stderrors.As(err, &dnsErr) {
 		return errors.New(
 			errors.ErrorTypeNetwork,
-			"DNS resolution failed",
+			"DNS resolution",
 			errors.WithErrorCode(errors.ErrorCodeDnsNotFound),
 			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
-			errors.WithRetryable(),
 		)
 	} else if stderrors.As(err, &opErr) {
 		opFields := debugInfo
@@ -446,7 +428,6 @@ func (f *SimpleFetcher) handleError(
 			errors.WithErrorCode(errors.ErrorCodeNetOpFailed),
 			errors.WithDebugInfo(opFields),
 			errors.WithInner(err),
-			errors.WithRetryable(),
 		)
 	} else if stderrors.As(err, &addrErr) {
 		addrFields := debugInfo
@@ -457,7 +438,6 @@ func (f *SimpleFetcher) handleError(
 			errors.WithErrorCode(errors.ErrorCodeAddressError),
 			errors.WithDebugInfo(addrFields),
 			errors.WithInner(err),
-			errors.WithRetryable(),
 		)
 	} else if stderrors.As(err, &timeoutError) {
 		return errors.New(
@@ -466,7 +446,6 @@ func (f *SimpleFetcher) handleError(
 			errors.WithErrorCode(errors.ErrorCodeSimpleTimeout),
 			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
-			errors.WithRetryable(),
 		)
 	} else if stderrors.As(err, &unknownNetErr) {
 		netFields := debugInfo
@@ -476,7 +455,6 @@ func (f *SimpleFetcher) handleError(
 			err.Error(),
 			errors.WithDebugInfo(netFields),
 			errors.WithInner(err),
-			errors.WithRetryable(),
 		)
 	}
 
@@ -488,7 +466,6 @@ func (f *SimpleFetcher) handleError(
 			errors.WithErrorCode(errors.ErrorCodeInvalidByte),
 			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
-			errors.WithRetryable(),
 		)
 	}
 
