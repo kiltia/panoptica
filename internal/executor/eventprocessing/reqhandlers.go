@@ -460,8 +460,7 @@ func llmProcessingStep(
 		),
 	)
 	if err != nil {
-		zap.S().Errorw("processing LLM results", "error", err)
-		return results, models.TaskResult{Error: err}, nil
+		return results, models.TaskResult{Error: fmt.Errorf("processing LLM results: %w", err)}, nil
 	} else {
 		return results, models.TaskResult{Result: analysis}, err
 	}

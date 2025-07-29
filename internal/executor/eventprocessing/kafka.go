@@ -2,6 +2,7 @@ package eventprocessing
 
 import (
 	"context"
+	"fmt"
 
 	"crawler/internal/executor/messaging"
 	k "crawler/pkg/messaging/kafka"
@@ -18,11 +19,7 @@ func writeMessage[T any, M any](
 		*m,
 	)
 	if err != nil {
-		zap.S().Errorw(
-			"parsing external request",
-			"error", err,
-		)
-		return err
+		return fmt.Errorf("parsing external request: %w", err)
 	}
 
 	channel <- event
@@ -36,7 +33,7 @@ func routeMessage(
 	eventType messaging.EventType,
 	channelState *ChannelState,
 	m *kafka.Message,
-) {
+) error {
 	switch eventType {
 	case messaging.EventTypeIncomingRequest:
 		err := writeMessage[messaging.IncomingRequestEvent, struct{}](
@@ -44,10 +41,7 @@ func routeMessage(
 			m,
 		)
 		if err != nil {
-			zap.S().Errorw(
-				"writing Kafka message to channel",
-				"error", err,
-			)
+			return err
 		}
 	case messaging.EventTypeScraperRequest:
 		err := writeMessage[messaging.ScraperRequestEvent, struct{}](
@@ -55,10 +49,7 @@ func routeMessage(
 			m,
 		)
 		if err != nil {
-			zap.S().Errorw(
-				"writing Kafka message to channel",
-				"error", err,
-			)
+			return err
 		}
 	case messaging.EventTypeScraperResponse:
 		err := writeMessage[messaging.ScraperResponseEvent, struct{}](
@@ -66,10 +57,7 @@ func routeMessage(
 			m,
 		)
 		if err != nil {
-			zap.S().Errorw(
-				"writing Kafka message to channel",
-				"error", err,
-			)
+			return err
 		}
 	default:
 		zap.S().Warnw(
@@ -77,6 +65,7 @@ func routeMessage(
 			"event_type", string(eventType),
 		)
 	}
+	return nil
 }
 
 func KafkaReader(
@@ -106,11 +95,12 @@ func KafkaReader(
 				"Message received",
 			)
 			if len(m.Headers) < 2 {
-				zap.S().Error(
-					"Kafka message hasn't required headers, it will be ignored",
-				)
+				// Message will be ignored - no error to return
 			} else {
-				routeMessage(messaging.EventType(m.Headers[1].Value), channelState, m)
+				err := routeMessage(messaging.EventType(m.Headers[1].Value), channelState, m)
+				if err != nil {
+					zap.S().Errorw("routing Kafka message", "error", err)
+				}
 			}
 		}
 	}

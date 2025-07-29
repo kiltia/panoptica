@@ -106,8 +106,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 
 	var result bytes.Buffer
 	if err = tmpl.Execute(&result, data{Urls: content}); err != nil {
-		zap.S().Errorw("Error while executing Go template", "err", err)
-		return nil, "", err
+		return nil, "", fmt.Errorf("error while executing Go template: %w", err)
 	}
 
 	processed := result.String()
@@ -191,8 +190,7 @@ func (gp *GeminiProcessor) Process(
 
 	var result bytes.Buffer
 	if err = tmpl.Execute(&result, data{Content: string(content)}); err != nil {
-		zap.S().Errorw("Error while executing template", "err", err)
-		return models.LLMResponse{}, "", err
+		return models.LLMResponse{}, "", fmt.Errorf("error while executing template: %w", err)
 	}
 	processed := result.String()
 

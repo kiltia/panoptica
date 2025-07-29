@@ -51,10 +51,6 @@ func (e RestyExecutor) sendRequest(
 	zap.S().
 		Debugw("Got response for request through Resty executor", "request", response)
 	if err != nil {
-		zap.S().Errorw(
-			"Error while sending request to Scraper via Resty executor",
-			"error", err,
-		)
 		return nil, err
 	}
 
@@ -120,7 +116,6 @@ func (e RestyExecutor) testHeadless(
 	} else {
 		parsedUrl, err := urls.ParseRawURL(response.FinalUrl)
 		if err != nil {
-			zap.S().Error("parsing url", "error", err)
 			return false, err
 		}
 		headlessNeeded, err = e.discoverer.IsHeadlessNeeded(
@@ -128,7 +123,6 @@ func (e RestyExecutor) testHeadless(
 			parsedUrl,
 		)
 		if err != nil {
-			zap.S().Error("checking headless needed", "error", err)
 			return false, err
 		}
 	}
@@ -163,7 +157,6 @@ func (e RestyExecutor) PerformRequest(
 
 	request, err := body.AsRestyRequest(e.client)
 	if err != nil {
-		zap.S().Error("creating Resty request", "error", err)
 		return nil, err
 	}
 

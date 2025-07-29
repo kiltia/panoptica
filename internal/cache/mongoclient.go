@@ -94,17 +94,13 @@ func (mc *MongoClient) UpsertWebpage(
 	err := upsert(mc, collection, keyUrl, data)
 
 	if err != nil {
-		zap.S().Errorw(
-			"upserting data",
-			"error", err,
-		)
+		return fmt.Errorf("upserting data: %w", err)
 	} else {
 		zap.S().Debug(
 			"Upserted data",
 		)
 	}
-
-	return err
+	return nil
 }
 
 // Fetch webpage data from the database. [nil] as the

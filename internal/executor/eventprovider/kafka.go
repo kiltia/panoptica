@@ -30,9 +30,6 @@ func (k KafkaEventProvider) FireScraperResponse(
 		Domain:    r.Domain,
 	})
 	if err != nil {
-		logger.Error(
-			"Error while marshalling ScraperResponseEvent",
-		)
 		return err
 	}
 
@@ -69,10 +66,6 @@ func (k KafkaEventProvider) FireScraperRequest(
 	)
 	payload, err := json.Marshal(r)
 	if err != nil {
-		logger.Error(
-			"Error while marshalling ScraperRequestEvent",
-			err,
-		)
 		return err
 	}
 

@@ -109,7 +109,9 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 		return err
 	} else {
-		logger.Debugw("Request body is retrieved", "body", string(rawBody))
+		zap.S().Debugw("Request body is retrieved", "body", string(rawBody),
+			"request_id", event.RequestID.String(),
+			"domain", event.Domain)
 	}
 
 	if err = json.Unmarshal(rawBody, &body); err != nil {
@@ -136,7 +138,7 @@ func (ep *EventProcessor) handleScraperRequest(
 	}
 	defer func() {
 		if err := ep.state.DeleteActiveRequest(ctx, body.URL); err != nil {
-			logger.Errorw("deleting active request", "error", err)
+			zap.S().Error("deleting active request from state", "error", err)
 		}
 	}()
 
