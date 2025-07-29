@@ -55,7 +55,10 @@ func (c *ClientContainer) InitRedisClient(ctx context.Context) error {
 
 		result := c.Redis.Client.Ping(ctx)
 		if result.Err() != nil || result.Val() != "PONG" {
-			initErr = fmt.Errorf("establishing connection to Redis: %w", result.Err())
+			initErr = fmt.Errorf(
+				"establishing connection to Redis: %w",
+				result.Err(),
+			)
 			return
 		}
 

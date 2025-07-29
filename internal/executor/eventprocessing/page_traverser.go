@@ -143,7 +143,13 @@ func (pt *PageTraverser) processDepthLevel(
 	)
 
 	filter.Add(foundSlice)
-	filteredURLs, err := pt.applyBaseFiltering(depth, foundURLs, traversedPages, filter, steps[depth])
+	filteredURLs, err := pt.applyBaseFiltering(
+		depth,
+		foundURLs,
+		traversedPages,
+		filter,
+		steps[depth],
+	)
 	if err != nil {
 		return depthProcessingResult{Error: err}
 	}
@@ -168,14 +174,29 @@ func (pt *PageTraverser) processDepthLevel(
 	selectedURLs = pt.postprocess(selectedURLs, config.StableURLs)
 
 	if len(selectedURLs) == 0 {
-		return depthProcessingResult{NextFoundURLs: map[urls.RawURL]urls.ScrapedURL{}}
+		return depthProcessingResult{
+			NextFoundURLs: map[urls.RawURL]urls.ScrapedURL{},
+		}
 	}
 
 	steps[depth].AddSelectedURLs(selectedURLs)
-	pt.logger.Debugw("Selected URLs for scraping", "count", len(selectedURLs), "urls", selectedURLs)
+	pt.logger.Debugw(
+		"Selected URLs for scraping",
+		"count",
+		len(selectedURLs),
+		"urls",
+		selectedURLs,
+	)
 
 	// Emit requests and process responses
-	return pt.processRequests(ctx, depth, selectedURLs, traversedPages, filter, config)
+	return pt.processRequests(
+		ctx,
+		depth,
+		selectedURLs,
+		traversedPages,
+		filter,
+		config,
+	)
 }
 
 func (pt *PageTraverser) applyBaseFiltering(
@@ -363,7 +384,11 @@ type LLMStrategy struct {
 	maxUsefulUrls int
 }
 
-func NewLLMStrategy(llmProcessor LLMProcessor, request *models.LLMExecutorRequest, maxUsefulUrls int) *LLMStrategy {
+func NewLLMStrategy(
+	llmProcessor LLMProcessor,
+	request *models.LLMExecutorRequest,
+	maxUsefulUrls int,
+) *LLMStrategy {
 	return &LLMStrategy{
 		llmProcessor:  llmProcessor,
 		request:       request,
@@ -395,7 +420,6 @@ func (llm *LLMStrategy) SelectURLs(
 		llm.request.LLMOptions.URLSelectionOptions.Config,
 		filteredURLs,
 	)
-
 	if err != nil {
 		return nil, err
 	}

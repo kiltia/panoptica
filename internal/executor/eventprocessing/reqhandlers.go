@@ -279,7 +279,6 @@ func llmProcessingStep(
 	request *models.LLMExecutorRequest,
 	responses []models.ScrapeResponse,
 ) ([]models.TaskResult, models.TaskResult, error) {
-
 	// Early validation
 	if len(responses) == 0 {
 		return nil, models.TaskResult{
@@ -340,7 +339,10 @@ func llmProcessingStep(
 }
 
 // createTextChunks creates a stream of text chunks from responses
-func createTextChunks(responses []models.ScrapeResponse, chunkSize int) <-chan chunk {
+func createTextChunks(
+	responses []models.ScrapeResponse,
+	chunkSize int,
+) <-chan chunk {
 	out := make(chan chunk)
 	go func() {
 		defer close(out)
@@ -391,7 +393,6 @@ func processChunk(
 		request.LLMOptions.PageProcessingOptions.Config,
 		chunk.ChunkData,
 	)
-
 	if err != nil {
 		return models.TaskResult{
 			SourceURL: chunk.FinalURL,
@@ -444,7 +445,6 @@ func combineResults(
 		request.LLMOptions.ResultProcessingOptions.Config,
 		combinedContent,
 	)
-
 	if err != nil {
 		return models.TaskResult{
 			Error: fmt.Errorf("final analysis failed: %w", err),
