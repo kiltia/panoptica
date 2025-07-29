@@ -1,7 +1,7 @@
 package eventprocessing
 
 import (
-	"errors"
+	"fmt"
 	"net/url"
 
 	"crawler/pkg/models"
@@ -52,7 +52,7 @@ func (sf *ScraperFilter) Filter(
 	traversedPages TraversedPages,
 ) ([]urls.ScrapedURL, error) {
 	if sf.mainPageURL == nil {
-		return nil, errors.New("main page URL is not set")
+		return nil, fmt.Errorf("main page URL is not set")
 	}
 	// NOTE(nrydanov): It is okay to perform this check even if we passed
 	// parse_rebots_txt=false, because robots is empty in this case.

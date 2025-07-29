@@ -95,7 +95,7 @@ func (mc *MongoClient) UpsertWebpage(
 
 	if err != nil {
 		zap.S().Errorw(
-			"Failed to upsert data",
+			"upserting data",
 			"error", err,
 		)
 	} else {

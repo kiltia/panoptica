@@ -29,7 +29,7 @@ func (ep *EventProcessor) handleScraperResponse(
 	if err != nil {
 		return errors.New(
 			errors.ErrorTypeComponent,
-			"Error while clearing request data",
+			"clearing request data",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeEventProviderError),
 		)
@@ -39,7 +39,7 @@ func (ep *EventProcessor) handleScraperResponse(
 	if err != nil {
 		return errors.New(
 			errors.ErrorTypeComponent,
-			"Error while getting next request",
+			"getting next request",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 		)
@@ -55,7 +55,7 @@ func (ep *EventProcessor) handleScraperResponse(
 		); err != nil {
 			return errors.New(
 				errors.ErrorTypeComponent,
-				"Error while firing crawler request",
+				"firing crawler request",
 				errors.WithInner(err),
 			)
 		}
@@ -92,7 +92,7 @@ func (ep *EventProcessor) handleScraperRequest(
 			state.RedisResponsePostfix,
 		)
 		if err := ep.pubsub.Notify(ctx, key, string(jsonPayload)); err != nil {
-			logger.Errorw("Error while notifying pubsub", "error", err)
+			logger.Errorw("notifying pubsub", "error", err)
 		} else {
 			logger.Debug("Sent notification for incoming request handler")
 		}
@@ -104,7 +104,7 @@ func (ep *EventProcessor) handleScraperRequest(
 	if err != nil {
 		err = errors.New(
 			errors.ErrorTypeComponent,
-			"Error while getting request body from state",
+			"getting request body from state",
 			errors.WithInner(err),
 		)
 		return err
@@ -115,7 +115,7 @@ func (ep *EventProcessor) handleScraperRequest(
 	if err = json.Unmarshal(rawBody, &body); err != nil {
 		err = errors.New(
 			errors.ErrorTypeComponent,
-			"Error while unmarshalling request body",
+			"unmarshalling request body",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 		)
@@ -128,7 +128,7 @@ func (ep *EventProcessor) handleScraperRequest(
 	); err != nil {
 		err = errors.New(
 			errors.ErrorTypeComponent,
-			"Error while adding active request to state",
+			"adding active request to state",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 		)
@@ -136,7 +136,7 @@ func (ep *EventProcessor) handleScraperRequest(
 	}
 	defer func() {
 		if err := ep.state.DeleteActiveRequest(ctx, body.URL); err != nil {
-			logger.Errorw("Failed to delete active request", "error", err)
+			logger.Errorw("deleting active request", "error", err)
 		}
 	}()
 
@@ -150,7 +150,7 @@ func (ep *EventProcessor) handleScraperRequest(
 	if err != nil {
 		err = errors.New(
 			errors.ErrorTypeComponent,
-			"Task executor failed to perform request",
+			"task executor performing request",
 			errors.WithInner(err),
 		)
 		return err
@@ -159,7 +159,7 @@ func (ep *EventProcessor) handleScraperRequest(
 	if err = ep.storage.SaveResponse(ctx, event.RequestID, rawResponse); err != nil {
 		err = errors.New(
 			errors.ErrorTypeComponent,
-			"Error while saving response to storage",
+			"saving response to storage",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeStorageError),
 		)
@@ -177,7 +177,7 @@ func (ep *EventProcessor) handleScraperRequest(
 	); err != nil {
 		err = errors.New(
 			errors.ErrorTypeComponent,
-			"Error while firing scraper response event to event provider",
+			"firing scraper response event to event provider",
 			nil, errors.WithInner(err))
 		return err
 	}
@@ -236,7 +236,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	// skipped
 	robots, err := event.Request.GetRobotsTxt(ep.httpClient)
 	if err != nil {
-		logger.Debugw("Error while getting robots.txt", "error", err)
+		logger.Debugw("getting robots.txt", "error", err)
 		return models.ExecutorResponse{Error: err}
 	}
 

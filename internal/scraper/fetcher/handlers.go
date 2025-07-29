@@ -27,7 +27,7 @@ func OutgoingRequestHandler(
 			err := fetch.FailRequest(ev.RequestID, network.ErrorReasonBlockedByClient).
 				Do(cctx)
 			if err != nil {
-				logger.Debug("Failed to stop request", zap.Error(err))
+				logger.Debug("stopping request", zap.Error(err))
 			}
 			return
 		}
@@ -36,6 +36,6 @@ func OutgoingRequestHandler(
 	logger.Debug("Continuing request")
 	err := fetch.ContinueRequest(ev.RequestID).Do(cctx)
 	if err != nil {
-		logger.Debug("Failed to continue request", zap.Error(err))
+		logger.Debug("continuing request", zap.Error(err))
 	}
 }

@@ -8,6 +8,22 @@ type ErrorType string
 
 type ErrorCode string
 
+// Default retryable mapping based on error types
+var defaultRetryableByType = map[ErrorType]bool{
+	ErrorTypeNetwork:       true,
+	ErrorTypeBadStatusCode: true,
+	ErrorTypeContent:       false,
+	ErrorTypeComponent:     false,
+	ErrorTypeFeature:       false,
+	ErrorTypeBadRequest:    false,
+	ErrorTypeUnexpected:    false,
+}
+
+// Default headless needed mapping based on error codes
+var defaultHeadlessNeededByCodes = map[ErrorCode]bool{
+	ErrorCodeCloudflareBan: true,
+}
+
 const (
 	ErrorTypeNone          ErrorType = ""
 	ErrorTypeUnexpected    ErrorType = "unexpected"
@@ -102,7 +118,7 @@ func (e *CrawlerError) Error() string {
 	if e.Code != "" {
 		s += fmt.Sprintf(", code: %q", e.Code)
 	}
-	s += fmt.Sprintf(", retryable: %T", e.Retryable)
+	s += fmt.Sprintf(", retryable: %t", e.Retryable)
 	if e.Reason != "" {
 		s += fmt.Sprintf(", reason: %q", e.Reason)
 	}
@@ -135,6 +151,13 @@ func New(errorType ErrorType, reason string, opts ...Opt) *CrawlerError {
 		Type:   errorType,
 		Reason: reason,
 	}
+
+	// Apply default retryable setting based on error type
+	if retryable, exists := defaultRetryableByType[errorType]; exists && retryable {
+		ce.Retryable = true
+	}
+
+	// Apply provided options (can override defaults)
 	for _, o := range opts {
 		o(ce)
 	}

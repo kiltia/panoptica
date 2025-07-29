@@ -35,7 +35,7 @@ func (ep *EventProcessor) emitScraperRequest(
 	if err != nil {
 		return errors.New(
 			errors.ErrorTypeComponent,
-			"got an error while trying to lock domain",
+			"locking domain",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 		)
@@ -44,7 +44,7 @@ func (ep *EventProcessor) emitScraperRequest(
 		if err := ep.eventProvider.FireScraperRequest(logger, requestEvent); err != nil {
 			return errors.New(
 				errors.ErrorTypeComponent,
-				"failed to fire crawler request",
+				"firing crawler request",
 				errors.WithErrorCode(errors.ErrorCodeEventProviderError),
 				errors.WithInner(err),
 			)
@@ -53,7 +53,7 @@ func (ep *EventProcessor) emitScraperRequest(
 		if err := ep.state.AddPendingRequests(ctx, []uuid.UUID{requestEvent.RequestID}, requestEvent.Domain); err != nil {
 			return errors.New(
 				errors.ErrorTypeComponent,
-				"Failed to add pending request",
+				"adding pending request",
 				errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 				errors.WithInner(err),
 			)
@@ -92,7 +92,7 @@ func (ep *EventProcessor) emitIncomingRequests(
 		); err != nil {
 			return nil, errors.New(
 				errors.ErrorTypeComponent,
-				"Error while saving request body",
+				"saving request body",
 				errors.WithInner(err),
 				errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 			)
@@ -106,7 +106,7 @@ func (ep *EventProcessor) emitIncomingRequests(
 			}); err != nil {
 			return nil, errors.New(
 				errors.ErrorTypeComponent,
-				"Error while firing crawler request",
+				"firing crawler request",
 				errors.WithInner(err),
 			)
 		}

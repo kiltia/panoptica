@@ -19,7 +19,7 @@ func writeMessage[T any, M any](
 	)
 	if err != nil {
 		zap.S().Errorw(
-			"Error while parsing external request",
+			"parsing external request",
 			"error", err,
 		)
 		return err
@@ -45,7 +45,7 @@ func routeMessage(
 		)
 		if err != nil {
 			zap.S().Errorw(
-				"Error while writing Kafka message to channel",
+				"writing Kafka message to channel",
 				"error", err,
 			)
 		}
@@ -56,7 +56,7 @@ func routeMessage(
 		)
 		if err != nil {
 			zap.S().Errorw(
-				"Error while writing Kafka message to channel",
+				"writing Kafka message to channel",
 				"error", err,
 			)
 		}
@@ -67,7 +67,7 @@ func routeMessage(
 		)
 		if err != nil {
 			zap.S().Errorw(
-				"Error while writing Kafka message to channel",
+				"writing Kafka message to channel",
 				"error", err,
 			)
 		}
@@ -98,7 +98,7 @@ func KafkaReader(
 			)
 			if err != nil {
 				zap.S().Debug(
-					"Error while reading message",
+					"reading message",
 				)
 				break
 			}

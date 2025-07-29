@@ -22,23 +22,23 @@ type Fetcher struct {
 }
 
 // Creates new [Fetcher] instance.
-func New(ctx context.Context, cclient *cache.MongoClient) *Fetcher {
+func New(ctx context.Context, cclient *cache.MongoClient) (*Fetcher, error) {
 	var err error
 	f := Fetcher{}
 	f.simple, err = NewSimpleFetcher(ctx, cclient)
 	if err != nil {
-		zap.S().Fatalw("Error in simple client initialization", "error", err)
+		return nil, err
 	}
 
 	if config.C.EnableHeadless {
 		f.headless, err = NewHeadlessFetcher(ctx, cclient)
-		go f.headless.Healthcheck(ctx)
 		if err != nil {
-			zap.S().Fatalw("Error in browser initialization", "error", err)
+			return nil, err
 		}
+		go f.headless.Healthcheck(ctx)
 		f.parser = parser.New()
 	}
-	return &f
+	return &f, nil
 }
 
 func (f *Fetcher) Fetch(

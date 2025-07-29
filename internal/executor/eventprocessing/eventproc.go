@@ -38,7 +38,7 @@ func (ep *EventProcessor) ScraperResponseProcessor(
 			)
 			if err != nil {
 				zap.S().Errorw(
-					"Error while handling crawler response",
+					"handling crawler response",
 					"error", err,
 				)
 			}
@@ -69,7 +69,7 @@ func (ep *EventProcessor) ScraperRequestProcessor(
 			)
 			if err != nil {
 				zap.S().Errorw(
-					"Error while handling Scraper request",
+					"handling Scraper request",
 					"error", err,
 				)
 			}
@@ -110,7 +110,7 @@ func (ep *EventProcessor) IncomingRequestProcessor(
 				handlerFunc, err := GetHandler(baseRequest.ExecutionMode)
 				if err != nil {
 					logger.Fatalw(
-						"Error while getting handler",
+						"getting handler",
 						"error", err,
 					)
 					return

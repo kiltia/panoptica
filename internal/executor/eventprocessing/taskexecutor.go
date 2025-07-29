@@ -83,7 +83,7 @@ func startHeartbeat(
 			)
 			err := state.Heartbeat(requestCtx, key)
 			if err != nil {
-				zap.S().Error("Error while sending heartbeat", "error", err)
+				zap.S().Error("sending heartbeat", "error", err)
 			}
 		}
 	}
@@ -120,7 +120,7 @@ func (e RestyExecutor) testHeadless(
 	} else {
 		parsedUrl, err := urls.ParseRawURL(response.FinalUrl)
 		if err != nil {
-			zap.S().Error("Error while parsing url", "error", err)
+			zap.S().Error("parsing url", "error", err)
 			return false, err
 		}
 		headlessNeeded, err = e.discoverer.IsHeadlessNeeded(
@@ -128,7 +128,7 @@ func (e RestyExecutor) testHeadless(
 			parsedUrl,
 		)
 		if err != nil {
-			zap.S().Error("Error while checking headless needed", "error", err)
+			zap.S().Error("checking headless needed", "error", err)
 			return false, err
 		}
 	}
@@ -150,7 +150,7 @@ func (e RestyExecutor) PerformRequest(
 			r.RequestID,
 		)
 		if err != nil {
-			zap.S().Error("Error while releasing lock", "error", err)
+			zap.S().Error("releasing lock", "error", err)
 		}
 		cancel()
 	}()
@@ -163,7 +163,7 @@ func (e RestyExecutor) PerformRequest(
 
 	request, err := body.AsRestyRequest(e.client)
 	if err != nil {
-		zap.S().Error("Failed to create Resty request", "error", err)
+		zap.S().Error("creating Resty request", "error", err)
 		return nil, err
 	}
 
@@ -219,7 +219,7 @@ func (e RestyExecutor) PerformRequest(
 	defer func() {
 		err := rawResponse.Body.Close()
 		if err != nil {
-			zap.S().Error("Error while closing response body", "error", err)
+			zap.S().Error("closing response body", "error", err)
 		}
 	}()
 

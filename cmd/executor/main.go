@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log"
 	"os"
 	"sync"
 
@@ -14,7 +15,7 @@ import (
 	"crawler/internal/executor/messaging"
 	pubconfig "crawler/pkg/config"
 	"crawler/pkg/launch"
-	"crawler/pkg/log"
+	pkglog "crawler/pkg/log"
 	"crawler/pkg/middleware"
 	"crawler/pkg/server"
 
@@ -28,11 +29,15 @@ import (
 
 func main() {
 	var sharedCfg pubconfig.Config
-	pubconfig.Load(&sharedCfg) // initialize the shared config
-	pubconfig.Load(&config.C)  // initialize the service config
+	if err := pubconfig.Load(&sharedCfg); err != nil {
+		log.Fatalf("loading shared config: %v", err)
+	}
+	if err := pubconfig.Load(&config.C); err != nil {
+		log.Fatalf("loading service config: %v", err)
+	}
 	cfg := config.C
 
-	log.Init(&sharedCfg.Log)
+	pkglog.Init(&sharedCfg.Log)
 
 	zap.S().
 		Infow("Starting the Executor service", "release", os.Getenv("RELEASE"))
@@ -52,7 +57,7 @@ func main() {
 		)
 		if err != nil {
 			zap.S().Fatalw(
-				"Error while initializing discoverer",
+				"initializing discoverer",
 				"error", err,
 			)
 		} else {
@@ -81,7 +86,7 @@ func main() {
 			err := pubsubProvider.Listen(ctx)
 			if err != nil {
 				zap.S().Fatalw(
-					"Error while listening to pubsub",
+					"listening to pubsub",
 					"error", err,
 				)
 			}

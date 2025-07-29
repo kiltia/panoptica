@@ -55,7 +55,7 @@ func (c *ClientContainer) InitRedisClient(ctx context.Context) {
 		result := c.Redis.Client.Ping(ctx)
 		if result.Err() != nil || result.Val() != "PONG" {
 			zap.S().Fatalw(
-				"Can't establish connection to Redis",
+				"establishing connection to Redis",
 				"error", result.Err(),
 			)
 		}
@@ -84,7 +84,7 @@ func (c *ClientContainer) InitOpenAIClient() {
 		)
 		if err != nil {
 			zap.S().Fatalw(
-				"Error while initializing OpenAI client",
+				"initializing OpenAI client",
 				"error", err,
 			)
 		}
@@ -102,7 +102,7 @@ func (c *ClientContainer) initGeminiClient() {
 		})
 		if err != nil {
 			zap.S().Fatalw(
-				"Error while initializing Gemini client",
+				"initializing Gemini client",
 				"error", err,
 			)
 		}
@@ -156,7 +156,7 @@ func (c *ClientContainer) InitMongoClient(
 		)
 		if err != nil {
 			zap.S().Fatalw(
-				"Error while initializing Mongo storage provider",
+				"initializing Mongo storage provider",
 				"error", err,
 			)
 		}
@@ -164,7 +164,7 @@ func (c *ClientContainer) InitMongoClient(
 		err = client.Ping(ctx, nil)
 		if err != nil {
 			zap.S().Fatalw(
-				"Can't establish connection to Mongo",
+				"establishing connection to Mongo",
 				"error", err,
 			)
 		}

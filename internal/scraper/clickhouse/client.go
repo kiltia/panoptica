@@ -41,7 +41,7 @@ func New(
 	})
 	if err != nil {
 		zap.S().Errorw(
-			"Failed to open a connection to the ClickHouse server",
+			"opening connection to ClickHouse server",
 			"error", err,
 		)
 		return nil, err

@@ -31,7 +31,7 @@ func initProducer(
 	)
 	if err != nil {
 		zap.S().Fatalw(
-			"Error while initializing Kafka producer",
+			"initializing Kafka producer",
 			"error", err,
 		)
 	}
@@ -58,7 +58,7 @@ func initConsumer(
 	)
 	if err != nil {
 		zap.S().Fatalw(
-			"Failed to create Kafka admin client",
+			"creating Kafka admin client",
 			"error", err,
 		)
 	}
@@ -76,7 +76,7 @@ func initConsumer(
 		topicSpecs,
 	); err != nil {
 		zap.S().Fatalw(
-			"Error while creating Kafka topics",
+			"creating Kafka topics",
 			"error", err,
 		)
 	}
@@ -90,7 +90,7 @@ func initConsumer(
 	)
 	if err != nil {
 		zap.S().Fatalw(
-			"Error while subscribing to topics",
+			"subscribing to topics",
 			"error", err,
 		)
 	}
@@ -98,7 +98,7 @@ func initConsumer(
 	err = c.SubscribeTopics(requiredTopics, nil)
 	if err != nil {
 		zap.S().Fatalw(
-			"Error while initializing Kafka reader",
+			"initializing Kafka reader",
 			"error", err,
 		)
 	}

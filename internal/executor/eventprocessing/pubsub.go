@@ -23,7 +23,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 	if err := json.Unmarshal(msg, &resp); err != nil {
 		return nil, errors.New(
 			errors.ErrorTypeUnexpected,
-			"Error while unmarshalling message",
+			"unmarshalling message",
 			errors.WithInner(err),
 		)
 	}
@@ -42,7 +42,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 	if err != nil {
 		return nil, errors.New(
 			errors.ErrorTypeComponent,
-			"Error while getting response",
+			"getting response",
 			errors.WithErrorCode(errors.ErrorCodeStorageError),
 		)
 	}
