@@ -12,6 +12,7 @@ type KafkaConfig struct {
 	GroupID               string `env:"GROUP_ID, default=crawler.ce.group"`
 	InputTopicPartitions  int    `env:"INPUT_TOPIC_PARTITIONS, default=1"`
 	InputTopicReplication int    `env:"INPUT_TOPIC_REPLICATION, default=1"`
+	ConsumerWorkers       int    `env:"CONSUMER_WORKERS, default=1"`
 }
 
 type EventProviderType string

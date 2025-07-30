@@ -48,7 +48,7 @@ func (ep *EventProcessor) handleScraperResponse(
 
 	if requestID != uuid.Nil {
 		logger.Debug("Extracted next request ID")
-		if err := ep.eventProvider.FireScraperRequest(logger,
+		if err := ep.eventProvider.Fire(logger,
 			messaging.ScraperRequestEvent{
 				RequestID: requestID,
 				Domain:    event.Domain,
@@ -171,7 +171,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		logger.Debug("Response is saved")
 	}
 
-	if err = ep.eventProvider.FireScraperResponse(
+	if err = ep.eventProvider.Fire(
 		logger,
 		messaging.ScraperResponseEvent{
 			RequestID: event.RequestID,

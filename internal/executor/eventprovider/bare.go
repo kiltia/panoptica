@@ -2,8 +2,11 @@
 package eventprovider
 
 import (
+	"context"
+	"sync"
 	"time"
 
+	"crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
 
@@ -18,68 +21,56 @@ type BareEventProvider struct {
 	ScraperResponses chan messaging.ScraperResponseEvent
 }
 
-func (p BareEventProvider) FireScraperResponse(
+func (p BareEventProvider) Fire(
 	l *zap.SugaredLogger,
-	r messaging.ScraperResponseEvent,
+	event messaging.Event,
 ) error {
-	select {
-	case p.ScraperResponses <- r:
-		return nil
-	// TODO(nrydanov): Maybe move it to configuration
-	case <-time.After(EventProviderTimeout):
-		l.Errorw(
-			"Event provider can't send event to channel after timeout",
-			"event",
-			r,
-		)
+	timeout := time.After(EventProviderTimeout)
+
+	switch e := event.(type) {
+	case messaging.ScraperResponseEvent:
+		select {
+		case p.ScraperResponses <- e:
+			return nil
+		case <-timeout:
+		}
+	case messaging.ScraperRequestEvent:
+		select {
+		case p.ScraperRequests <- e:
+			return nil
+		case <-timeout:
+		}
+	case messaging.IncomingRequestEvent:
+		select {
+		case p.IncomingRequests <- e:
+			return nil
+		case <-timeout:
+		}
+	default:
 		return errors.New(
 			errors.ErrorTypeComponent,
-			"Event provider can't send event to channel after timeout",
+			"Unknown event type",
 			errors.WithErrorCode(errors.ErrorCodeEventProviderError),
 		)
 	}
+
+	l.Errorw(
+		"Event provider can't send event to channel after timeout",
+		"event", event,
+	)
+	return errors.New(
+		errors.ErrorTypeComponent,
+		"Event provider can't send event to channel after timeout",
+		errors.WithErrorCode(errors.ErrorCodeEventProviderError),
+	)
 }
 
-func (p BareEventProvider) FireScraperRequest(
-	l *zap.SugaredLogger,
-	r messaging.ScraperRequestEvent,
+func (p BareEventProvider) StartMessageRelay(
+	ctx context.Context,
+	channels *eventprocessing.ChannelState,
+	wg *sync.WaitGroup,
 ) error {
-	select {
-	case p.ScraperRequests <- r:
-		return nil
-	// TODO(nrydanov): Maybe move it to configuration
-	case <-time.After(EventProviderTimeout):
-		l.Errorw(
-			"Event provider can't send event to channel after timeout",
-			"event",
-			r,
-		)
-		return errors.New(
-			errors.ErrorTypeComponent,
-			"Event provider can't send event to channel after timeout",
-			errors.WithErrorCode(errors.ErrorCodeEventProviderError),
-		)
-	}
-}
-
-func (p BareEventProvider) FireIncomingRequest(
-	l *zap.SugaredLogger,
-	r messaging.IncomingRequestEvent,
-) error {
-	select {
-	case p.IncomingRequests <- r:
-		return nil
-	// TODO(nrydanov): Maybe move it to configuration
-	case <-time.After(EventProviderTimeout):
-		l.Errorw(
-			"Event provider can't send event to channel after timeout",
-			"event",
-			r,
-		)
-		return errors.New(
-			errors.ErrorTypeComponent,
-			"Event provider can't send event to channel after timeout",
-			errors.WithErrorCode(errors.ErrorCodeEventProviderError),
-		)
-	}
+	// BareEventProvider doesn't need message relay workers
+	// It uses channels directly
+	return nil
 }

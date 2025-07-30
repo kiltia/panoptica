@@ -44,3 +44,12 @@ func (r *ScraperRequestEvent) AddExternalData(
 		Domain:    external.Domain,
 	}
 }
+
+// Event is a union type for all possible events
+type Event interface {
+	isEvent()
+}
+
+func (ScraperResponseEvent) isEvent() {}
+func (IncomingRequestEvent) isEvent() {}
+func (ScraperRequestEvent) isEvent()  {}

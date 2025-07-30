@@ -1,10 +1,12 @@
 package eventprovider
 
 import (
+	"context"
 	"encoding/json"
+	"sync"
 
 	"crawler/internal/executor/config"
-
+	"crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/messaging"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
@@ -35,23 +37,29 @@ func (k KafkaEventProvider) GetConsumer() *kafka.Consumer {
 	return k.consumer
 }
 
-func (k KafkaEventProvider) FireScraperResponse(
+func (k KafkaEventProvider) Fire(
 	logger *zap.SugaredLogger,
-	r messaging.ScraperResponseEvent,
+	event messaging.Event,
 ) error {
-	logger.Debug(
-		"Firing ScraperResponseEvent",
-	)
+	var eventType messaging.EventType
 
-	payload, err := json.Marshal(messaging.ScraperResponseEvent{
-		RequestID: r.RequestID,
-		Domain:    r.Domain,
-	})
+	switch event.(type) {
+	case messaging.ScraperResponseEvent:
+		eventType = messaging.EventTypeScraperResponse
+	case messaging.ScraperRequestEvent:
+		eventType = messaging.EventTypeScraperRequest
+	case messaging.IncomingRequestEvent:
+		eventType = messaging.EventTypeIncomingRequest
+	}
+
+	logger.Debugw("Firing event", "event_type", string(eventType))
+
+	payload, err := json.Marshal(event)
 	if err != nil {
 		return err
 	}
 
-	err = k.producer.Produce(&kafka.Message{
+	return k.producer.Produce(&kafka.Message{
 		TopicPartition: kafka.TopicPartition{
 			Topic:     &k.cfg.EventsTopic,
 			Partition: kafka.PartitionAny,
@@ -64,75 +72,95 @@ func (k KafkaEventProvider) FireScraperResponse(
 			},
 			{
 				Key:   "event_type",
-				Value: []byte(messaging.EventTypeScraperResponse),
+				Value: []byte(eventType),
 			},
 		},
 	}, nil)
-	if err != nil {
-		return err
-	}
+}
 
+// StartMessageRelay starts Kafka consumer workers that relay messages to Go channels
+func (k KafkaEventProvider) StartMessageRelay(
+	ctx context.Context,
+	channels *eventprocessing.ChannelState,
+	wg *sync.WaitGroup,
+) error {
+	workerCount := k.cfg.ConsumerWorkers
+	wg.Add(workerCount)
+	for range workerCount {
+		go func() {
+			defer func() {
+				wg.Done()
+				zap.S().Debug("Kafka consumer worker is closed")
+			}()
+			k.messageRelayWorker(ctx, channels)
+		}()
+	}
+	zap.S().Infow(
+		"Started Kafka consumer workers",
+		"count", workerCount,
+	)
 	return nil
 }
 
-func (k KafkaEventProvider) FireScraperRequest(
-	logger *zap.SugaredLogger,
-	r messaging.ScraperRequestEvent,
-) error {
-	logger.Debug(
-		"Firing ScraperRequestEvent",
-	)
-	payload, err := json.Marshal(r)
-	if err != nil {
-		return err
-	}
+// messageRelayWorker reads messages from Kafka and relays them to Go channels
+func (k KafkaEventProvider) messageRelayWorker(
+	ctx context.Context,
+	channels *eventprocessing.ChannelState,
+) {
 
-	return k.producer.Produce(&kafka.Message{
-		TopicPartition: kafka.TopicPartition{
-			Topic:     &k.cfg.EventsTopic,
-			Partition: kafka.PartitionAny,
-		},
-		Value: payload,
-		Headers: []kafka.Header{
-			{
-				Key:   "request_id",
-				Value: []byte(uuid.New().String()),
-			},
-			{
-				Key:   "event_type",
-				Value: []byte(messaging.EventTypeScraperRequest),
-			},
-		},
-	}, nil)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+			zap.S().Debug("Waiting for message")
+			m, err := k.consumer.ReadMessage(-1)
+			if err != nil {
+				zap.S().Errorw("reading Kafka message", "error", err)
+				break
+			}
+			zap.S().Debug("Message received")
+			if len(m.Headers) < 2 {
+				// Message will be ignored - no error to return
+			} else {
+				err := k.routeMessage(messaging.EventType(m.Headers[1].Value), channels, m)
+				if err != nil {
+					zap.S().Errorw("routing Kafka message", "error", err)
+				}
+			}
+		}
+	}
 }
 
-func (k KafkaEventProvider) FireIncomingRequest(
-	logger *zap.SugaredLogger,
-	r messaging.IncomingRequestEvent,
+// routeMessage routes Kafka messages to appropriate channels based on event type
+func (k KafkaEventProvider) routeMessage(
+	eventType messaging.EventType,
+	channels *eventprocessing.ChannelState,
+	m *kafka.Message,
 ) error {
-	logger.Debug(
-		"Firing IncomingRequestEvent",
-	)
-	payload, err := json.Marshal(r)
-	if err != nil {
+	switch eventType {
+	case messaging.EventTypeIncomingRequest:
+		return writeMessage(channels.IncomingRequests, m)
+	case messaging.EventTypeScraperRequest:
+		return writeMessage(channels.ScraperRequests, m)
+	case messaging.EventTypeScraperResponse:
+		return writeMessage(channels.ScraperResponses, m)
+	default:
+		zap.S().Warnw("Unknown event type, message will be ignored", "event_type", string(eventType))
+	}
+	return nil
+}
+
+// writeMessage deserializes and writes a message to the specified channel
+func writeMessage[T any](
+	channel chan T,
+	m *kafka.Message,
+) error {
+	var event T
+	if err := json.Unmarshal(m.Value, &event); err != nil {
 		return err
 	}
-
-	return k.producer.Produce(&kafka.Message{
-		TopicPartition: kafka.TopicPartition{
-			Topic:     &k.cfg.EventsTopic,
-			Partition: kafka.PartitionAny,
-		},
-		Value: payload,
-		Headers: []kafka.Header{
-			{
-				Key:   "request_id",
-				Value: []byte(uuid.New().String()),
-			},
-			{
-				Key:   "event_type",
-				Value: []byte(messaging.EventTypeIncomingRequest),
-			},
-		},
-	}, nil)
+	channel <- event
+	zap.S().Debug("Kafka message sent to channel")
+	return nil
 }

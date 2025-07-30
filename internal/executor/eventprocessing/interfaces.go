@@ -3,6 +3,7 @@ package eventprocessing
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"crawler/internal/executor/config"
@@ -18,7 +19,6 @@ import (
 
 // WorkerConfig contains configuration for EventProcessor workers
 type WorkerConfig struct {
-	KafkaConsumerWorkers   int
 	IncomingRequestWorkers int
 	MaxParallelRequests    int
 	ScraperResponseWorkers int
@@ -134,17 +134,15 @@ type PubSubProvider interface {
 }
 
 type EventProvider interface {
-	FireScraperResponse(
+	Fire(
 		logger *zap.SugaredLogger,
-		e messaging.ScraperResponseEvent,
+		event messaging.Event,
 	) error
-	FireScraperRequest(
-		logger *zap.SugaredLogger,
-		e messaging.ScraperRequestEvent,
-	) error
-	FireIncomingRequest(
-		logger *zap.SugaredLogger,
-		e messaging.IncomingRequestEvent,
+	// StartMessageRelay starts provider-specific workers that relay messages to Go channels
+	StartMessageRelay(
+		ctx context.Context,
+		channels *ChannelState,
+		wg *sync.WaitGroup,
 	) error
 }
 
@@ -212,7 +210,6 @@ func NewEventProcessor(
 func CreateEventProcessorConfig(execCfg *config.ExecutorConfig, runtimeCfg config.RuntimeConfig) EventProcessorConfig {
 	return EventProcessorConfig{
 		Worker: WorkerConfig{
-			KafkaConsumerWorkers:   runtimeCfg.KafkaConsumerWorkers,
 			IncomingRequestWorkers: runtimeCfg.IncomingRequestWorkers,
 			MaxParallelRequests:    runtimeCfg.MaxParallelRequests,
 			ScraperResponseWorkers: runtimeCfg.ScraperResponseWorkers,

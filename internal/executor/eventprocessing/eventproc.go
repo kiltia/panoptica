@@ -4,8 +4,6 @@ import (
 	"context"
 	"sync"
 
-	"crawler/internal/executor/config"
-	"crawler/internal/executor/eventprovider"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/models"
 
@@ -131,75 +129,94 @@ func (ep *EventProcessor) StartWorkers(
 	channels ChannelState,
 	wg *sync.WaitGroup,
 ) {
-	cfg := ep.config.Worker
+	ep.startMessageRelayWorkers(ctx, channels, wg)
+	ep.startChannelWorkers(ctx, channels, wg)
+}
 
-	if cfg.EventProvider == config.EventProviderKafka {
-		wg.Add(cfg.KafkaConsumerWorkers)
-		for range cfg.KafkaConsumerWorkers {
-			go func() {
-				defer func() {
-					wg.Done()
-					zap.S().Debug("Kafka consumer is closed")
-				}()
-				KafkaReader(
-					ctx,
-					&channels,
-					ep.eventProvider.(eventprovider.KafkaEventProvider).GetConsumer(),
-				)
-			}()
-		}
+// startMessageRelayWorkers starts message relay workers that forward messages to Go channels
+func (ep *EventProcessor) startMessageRelayWorkers(
+	ctx context.Context,
+	channels ChannelState,
+	wg *sync.WaitGroup,
+) {
+	if err := ep.eventProvider.StartMessageRelay(ctx, &channels, wg); err != nil {
+		zap.S().Errorw("starting message relay workers", "error", err)
 	}
+}
 
-	{
-		incomingRequestsProcessor := func() {
-			zap.S().Debug("Starting incoming request processor")
+// startChannelWorkers starts workers for processing events from channels
+func (ep *EventProcessor) startChannelWorkers(
+	ctx context.Context,
+	channels ChannelState,
+	wg *sync.WaitGroup,
+) {
+	ep.startIncomingRequestWorkers(ctx, channels, wg)
+	ep.startScraperRequestWorkers(ctx, channels, wg)
+	ep.startScraperResponseWorkers(ctx, channels, wg)
+}
+
+// startIncomingRequestWorkers starts workers for incoming request processing
+func (ep *EventProcessor) startIncomingRequestWorkers(
+	ctx context.Context,
+	channels ChannelState,
+	wg *sync.WaitGroup,
+) {
+	wg.Add(ep.config.Worker.IncomingRequestWorkers)
+	for range ep.config.Worker.IncomingRequestWorkers {
+		go func() {
 			defer func() {
 				wg.Done()
-				zap.S().Debug("Incoming request processor is closed")
+				zap.S().Debug("Incoming request worker is closed")
 			}()
-			ep.IncomingRequestProcessor(
-				ctx,
-				channels.IncomingRequests,
-			)
-		}
-
-		wg.Add(cfg.IncomingRequestWorkers)
-		for range cfg.IncomingRequestWorkers {
-			go incomingRequestsProcessor()
-		}
-
-		scraperRequestsProcessor := func() {
-			zap.S().Debug("Starting incoming request processor")
-			defer func() {
-				wg.Done()
-				zap.S().Debug("Scraper request processor is closed")
-			}()
-			ep.ScraperRequestProcessor(
-				ctx,
-				channels.ScraperRequests,
-			)
-		}
-
-		wg.Add(cfg.MaxParallelRequests)
-		for range cfg.MaxParallelRequests {
-			go scraperRequestsProcessor()
-		}
-
-		scraperResponseProcessor := func() {
-			zap.S().Debug("Starting incoming request processor")
-			defer func() {
-				wg.Done()
-				zap.S().Debug("Scraper response processor is closed")
-			}()
-			ep.ScraperResponseProcessor(
-				ctx,
-				channels.ScraperResponses,
-			)
-		}
-
-		wg.Add(cfg.ScraperResponseWorkers)
-		for range cfg.ScraperResponseWorkers {
-			go scraperResponseProcessor()
-		}
+			ep.IncomingRequestProcessor(ctx, channels.IncomingRequests)
+		}()
 	}
+	zap.S().Infow(
+		"Started incoming request workers",
+		"count", ep.config.Worker.IncomingRequestWorkers,
+	)
+}
+
+// startScraperRequestWorkers starts workers for scraper request processing
+func (ep *EventProcessor) startScraperRequestWorkers(
+	ctx context.Context,
+	channels ChannelState,
+	wg *sync.WaitGroup,
+) {
+	wg.Add(ep.config.Worker.MaxParallelRequests)
+	for range ep.config.Worker.MaxParallelRequests {
+		go func() {
+			defer func() {
+				wg.Done()
+				zap.S().Debug("Scraper request worker is closed")
+			}()
+			ep.ScraperRequestProcessor(ctx, channels.ScraperRequests)
+		}()
+	}
+	zap.S().Infow(
+		"Started scraper request workers",
+		"count", ep.config.Worker.MaxParallelRequests,
+	)
+}
+
+// startScraperResponseWorkers starts workers for scraper response processing
+func (ep *EventProcessor) startScraperResponseWorkers(
+	ctx context.Context,
+	channels ChannelState,
+	wg *sync.WaitGroup,
+) {
+	wg.Add(ep.config.Worker.ScraperResponseWorkers)
+	for range ep.config.Worker.ScraperResponseWorkers {
+		go func() {
+			defer func() {
+				wg.Done()
+				zap.S().Debug("Scraper response worker is closed")
+			}()
+			ep.ScraperResponseProcessor(ctx, channels.ScraperResponses)
+		}()
+	}
+	zap.S().Infow(
+		"Started scraper response workers",
+		"count", ep.config.Worker.ScraperResponseWorkers,
+	)
 }
