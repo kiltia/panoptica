@@ -132,8 +132,11 @@ func singleHandler(
 // NOTE(nrydanov): This function should only be called on event with
 // MapReduceExecutorRequest type inside as it does type assertion
 func webVerificationHandler(
-	ep *EventProcessor, logger *zap.SugaredLogger,
-	ctx context.Context, cfg EventProcessorConfig, ev messaging.IncomingRequestEvent,
+	ep *EventProcessor,
+	logger *zap.SugaredLogger,
+	ctx context.Context,
+	cfg EventProcessorConfig,
+	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
 	request := ev.Request.(*models.WebVerificationRequest)
@@ -281,7 +284,6 @@ func llmProcessingStep(
 	responses []models.ScrapeResponse,
 	cfg EventProcessorConfig,
 ) ([]models.TaskResult, models.TaskResult, error) {
-
 	// Early validation
 	if len(responses) == 0 {
 		return nil, models.TaskResult{

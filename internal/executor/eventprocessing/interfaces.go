@@ -207,7 +207,10 @@ func NewEventProcessor(
 }
 
 // CreateEventProcessorConfig creates EventProcessorConfig from full config
-func CreateEventProcessorConfig(execCfg *config.ExecutorConfig, runtimeCfg config.RuntimeConfig) EventProcessorConfig {
+func CreateEventProcessorConfig(
+	execCfg *config.ExecutorConfig,
+	runtimeCfg config.RuntimeConfig,
+) EventProcessorConfig {
 	return EventProcessorConfig{
 		Worker: WorkerConfig{
 			IncomingRequestWorkers: runtimeCfg.IncomingRequestWorkers,

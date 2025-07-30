@@ -107,7 +107,6 @@ func (k KafkaEventProvider) messageRelayWorker(
 	ctx context.Context,
 	channels *eventprocessing.ChannelState,
 ) {
-
 	for {
 		select {
 		case <-ctx.Done():
@@ -146,7 +145,8 @@ func (k KafkaEventProvider) routeMessage(
 	case messaging.EventTypeScraperResponse:
 		return writeMessage(channels.ScraperResponses, m)
 	default:
-		zap.S().Warnw("Unknown event type, message will be ignored", "event_type", string(eventType))
+		zap.S().
+			Warnw("Unknown event type, message will be ignored", "event_type", string(eventType))
 	}
 	return nil
 }

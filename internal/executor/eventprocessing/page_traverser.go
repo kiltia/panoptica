@@ -172,7 +172,11 @@ func (pt *PageTraverser) processDepthLevel(
 	}
 
 	// Postprocess URLs after strategy selection
-	selectedURLs = pt.postprocess(selectedURLs, config.StableURLs, config.URLHardLimit)
+	selectedURLs = pt.postprocess(
+		selectedURLs,
+		config.StableURLs,
+		config.URLHardLimit,
+	)
 
 	if len(selectedURLs) == 0 {
 		return depthProcessingResult{
@@ -430,7 +434,12 @@ func (llm *LLMStrategy) SelectURLs(
 	debugCollector.AddLLMData(depth, selectedURLs, prompt)
 
 	// Apply post-LLM filtering to ensure LLM didn't add unexpected URLs
-	selectedURLs, err = filter.Filter(debugCollector, depth, selectedURLs, traversedPages)
+	selectedURLs, err = filter.Filter(
+		debugCollector,
+		depth,
+		selectedURLs,
+		traversedPages,
+	)
 	if err != nil {
 		return nil, errors.New(
 			errors.ErrorTypeUnexpected,
