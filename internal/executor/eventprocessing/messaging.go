@@ -81,7 +81,6 @@ func (ep *EventProcessor) createResponseStream(
 	r models.MapReduceRequest,
 	domain string,
 ) (<-chan models.ExecutorResponse, error) {
-	newRequest := r.ConvertToSingleRequest()
 
 	chs := make([]chan models.ExecutorResponse, len(urls))
 	for i := range chs {
@@ -89,6 +88,7 @@ func (ep *EventProcessor) createResponseStream(
 	}
 
 	for i, url := range urls {
+		newRequest := r.ConvertToSingleRequest()
 		newRequest.URL = url.FinalURL()
 		newUUID := uuid.New()
 		// TODO(nrydanov): Do there smth better
