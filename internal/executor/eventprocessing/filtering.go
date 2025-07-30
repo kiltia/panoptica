@@ -54,8 +54,6 @@ func (f *BaseScraperFilter) Filter(
 	if f.mainPageURL == nil {
 		return nil, fmt.Errorf("main page URL is not set")
 	}
-	// NOTE(nrydanov): It is okay to perform this check even if we passed
-	// parse_rebots_txt=false, because robots is empty in this case.
 	filteredUrls := functools.Filter(
 		candidates,
 		func(cand urls.ScrapedURL) bool {
@@ -73,6 +71,8 @@ func (f *BaseScraperFilter) Filter(
 				}
 			}
 			// NOTE(nrydanov): Robots.txt check
+			// It is okay to perform this check even if we passed
+			// parse_rebots_txt=false, because robots is empty in this case.
 			{
 				robotsOk, err := checkRobotsTxt(
 					*f.robots,
