@@ -44,16 +44,16 @@ type TaskResult struct {
 }
 
 type DebugStep struct {
-	AvailableURLs       []string          `json:"available_urls"`
-	PrefilteredURLs     []string          `json:"prefiltered_urls"`
-	SuggestedURLs       []string          `json:"suggested_urls"`
-	Hallucinated        []string          `json:"hallucinated"`
-	SelectedURLs        []urls.ScrapedURL `json:"selected_urls"`
-	FilteredByRobots    []urls.ScrapedURL `json:"filtered_by_robots"`
-	FilteredAsTraversed []urls.ScrapedURL `json:"filtered_as_traversed"`
-	FilteredAsUseless   []urls.ScrapedURL `json:"filtered_as_useless"`
-	FilteredAsNotParsed []urls.ScrapedURL `json:"filtered_as_not_parsed"`
-	SelectURLPrompt     string            `json:"select_url_prompt"`
+	AvailableURLs       []string          `json:"available_urls,omitzero"`
+	PrefilteredURLs     []string          `json:"prefiltered_urls,omitzero"`
+	SuggestedURLs       []string          `json:"suggested_urls,omitzero"`
+	Hallucinated        []string          `json:"hallucinated,omitzero"`
+	SelectedURLs        []urls.ScrapedURL `json:"selected_urls,omitzero"`
+	FilteredByRobots    []urls.ScrapedURL `json:"filtered_by_robots,omitzero"`
+	FilteredAsTraversed []urls.ScrapedURL `json:"filtered_as_traversed,omitzero"`
+	FilteredAsUseless   []urls.ScrapedURL `json:"filtered_as_useless,omitzero"`
+	FilteredAsNotParsed []urls.ScrapedURL `json:"filtered_as_not_parsed,omitzero"`
+	SelectURLPrompt     string            `json:"select_url_prompt,omitzero"`
 }
 
 func (d *DebugStep) AddAvailableURLs(
@@ -88,16 +88,15 @@ func (d *DebugStep) AddSelectedURLs(s []urls.ScrapedURL) {
 }
 
 type Result struct {
-	Results       []TaskResult `json:"results"`
-	ReducedResult TaskResult   `json:"reduced"`
-	DebugInfo     []*DebugStep `json:"debug"`
+	Results       []TaskResult `json:"results,omitzero"`
+	ReducedResult TaskResult   `json:"reduced,omitzero"`
 }
 
 type ExecutorResponse struct {
 	Responses []ScrapeResponse `json:"responses"`
 	// Should only be set in case of internal executor error
 	Error           error        `json:"error"`
-	ExecutionResult Result       `json:"result"`
+	ExecutionResult Result       `json:"result,omitzero"`
 	DebugInfo       []*DebugStep `json:"debug"`
 }
 
@@ -160,16 +159,14 @@ type BaseMapReduceRequest struct {
 	ExecutorRequest
 
 	// Selects max number of URs will be scraped from domain
-	MaxUsefulUrls int `query:"max_useful_urls" binding:"min=1" validate:"required"`
+	MaxUsefulUrls int `query:"max_useful_urls"`
 
 	// Controls number of iterations of the scraping process
-	Depth      int  `query:"depth" binding:"min=1" validate:"required"`
+	Depth      int  `query:"depth"`
 	StableURLs bool `query:"stable_urls"`
 }
 
-type WebVerificationRequest struct {
-	BaseMapReduceRequest
-}
+type WebVerificationRequest = BaseMapReduceRequest
 
 func (r *BaseMapReduceRequest) GetBaseRequest() *ExecutorRequest {
 	return &r.ExecutorRequest
