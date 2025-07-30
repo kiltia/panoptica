@@ -110,9 +110,10 @@ func main() {
 			),
 			clients.GetResty(),
 			llmProcessor,
-			&cfg,
+			ep.CreateEventProcessorConfig(&cfg.Executor, cfg.Runtime),
 		)
 
+		zap.S().Info("Starting event processor workers")
 		eventProcessor.StartWorkers(ctx, channels, wg)
 
 		f := server.NewFizzEngine(&sharedCfg.Server)

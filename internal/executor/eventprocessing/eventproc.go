@@ -131,7 +131,7 @@ func (ep *EventProcessor) StartWorkers(
 	channels ChannelState,
 	wg *sync.WaitGroup,
 ) {
-	cfg := ep.runtimeConfig
+	cfg := ep.config.Worker
 
 	if cfg.EventProvider == config.EventProviderKafka {
 		wg.Add(cfg.KafkaConsumerWorkers)
@@ -152,6 +152,7 @@ func (ep *EventProcessor) StartWorkers(
 
 	{
 		incomingRequestsProcessor := func() {
+			zap.S().Debug("Starting incoming request processor")
 			defer func() {
 				wg.Done()
 				zap.S().Debug("Incoming request processor is closed")
@@ -168,6 +169,7 @@ func (ep *EventProcessor) StartWorkers(
 		}
 
 		scraperRequestsProcessor := func() {
+			zap.S().Debug("Starting incoming request processor")
 			defer func() {
 				wg.Done()
 				zap.S().Debug("Scraper request processor is closed")
@@ -184,6 +186,7 @@ func (ep *EventProcessor) StartWorkers(
 		}
 
 		scraperResponseProcessor := func() {
+			zap.S().Debug("Starting incoming request processor")
 			defer func() {
 				wg.Done()
 				zap.S().Debug("Scraper response processor is closed")

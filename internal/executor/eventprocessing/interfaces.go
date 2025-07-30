@@ -3,6 +3,7 @@ package eventprocessing
 
 import (
 	"context"
+	"time"
 
 	"crawler/internal/executor/config"
 	"crawler/internal/executor/llm"
@@ -14,6 +15,30 @@ import (
 	"go.uber.org/zap"
 	"resty.dev/v3"
 )
+
+// WorkerConfig contains configuration for EventProcessor workers
+type WorkerConfig struct {
+	KafkaConsumerWorkers   int
+	IncomingRequestWorkers int
+	MaxParallelRequests    int
+	ScraperResponseWorkers int
+	TaskParallelism        int
+	EventProvider          config.EventProviderType
+}
+
+// TaskExecutorConfig contains configuration needed for task execution
+type TaskExecutorConfig struct {
+	SimpleAddress   string
+	HeadlessAddress string
+	RequestTimeout  time.Duration
+	UrlsHardLimit   int
+}
+
+// EventProcessorConfig combines all configuration needed by EventProcessor
+type EventProcessorConfig struct {
+	Worker       WorkerConfig
+	TaskExecutor TaskExecutorConfig
+}
 
 type StorageProvider interface {
 	// This function saves state of Scraper response. It's used later
@@ -158,9 +183,7 @@ type EventProcessor struct {
 	taskExecutor  TaskExecutor
 	httpClient    *resty.Client
 	llmProcessor  *llm.GeminiProcessor
-	cfg           *config.Config
-
-	runtimeConfig config.RuntimeConfig
+	config        EventProcessorConfig
 }
 
 func NewEventProcessor(
@@ -171,7 +194,7 @@ func NewEventProcessor(
 	taskExecutor TaskExecutor,
 	httpClient *resty.Client,
 	llmProcessor *llm.GeminiProcessor,
-	cfg *config.Config,
+	config EventProcessorConfig,
 ) *EventProcessor {
 	return &EventProcessor{
 		state:         stateProvider,
@@ -181,6 +204,26 @@ func NewEventProcessor(
 		taskExecutor:  taskExecutor,
 		httpClient:    httpClient,
 		llmProcessor:  llmProcessor,
-		cfg:           cfg,
+		config:        config,
+	}
+}
+
+// CreateEventProcessorConfig creates EventProcessorConfig from full config
+func CreateEventProcessorConfig(execCfg *config.ExecutorConfig, runtimeCfg config.RuntimeConfig) EventProcessorConfig {
+	return EventProcessorConfig{
+		Worker: WorkerConfig{
+			KafkaConsumerWorkers:   runtimeCfg.KafkaConsumerWorkers,
+			IncomingRequestWorkers: runtimeCfg.IncomingRequestWorkers,
+			MaxParallelRequests:    runtimeCfg.MaxParallelRequests,
+			ScraperResponseWorkers: runtimeCfg.ScraperResponseWorkers,
+			TaskParallelism:        runtimeCfg.TaskParallelism,
+			EventProvider:          runtimeCfg.EventProvider,
+		},
+		TaskExecutor: TaskExecutorConfig{
+			SimpleAddress:   execCfg.GetSimpleAddress(),
+			HeadlessAddress: execCfg.GetHeadlessAddress(),
+			RequestTimeout:  execCfg.RequestTimeout,
+			UrlsHardLimit:   execCfg.UrlsHardLimit,
+		},
 	}
 }

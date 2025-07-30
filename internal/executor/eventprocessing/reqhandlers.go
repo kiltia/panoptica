@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	"crawler/internal/executor/config"
 	"crawler/internal/executor/messaging"
 	s "crawler/internal/executor/state"
 	"crawler/pkg/errors"
@@ -32,7 +31,7 @@ type ExecutionHandler func(
 	ep *EventProcessor,
 	logger *zap.SugaredLogger,
 	ctx context.Context,
-	cfg *config.Config,
+	cfg EventProcessorConfig,
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse
@@ -62,7 +61,7 @@ func singleHandler(
 	ep *EventProcessor,
 	logger *zap.SugaredLogger,
 	ctx context.Context,
-	cfg *config.Config,
+	cfg EventProcessorConfig,
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
@@ -134,7 +133,7 @@ func singleHandler(
 // MapReduceExecutorRequest type inside as it does type assertion
 func webVerificationHandler(
 	ep *EventProcessor, logger *zap.SugaredLogger,
-	ctx context.Context, cfg *config.Config, ev messaging.IncomingRequestEvent,
+	ctx context.Context, cfg EventProcessorConfig, ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
 	request := ev.Request.(*models.WebVerificationRequest)
@@ -153,6 +152,7 @@ func webVerificationHandler(
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
 		StableURLs:       request.StableURLs,
+		URLHardLimit:     cfg.TaskExecutor.UrlsHardLimit,
 		HeadlessStrategy: request.HeadlessStrategy,
 		Request:          request,
 		EnableDebug:      request.Debug,
@@ -171,7 +171,7 @@ func llmHandler(
 	ep *EventProcessor,
 	logger *zap.SugaredLogger,
 	ctx context.Context,
-	cfg *config.Config,
+	cfg EventProcessorConfig,
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
@@ -193,6 +193,7 @@ func llmHandler(
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
 		StableURLs:       request.StableURLs,
+		URLHardLimit:     cfg.TaskExecutor.UrlsHardLimit,
 		HeadlessStrategy: request.HeadlessStrategy,
 		Request:          request,
 		EnableDebug:      request.Debug,
@@ -259,6 +260,7 @@ func llmHandler(
 		ep,
 		request,
 		selected,
+		cfg,
 	)
 
 	return models.ExecutorResponse{
@@ -277,8 +279,9 @@ func llmProcessingStep(
 	ep *EventProcessor,
 	request *models.LLMExecutorRequest,
 	responses []models.ScrapeResponse,
+	cfg EventProcessorConfig,
 ) ([]models.TaskResult, models.TaskResult, error) {
-	cfg := ep.cfg
+
 	// Early validation
 	if len(responses) == 0 {
 		return nil, models.TaskResult{
@@ -296,7 +299,7 @@ func llmProcessingStep(
 		chunks = channels.Map(
 			ctx,
 			channels.Stream(ctx, responses),
-			cfg.Executor.TaskParallelism,
+			cfg.Worker.TaskParallelism,
 			func(r models.ScrapeResponse) chunk {
 				return chunk{
 					FinalURL:  r.FinalUrl,
@@ -312,7 +315,7 @@ func llmProcessingStep(
 	processed := channels.Map(
 		ctx,
 		chunks,
-		cfg.Executor.TaskParallelism,
+		cfg.Worker.TaskParallelism,
 		func(chunk chunk) models.TaskResult {
 			return processChunk(ctx, ep, request, chunk)
 		},

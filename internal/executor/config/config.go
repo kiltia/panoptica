@@ -62,6 +62,7 @@ type RuntimeConfig struct {
 	StorageProvider        StorageProviderType `env:"STORAGE_PROVIDER, default=inmemory"`
 	EnableLLM              bool                `env:"ENABLE_LLM, default=true"`
 	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=300s"`
+	TaskParallelism        int                 `env:"EXECUTOR_TASK_PARALLELISM, default=8"`
 }
 
 type RedisConfig struct {
@@ -89,7 +90,6 @@ type ExecutorConfig struct {
 	RobotsTxtTimeout time.Duration `env:"EXECUTOR_ROBOTS_TXT_TIMEOUT, default=5s"`
 	RequestTimeout   time.Duration `env:"EXECUTOR_REQUEST_TIMEOUT, default=60s"`
 	UrlsHardLimit    int           `env:"EXECUTOR_HARD_URL_LIMIT, default=200"`
-	TaskParallelism  int           `env:"EXECUTOR_TASK_PARALLELISM, default=8"`
 }
 
 func (c ExecutorConfig) GetSimpleAddress() string {
