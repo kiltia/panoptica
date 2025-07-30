@@ -19,30 +19,30 @@ type DebugCollector interface {
 	GetAllSteps() []*models.DebugStep
 }
 
-// RealDebugCollector manages all debug steps and actually collects debug information
-type RealDebugCollector struct {
+// OpDebugCollector manages all debug steps and actually collects debug information
+type OpDebugCollector struct {
 	steps []*models.DebugStep
 }
 
-func NewRealDebugCollector() *RealDebugCollector {
-	return &RealDebugCollector{
+func NewOpDebugCollector() *OpDebugCollector {
+	return &OpDebugCollector{
 		steps: make([]*models.DebugStep, 0),
 	}
 }
 
-func (r *RealDebugCollector) ensureStepExists(depth int) {
+func (r *OpDebugCollector) ensureStepExists(depth int) {
 	// Extend steps slice if needed
 	for len(r.steps) <= depth {
 		r.steps = append(r.steps, &models.DebugStep{})
 	}
 }
 
-func (r *RealDebugCollector) AddFilteredByRobots(depth int, s urls.ScrapedURL) {
+func (r *OpDebugCollector) AddFilteredByRobots(depth int, s urls.ScrapedURL) {
 	r.ensureStepExists(depth)
 	r.steps[depth].AddFilteredByRobots(s)
 }
 
-func (r *RealDebugCollector) AddFilteredAsTraversed(
+func (r *OpDebugCollector) AddFilteredAsTraversed(
 	depth int,
 	s urls.ScrapedURL,
 ) {
@@ -50,7 +50,7 @@ func (r *RealDebugCollector) AddFilteredAsTraversed(
 	r.steps[depth].AddFilteredAsTraversed(s)
 }
 
-func (r *RealDebugCollector) AddFilteredAsUseless(
+func (r *OpDebugCollector) AddFilteredAsUseless(
 	depth int,
 	s urls.ScrapedURL,
 ) {
@@ -58,7 +58,7 @@ func (r *RealDebugCollector) AddFilteredAsUseless(
 	r.steps[depth].AddFilteredAsUseless(s)
 }
 
-func (r *RealDebugCollector) AddFilteredAsNotParsed(
+func (r *OpDebugCollector) AddFilteredAsNotParsed(
 	depth int,
 	s urls.ScrapedURL,
 ) {
@@ -66,7 +66,7 @@ func (r *RealDebugCollector) AddFilteredAsNotParsed(
 	r.steps[depth].AddFilteredAsNotParsed(s)
 }
 
-func (r *RealDebugCollector) AddAvailableURLs(
+func (r *OpDebugCollector) AddAvailableURLs(
 	depth int,
 	available map[urls.RawURL]urls.ScrapedURL,
 ) {
@@ -74,7 +74,7 @@ func (r *RealDebugCollector) AddAvailableURLs(
 	r.steps[depth].AddAvailableURLs(available)
 }
 
-func (r *RealDebugCollector) AddPrefilteredURLs(
+func (r *OpDebugCollector) AddPrefilteredURLs(
 	depth int,
 	s []urls.ScrapedURL,
 ) {
@@ -82,7 +82,7 @@ func (r *RealDebugCollector) AddPrefilteredURLs(
 	r.steps[depth].AddPrefilteredURLs(s)
 }
 
-func (r *RealDebugCollector) AddLLMData(
+func (r *OpDebugCollector) AddLLMData(
 	depth int,
 	s []urls.ScrapedURL,
 	prompt string,
@@ -91,17 +91,17 @@ func (r *RealDebugCollector) AddLLMData(
 	r.steps[depth].AddLLMData(s, prompt)
 }
 
-func (r *RealDebugCollector) AddSelectedURLs(depth int, s []urls.ScrapedURL) {
+func (r *OpDebugCollector) AddSelectedURLs(depth int, s []urls.ScrapedURL) {
 	r.ensureStepExists(depth)
 	r.steps[depth].AddSelectedURLs(s)
 }
 
-func (r *RealDebugCollector) AddHallucinated(depth int, url string) {
+func (r *OpDebugCollector) AddHallucinated(depth int, url string) {
 	r.ensureStepExists(depth)
 	r.steps[depth].Hallucinated = append(r.steps[depth].Hallucinated, url)
 }
 
-func (r *RealDebugCollector) GetAllSteps() []*models.DebugStep {
+func (r *OpDebugCollector) GetAllSteps() []*models.DebugStep {
 	return r.steps
 }
 
@@ -166,7 +166,7 @@ func (n *NoOpDebugCollector) GetAllSteps() []*models.DebugStep {
 // NewDebugCollector creates the appropriate debug collector based on whether debug is enabled
 func NewDebugCollector(writeDebugInfo bool) DebugCollector {
 	if writeDebugInfo {
-		return NewRealDebugCollector()
+		return NewOpDebugCollector()
 	}
 	return NewNoOpDebugCollector()
 }
