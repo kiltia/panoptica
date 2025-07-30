@@ -29,11 +29,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 	}
 
 	if resp.Error != nil {
-		logger.Warnw(
-			"Request finished with error",
-			"error", resp.Error.Error(),
-		)
-		return &resp, nil
+		return &resp, resp.Error
 	}
 
 	body, err := ep.storage.GetResponse(ctx, requestID)
