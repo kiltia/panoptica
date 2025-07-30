@@ -91,7 +91,6 @@ func (ep *EventProcessor) IncomingRequestProcessor(
 			baseRequest := ev.Request.GetBaseRequest()
 			logger := zap.S().With(
 				"request_id", ev.RequestID.String(),
-				"domain", ev.Domain,
 				"url", baseRequest.URL,
 			)
 			// NOTE(nrydanov): This is required as handling incoming request
