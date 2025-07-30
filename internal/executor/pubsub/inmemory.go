@@ -46,7 +46,7 @@ func (r *InMemoryPubSub) stopListening(channel string) error {
 
 // Listen is not implemented for InMemoryPubSub.
 // NOTE(nrydanov): We don't special actions which initialize client here, so we can just return nil.
-func (r *InMemoryPubSub) Listen(ctx context.Context) error {
+func (r *InMemoryPubSub) Listen() error {
 	return nil
 }
 

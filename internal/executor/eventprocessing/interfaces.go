@@ -129,8 +129,8 @@ type PubSubProvider interface {
 	Close() error
 
 	// NOTE(nrydanov): Should be called once to init inner state and start
-	// listening to all channels which we are currently subscribed to.
-	Listen(ctx context.Context) error
+	// listening to all channels which we will be subscribed to.
+	Listen() error
 }
 
 type EventProvider interface {

@@ -80,15 +80,23 @@ func main() {
 		// NOTE(nrydanov): Currently the only one implementation
 		pubsubProvider := initPubSubProvider(ctx, &cfg, clients)
 
-		// NOTE(nrydanov): This goroutine will automatically close on
+		// NOTE(nrydanov): Underlying goroutine will automatically close on
 		// pubsubProvider.Close() call.
+		err = pubsubProvider.Listen()
+		if err != nil {
+			zap.S().Fatalw(
+				"listening to pubsub",
+				"error", err,
+			)
+		}
+
+		// Clean up pubsub when context is cancelled
+		wg.Add(1)
 		go func() {
-			err := pubsubProvider.Listen(ctx)
-			if err != nil {
-				zap.S().Fatalw(
-					"listening to pubsub",
-					"error", err,
-				)
+			defer wg.Done()
+			<-ctx.Done()
+			if err := pubsubProvider.Close(); err != nil {
+				zap.S().Errorw("closing pubsub provider", "error", err)
 			}
 		}()
 

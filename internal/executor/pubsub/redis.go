@@ -14,6 +14,7 @@ type RedisPubSub struct {
 	pubsub *redis.PubSub
 	// TODO(nrydanov): replace with collections.SafeMap
 	mapping sync.Map // string -> redis.Message
+	init    sync.Once
 }
 
 func NewRedisPubSub(ctx context.Context, client *redis.Client) *RedisPubSub {
@@ -21,6 +22,7 @@ func NewRedisPubSub(ctx context.Context, client *redis.Client) *RedisPubSub {
 		client:  client,
 		pubsub:  client.Subscribe(ctx),
 		mapping: sync.Map{},
+		init:    sync.Once{},
 	}
 }
 
@@ -68,7 +70,7 @@ func (r *RedisPubSub) stopListening(ctx context.Context, channel string) error {
 	return nil
 }
 
-func (r *RedisPubSub) Listen(ctx context.Context) error {
+func (r *RedisPubSub) Listen() error {
 	for msg := range r.pubsub.Channel() {
 		zap.S().Debug("Got a new message from pubsub channel")
 		v, loaded := r.mapping.Load(msg.Channel)
