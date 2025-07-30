@@ -157,6 +157,7 @@ func (pt *PageTraverser) processDepthLevel(
 
 	// Preprocess URLs before strategy selection
 	filteredURLs = pt.preprocess(filteredURLs, config.StableURLs)
+	debugCollector.AddPrefilteredURLs(depth, filteredURLs)
 
 	// Apply URL selection strategy
 	selectedURLs, err := pt.selectionStrategy.SelectURLs(
@@ -234,7 +235,6 @@ func (pt *PageTraverser) applyBaseFiltering(
 				errors.WithInner(err),
 			)
 		}
-		debugCollector.AddPrefilteredURLs(depth, filteredURLs)
 	}
 
 	return filteredURLs, nil
@@ -247,7 +247,7 @@ func (pt *PageTraverser) preprocess(
 	// Apply stable sorting before strategy selection for deterministic results
 	if stableURLs {
 		slices.SortFunc(urlsList, func(a, b urls.ScrapedURL) int {
-			return -strings.Compare(a.FinalURL(), b.FinalURL())
+			return strings.Compare(a.FinalURL(), b.FinalURL())
 		})
 	}
 
@@ -262,7 +262,7 @@ func (pt *PageTraverser) postprocess(
 	// Apply stable sorting after strategy selection if needed
 	if stableURLs {
 		slices.SortFunc(urlsList, func(a, b urls.ScrapedURL) int {
-			return -strings.Compare(a.FinalURL(), b.FinalURL())
+			return strings.Compare(a.FinalURL(), b.FinalURL())
 		})
 	}
 
@@ -319,6 +319,11 @@ func (pt *PageTraverser) processRequests(
 			r.MainPage = true
 		}
 
+		if _, ok := traversedPages[r.FinalUrl]; !ok {
+			traversedPages[r.FinalUrl] = r
+		} else {
+			zap.S().Warnf("Duplicate response for %s", r.FinalUrl)
+		}
 		// Store response
 		traversedPages[r.FinalUrl] = r
 
