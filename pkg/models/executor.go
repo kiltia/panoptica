@@ -44,16 +44,16 @@ type TaskResult struct {
 }
 
 type DebugStep struct {
-	AvailableURLs       []string `json:"available_urls"`
-	PrefilteredURLs     []string `json:"prefiltered_urls"`
-	SuggestedURLs       []string `json:"suggested_urls"`
-	Hallucinated        []string `json:"hallucinated"`
-	SelectedURLs        []string `json:"selected_urls"`
-	FilteredByRobots    []string `json:"filtered_by_robots"`
-	FilteredAsTraversed []string `json:"filtered_as_traversed"`
-	FilteredAsUseless   []string `json:"filtered_as_useless"`
-	FilteredAsNotParsed []string `json:"filtered_as_not_parsed"`
-	SelectURLPrompt     string   `json:"select_url_prompt"`
+	AvailableURLs       []string          `json:"available_urls"`
+	PrefilteredURLs     []string          `json:"prefiltered_urls"`
+	SuggestedURLs       []string          `json:"suggested_urls"`
+	Hallucinated        []string          `json:"hallucinated"`
+	SelectedURLs        []urls.ScrapedURL `json:"selected_urls"`
+	FilteredByRobots    []urls.ScrapedURL `json:"filtered_by_robots"`
+	FilteredAsTraversed []urls.ScrapedURL `json:"filtered_as_traversed"`
+	FilteredAsUseless   []urls.ScrapedURL `json:"filtered_as_useless"`
+	FilteredAsNotParsed []urls.ScrapedURL `json:"filtered_as_not_parsed"`
+	SelectURLPrompt     string            `json:"select_url_prompt"`
 }
 
 func (d *DebugStep) AddAvailableURLs(
@@ -84,10 +84,7 @@ func (d *DebugStep) AddLLMData(s []urls.ScrapedURL, prompt string) {
 }
 
 func (d *DebugStep) AddSelectedURLs(s []urls.ScrapedURL) {
-	urlSlice := functools.Map(s, func(u urls.ScrapedURL) string {
-		return u.FinalURL()
-	})
-	d.SelectedURLs = append(d.SelectedURLs, urlSlice...)
+	d.SelectedURLs = append(d.SelectedURLs, s...)
 }
 
 type Result struct {
