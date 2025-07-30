@@ -5,6 +5,7 @@ import (
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -40,6 +41,37 @@ func PostLLMRequest(
 ) func(*gin.Context, *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
 	return func(c *gin.Context, in *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
 		zap.S().Debug("Handling new parse request")
+
+		// NOTE(nrydanov): Manually extract query parameters that tonic can't handle properly
+		if maxUsefulUrlsStr := c.Query("max_useful_urls"); maxUsefulUrlsStr != "" {
+			var err error
+			if in.MaxUsefulUrls, err = strconv.Atoi(maxUsefulUrlsStr); err != nil || in.MaxUsefulUrls < 1 {
+				return nil, errors.New(
+					errors.ErrorTypeBadRequest,
+					"max_useful_urls must be a positive integer",
+				)
+			}
+		}
+
+		if depthStr := c.Query("depth"); depthStr != "" {
+			var err error
+			if in.Depth, err = strconv.Atoi(depthStr); err != nil || in.Depth < 1 {
+				return nil, errors.New(
+					errors.ErrorTypeBadRequest,
+					"depth must be a positive integer",
+				)
+			}
+		}
+
+		if stableStr := c.Query("stable_urls"); stableStr != "" {
+			var err error
+			if in.StableURLs, err = strconv.ParseBool(stableStr); err != nil {
+				return nil, errors.New(
+					errors.ErrorTypeBadRequest,
+					"stable_urls must be a boolean",
+				)
+			}
+		}
 
 		in.ExecutionMode = models.StrategyLLM
 
