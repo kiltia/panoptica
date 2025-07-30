@@ -65,7 +65,7 @@ func (f *BaseScraperFilter) Filter(
 				if !useful {
 					debugStep.FilteredAsUseless = append(
 						debugStep.FilteredAsUseless,
-						finalURL,
+						cand,
 					)
 					return false
 				}
@@ -83,7 +83,7 @@ func (f *BaseScraperFilter) Filter(
 				if !robotsOk {
 					debugStep.FilteredByRobots = append(
 						debugStep.FilteredByRobots,
-						cand.FinalURL(),
+						cand,
 					)
 					return false
 				}
@@ -94,7 +94,7 @@ func (f *BaseScraperFilter) Filter(
 				if exists {
 					debugStep.FilteredAsTraversed = append(
 						debugStep.FilteredAsTraversed,
-						cand.FinalURL(),
+						cand,
 					)
 					return false
 				}
@@ -106,7 +106,7 @@ func (f *BaseScraperFilter) Filter(
 				if !ok {
 					debugStep.FilteredAsNotParsed = append(
 						debugStep.FilteredAsNotParsed,
-						finalURL,
+						cand,
 					)
 					return false
 				}
