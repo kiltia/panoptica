@@ -24,6 +24,7 @@ wv-test:
         force_refresh=={{force_refresh}} \
         polite=={{polite}} \
         max_useful_urls==20 \
+        stable_urls==true \
         depth==3
 
 
@@ -35,6 +36,7 @@ llm-test:
         force_refresh=={{force_refresh}} \
         max_useful_urls==20 \
         depth==3 \
+        stable_urls==true \
         polite=={{polite}} < examples/llm.json
 
 table-test:
