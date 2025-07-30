@@ -9,7 +9,6 @@ import (
 	"slices"
 
 	"crawler/pkg/urls"
-	"crawler/pkg/util/functools"
 
 	"resty.dev/v3"
 )
@@ -44,9 +43,9 @@ type TaskResult struct {
 }
 
 type DebugStep struct {
-	AvailableURLs       []string          `json:"available_urls,omitzero"`
-	PrefilteredURLs     []string          `json:"prefiltered_urls,omitzero"`
-	SuggestedURLs       []string          `json:"suggested_urls,omitzero"`
+	AvailableURLs       []urls.ScrapedURL `json:"available_urls,omitzero"`
+	PrefilteredURLs     []urls.ScrapedURL `json:"prefiltered_urls,omitzero"`
+	SuggestedURLs       []urls.ScrapedURL `json:"suggested_urls,omitzero"`
 	Hallucinated        []string          `json:"hallucinated,omitzero"`
 	SelectedURLs        []urls.ScrapedURL `json:"selected_urls,omitzero"`
 	FilteredByRobots    []urls.ScrapedURL `json:"filtered_by_robots,omitzero"`
@@ -75,27 +74,16 @@ func (d *DebugStep) AddFilteredAsNotParsed(s urls.ScrapedURL) {
 func (d *DebugStep) AddAvailableURLs(
 	available map[urls.RawURL]urls.ScrapedURL,
 ) {
-	urlSlice := functools.Map(
-		slices.Collect(maps.Values(available)),
-		func(u urls.ScrapedURL) string {
-			return u.FinalURL()
-		},
-	)
+	urlSlice := slices.Collect(maps.Values(available))
 	d.AvailableURLs = append(d.AvailableURLs, urlSlice...)
 }
 
 func (d *DebugStep) AddPrefilteredURLs(s []urls.ScrapedURL) {
-	urlSlice := functools.Map(s, func(u urls.ScrapedURL) string {
-		return u.FinalURL()
-	})
-	d.PrefilteredURLs = append(d.PrefilteredURLs, urlSlice...)
+	d.PrefilteredURLs = append(d.PrefilteredURLs, s...)
 }
 
 func (d *DebugStep) AddLLMData(s []urls.ScrapedURL, prompt string) {
-	urlSlice := functools.Map(s, func(u urls.ScrapedURL) string {
-		return u.FinalURL()
-	})
-	d.SuggestedURLs = append(d.SuggestedURLs, urlSlice...)
+	d.SuggestedURLs = append(d.SuggestedURLs, s...)
 	d.SelectURLPrompt = prompt
 }
 
