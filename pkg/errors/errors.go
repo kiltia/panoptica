@@ -103,7 +103,7 @@ func (e *CrawlerError) ToMap() map[string]any {
 	result["code"] = e.Code
 	result["reason"] = e.Reason
 	result["context"] = e.DebugInfo
-	result["error_repr"] = e.Error()
+	result["error_repr"] = e.ErrorRepr
 	result["headless_needed"] = e.HeadlessNeeded
 	result["retryable"] = e.Retryable
 	return result
@@ -162,6 +162,7 @@ func New(errorType ErrorType, reason string, opts ...Opt) *CrawlerError {
 	for _, o := range opts {
 		o(ce)
 	}
+	ce.ErrorRepr = ce.Error()
 	return ce
 }
 
