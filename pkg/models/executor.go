@@ -54,11 +54,43 @@ type DebugStep struct {
 	FilteredAsUseless   []urls.ScrapedURL `json:"filtered_as_useless,omitzero"`
 	FilteredAsNotParsed []urls.ScrapedURL `json:"filtered_as_not_parsed,omitzero"`
 	SelectURLPrompt     string            `json:"select_url_prompt,omitzero"`
+	Write               bool              `json:"-"`
+}
+
+func (d *DebugStep) AddFilteredByRobots(s urls.ScrapedURL) {
+	if !d.Write {
+		return
+	}
+	d.FilteredByRobots = append(d.FilteredByRobots, s)
+}
+
+func (d *DebugStep) AddFilteredAsTraversed(s urls.ScrapedURL) {
+	if !d.Write {
+		return
+	}
+	d.FilteredAsTraversed = append(d.FilteredAsTraversed, s)
+}
+
+func (d *DebugStep) AddFilteredAsUseless(s urls.ScrapedURL) {
+	if !d.Write {
+		return
+	}
+	d.FilteredAsUseless = append(d.FilteredAsUseless, s)
+}
+
+func (d *DebugStep) AddFilteredAsNotParsed(s urls.ScrapedURL) {
+	if !d.Write {
+		return
+	}
+	d.FilteredAsNotParsed = append(d.FilteredAsNotParsed, s)
 }
 
 func (d *DebugStep) AddAvailableURLs(
-	available map[urls.ShortURLInfo]urls.ScrapedURL,
+	available map[urls.RawURL]urls.ScrapedURL,
 ) {
+	if !d.Write {
+		return
+	}
 	urlSlice := functools.Map(
 		slices.Collect(maps.Values(available)),
 		func(u urls.ScrapedURL) string {
@@ -69,6 +101,9 @@ func (d *DebugStep) AddAvailableURLs(
 }
 
 func (d *DebugStep) AddPrefilteredURLs(s []urls.ScrapedURL) {
+	if !d.Write {
+		return
+	}
 	urlSlice := functools.Map(s, func(u urls.ScrapedURL) string {
 		return u.FinalURL()
 	})
@@ -76,6 +111,9 @@ func (d *DebugStep) AddPrefilteredURLs(s []urls.ScrapedURL) {
 }
 
 func (d *DebugStep) AddLLMData(s []urls.ScrapedURL, prompt string) {
+	if !d.Write {
+		return
+	}
 	urlSlice := functools.Map(s, func(u urls.ScrapedURL) string {
 		return u.FinalURL()
 	})
@@ -84,6 +122,9 @@ func (d *DebugStep) AddLLMData(s []urls.ScrapedURL, prompt string) {
 }
 
 func (d *DebugStep) AddSelectedURLs(s []urls.ScrapedURL) {
+	if !d.Write {
+		return
+	}
 	d.SelectedURLs = append(d.SelectedURLs, s...)
 }
 
@@ -97,7 +138,7 @@ type ExecutorResponse struct {
 	// Should only be set in case of internal executor error
 	Error           error        `json:"error"`
 	ExecutionResult Result       `json:"result,omitzero"`
-	DebugInfo       []*DebugStep `json:"debug"`
+	DebugInfo       []*DebugStep `json:"debug,omitzero"`
 }
 
 type LLMExecutionOptions struct {
@@ -144,6 +185,7 @@ type ExecutorRequest struct {
 	EnableCrawlDelay bool          `query:"enable_crawl_delay"                                                                                 description:"There will be delay between request according to robots.txt"`
 	EnableDomainLock bool          `query:"enable_domain_lock"                                                                                 description:"Only 1 request per domain can be sent simultaneously"`
 	Polite           bool          `query:"polite"                                                                                             description:"Shortcut for EnableCrawlDelay=true, EnableDomainLock=true and SkipRobotsCheck=false"`
+	Debug            bool          `query:"debug"                                                                                              description:"Enable debug mode"`
 
 	// Computed fields
 	ParsedURL *url.URL `json:"-"`
