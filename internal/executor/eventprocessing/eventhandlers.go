@@ -155,6 +155,7 @@ func (ep *EventProcessor) handleScraperRequest(
 			errors.ErrorTypeComponent,
 			"task executor performing request",
 			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodeTaskExecutorError),
 		)
 		return err
 	}
@@ -181,7 +182,9 @@ func (ep *EventProcessor) handleScraperRequest(
 		err = errors.New(
 			errors.ErrorTypeComponent,
 			"firing scraper response event to event provider",
-			nil, errors.WithInner(err))
+			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodeEventProviderError),
+		)
 		return err
 	}
 
