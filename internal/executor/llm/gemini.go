@@ -123,9 +123,10 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 		parsedConfig,
 	)
 	if err != nil {
-		zap.S().
-			Errorw("Error while generating content using Gemini", "err", err)
-		return nil, processed, err
+		return nil, processed, fmt.Errorf(
+			"generating urls using gemini: %w",
+			err,
+		)
 	}
 
 	var text []byte

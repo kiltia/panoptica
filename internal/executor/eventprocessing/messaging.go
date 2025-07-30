@@ -81,7 +81,6 @@ func (ep *EventProcessor) createResponseStream(
 	r models.MapReduceRequest,
 	domain string,
 ) (<-chan models.ExecutorResponse, error) {
-
 	chs := make([]chan models.ExecutorResponse, len(urls))
 	for i := range chs {
 		chs[i] = make(chan models.ExecutorResponse)

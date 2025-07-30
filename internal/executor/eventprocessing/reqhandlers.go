@@ -233,9 +233,9 @@ func llmHandler(
 
 	selectedUrls, _, err := ep.llmProcessor.ExtractUsefulUrls(
 		ctx,
-		request.LLMOptions.URLSelectionOptions.Prompt,
-		request.LLMOptions.Model,
-		request.LLMOptions.URLSelectionOptions.Config,
+		request.URLSelectionOptions.Prompt,
+		request.Model,
+		request.URLSelectionOptions.Config,
 		functools.Map(successPageURLs, func(u string) urls.ScrapedURL {
 			return urls.ScrapedURL{URL: u}
 		}),
@@ -296,7 +296,7 @@ func llmProcessingStep(
 
 	// Create chunks based on grouping strategy
 	var chunks <-chan chunk
-	switch request.LLMOptions.GroupingStrategy {
+	switch request.GroupingStrategy {
 	case models.GroupingStrategyPage:
 		chunks = channels.Map(
 			ctx,
@@ -310,7 +310,7 @@ func llmProcessingStep(
 			},
 		)
 	case models.GroupingStrategyChunk:
-		chunks = createTextChunks(responses, request.LLMOptions.ChunkSize)
+		chunks = createTextChunks(responses, request.ChunkSize)
 	}
 
 	// Process chunks through LLM
@@ -393,9 +393,9 @@ func processChunk(
 
 	resp, _, err := ep.llmProcessor.Process(
 		ctx,
-		request.LLMOptions.PageProcessingOptions.Prompt,
-		request.LLMOptions.Model,
-		request.LLMOptions.PageProcessingOptions.Config,
+		request.PageProcessingOptions.Prompt,
+		request.Model,
+		request.PageProcessingOptions.Config,
 		chunk.ChunkData,
 	)
 	if err != nil {
@@ -445,9 +445,9 @@ func combineResults(
 
 	analysis, _, err := ep.llmProcessor.Process(
 		ctx,
-		request.LLMOptions.ResultProcessingOptions.Prompt,
-		request.LLMOptions.Model,
-		request.LLMOptions.ResultProcessingOptions.Config,
+		request.ResultProcessingOptions.Prompt,
+		request.Model,
+		request.ResultProcessingOptions.Config,
 		combinedContent,
 	)
 	if err != nil {

@@ -427,9 +427,9 @@ func (llm *LLMStrategy) SelectURLs(
 	// Apply LLM-based URL selection
 	selectedURLs, prompt, err := llm.llmProcessor.ExtractUsefulUrls(
 		ctx,
-		llm.request.LLMOptions.URLSelectionOptions.Prompt,
-		llm.request.LLMOptions.Model,
-		llm.request.LLMOptions.URLSelectionOptions.Config,
+		llm.request.URLSelectionOptions.Prompt,
+		llm.request.Model,
+		llm.request.URLSelectionOptions.Config,
 		filteredURLs,
 	)
 	if err != nil {
