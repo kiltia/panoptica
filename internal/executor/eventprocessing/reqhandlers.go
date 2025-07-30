@@ -159,10 +159,8 @@ func webVerificationHandler(
 
 	return models.ExecutorResponse{
 		Responses: convertTraversedPages(result.TraversedPages),
-		ExecutionResult: models.Result{
-			DebugInfo: result.DebugSteps,
-		},
-		Error: result.Error,
+		Error:     result.Error,
+		DebugInfo: result.DebugSteps,
 	}
 }
 
@@ -199,10 +197,8 @@ func llmHandler(
 	if traversalResult.Error != nil {
 		return models.ExecutorResponse{
 			Responses: convertTraversedPages(traversalResult.TraversedPages),
-			ExecutionResult: models.Result{
-				DebugInfo: traversalResult.DebugSteps,
-			},
-			Error: traversalResult.Error,
+			Error:     traversalResult.Error,
+			DebugInfo: traversalResult.DebugSteps,
 		}
 	}
 
@@ -240,9 +236,7 @@ func llmHandler(
 		return models.ExecutorResponse{
 			Responses: convertTraversedPages(traversedPages),
 			Error:     err,
-			ExecutionResult: models.Result{
-				DebugInfo: steps,
-			},
+			DebugInfo: steps,
 		}
 	}
 
@@ -267,9 +261,9 @@ func llmHandler(
 		ExecutionResult: models.Result{
 			Results:       chunkResults,
 			ReducedResult: globalResult,
-			DebugInfo:     steps,
 		},
-		Error: err,
+		Error:     err,
+		DebugInfo: steps,
 	}
 }
 
