@@ -153,6 +153,7 @@ func webVerificationHandler(
 		StableURLs:       request.StableURLs,
 		HeadlessStrategy: request.HeadlessStrategy,
 		Request:          request,
+		EnableDebug:      request.Debug,
 	}
 
 	result := traverser.TraversePages(ctx, config)
@@ -191,6 +192,7 @@ func llmHandler(
 		StableURLs:       request.StableURLs,
 		HeadlessStrategy: request.HeadlessStrategy,
 		Request:          request,
+		EnableDebug:      request.Debug,
 	}
 
 	traversalResult := traverser.TraversePages(ctx, config)

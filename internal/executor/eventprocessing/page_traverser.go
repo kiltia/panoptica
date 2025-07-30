@@ -44,6 +44,7 @@ type TraversalConfig struct {
 	StableURLs       bool // Whether to apply stable sorting for deterministic results
 	HeadlessStrategy models.HeadlessStrategy
 	Request          models.MapReduceRequest
+	EnableDebug      bool
 }
 
 // TraversalResult contains the results of page traversal
@@ -76,8 +77,8 @@ func (pt *PageTraverser) TraversePages(
 	foundURLs := map[urls.RawURL]urls.ScrapedURL{
 		startingURL: {URL: startingURL, Original: startingURL},
 	}
+	var steps []*models.DebugStep
 	traversedPages := make(TraversedPages)
-	steps := make([]*models.DebugStep, config.Depth)
 	filter := NewBaseScraperFilter(
 		pt.robots,
 		config.HeadlessStrategy,
@@ -134,7 +135,9 @@ func (pt *PageTraverser) processDepthLevel(
 	config TraversalConfig,
 ) depthProcessingResult {
 	foundSlice := slices.Collect(maps.Keys(foundURLs))
-	steps[depth] = &models.DebugStep{AvailableURLs: foundSlice}
+	steps = append(steps, &models.DebugStep{})
+	step := steps[depth]
+	step.AddAvailableURLs(foundURLs)
 
 	pt.logger.Debugw(
 		"Started new stage of scraping",
@@ -148,7 +151,7 @@ func (pt *PageTraverser) processDepthLevel(
 		foundURLs,
 		traversedPages,
 		filter,
-		steps[depth],
+		step,
 	)
 	if err != nil {
 		return depthProcessingResult{Error: err}
@@ -163,7 +166,7 @@ func (pt *PageTraverser) processDepthLevel(
 		depth,
 		filteredURLs,
 		traversedPages,
-		steps[depth],
+		step,
 		filter,
 	)
 	if err != nil {
@@ -179,7 +182,7 @@ func (pt *PageTraverser) processDepthLevel(
 		}
 	}
 
-	steps[depth].AddSelectedURLs(selectedURLs)
+	step.AddSelectedURLs(selectedURLs)
 	pt.logger.Debugw(
 		"Selected URLs for scraping",
 		"count",

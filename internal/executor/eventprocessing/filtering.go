@@ -63,10 +63,7 @@ func (f *BaseScraperFilter) Filter(
 			{
 				useful := urls.IsUseful(cand, *f.mainPageURL)
 				if !useful {
-					debugStep.FilteredAsUseless = append(
-						debugStep.FilteredAsUseless,
-						cand,
-					)
+					debugStep.AddFilteredAsUseless(cand)
 					return false
 				}
 			}
@@ -81,10 +78,7 @@ func (f *BaseScraperFilter) Filter(
 				)
 				robotsOk = robotsOk && err == nil
 				if !robotsOk {
-					debugStep.FilteredByRobots = append(
-						debugStep.FilteredByRobots,
-						cand,
-					)
+					debugStep.AddFilteredByRobots(cand)
 					return false
 				}
 			}
@@ -92,10 +86,7 @@ func (f *BaseScraperFilter) Filter(
 			{
 				_, exists := traversedPages[cand.FinalURL()]
 				if exists {
-					debugStep.FilteredAsTraversed = append(
-						debugStep.FilteredAsTraversed,
-						cand,
-					)
+					debugStep.AddFilteredAsTraversed(cand)
 					return false
 				}
 			}
@@ -104,10 +95,7 @@ func (f *BaseScraperFilter) Filter(
 				_, err := urls.ParseRawURL(finalURL)
 				ok := err == nil && finalURL != ""
 				if !ok {
-					debugStep.FilteredAsNotParsed = append(
-						debugStep.FilteredAsNotParsed,
-						cand,
-					)
+					debugStep.AddFilteredAsNotParsed(cand)
 					return false
 				}
 			}
