@@ -182,10 +182,10 @@ type MapReduceRequest interface {
 type ExecutorRequest struct {
 	ScrapeRequest
 	ExecutionMode    ExecutionMode `enums:"single,wv,llm" default:"single"`
-	EnableCrawlDelay bool          `query:"enable_crawl_delay"                                                                                 description:"There will be delay between request according to robots.txt"`
-	EnableDomainLock bool          `query:"enable_domain_lock"                                                                                 description:"Only 1 request per domain can be sent simultaneously"`
-	Polite           bool          `query:"polite"                                                                                             description:"Shortcut for EnableCrawlDelay=true, EnableDomainLock=true and SkipRobotsCheck=false"`
-	Debug            bool          `query:"debug"                                                                                              description:"Enable debug mode"`
+	EnableCrawlDelay bool          `                                       query:"enable_crawl_delay" description:"There will be delay between request according to robots.txt"`
+	EnableDomainLock bool          `                                       query:"enable_domain_lock" description:"Only 1 request per domain can be sent simultaneously"`
+	Polite           bool          `                                       query:"polite"             description:"Shortcut for EnableCrawlDelay=true, EnableDomainLock=true and SkipRobotsCheck=false"`
+	Debug            bool          `                                       query:"debug"              description:"Enable debug mode"`
 
 	// Computed fields
 	ParsedURL *url.URL `json:"-"`
