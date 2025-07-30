@@ -144,7 +144,7 @@ type MapReduceRequest interface {
 
 type ExecutorRequest struct {
 	ScrapeRequest
-	ExecutionMode    ExecutionMode `query:"mode"               validate:"omitempty,oneof=single wv llm" enums:"single,wv,llm" default:"single" description:"Execution mode controls how and when new scraper requests are sent"`
+	ExecutionMode    ExecutionMode `enums:"single,wv,llm" default:"single"`
 	EnableCrawlDelay bool          `query:"enable_crawl_delay"                                                                                 description:"There will be delay between request according to robots.txt"`
 	EnableDomainLock bool          `query:"enable_domain_lock"                                                                                 description:"Only 1 request per domain can be sent simultaneously"`
 	Polite           bool          `query:"polite"                                                                                             description:"Shortcut for EnableCrawlDelay=true, EnableDomainLock=true and SkipRobotsCheck=false"`
@@ -163,10 +163,10 @@ type BaseMapReduceRequest struct {
 	ExecutorRequest
 
 	// Selects max number of URs will be scraped from domain
-	MaxUsefulUrls int `query:"max_useful_urls" binding:"min=1"`
+	MaxUsefulUrls int `query:"max_useful_urls" binding:"min=1" validate:"required"`
 
 	// Controls number of iterations of the scraping process
-	Depth int `query:"depth" binding:"min=1"`
+	Depth      int  `query:"depth" binding:"min=1" validate:"required"`
 }
 
 type WebVerificationRequest struct {
