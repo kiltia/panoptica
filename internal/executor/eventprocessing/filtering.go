@@ -47,7 +47,8 @@ func (f *BaseScraperFilter) Add(urls []string) {
 }
 
 func (f *BaseScraperFilter) Filter(
-	debugStep *models.DebugStep,
+	debugCollector DebugCollector,
+	depth int,
 	candidates []urls.ScrapedURL,
 	traversedPages TraversedPages,
 ) ([]urls.ScrapedURL, error) {
@@ -63,7 +64,7 @@ func (f *BaseScraperFilter) Filter(
 			{
 				useful := urls.IsUseful(cand, *f.mainPageURL)
 				if !useful {
-					debugStep.AddFilteredAsUseless(cand)
+					debugCollector.AddFilteredAsUseless(depth, cand)
 					return false
 				}
 			}
@@ -78,7 +79,7 @@ func (f *BaseScraperFilter) Filter(
 				)
 				robotsOk = robotsOk && err == nil
 				if !robotsOk {
-					debugStep.AddFilteredByRobots(cand)
+					debugCollector.AddFilteredByRobots(depth, cand)
 					return false
 				}
 			}
@@ -86,7 +87,7 @@ func (f *BaseScraperFilter) Filter(
 			{
 				_, exists := traversedPages[cand.FinalURL()]
 				if exists {
-					debugStep.AddFilteredAsTraversed(cand)
+					debugCollector.AddFilteredAsTraversed(depth, cand)
 					return false
 				}
 			}
@@ -95,7 +96,7 @@ func (f *BaseScraperFilter) Filter(
 				_, err := urls.ParseRawURL(finalURL)
 				ok := err == nil && finalURL != ""
 				if !ok {
-					debugStep.AddFilteredAsNotParsed(cand)
+					debugCollector.AddFilteredAsNotParsed(depth, cand)
 					return false
 				}
 			}
@@ -104,10 +105,7 @@ func (f *BaseScraperFilter) Filter(
 			{
 				present := f.bloomFilter.Test([]byte(cand.FinalURL()))
 				if !present {
-					debugStep.Hallucinated = append(
-						debugStep.Hallucinated,
-						cand.FinalURL(),
-					)
+					debugCollector.AddHallucinated(depth, cand.FinalURL())
 					return false
 				}
 			}

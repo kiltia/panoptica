@@ -23,7 +23,7 @@ type URLSelectionStrategy interface {
 		depth int,
 		filteredURLs []urls.ScrapedURL,
 		traversedPages TraversedPages,
-		step *models.DebugStep,
+		debugCollector DebugCollector,
 		filter *BaseScraperFilter,
 	) ([]urls.ScrapedURL, error)
 }
@@ -77,7 +77,8 @@ func (pt *PageTraverser) TraversePages(
 	foundURLs := map[urls.RawURL]urls.ScrapedURL{
 		startingURL: {URL: startingURL, Original: startingURL},
 	}
-	var steps []*models.DebugStep
+
+	debugCollector := NewDebugCollector(config.EnableDebug)
 	traversedPages := make(TraversedPages)
 	filter := NewBaseScraperFilter(
 		pt.robots,
@@ -92,7 +93,7 @@ func (pt *PageTraverser) TraversePages(
 			d,
 			foundURLs,
 			traversedPages,
-			steps,
+			debugCollector,
 			filter,
 			config,
 		)
@@ -100,7 +101,7 @@ func (pt *PageTraverser) TraversePages(
 		if result.Error != nil {
 			return TraversalResult{
 				TraversedPages: traversedPages,
-				DebugSteps:     steps,
+				DebugSteps:     debugCollector.GetAllSteps(),
 				Error:          result.Error,
 			}
 		}
@@ -115,8 +116,7 @@ func (pt *PageTraverser) TraversePages(
 
 	return TraversalResult{
 		TraversedPages: traversedPages,
-		DebugSteps:     steps,
-		Error:          nil,
+		DebugSteps:     debugCollector.GetAllSteps(),
 	}
 }
 
@@ -130,14 +130,12 @@ func (pt *PageTraverser) processDepthLevel(
 	depth int,
 	foundURLs map[urls.RawURL]urls.ScrapedURL,
 	traversedPages TraversedPages,
-	steps []*models.DebugStep,
+	debugCollector DebugCollector,
 	filter *BaseScraperFilter,
 	config TraversalConfig,
 ) depthProcessingResult {
 	foundSlice := slices.Collect(maps.Keys(foundURLs))
-	steps = append(steps, &models.DebugStep{})
-	step := steps[depth]
-	step.AddAvailableURLs(foundURLs)
+	debugCollector.AddAvailableURLs(depth, foundURLs)
 
 	pt.logger.Debugw(
 		"Started new stage of scraping",
@@ -150,8 +148,8 @@ func (pt *PageTraverser) processDepthLevel(
 		depth,
 		foundURLs,
 		traversedPages,
+		debugCollector,
 		filter,
-		step,
 	)
 	if err != nil {
 		return depthProcessingResult{Error: err}
@@ -166,7 +164,7 @@ func (pt *PageTraverser) processDepthLevel(
 		depth,
 		filteredURLs,
 		traversedPages,
-		step,
+		debugCollector,
 		filter,
 	)
 	if err != nil {
@@ -182,7 +180,7 @@ func (pt *PageTraverser) processDepthLevel(
 		}
 	}
 
-	step.AddSelectedURLs(selectedURLs)
+	debugCollector.AddSelectedURLs(depth, selectedURLs)
 	pt.logger.Debugw(
 		"Selected URLs for scraping",
 		"count",
@@ -206,8 +204,8 @@ func (pt *PageTraverser) applyBaseFiltering(
 	depth int,
 	foundURLs map[urls.RawURL]urls.ScrapedURL,
 	traversedPages TraversedPages,
+	debugCollector DebugCollector,
 	filter *BaseScraperFilter,
-	step *models.DebugStep,
 ) ([]urls.ScrapedURL, error) {
 	var filteredURLs []urls.ScrapedURL
 
@@ -220,7 +218,8 @@ func (pt *PageTraverser) applyBaseFiltering(
 		// Apply base filtering for subsequent levels
 		var err error
 		filteredURLs, err = filter.Filter(
-			step,
+			debugCollector,
+			depth,
 			slices.Collect(maps.Values(foundURLs)),
 			traversedPages,
 		)
@@ -231,7 +230,7 @@ func (pt *PageTraverser) applyBaseFiltering(
 				errors.WithInner(err),
 			)
 		}
-		step.AddPrefilteredURLs(filteredURLs)
+		debugCollector.AddPrefilteredURLs(depth, filteredURLs)
 	}
 
 	return filteredURLs, nil
@@ -370,7 +369,7 @@ func (wv *WebVerificationStrategy) SelectURLs(
 	depth int,
 	filteredURLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-	step *models.DebugStep,
+	debugCollector DebugCollector,
 	filter *BaseScraperFilter,
 ) ([]urls.ScrapedURL, error) {
 	if depth == 0 {
@@ -405,7 +404,7 @@ func (llm *LLMStrategy) SelectURLs(
 	depth int,
 	filteredURLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-	step *models.DebugStep,
+	debugCollector DebugCollector,
 	filter *BaseScraperFilter,
 ) ([]urls.ScrapedURL, error) {
 	if depth == 0 {
@@ -428,10 +427,10 @@ func (llm *LLMStrategy) SelectURLs(
 		return nil, err
 	}
 
-	step.AddLLMData(selectedURLs, prompt)
+	debugCollector.AddLLMData(depth, selectedURLs, prompt)
 
 	// Apply post-LLM filtering to ensure LLM didn't add unexpected URLs
-	selectedURLs, err = filter.Filter(step, selectedURLs, traversedPages)
+	selectedURLs, err = filter.Filter(debugCollector, depth, selectedURLs, traversedPages)
 	if err != nil {
 		return nil, errors.New(
 			errors.ErrorTypeUnexpected,
