@@ -150,7 +150,7 @@ func webVerificationHandler(
 	config := TraversalConfig{
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
-		StableURLs:       config.C.Executor.StableUsefulUrls,
+		StableURLs:       request.StableURLs,
 		HeadlessStrategy: request.HeadlessStrategy,
 		Request:          request,
 	}
@@ -190,7 +190,7 @@ func llmHandler(
 	config := TraversalConfig{
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
-		StableURLs:       config.C.Executor.StableUsefulUrls,
+		StableURLs:       request.StableURLs,
 		HeadlessStrategy: request.HeadlessStrategy,
 		Request:          request,
 	}

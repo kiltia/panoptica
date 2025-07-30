@@ -167,6 +167,7 @@ type BaseMapReduceRequest struct {
 
 	// Controls number of iterations of the scraping process
 	Depth      int  `query:"depth" binding:"min=1" validate:"required"`
+	StableURLs bool `query:"stable_urls"`
 }
 
 type WebVerificationRequest struct {
