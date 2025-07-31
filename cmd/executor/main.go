@@ -151,9 +151,9 @@ func registerHandlers(
 	channels *ep.ChannelState,
 ) func(*fizz.Fizz) {
 	mws := []gin.HandlerFunc{
+		middleware.OTelMiddleware(&sharedCfg.OTel),
 		gzip.Gzip(gzip.DefaultCompression),
 		middleware.ServerLimitMiddleware(&sharedCfg.Server),
-		middleware.OTelMiddleware(&sharedCfg.OTel),
 	}
 
 	return func(f *fizz.Fizz) {
