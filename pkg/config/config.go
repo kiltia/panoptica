@@ -46,11 +46,19 @@ type DocsConfig struct {
 	Description string `env:"DESCRIPTION"`
 }
 
+type OTelConfig struct {
+	Host        string `env:"HOST, default=localhost"`
+	Port        uint16 `env:"PORT, default=4317"`
+	Secure      bool   `env:"SECURE, default=true"`
+	ServiceName string `env:"SERVICE_NAME, default=crawler"`
+}
+
 type Config struct {
 	Release string       `env:"RELEASE, default=unknown"`
 	Log     LogConfig    `env:", prefix=LOG_"`
 	Server  ServerConfig `env:", prefix=SERVER_"`
 	Docs    DocsConfig   `env:", prefix=DOCS_"`
+	OTel    OTelConfig   `env:", prefix=OTEL_"`
 }
 
 func Load(i any) error {
