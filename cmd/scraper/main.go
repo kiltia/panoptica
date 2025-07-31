@@ -13,6 +13,7 @@ import (
 	pkglog "crawler/pkg/log"
 	"crawler/pkg/middleware"
 	"crawler/pkg/server"
+	"crawler/pkg/telemetry"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
@@ -37,6 +38,11 @@ func main() {
 	f := server.NewFizzEngine(&sharedCfg.Server)
 
 	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
+		err := telemetry.InitOTel(ctx, &sharedCfg.OTel)
+		if err != nil {
+			zap.S().Fatalw("initializing OpenTelemetry", zap.Error(err))
+		}
+
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -59,6 +65,7 @@ func registerHandlers(
 		mw := []gin.HandlerFunc{
 			middleware.ServerLimitMiddleware(&sharedCfg.Server),
 			gzip.Gzip(gzip.DefaultCompression),
+			middleware.OTelMiddleware(&sharedCfg.OTel),
 			middleware.MetadataMiddleware(&cfg.Metadata),
 		}
 

@@ -18,6 +18,7 @@ import (
 	pkglog "crawler/pkg/log"
 	"crawler/pkg/middleware"
 	"crawler/pkg/server"
+	"crawler/pkg/telemetry"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
@@ -43,6 +44,11 @@ func main() {
 		Infow("Starting the Executor service", "release", os.Getenv("RELEASE"))
 
 	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
+		err := telemetry.InitOTel(ctx, &sharedCfg.OTel)
+		if err != nil {
+			zap.S().Fatalw("initializing OpenTelemetry", zap.Error(err))
+		}
+
 		// NOTE(nrydanov): Container can panic later if some of the clients
 		// can't be initialized. Maybe we need to reconsider this behaviour.
 		clients := executor.NewClientContainer(&cfg)
