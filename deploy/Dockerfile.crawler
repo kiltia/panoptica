@@ -9,7 +9,6 @@ RUN go mod download -x && go mod verify
 
 COPY cmd cmd
 COPY internal internal
-COPY docs docs
 COPY pkg pkg
 RUN mkdir ./bin && go build -v -o ./bin ./...
 
