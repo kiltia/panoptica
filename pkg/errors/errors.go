@@ -2,6 +2,7 @@ package errors
 
 import (
 	"fmt"
+	"net/http"
 )
 
 type ErrorType string
@@ -14,7 +15,6 @@ var defaultRetryableByType = map[ErrorType]bool{
 	ErrorTypeBadStatusCode: true,
 	ErrorTypeContent:       false,
 	ErrorTypeComponent:     false,
-	ErrorTypeFeature:       false,
 	ErrorTypeBadRequest:    false,
 	ErrorTypeUnexpected:    false,
 }
@@ -24,13 +24,22 @@ var defaultHeadlessNeededByCodes = map[ErrorCode]bool{
 	ErrorCodeCloudflareBan: true,
 }
 
+var ErrorTypeToStatusCode = map[ErrorType]int{
+	ErrorTypeComponent:     http.StatusServiceUnavailable,
+	ErrorTypeBadRequest:    http.StatusBadRequest,
+	ErrorTypeFeature:       http.StatusBadRequest,
+	ErrorTypeContent:       http.StatusOK,
+	ErrorTypeNetwork:       http.StatusOK,
+	ErrorTypeBadStatusCode: http.StatusOK,
+}
+
 const (
 	ErrorTypeNone          ErrorType = ""
 	ErrorTypeUnexpected    ErrorType = "unexpected"
-	ErrorTypeFeature       ErrorType = "feature"
 	ErrorTypeComponent     ErrorType = "component"
 	ErrorTypeNetwork       ErrorType = "network"
 	ErrorTypeContent       ErrorType = "content"
+	ErrorTypeFeature       ErrorType = "feature"
 	ErrorTypeBadStatusCode ErrorType = "bad_status_code"
 	ErrorTypeBadRequest    ErrorType = "bad_request"
 )
@@ -70,13 +79,12 @@ const (
 	// type: SSL
 	ErrorCodeCertificateError ErrorCode = "certificate_error"
 
-	// type: Feature
-	ErrorCodeHeadlessNotEnabled    ErrorCode = "headless_not_enabled"
-	ErrorCodeFeatureNotImplemented ErrorCode = "feature_not_implemented"
-
 	// type: BadRequest
 	ErrorCodeInvalidUrl    ErrorCode = "invalid_url"
 	ErrorCodeInvalidApiKey ErrorCode = "invalid_api_key"
+	// feature-specific
+	ErrorCodeHeadlessNotEnabled    ErrorCode = "headless_not_enabled"
+	ErrorCodeFeatureNotImplemented ErrorCode = "feature_not_implemented"
 	// TODO(nrydanov): Remove this... and current log level changing logic
 	ErrorCodeLogLevelAlreadyChanged ErrorCode = "log_level_already_changed"
 	ErrorCodeValidationError        ErrorCode = "validation_error"
