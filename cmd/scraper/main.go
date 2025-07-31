@@ -63,9 +63,9 @@ func registerHandlers(
 ) func(*fizz.Fizz) {
 	return func(f *fizz.Fizz) {
 		mw := []gin.HandlerFunc{
+			middleware.OTelMiddleware(&sharedCfg.OTel),
 			middleware.ServerLimitMiddleware(&sharedCfg.Server),
 			gzip.Gzip(gzip.DefaultCompression),
-			middleware.OTelMiddleware(&sharedCfg.OTel),
 			middleware.MetadataMiddleware(&cfg.Metadata),
 		}
 
