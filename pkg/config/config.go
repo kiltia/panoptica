@@ -49,7 +49,7 @@ type DocsConfig struct {
 type OTelConfig struct {
 	Host        string `env:"HOST, default=localhost"`
 	Port        uint16 `env:"PORT, default=4317"`
-	Secure      bool   `env:"SECURE, default=true"`
+	Secure      bool   `env:"SECURE"`
 	ServiceName string `env:"SERVICE_NAME, default=crawler"`
 }
 
