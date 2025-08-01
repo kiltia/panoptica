@@ -193,7 +193,7 @@ func (f *SimpleFetcher) Do(
 	}
 
 	prevUrl := &url.URL{}
-	currUrl, err := urls.ParseRawURL(origUrl)
+	currUrl, err := url.Parse(origUrl)
 	if err != nil {
 		return data, err
 	}
