@@ -14,6 +14,9 @@ import (
 	"crawler/pkg/urls"
 
 	"github.com/temoto/robotstxt"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -73,6 +76,20 @@ func (pt *PageTraverser) TraversePages(
 	ctx context.Context,
 	config TraversalConfig,
 ) TraversalResult {
+	tracer := otel.Tracer("executor.traverser")
+	ctx, span := tracer.Start(ctx, "TraversePages",
+		trace.WithAttributes(
+			attribute.String(
+				"starting_url",
+				config.Request.GetBaseRequest().URL,
+			),
+			attribute.Int("max_depth", config.Depth),
+			attribute.String("domain", config.Domain),
+			attribute.Bool("stable_urls", config.StableURLs),
+		),
+	)
+	defer span.End()
+
 	// Initialize traversal state
 	startingURL := config.Request.GetBaseRequest().URL
 	foundURLs := map[urls.RawURL]urls.ScrapedURL{

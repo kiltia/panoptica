@@ -11,12 +11,16 @@ import (
 	s "crawler/internal/executor/state"
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
+	"crawler/pkg/log"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
 	"crawler/pkg/util/channels"
 	"crawler/pkg/util/functools"
 
 	"github.com/temoto/robotstxt"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -47,7 +51,9 @@ func GetHandler(
 	case models.StrategyLLM:
 		return llmHandler, nil
 	default:
-		zap.S().Warnw("Unexpected execution mode", "mode", mode)
+		// Use background context for logging since we don't have a span context here
+		log.S(context.Background()).
+			Warnw("Unexpected execution mode", "mode", mode)
 		return nil, errors.New(
 			errors.ErrorTypeUnexpected,
 			"Unexpected execution mode",
@@ -65,6 +71,15 @@ func singleHandler(
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
+	tracer := otel.Tracer("executor.handlers")
+	ctx, span := tracer.Start(ctx, "singleHandler",
+		trace.WithAttributes(
+			attribute.String("request_id", ev.RequestID.String()),
+			attribute.String("url", ev.Request.GetBaseRequest().URL),
+		),
+	)
+	defer span.End()
+
 	var err error
 	request := ev.Request.(*models.ExecutorRequest)
 
@@ -108,23 +123,36 @@ func singleHandler(
 		).CrawlDelay
 	}
 
+	ctx2, scheduleSpan := tracer.Start(ctx, "scheduleScraperRequest")
 	if err := ep.scheduleScraperRequest(
-		ctx,
+		ctx2,
 		logger,
 		scraperRequestEvent,
 		request.EnableDomainLock,
 	); err != nil {
+		scheduleSpan.RecordError(err)
+		scheduleSpan.End()
+		span.RecordError(err)
 		return models.ExecutorResponse{Error: err}
 	}
+	scheduleSpan.End()
 	select {
 	case <-ctx.Done():
-		return models.ExecutorResponse{Error: errors.New(
+		err := errors.New(
 			errors.ErrorTypeUnexpected,
 			"response subscription expired",
 			errors.WithErrorCode(errors.ErrorCodeExecutorTimeout),
-		)}
+		)
+		span.RecordError(err)
+		return models.ExecutorResponse{Error: err}
 	case resp := <-middlewareCh:
-		logger.Debug("Handler got response from subscription")
+		log.S(ctx).With(
+			"request_id", ev.RequestID.String(),
+			"url", request.URL,
+		).Debug("Handler got response from subscription")
+		if resp.Error != nil {
+			span.RecordError(resp.Error)
+		}
 		return resp
 	}
 }
@@ -139,13 +167,30 @@ func webVerificationHandler(
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
+	tracer := otel.Tracer("executor.handlers")
+	ctx, span := tracer.Start(ctx, "webVerificationHandler",
+		trace.WithAttributes(
+			attribute.String("request_id", ev.RequestID.String()),
+			attribute.String("url", ev.Request.GetBaseRequest().URL),
+		),
+	)
+	defer span.End()
+
 	request := ev.Request.(*models.WebVerificationRequest)
-	logger.Debugw(
+	log.S(ctx).With(
+		"request_id", ev.RequestID.String(),
+		"url", request.URL,
+	).Debugw(
 		"Handling web verification request",
 		"depth",
 		request.Depth,
 		"max_useful_urls",
 		request.MaxUsefulUrls,
+	)
+
+	span.SetAttributes(
+		attribute.Int("depth", request.Depth),
+		attribute.Int("max_useful_urls", request.MaxUsefulUrls),
 	)
 
 	strategy := NewWebVerificationStrategy(request.MaxUsefulUrls)
@@ -163,6 +208,13 @@ func webVerificationHandler(
 
 	result := traverser.TraversePages(ctx, config)
 
+	if result.Error != nil {
+		span.RecordError(result.Error)
+	}
+	span.SetAttributes(
+		attribute.Int("traversed_pages_count", len(result.TraversedPages)),
+	)
+
 	return models.ExecutorResponse{
 		Responses: convertTraversedPages(result.TraversedPages),
 		Error:     result.Error,
@@ -178,14 +230,25 @@ func llmHandler(
 	ev messaging.IncomingRequestEvent,
 	robots *robotstxt.RobotsData,
 ) models.ExecutorResponse {
+	tracer := otel.Tracer("executor.handlers")
+	ctx, span := tracer.Start(ctx, "llmHandler",
+		trace.WithAttributes(
+			attribute.String("request_id", ev.RequestID.String()),
+			attribute.String("url", ev.Request.GetBaseRequest().URL),
+		),
+	)
+	defer span.End()
+
 	request := ev.Request.(*models.LLMExecutorRequest)
 	// Preconditions
 	if !ep.llmProcessor.Available() {
+		err := errors.New(
+			errors.ErrorTypeFeature,
+			"LLM processor disabled at startup",
+		)
+		span.RecordError(err)
 		return models.ExecutorResponse{
-			Error: errors.New(
-				errors.ErrorTypeFeature,
-				"LLM processor disabled at startup",
-			),
+			Error: err,
 		}
 	}
 
@@ -204,17 +267,26 @@ func llmHandler(
 
 	traversalResult := traverser.TraversePages(ctx, config)
 	if traversalResult.Error != nil {
+		span.RecordError(traversalResult.Error)
 		return models.ExecutorResponse{
 			Responses: convertTraversedPages(traversalResult.TraversedPages),
 			Error:     traversalResult.Error,
 			DebugInfo: traversalResult.DebugSteps,
 		}
 	}
+	span.SetAttributes(
+		attribute.Int(
+			"traversed_pages_count",
+			len(traversalResult.TraversedPages),
+		),
+	)
 
 	traversedPages := traversalResult.TraversedPages
 	steps := traversalResult.DebugSteps
 
-	logger.Debugw(
+	log.S(ctx).With(
+		"request_id", ev.RequestID.String(),
+	).Debugw(
 		"Selecting between the following URLs",
 		"urls",
 		slices.Collect(maps.Keys(traversedPages)),
@@ -226,13 +298,16 @@ func llmHandler(
 			if r.FinalUrl != "" {
 				successPageURLs = append(successPageURLs, u)
 			} else {
-				logger.Warnw("Final URL is empty for response with empty error so it will be skipped", "response", r)
+				log.S(ctx).With(
+					"request_id", ev.RequestID.String(),
+				).Warnw("Final URL is empty for response with empty error so it will be skipped", "response", r)
 			}
 		}
 	}
 
+	ctx2, urlSelectionSpan := tracer.Start(ctx, "llmHandler.extractUsefulUrls")
 	selectedUrls, _, err := ep.llmProcessor.ExtractUsefulUrls(
-		ctx,
+		ctx2,
 		request.URLSelectionOptions.Prompt,
 		request.Model,
 		request.URLSelectionOptions.Config,
@@ -240,14 +315,23 @@ func llmHandler(
 			return urls.ScrapedURL{ResolvedURL: u}
 		}),
 	)
-	zap.S().Debugw("Extracted useful urls", "urls", selectedUrls)
+	urlSelectionSpan.SetAttributes(
+		attribute.Int("selected_urls_count", len(selectedUrls)),
+	)
+	log.S(ctx).With(
+		"request_id", ev.RequestID.String(),
+	).Debugw("Extracted useful urls", "urls", selectedUrls)
 	if err != nil {
+		urlSelectionSpan.RecordError(err)
+		urlSelectionSpan.End()
+		span.RecordError(err)
 		return models.ExecutorResponse{
 			Responses: convertTraversedPages(traversedPages),
 			Error:     err,
 			DebugInfo: steps,
 		}
 	}
+	urlSelectionSpan.End()
 
 	// NOTE(nrydanov): It is expected that ExtractUsefulUrls call returns
 	// URLs in order of ther importance
@@ -265,6 +349,9 @@ func llmHandler(
 		selected,
 		cfg,
 	)
+	if err != nil {
+		span.RecordError(err)
+	}
 
 	return models.ExecutorResponse{
 		Responses: convertTraversedPages(traversedPages),
@@ -284,6 +371,19 @@ func llmProcessingStep(
 	responses []models.ScrapeResponse,
 	cfg EventProcessorConfig,
 ) ([]models.TaskResult, models.TaskResult, error) {
+	tracer := otel.Tracer("executor.llm")
+	ctx, span := tracer.Start(ctx, "llmProcessingStep",
+		trace.WithAttributes(
+			attribute.Int("responses_count", len(responses)),
+			attribute.String(
+				"grouping_strategy",
+				string(request.GroupingStrategy),
+			),
+			attribute.String("model", request.Model),
+		),
+	)
+	defer span.End()
+
 	// Early validation
 	if len(responses) == 0 {
 		return nil, models.TaskResult{
@@ -329,6 +429,8 @@ func llmProcessingStep(
 		results = append(results, r)
 	}
 
+	span.SetAttributes(attribute.Int("chunks_processed", len(results)))
+
 	if len(results) == 0 {
 		return nil, models.TaskResult{
 			Error: errors.New(
@@ -340,6 +442,9 @@ func llmProcessingStep(
 
 	// Combine results for final analysis
 	finalResult, err := combineResults(ctx, ep, request, results)
+	if err != nil {
+		span.RecordError(err)
+	}
 	return results, finalResult, err
 }
 
@@ -381,13 +486,24 @@ func processChunk(
 	request *models.LLMExecutorRequest,
 	chunk chunk,
 ) models.TaskResult {
+	tracer := otel.Tracer("executor.llm")
+	ctx, span := tracer.Start(ctx, "processChunk",
+		trace.WithAttributes(
+			attribute.String("source_url", chunk.FinalURL),
+			attribute.Int("chunk_size", len(chunk.ChunkData)),
+		),
+	)
+	defer span.End()
+
 	if strings.TrimSpace(chunk.ChunkData) == "" {
+		err := errors.New(
+			errors.ErrorTypeBadRequest,
+			"chunk content is empty",
+		)
+		span.RecordError(err)
 		return models.TaskResult{
 			SourceURL: chunk.FinalURL,
-			Error: errors.New(
-				errors.ErrorTypeBadRequest,
-				"chunk content is empty",
-			),
+			Error:     err,
 		}
 	}
 
@@ -399,6 +515,7 @@ func processChunk(
 		chunk.ChunkData,
 	)
 	if err != nil {
+		span.RecordError(err)
 		return models.TaskResult{
 			SourceURL: chunk.FinalURL,
 			Error:     fmt.Errorf("LLM processing failed: %w", err),
@@ -418,6 +535,14 @@ func combineResults(
 	request *models.LLMExecutorRequest,
 	results []models.TaskResult,
 ) (models.TaskResult, error) {
+	tracer := otel.Tracer("executor.llm")
+	ctx, span := tracer.Start(ctx, "combineResults",
+		trace.WithAttributes(
+			attribute.Int("results_count", len(results)),
+		),
+	)
+	defer span.End()
+
 	// Filter out results with errors
 	var validResults []models.TaskResult
 	for _, r := range results {
@@ -425,6 +550,8 @@ func combineResults(
 			validResults = append(validResults, r)
 		}
 	}
+
+	span.SetAttributes(attribute.Int("valid_results_count", len(validResults)))
 
 	if len(validResults) == 0 {
 		return models.TaskResult{
@@ -451,6 +578,7 @@ func combineResults(
 		combinedContent,
 	)
 	if err != nil {
+		span.RecordError(err)
 		return models.TaskResult{
 			Error: fmt.Errorf("final analysis failed: %w", err),
 		}, nil
