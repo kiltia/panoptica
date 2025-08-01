@@ -42,7 +42,7 @@ func fetchData(
 		data, err = state.AppState.Fetcher.Fetch(ctx, tryURL.String(), opts)
 		if err == nil {
 			break
-		} else if cerr, ok := err.(*errors.CrawlerError); ok && !cerr.EarlyStop {
+		} else if cerr, ok := err.(*errors.CrawlerError); ok && cerr.EarlyStop {
 			break
 		}
 	}
