@@ -180,7 +180,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 // and get page's content, response status code, or error, if any.
 func (f *SimpleFetcher) Do(
 	ctx context.Context,
-	origUrl string,
+	origUrl urls.RawURL,
 	opts FetchOptions,
 ) (
 	data models.FetcherResult,
