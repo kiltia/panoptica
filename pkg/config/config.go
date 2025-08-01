@@ -3,6 +3,7 @@ package config
 
 import (
 	"context"
+	"fmt"
 	"sync/atomic"
 	"time"
 
@@ -23,8 +24,21 @@ type ServerConfig struct {
 	ShutdownTimeout     int    `env:"SHUTDOWN_TIMEOUT, default=10"`
 	EnablePprof         bool   `env:"ENABLE_PPROF, default=true"`
 	EnableDocs          bool   `env:"ENABLE_DOCS, default=true"`
-	MaxParallelRequests int    `env:"MAX_PARALLEL_REQUESTS, default=100"`
 	RequestQueueSize    int    `env:"REQUEST_QUEUE_SIZE, default=10"`
+	MaxParallelRequests int    `env:"MAX_PARALLEL_REQUESTS, default=100"`
+}
+type RedisConfig struct {
+	Host              string        `env:"SERVICE_HOST, default=127.0.0.1"`
+	Port              string        `env:"SERVICE_PORT, default=6379"`
+	Username          string        `env:"USERNAME"`
+	Password          string        `env:"PASSWORD"`
+	HeartbeatInterval time.Duration `env:"HEARTBEAT_INTERVAL, default=1s"`
+	HeartbeatTimeout  time.Duration `env:"HEARTBEAT_TIMEOUT, default=5s"`
+	Expiration        time.Duration `env:"EXPIRATION, default=2m"`
+}
+
+func (c RedisConfig) GetAddr() string {
+	return fmt.Sprintf("%s:%s", c.Host, c.Port)
 }
 
 type DocsConfig struct {

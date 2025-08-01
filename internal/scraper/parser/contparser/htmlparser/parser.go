@@ -31,6 +31,7 @@ func New() *HtmlParser {
 func (hp *HtmlParser) Parse(
 	content io.ReadCloser,
 	baseUrl string,
+	parseMarkdown bool,
 ) (models.HtmlData, error) {
 	doc, err := html.Parse(content)
 	if err != nil {
@@ -42,14 +43,17 @@ func (hp *HtmlParser) Parse(
 	if err != nil {
 		return models.HtmlData{}, err
 	}
-	pageMarkdown, err := htmltomarkdown.ConvertString(
-		rawHtml,
-		converter.WithDomain(
-			baseUrl,
-		),
-	)
-	if err != nil {
-		return models.HtmlData{}, err
+	var pageMarkdown string
+	if parseMarkdown {
+		pageMarkdown, err = htmltomarkdown.ConvertString(
+			rawHtml,
+			converter.WithDomain(
+				baseUrl,
+			),
+		)
+		if err != nil {
+			return models.HtmlData{}, err
+		}
 	}
 
 	strUrls := ft.Map(parsedUrls, func(cu urls.ScrapedURL) string {

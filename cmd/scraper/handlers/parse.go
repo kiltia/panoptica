@@ -43,7 +43,7 @@ func GetParse(
 		return out, err
 	}
 
-	parsed, err := parseData(data, in.Parser)
+	parsed, err := parseData(data, in.Parser, in.ParseMarkdown)
 	if err != nil {
 		return out, err
 	}
@@ -111,12 +111,14 @@ var cloudflareRegex = regexp.MustCompile(
 func parseData(
 	data models.FetcherResult,
 	parser models.ContentParserType,
+	parseMarkdown bool,
 ) (parsed models.ParserResult, err error) {
 	parsed, err = state.AppState.Parser.FullParse(
 		io.NopCloser(strings.NewReader(data.Content)),
 		data.Certificate,
 		data.Url,
 		parser,
+		parseMarkdown,
 	)
 	return parsed, err
 }
