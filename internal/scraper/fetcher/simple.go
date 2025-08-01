@@ -44,15 +44,13 @@ func NewSimpleFetcher(
 	cclient *cache.MongoClient,
 ) (*SimpleFetcher, error) {
 	transport := &http.Transport{
-		DisableKeepAlives: true,
 		TLSClientConfig: &tls.Config{
-			ClientSessionCache: nil,
 			InsecureSkipVerify: true,
+			ClientSessionCache: tls.NewLRUClientSessionCache(800),
 		},
 		TLSHandshakeTimeout: 10 * time.Second,
-		DialContext: (&net.Dialer{ // TCP connection options
-			Timeout: cfg.Timeout,
-		}).DialContext,
+		MaxIdleConnsPerHost: 5,
+		IdleConnTimeout:     3 * time.Second,
 	}
 
 	// create a cookie jar
@@ -68,8 +66,7 @@ func NewSimpleFetcher(
 	httpClient := resty.New().
 		SetTimeout(cfg.Timeout).
 		SetHeaders(headers.SimpleClientHeaders()).
-		SetRetryCount(2).
-		SetCloseConnection(true).
+		SetRetryCount(0).
 		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		})).
