@@ -10,18 +10,26 @@ type ErrorType string
 type ErrorCode string
 
 // Default retryable mapping based on error types
-var defaultRetryableByType = map[ErrorType]bool{
-	ErrorTypeNetwork:       true,
-	ErrorTypeBadStatusCode: true,
-	ErrorTypeContent:       false,
-	ErrorTypeComponent:     false,
-	ErrorTypeBadRequest:    false,
-	ErrorTypeUnexpected:    false,
+var defaultRetryableByCode = map[ErrorCode]bool{
+	ErrorCodeBadStatus:             true,
+	ErrorCodeSimpleTimeout:         true,
+	ErrorCodeHeadlessTimeout:       true,
+	ErrorCodeNetOpFailed:           true,
+	ErrorCodeStatusTooManyRequests: true,
+}
+
+var earlyStopByCode = map[ErrorCode]bool{
+	ErrorCodeDnsNotFound:  true,
+	ErrorCodeNetOpFailed:  true,
+	ErrorCodeAddressError: true,
+	ErrorCodeNone:         true,
 }
 
 // Default headless needed mapping based on error codes
 var defaultHeadlessNeededByCodes = map[ErrorCode]bool{
-	ErrorCodeCloudflareBan: true,
+	ErrorCodeCloudflareBan:   true,
+	ErrorCodeDisallowed:      true,
+	ErrorCodeStatusForbidden: true,
 }
 
 var ErrorTypeToStatusCode = map[ErrorType]int{
@@ -45,6 +53,7 @@ const (
 )
 
 const (
+	ErrorCodeNone ErrorCode = ""
 
 	// type: Component
 	ErrorCodeEventProviderError ErrorCode = "event_provider_error"
@@ -102,6 +111,7 @@ type CrawlerError struct {
 	ErrorRepr      string         `json:"error_repr"`
 	HeadlessNeeded bool           `json:"headless_needed"`
 	Retryable      bool           `json:"retryable"`
+	EarlyStop      bool           `json:"early_stop"`
 	Inner          []error        `json:"-"`
 }
 
@@ -160,16 +170,19 @@ func New(errorType ErrorType, reason string, opts ...Opt) *CrawlerError {
 		Reason: reason,
 	}
 
-	// Apply default retryable setting based on error type
-	if retryable, exists := defaultRetryableByType[errorType]; exists &&
-		retryable {
-		ce.Retryable = true
-	}
-
 	// Apply provided options (can override defaults)
 	for _, o := range opts {
 		o(ce)
 	}
+
+	if earlyStop, exists := earlyStopByCode[ce.Code]; exists {
+		ce.EarlyStop = earlyStop
+	}
+	// Apply default retryable setting based on error type
+	if retryable, exists := defaultRetryableByCode[ce.Code]; exists {
+		ce.Retryable = retryable
+	}
+
 	ce.ErrorRepr = ce.Error()
 	return ce
 }
@@ -200,6 +213,12 @@ func WithDebugInfo(debugInfo map[string]any) Opt {
 func WithRetryable() Opt {
 	return func(e *CrawlerError) {
 		e.Retryable = true
+	}
+}
+
+func WithEarlyStop() Opt {
+	return func(e *CrawlerError) {
+		e.EarlyStop = true
 	}
 }
 
