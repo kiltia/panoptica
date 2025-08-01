@@ -7,6 +7,7 @@ import (
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/parser"
 	"crawler/pkg/models"
+	"crawler/pkg/urls"
 
 	"go.uber.org/zap"
 )
@@ -49,7 +50,7 @@ func NewFetcher(
 
 func (f *Fetcher) Fetch(
 	ctx context.Context,
-	url string,
+	url urls.RawURL,
 	opts FetchOptions,
 ) (data models.FetcherResult, err error) {
 	switch opts.Strat {
