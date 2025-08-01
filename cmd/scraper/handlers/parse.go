@@ -10,18 +10,33 @@ import (
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/errors"
+	"crawler/pkg/log"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func GetParse(
 	c *gin.Context,
 	in *models.ScrapeRequest,
 ) (*models.ScrapeResponse, error) {
+	tracer := otel.Tracer("scraper.handlers")
+	ctx := c.Request.Context()
+	ctx, span := tracer.Start(ctx, "GetParse",
+		trace.WithAttributes(
+			attribute.String("url", in.URL),
+			attribute.String("headless_strategy", string(in.HeadlessStrategy)),
+			attribute.String("parser", string(in.Parser)),
+		),
+	)
+	defer span.End()
+
 	var err error
+
 	defer func() {
 		if in.DebugSleep != 0 {
 			time.Sleep(time.Duration(in.DebugSleep) * time.Second)
@@ -43,29 +58,42 @@ func GetParse(
 		UrlParser:       in.Parser,
 		SkipRobotsCheck: in.SkipRobotsCheck,
 	}
-	data, triedOptions, err := fetchData(c, opts)
+	data, triedOptions, err := fetchData(ctx, opts)
 	out.AddFetchedData(triedOptions, &data)
 	if err != nil && data.StatusCode == 0 {
+		span.RecordError(err)
 		return out, err
 	}
 
+	_, parseSpan := tracer.Start(ctx, "parseData",
+		trace.WithAttributes(
+			attribute.String("parser_type", string(in.Parser)),
+			attribute.String("url", data.Url),
+		),
+	)
 	parsed, err := parseData(data, in.Parser, in.ParseMarkdown, in.ParseEmails)
+	parseSpan.End()
+
 	if err != nil {
+		parseSpan.RecordError(err)
+		span.RecordError(err)
 		return out, err
 	}
-	zap.S().Debug("Website data parsing successful")
+	log.S(ctx).Debug("Website data parsing successful")
 
 	out.AddParsedData(&parsed)
 
 	// NOTE(evgenymng): This is hilarious...
 	if cloudflareRegex.MatchString(out.Parsed.FullText) ||
 		(strings.Contains(out.Parsed.Header, "Sorry you have been blocked") && strings.Contains(out.Parsed.Header, "Cloudflare")) {
-		zap.S().Debug("Cloudflare ban detected")
-		return out, errors.New(
+		log.S(ctx).Debug("Cloudflare ban detected")
+		err := errors.New(
 			errors.ErrorTypeContent,
 			"Blocked by cloudflare",
 			errors.WithErrorCode(errors.ErrorCodeCloudflareBan),
 		)
+		span.RecordError(err)
+		return out, err
 	}
 
 	return out, nil

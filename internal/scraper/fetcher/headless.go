@@ -14,6 +14,7 @@ import (
 	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
 	"crawler/pkg/errors"
+	"crawler/pkg/log"
 	"crawler/pkg/models"
 
 	"crawler/pkg/headers"
@@ -21,7 +22,9 @@ import (
 	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
-	"go.uber.org/zap"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type HeadlessFetcher struct {
@@ -180,7 +183,8 @@ func (rs *HeadlessRequestState) GetFetchResult() models.FetcherResult {
 		redirectUrls[i] = rs.requests[redirect].RP.Request.URL
 	}
 
-	zap.S().Debug(rs.currentId)
+	// Context not available here, using background context
+	log.S(context.Background()).Debug(rs.currentId)
 	lastRequest := rs.requests[rs.currentId]
 
 	responseHeaders := lastRequest.RR.Response.Headers
@@ -231,7 +235,7 @@ func (f *HeadlessFetcher) Healthcheck(ctx context.Context) {
 	for {
 		select {
 		case <-f.brCtx.Done():
-			zap.S().Warn(
+			log.S(ctx).Warn(
 				"Headless healthcheck detected dead chrome context, it will be recreated",
 			)
 			ch := make(chan struct{})
@@ -255,6 +259,25 @@ func (f *HeadlessFetcher) Do(
 	data models.FetcherResult,
 	err error,
 ) {
+	tracer := otel.Tracer("scraper.fetcher")
+	ctx, span := tracer.Start(ctx, "HeadlessFetcher.Do",
+		trace.WithAttributes(
+			attribute.String("url", url),
+			attribute.Bool("force_refresh", opts.ForceRefresh),
+		),
+	)
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+		}
+		span.SetAttributes(
+			attribute.Int("status_code", int(data.StatusCode)),
+			attribute.String("final_url", data.Url),
+			attribute.Bool("cache_hit", data.Cache != nil),
+		)
+		span.End()
+	}()
+
 	if f == nil {
 		return data, errors.New(
 			errors.ErrorTypeFeature,
@@ -263,23 +286,34 @@ func (f *HeadlessFetcher) Do(
 		)
 	}
 
-	zap.S().Debug("Performing fetching using headless browser")
+	log.S(ctx).Debug("Performing fetching using headless browser")
 
 	if !opts.ForceRefresh && f.cclient != nil {
+		_, cacheSpan := tracer.Start(ctx, "HeadlessFetcher.checkCache",
+			trace.WithAttributes(
+				attribute.String("url", url),
+			),
+		)
 		cached, err := f.cclient.GetWebpage(
 			url,
 			cache.CollectionFastRotateHeadless,
 		)
 		if err != nil {
-			zap.S().Warn("Failed to fetch data from the cache", "error", err)
+			cacheSpan.RecordError(err)
+			log.S(ctx).Warn("Failed to fetch data from the cache", "error", err)
 		} else if cached != nil {
-			zap.S().Debug("Using cached response")
+			cacheSpan.SetAttributes(attribute.Bool("cache_hit", true))
+			log.S(ctx).Debug("Using cached response")
 			data = models.FetcherResultFromCached(cached.Data)
 			data.Cache = cached
+			cacheSpan.End()
 			return data, nil
+		} else {
+			cacheSpan.SetAttributes(attribute.Bool("cache_hit", false))
 		}
+		cacheSpan.End()
 	} else {
-		zap.S().Debug("Cache is not available")
+		log.S(ctx).Debug("Cache is not available")
 	}
 
 	data, err = f.headlessNavigate(ctx, url)
@@ -296,7 +330,7 @@ func (f *HeadlessFetcher) Do(
 			cache.CollectionFastRotateHeadless,
 		)
 		if err != nil {
-			zap.S().Warn("Failed to store data in the cache", "error", err)
+			log.S(ctx).Warn("Failed to store data in the cache", "error", err)
 			err = nil
 		}
 	}
@@ -355,7 +389,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	ctx context.Context,
 	requestUrl string,
 ) (models.FetcherResult, error) {
-	logger := zap.S().With(zap.String("url", requestUrl))
+	logger := log.S(ctx).With("url", requestUrl)
 	headlessCtx, cancel := context.WithTimeout(
 		ctx,
 		f.cfg.Timeout,
@@ -490,7 +524,7 @@ func (f *HeadlessFetcher) handleError(
 	}
 
 	if stderrors.Is(err, context.Canceled) {
-		zap.S().Debug("Headless request is timed out")
+		log.S(context.Background()).Debug("Headless request is timed out")
 		return errors.New(
 			errors.ErrorTypeNetwork,
 			"Headless request is timed out",
@@ -528,7 +562,7 @@ func (f *HeadlessFetcher) handleError(
 			errors.WithInner(err),
 		)
 	} else {
-		zap.S().Debug(
+		log.S(context.Background()).Debug(
 			"Unknown error in headless error handling routine",
 		)
 		return errors.New(

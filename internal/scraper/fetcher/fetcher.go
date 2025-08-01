@@ -6,10 +6,13 @@ import (
 	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/parser"
+	"crawler/pkg/log"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
 
-	"go.uber.org/zap"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // The [Fetcher] component of the Web Scraper.
@@ -53,13 +56,34 @@ func (f *Fetcher) Fetch(
 	url urls.RawURL,
 	opts FetchOptions,
 ) (data models.FetcherResult, err error) {
+	tracer := otel.Tracer("scraper.fetcher")
+	ctx, span := tracer.Start(ctx, "Fetcher.Fetch",
+		trace.WithAttributes(
+			attribute.String("url", url),
+			attribute.String("strategy", string(opts.Strat)),
+			attribute.Bool("force_refresh", opts.ForceRefresh),
+			attribute.Bool("skip_robots_check", opts.SkipRobotsCheck),
+		),
+	)
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+		}
+		span.SetAttributes(
+			attribute.Int("status_code", int(data.StatusCode)),
+			attribute.String("final_url", data.Url),
+		)
+		span.End()
+	}()
+
 	switch opts.Strat {
 	case models.HeadlessStrategyTrue:
 		data, err = f.headless.Do(ctx, url, opts)
 	case models.HeadlessStrategyFalse:
 		data, err = f.simple.Do(ctx, url, opts)
 	default:
-		zap.S().Warn("Unknown headless strategy, fallback to simple strategy")
+		log.S(ctx).
+			Warn("Unknown headless strategy, fallback to simple strategy")
 		data, err = f.simple.Do(ctx, url, opts)
 	}
 	return data, err
