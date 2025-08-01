@@ -201,15 +201,6 @@ func (f *SimpleFetcher) Do(
 	okCh := make(chan bool, 1)
 	errCh := make(chan error, 1)
 
-	ctx, cancel := context.WithTimeout(
-		ctx,
-		// NOTE(evgenymng): Make sure we get a clear error message:
-		// "dial tcp: timeout", or something similar to that. Not
-		// just "context canceled".
-		f.cfg.Timeout+1*time.Second,
-	)
-	defer cancel()
-
 	go func() {
 		defer close(okCh)
 		defer close(errCh)
