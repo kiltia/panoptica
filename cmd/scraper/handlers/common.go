@@ -42,7 +42,7 @@ func fetchData(
 		data, err = state.AppState.Fetcher.Fetch(ctx, tryURL.String(), opts)
 		if err == nil {
 			break
-		} else if cerr, ok := err.(*errors.CrawlerError); ok && !cerr.Retryable {
+		} else if cerr, ok := err.(*errors.CrawlerError); ok && !cerr.EarlyStop {
 			break
 		}
 	}
@@ -59,7 +59,7 @@ func GetUrlOptions(parsedUrl *url.URL) (
 
 	var schemes []string
 	if parsedUrl.Scheme == "" {
-		schemes = []string{"http", "https"}
+		schemes = []string{"https", "http"}
 	} else {
 		schemes = []string{parsedUrl.Scheme}
 	}
@@ -75,11 +75,9 @@ func GetUrlOptions(parsedUrl *url.URL) (
 	var urlOptions []url.URL
 	for _, scheme := range schemes {
 		for _, hostPrefix := range hostPrefixes {
-			urlOptions = append(urlOptions, url.URL{
-				Scheme: scheme,
-				Host:   hostPrefix + host,
-				Path:   parsedUrl.Path,
-			})
+			parsedUrl.Scheme = scheme
+			parsedUrl.Host = hostPrefix + host
+			urlOptions = append(urlOptions, *parsedUrl)
 		}
 	}
 
