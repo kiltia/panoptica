@@ -5,7 +5,7 @@ import (
 
 	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
-	"crawler/internal/scraper/parser"
+	"crawler/pkg/dnscache"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
 
@@ -19,7 +19,6 @@ import (
 type Fetcher struct {
 	headless *HeadlessFetcher
 	simple   *SimpleFetcher
-	parser   *parser.Parser
 	cfg      *config.Config
 }
 
@@ -28,22 +27,21 @@ func NewFetcher(
 	ctx context.Context,
 	cfg *config.Config,
 	cclient *cache.MongoClient,
+	dnsCache dnscache.DNSCache,
 ) (*Fetcher, error) {
 	var err error
 	f := Fetcher{}
-	f.simple, err = NewSimpleFetcher(ctx, &cfg.Simple, cclient)
+	f.simple, err = NewSimpleFetcher(ctx, &cfg.Simple, cclient, dnsCache)
 	if err != nil {
 		return nil, err
 	}
 
 	if cfg.EnableHeadless {
 		f.headless, err = NewHeadlessFetcher(ctx, &cfg.Headless, cclient)
-		go f.headless.Healthcheck(ctx)
 		if err != nil {
 			return nil, err
 		}
 		go f.headless.Healthcheck(ctx)
-		f.parser = parser.New()
 	}
 	return &f, nil
 }

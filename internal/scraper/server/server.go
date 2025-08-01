@@ -9,7 +9,9 @@ import (
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/parser"
 	"crawler/internal/scraper/state"
+	"crawler/pkg/dnscache"
 
+	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
@@ -48,12 +50,31 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 		zap.S().Debug("Metadata queue monitor has been launched")
 	}
 
-	zap.S().Debug("Initializing Fetcher")
+	redisClient := redis.NewClient(&redis.Options{
+		Addr: cfg.Redis.GetAddr(),
+	})
+
 	var err error
+	var dnsCache dnscache.DNSCache
+	zap.S().Infow("Initializing DNS cache", "type", cfg.DNSCache)
+	switch cfg.DNSCache {
+	case dnscache.DNSCacheNameInMemory:
+		inmemory := dnscache.NewInMemoryCache()
+		inmemory.Logger = zap.S()
+		dnsCache = inmemory
+	case dnscache.DNSCacheNameRedis:
+		redisCache := dnscache.NewRedisCache(redisClient)
+		redisCache.Logger = zap.S()
+		dnsCache = redisCache
+	case dnscache.DNSCacheNameNoop:
+		dnsCache = &dnscache.NoopCache{}
+	}
+	zap.S().Debug("Initializing Fetcher")
 	state.AppState.Fetcher, err = fetcher.NewFetcher(
 		ctx,
 		cfg,
 		state.AppState.MongoClient,
+		dnsCache,
 	)
 	if err != nil {
 		return err
