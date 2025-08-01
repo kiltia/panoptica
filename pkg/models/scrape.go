@@ -19,6 +19,17 @@ const (
 	ContentParserHtml ContentParserType = "html"
 )
 
+type ScrapeRequestV2 struct {
+	URLs             []urls.RawURL     `query:"urls"               json:"urls"                        validate:"required"`
+	Fields           []string          `query:"field"             json:"fields,omitempty"                                                       description:"Don't return full response, only listed fields"`
+	Parser           ContentParserType `query:"parser"            json:"parser,omitzero"            validate:"omitempty,oneof=html"             description:"Parser type"                                                       enums:"html"             default:"html"`
+	Tag              string            `query:"-"                 json:"tag,omitzero"                                                           description:"For the backwards compatibility with the Contact Extractor"`
+	HeadlessStrategy HeadlessStrategy  `query:"headless_browser"  json:"headless_browser,omitzero"  validate:"omitempty,oneof=false true smart" description:"Headless browser mode"                                             enums:"false,true,smart" default:"false"`
+	SkipRobotsCheck  bool              `query:"skip_robots_check" json:"skip_robots_check,omitzero"                                             description:"Force skip robots.txt check"`
+	ForceRefresh     bool              `query:"force_refresh"     json:"force_refresh,omitzero"                                                 description:"Force refresh cached data"`
+	DebugSleep       int               `query:"debug_sleep"       json:"debug_sleep,omitzero"                                                   description:"Sleep for a given amount of seconds before returning the response"`
+}
+
 type ScrapeRequest struct {
 	URL              string            `query:"url"               json:"url"                        validate:"required"`
 	Fields           []string          `query:"field"             json:"fields,omitempty"                                                       description:"Don't return full response, only listed fields"`

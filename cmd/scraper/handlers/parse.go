@@ -4,12 +4,14 @@ import (
 	"io"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
+	"crawler/pkg/urls"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -61,6 +63,46 @@ func GetParse(
 	}
 
 	return out, nil
+}
+
+func GetParseV2(
+	c *gin.Context,
+	in *models.ScrapeRequestV2,
+) ([]*models.ScrapeResponse, error) {
+
+	wg := sync.WaitGroup{}
+
+	type Result struct {
+		out *models.ScrapeResponse
+		err error
+	}
+
+	outs := make(chan *Result)
+	for _, url := range in.URLs {
+		wg.Add(1)
+		go func(url urls.RawURL) {
+			defer wg.Done()
+			out, err := GetParse(c, &models.ScrapeRequest{
+				URL: url,
+			})
+			outs <- &Result{out, err}
+		}(url)
+	}
+
+	go func() {
+		wg.Wait()
+		close(outs)
+	}()
+
+	var responses []*models.ScrapeResponse
+	for r := range outs {
+		if r.err != nil {
+			return responses, r.err
+		}
+		responses = append(responses, r.out)
+	}
+
+	return responses, nil
 }
 
 var cloudflareRegex = regexp.MustCompile(

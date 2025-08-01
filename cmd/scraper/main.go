@@ -66,6 +66,9 @@ func registerHandlers(
 			grp.GET("/parse", []fizz.OperationOption{
 				fizz.Summary("Parse the webpage and extract content"),
 			}, tonic.Handler(handlers.GetParse, 200))
+			grp.GET("/v2/parse", []fizz.OperationOption{
+				fizz.Summary("Parse the webpage and extract content"),
+			}, tonic.Handler(handlers.GetParseV2, 200))
 			grp.GET("/table", []fizz.OperationOption{
 				fizz.Summary("Parse the webpage and extract tables"),
 			}, tonic.Handler(handlers.GetTable, 200))
