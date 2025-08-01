@@ -2,6 +2,8 @@ package config
 
 import (
 	"time"
+
+	"crawler/pkg/dnscache"
 )
 
 type FetcherConfig struct{}
@@ -53,10 +55,21 @@ type MetadataConfig struct {
 }
 
 type Config struct {
-	EnableHeadless bool           `env:"ENABLE_HEADLESS, default=true"`
-	EnableCache    bool           `env:"ENABLE_CACHE, default=false"`
-	Metadata       MetadataConfig `env:", prefix=METADATA_"`
-	Simple         SimpleConfig   `env:", prefix=SIMPLE_"`
-	Headless       HeadlessConfig `env:", prefix=HEADLESS_"`
-	Mongo          MongoConfig    `env:", prefix=MONGO_"`
+	EnableHeadless bool                  `env:"ENABLE_HEADLESS, default=true"`
+	EnableCache    bool                  `env:"ENABLE_CACHE, default=false"`
+	DNSCache       dnscache.DNSCacheName `env:"DNS_CACHE, default=noop"`
+	Metadata       MetadataConfig        `env:", prefix=METADATA_"`
+	Simple         SimpleConfig          `env:", prefix=SIMPLE_"`
+	Headless       HeadlessConfig        `env:", prefix=HEADLESS_"`
+	Mongo          MongoConfig           `env:", prefix=MONGO_"`
+	Redis          RedisConfig           `env:", prefix=REDIS_"`
+}
+
+type RedisConfig struct {
+	Host string `env:"SERVICE_HOST, default=127.0.0.1"`
+	Port string `env:"SERVICE_PORT, default=6379"`
+}
+
+func (c *RedisConfig) GetAddr() string {
+	return c.Host + ":" + c.Port
 }

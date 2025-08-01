@@ -14,6 +14,7 @@ import (
 
 	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
+	"crawler/pkg/dnscache"
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
@@ -42,6 +43,7 @@ func NewSimpleFetcher(
 	ctx context.Context,
 	cfg *config.SimpleConfig,
 	cclient *cache.MongoClient,
+	dnsCache dnscache.DNSCache,
 ) (*SimpleFetcher, error) {
 	transport := &http.Transport{
 		TLSClientConfig: &tls.Config{
@@ -51,6 +53,46 @@ func NewSimpleFetcher(
 		TLSHandshakeTimeout: 10 * time.Second,
 		MaxIdleConnsPerHost: 5,
 		IdleConnTimeout:     3 * time.Second,
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			host, port, err := net.SplitHostPort(addr)
+			if err != nil {
+				return nil, err
+			}
+			ips, ok := dnsCache.Get(ctx, host)
+			if !ok {
+				ips, err = net.LookupIP(host)
+				if err != nil {
+					var dnsErr *net.DNSError
+					if stderrors.As(err, &dnsErr) {
+						dnsCache.Set(ctx, host, []net.IP{}, 24*time.Hour)
+					}
+					zap.S().Debugw("error in ip lookup", "error", err)
+					return nil, err
+				}
+				// TODO(nrydanov): Different TTL for different dns lookup results
+				dnsCache.Set(ctx, host, ips, 24*time.Hour)
+			}
+
+			if len(ips) == 0 {
+				return nil, &net.DNSError{Err: "no such host"}
+			}
+			var conn net.Conn
+			dialer := &net.Dialer{
+				Timeout: 10 * time.Second,
+			}
+			for _, ip := range ips {
+				conn, err = dialer.DialContext(
+					ctx,
+					network,
+					net.JoinHostPort(ip.String(), port),
+				)
+				if err == nil {
+					return conn, nil
+				}
+			}
+
+			return conn, fmt.Errorf("failed to connect to %s: %w", addr, err)
+		},
 	}
 
 	// create a cookie jar
