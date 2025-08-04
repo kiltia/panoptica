@@ -54,7 +54,7 @@ func (k KafkaEventProvider) Fire(
 		eventType = messaging.EventTypeIncomingRequest
 	}
 
-	otelzap.S().Ctx(ctx).Debugw("Firing event", "event_type", string(eventType))
+	otelzap.S().Ctx(ctx).Debugw("Firing event", "event_type", eventType)
 
 	payload, err := json.Marshal(event)
 	if err != nil {

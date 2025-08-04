@@ -16,7 +16,6 @@ import (
 	"crawler/internal/scraper/config"
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
-	"crawler/pkg/log"
 	"crawler/pkg/models"
 
 	"crawler/pkg/urls"
@@ -24,6 +23,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/temoto/robotstxt"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -111,7 +111,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	if f.cclient != nil {
 		cached, err = f.cclient.GetRobots(robotsUrlStr)
 		if err != nil {
-			log.S(ctx).Warnw("fetching data from cache", "error", err)
+			otelzap.S().Ctx(ctx).Warnw("Fetching data from cache", "error", err)
 		}
 	}
 
@@ -157,8 +157,8 @@ func (f *SimpleFetcher) handleRobotsTxt(
 				Content: content,
 			}
 			if err = f.cclient.UpsertRobots(data); err != nil {
-				log.S(ctx).
-					Warnw("caching robots.txt", "error", err, "url", robotsUrlStr)
+				otelzap.S().Ctx(ctx).
+					Warnw("Caching robots.txt", "error", err, "url", robotsUrlStr)
 			}
 		}
 	}
@@ -246,14 +246,14 @@ func (f *SimpleFetcher) Do(
 				)
 				if err != nil {
 					cacheSpan.RecordError(err)
-					log.S(ctx).Warnw(
-						"fetching data from cache",
+					otelzap.S().Ctx(ctx).Warnw(
+						"Fetching data from cache",
 						"error", err,
 					)
 					err = nil
 				} else if cached != nil {
 					cacheSpan.SetAttributes(attribute.Bool("cache_hit", true))
-					log.S(ctx).Debug("Using cached response")
+					otelzap.Ctx(ctx).Debug("Using cached response")
 					data = models.FetcherResultFromCached(cached.Data)
 					data.Cache = cached
 				} else {
@@ -265,27 +265,28 @@ func (f *SimpleFetcher) Do(
 			if cached == nil {
 				data.RequestHeaders = f.httpClient.Header
 				if !opts.SkipRobotsCheck {
-					log.S(ctx).Debug("Performing robots.txt check")
+					otelzap.Ctx(ctx).Debug("Performing robots.txt check")
 					robotsTxt, allowed, err := f.handleRobotsTxt(
 						ctx, *currUrl, debugInfo,
 					)
 					data.RobotsTxt = robotsTxt
 
 					if !allowed {
-						log.S(ctx).Debug("robots.txt check disallowed")
+						otelzap.Ctx(ctx).Debug("robots.txt check disallowed")
 						errCh <- err
 						return
 					}
 
 					if err != nil {
-						log.S(ctx).Debug(
-							"Minor error in the robots.txt handling. " +
+						otelzap.S().Ctx(ctx).Debugw(
+							"Minor error in the robots.txt handling. "+
 								"Recovered successfully",
+							"error", err,
 						)
 					}
 				}
 
-				log.S(ctx).Debug("Performing HTTP request")
+				otelzap.Ctx(ctx).Debug("Performing HTTP request")
 				resp, err := f.httpClient.
 					R().
 					SetContext(ctx).
@@ -296,9 +297,8 @@ func (f *SimpleFetcher) Do(
 				data.ResponseSize = resp.Size()
 				data.ResponseTime = resp.Time().Seconds()
 				if err != nil {
-					log.S(ctx).Debug(
-						"Error while fetching website content",
-					)
+					otelzap.Ctx(ctx).
+						Debug("Error while fetching website content")
 					errCh <- err
 					return
 				}
@@ -310,9 +310,7 @@ func (f *SimpleFetcher) Do(
 
 				content, encoding, err := f.parseResponseBody(resp)
 				if err != nil {
-					log.S(ctx).Debug(
-						"Error while parsing website body",
-					)
+					otelzap.Ctx(ctx).Debug("Error while parsing website body")
 					errCh <- err
 					return
 				}
@@ -326,8 +324,8 @@ func (f *SimpleFetcher) Do(
 						cache.CollectionFastRotateSimple,
 					)
 					if err != nil {
-						log.S(ctx).Warnw(
-							"storing data in cache",
+						otelzap.S().Ctx(ctx).Warnw(
+							"Storing data in cache",
 							"error", err,
 						)
 					}
@@ -359,7 +357,8 @@ func (f *SimpleFetcher) Do(
 						errors.WithErrorCode(errors.ErrorCodeStatusForbidden),
 						errors.WithDebugInfo(debugInfo),
 					)
-					log.S(ctx).Debug("Got redirect on domain from blacklist")
+					otelzap.Ctx(ctx).
+						Debug("Got redirect on domain from blacklist")
 					errCh <- err
 					return
 				}
@@ -374,7 +373,7 @@ func (f *SimpleFetcher) Do(
 				data.RequestHeaders = nil
 				data.Cache = nil
 
-				log.S(ctx).Debug("Got redirect")
+				otelzap.Ctx(ctx).Debug("Got redirect")
 				continue
 			default:
 				okCh <- true
@@ -494,8 +493,8 @@ func (f *SimpleFetcher) handleError(
 		)
 	}
 
-	// No context available here, use background context
-	log.S(context.Background()).Debug(
+	// No context available, use regular zap
+	zap.S().Debug(
 		"Unknown error in simple error handling routine",
 	)
 	return errors.New(

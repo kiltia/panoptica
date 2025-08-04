@@ -123,12 +123,9 @@ func singleHandler(
 		scraperRequestEvent,
 		request.EnableDomainLock,
 	); err != nil {
-		scheduleSpan.RecordError(err)
-		scheduleSpan.End()
 		span.RecordError(err)
 		return models.ExecutorResponse{Error: err}
 	}
-	scheduleSpan.End()
 
 	select {
 	case <-ctx.Done():
@@ -140,11 +137,7 @@ func singleHandler(
 		span.RecordError(err)
 		return models.ExecutorResponse{Error: err}
 	case resp := <-middlewareCh:
-		otelzap.S().Ctx(ctx).Debugw(
-			"Handler got response from subscription",
-			"request_id", ev.RequestID.String(),
-			"url", request.URL,
-		)
+		otelzap.Ctx(ctx).Debug("Handler got response from subscription")
 		if resp.Error != nil {
 			span.RecordError(resp.Error)
 		}
@@ -171,21 +164,14 @@ func webVerificationHandler(
 	defer span.End()
 
 	request := ev.Request.(*models.WebVerificationRequest)
-	otelzap.S().Ctx(ctx).Debugw(
-		"Handling web verification request",
-		"request_id", ev.RequestID.String(),
-		"url", request.URL,
-		"depth", request.Depth,
-		"max_useful_urls", request.MaxUsefulUrls,
-	)
-
 	span.SetAttributes(
 		attribute.Int("depth", request.Depth),
 		attribute.Int("max_useful_urls", request.MaxUsefulUrls),
 	)
+	otelzap.Ctx(ctx).Debug("Handling web verification request")
 
 	strategy := NewWebVerificationStrategy(request.MaxUsefulUrls)
-	traverser := NewPageTraverser(ep, logger, robots, strategy)
+	traverser := NewPageTraverser(ep, robots, strategy)
 
 	config := TraversalConfig{
 		Domain:           ev.Domain,
@@ -243,7 +229,7 @@ func llmHandler(
 	}
 
 	strategy := NewLLMStrategy(ep.llmProcessor, request, request.MaxUsefulUrls)
-	traverser := NewPageTraverser(ep, logger, robots, strategy)
+	traverser := NewPageTraverser(ep, robots, strategy)
 
 	config := TraversalConfig{
 		Domain:           ev.Domain,
@@ -290,9 +276,8 @@ func llmHandler(
 		}
 	}
 
-	ctx2, urlSelectionSpan := tracer.Start(ctx, "llmHandler.extractUsefulUrls")
 	selectedUrls, _, err := ep.llmProcessor.ExtractUsefulUrls(
-		ctx2,
+		ctx,
 		request.URLSelectionOptions.Prompt,
 		request.Model,
 		request.URLSelectionOptions.Config,
@@ -300,13 +285,8 @@ func llmHandler(
 			return urls.ScrapedURL{ResolvedURL: u}
 		}),
 	)
-	urlSelectionSpan.SetAttributes(
-		attribute.Int("selected_urls_count", len(selectedUrls)),
-	)
 	otelzap.S().Ctx(ctx).Debugw("Extracted useful urls", "urls", selectedUrls)
 	if err != nil {
-		urlSelectionSpan.RecordError(err)
-		urlSelectionSpan.End()
 		span.RecordError(err)
 		return models.ExecutorResponse{
 			Responses: convertTraversedPages(traversedPages),
@@ -314,7 +294,9 @@ func llmHandler(
 			DebugInfo: steps,
 		}
 	}
-	urlSelectionSpan.End()
+	span.SetAttributes(
+		attribute.Int("selected_urls_count", len(selectedUrls)),
+	)
 
 	// NOTE(nrydanov): It is expected that ExtractUsefulUrls call returns
 	// URLs in order of ther importance

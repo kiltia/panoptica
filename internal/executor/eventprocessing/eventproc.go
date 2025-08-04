@@ -90,7 +90,8 @@ func (ep *EventProcessor) ScraperRequestProcessor(
 				),
 			)
 
-			otelzap.Ctx(ctx).Debug("Scraper request processor recieved new event")
+			otelzap.Ctx(ctx).
+				Debug("Scraper request processor recieved new event")
 
 			err := ep.handleScraperRequest(
 				ctx,
@@ -188,7 +189,9 @@ func (ep *EventProcessor) startMessageRelayWorkers(
 	wg *sync.WaitGroup,
 ) {
 	if err := ep.eventProvider.StartMessageRelay(ctx, &channels, wg); err != nil {
-		otelzap.S().Ctx(ctx).Errorw("starting message relay workers", "error", err)
+		otelzap.S().
+			Ctx(ctx).
+			Errorw("starting message relay workers", "error", err)
 	}
 }
 

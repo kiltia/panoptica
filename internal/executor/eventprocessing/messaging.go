@@ -14,7 +14,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
-	"go.uber.org/zap"
 )
 
 type ChannelState struct {
@@ -54,7 +53,7 @@ func (ep *EventProcessor) scheduleScraperRequest(
 		)
 	}
 	if locked || !domainLock {
-		if err := ep.eventProvider.Fire(logger, requestEvent); err != nil {
+		if err := ep.eventProvider.Fire(ctx, requestEvent); err != nil {
 			return errors.New(
 				errors.ErrorTypeComponent,
 				"firing crawler request",
@@ -116,7 +115,7 @@ func (ep *EventProcessor) createResponseStream(
 			)
 		}
 
-		if err := ep.eventProvider.Fire(zap.S(),
+		if err := ep.eventProvider.Fire(ctx,
 			messaging.IncomingRequestEvent{
 				RequestID:  newUUID,
 				Request:    &newRequest,

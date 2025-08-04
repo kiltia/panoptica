@@ -18,7 +18,9 @@ func (ep *EventProcessor) handlePubsubMessage(
 	requestID uuid.UUID,
 ) (*models.ScrapeResponse, error) {
 	resp := models.ScrapeResponse{}
-	otelzap.S().Ctx(ctx).Debugw("Got message from pubsub", "message", string(msg))
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Got message from pubsub", "message", string(msg))
 
 	if err := json.Unmarshal(msg, &resp); err != nil {
 		return nil, errors.New(
@@ -33,7 +35,9 @@ func (ep *EventProcessor) handlePubsubMessage(
 	}
 
 	body, err := ep.storage.GetResponse(ctx, requestID)
-	otelzap.S().Ctx(ctx).Debugw("Got response from storage provider", "body_size", len(body))
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Got response from storage provider", "body_size", len(body))
 	if err != nil {
 		return nil, errors.New(
 			errors.ErrorTypeComponent,

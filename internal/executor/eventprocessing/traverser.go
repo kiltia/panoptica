@@ -14,10 +14,10 @@ import (
 	"crawler/pkg/urls"
 
 	"github.com/temoto/robotstxt"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
-	"go.uber.org/zap"
 )
 
 // URLSelectionStrategy defines how URLs are selected at each depth level
@@ -35,7 +35,6 @@ type URLSelectionStrategy interface {
 // PageTraverser handles the common logic of traversing pages with different URL selection strategies
 type PageTraverser struct {
 	eventProcessor    *EventProcessor
-	logger            *zap.SugaredLogger
 	robots            *robotstxt.RobotsData
 	selectionStrategy URLSelectionStrategy
 }
@@ -60,13 +59,11 @@ type TraversalResult struct {
 
 func NewPageTraverser(
 	ep *EventProcessor,
-	logger *zap.SugaredLogger,
 	robots *robotstxt.RobotsData,
 	strategy URLSelectionStrategy,
 ) *PageTraverser {
 	return &PageTraverser{
 		eventProcessor:    ep,
-		logger:            logger,
 		robots:            robots,
 		selectionStrategy: strategy,
 	}
@@ -101,7 +98,6 @@ func (pt *PageTraverser) TraversePages(
 	filter := NewBaseScraperFilter(
 		pt.robots,
 		config.HeadlessStrategy,
-		pt.logger,
 	)
 
 	// Main traversal loop
@@ -159,7 +155,7 @@ func (pt *PageTraverser) processDepthLevel(
 	availableURLs = pt.preprocess(availableURLs, config.StableURLs)
 	debugCollector.AddAvailableURLs(depth, foundURLs)
 
-	pt.logger.Debugw(
+	otelzap.S().Ctx(ctx).Debugw(
 		"Started new stage of scraping",
 		"depth", depth,
 		"n_responses", len(traversedPages),
@@ -215,7 +211,8 @@ func (pt *PageTraverser) processDepthLevel(
 		}
 	}
 
-	pt.logger.Debugw(
+	debugCollector.AddSelectedURLs(depth, selectedURLs)
+	otelzap.S().Ctx(ctx).Debugw(
 		"Selected URLs for scraping",
 		"count",
 		len(selectedURLs),
@@ -349,7 +346,7 @@ func (pt *PageTraverser) processRequests(
 		if _, ok := traversedPages[r.FinalUrl]; !ok {
 			traversedPages[r.FinalUrl] = r
 		} else {
-			zap.S().Warnf("Duplicate response for %s", r.FinalUrl)
+			otelzap.S().Ctx(ctx).Warnw("Duplicate response", "url", r.FinalUrl)
 		}
 
 		// Extract URLs for next iteration
@@ -358,7 +355,8 @@ func (pt *PageTraverser) processRequests(
 		}
 	}
 
-	pt.logger.Debugw(fmt.Sprintf("Processed %d responses", len(traversedPages)))
+	otelzap.Ctx(ctx).
+		Debug(fmt.Sprintf("Processed %d responses", len(traversedPages)))
 
 	return depthProcessingResult{
 		NextFoundURLs: nextFoundURLs,

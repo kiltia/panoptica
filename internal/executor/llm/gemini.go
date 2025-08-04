@@ -15,7 +15,10 @@ import (
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
 
-	"go.uber.org/zap"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/genai"
 )
 
@@ -61,18 +64,29 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	generateConfig json.RawMessage,
 	candidates []urls.ScrapedURL,
 ) ([]urls.ScrapedURL, string, error) {
-	zap.S().Debugw("Started extracting useful URLs")
+	tracer := otel.Tracer("executor.llm")
+	ctx, span := tracer.Start(ctx, "ExtractUsefulUrls",
+		trace.WithAttributes(
+			attribute.String("model", model),
+			attribute.Int("candidate_count", len(candidates)),
+		),
+	)
+	defer span.End()
+
+	otelzap.Ctx(ctx).Debug("Started extracting useful URLs")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
-		zap.S().
-			Errorw("Error while parsing prompt into Go template", "err", err)
+		span.RecordError(err)
+		otelzap.S().Ctx(ctx).
+			Errorw("Error while parsing prompt into Go template", "error", err)
 		return nil, "", err
 	}
 
 	parsedConfig, err := gp.deserializeConfig(generateConfig)
 	if err != nil {
-		zap.S().
-			Errorw("Error while deserializing schema to genai.Schema", "err", err)
+		span.RecordError(err)
+		otelzap.S().Ctx(ctx).
+			Errorw("Error while deserializing schema to genai.Schema", "error", err)
 		return nil, "", errors.New(
 			errors.ErrorTypeBadRequest,
 			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
@@ -112,7 +126,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 
 	processed := result.String()
 
-	zap.S().Debugw("Processed template", "processed", processed)
+	otelzap.S().Ctx(ctx).Debugw("Processed template", "processed", processed)
 
 	ctx, cancel := context.WithTimeout(ctx, gp.timeout)
 	defer cancel()
@@ -138,7 +152,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	var response []string
 	// TODO(nrydanov): Handle this situation better
 	if err = json.Unmarshal(text, &response); err != nil {
-		zap.S().Warnw(
+		otelzap.S().Ctx(ctx).Warnw(
 			"Error while unmarshalling response, no URLs will be returned",
 			"error", err,
 		)
@@ -167,18 +181,29 @@ func (gp *GeminiProcessor) Process(
 	generateConfig json.RawMessage,
 	content string,
 ) (models.LLMResponse, string, error) {
-	zap.S().Debugw("Started processing page using Gemini processor")
+	tracer := otel.Tracer("executor.llm")
+	ctx, span := tracer.Start(ctx, "Process",
+		trace.WithAttributes(
+			attribute.String("model", model),
+			attribute.Int("content_length", len(content)),
+		),
+	)
+	defer span.End()
+
+	otelzap.Ctx(ctx).Debug("Started processing page using Gemini processor")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
-		zap.S().
-			Errorw("Error while parsing prompt into Go template", "err", err)
+		span.RecordError(err)
+		otelzap.S().Ctx(ctx).
+			Errorw("Error while parsing prompt into Go template", "error", err)
 		return models.LLMResponse{}, "", err
 	}
 
 	parsedConfig, err := gp.deserializeConfig(generateConfig)
 	if err != nil {
-		zap.S().
-			Errorw("Error while deserializing schema to genai.Schema", "err", err)
+		span.RecordError(err)
+		otelzap.S().Ctx(ctx).
+			Errorw("Error while deserializing schema to genai.Schema", "error", err)
 		return nil, "", errors.New(
 			errors.ErrorTypeBadRequest,
 			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
@@ -209,8 +234,8 @@ func (gp *GeminiProcessor) Process(
 		parsedConfig,
 	)
 	if err != nil {
-		zap.S().
-			Errorw("Error while generating content using Gemini", "err", err)
+		otelzap.S().Ctx(ctx).
+			Errorw("Error while generating content using Gemini", "error", err)
 		return models.LLMResponse{}, processed, err
 	}
 

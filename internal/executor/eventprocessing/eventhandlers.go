@@ -16,18 +16,13 @@ import (
 	"github.com/temoto/robotstxt"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
-	"go.uber.org/zap"
 )
 
 func (ep *EventProcessor) handleScraperResponse(
 	ctx context.Context,
 	event messaging.ScraperResponseEvent,
 ) error {
-	logger := zap.S().With(
-		"request_id", event.RequestID.String(),
-		"domain", event.Domain,
-	)
-	logger.Debug("Handling crawler response")
+	otelzap.Ctx(ctx).Debug("Handling crawler response")
 
 	err := ep.state.ClearRequestData(ctx, event.Domain, event.RequestID)
 	if err != nil {
@@ -50,8 +45,8 @@ func (ep *EventProcessor) handleScraperResponse(
 	}
 
 	if requestID != uuid.Nil {
-		logger.Debug("Extracted next request ID")
-		if err := ep.eventProvider.Fire(logger,
+		otelzap.Ctx(ctx).Debug("Extracted next request ID")
+		if err := ep.eventProvider.Fire(ctx,
 			messaging.ScraperRequestEvent{
 				RequestID: requestID,
 				Domain:    event.Domain,
@@ -72,13 +67,7 @@ func (ep *EventProcessor) handleScraperRequest(
 	ctx context.Context,
 	event messaging.ScraperRequestEvent,
 ) error {
-	logger := zap.S().With(
-		"request_id", event.RequestID.String(),
-		"domain", event.Domain,
-	)
-	logger.Debug(
-		"Handling crawler request",
-	)
+	otelzap.Ctx(ctx).Debug("Handling crawler request")
 
 	var err error
 	defer func() {
@@ -96,9 +85,9 @@ func (ep *EventProcessor) handleScraperRequest(
 			state.RedisResponsePostfix,
 		)
 		if err := ep.pubsub.Notify(ctx, key, string(jsonPayload)); err != nil {
-			logger.Errorw("notifying pubsub", "error", err)
+			otelzap.S().Ctx(ctx).Errorw("notifying pubsub", "error", err)
 		} else {
-			logger.Debug("Sent notification for incoming request handler")
+			otelzap.Ctx(ctx).Debug("Sent notification for incoming request handler")
 		}
 	}()
 
@@ -113,9 +102,10 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 		return err
 	} else {
-		zap.S().Debugw("Request body is retrieved", "body_size", len(rawBody),
-			"request_id", event.RequestID.String(),
-			"domain", event.Domain)
+		otelzap.S().Ctx(ctx).Debugw(
+			"Request body is retrieved",
+			"body_size", len(rawBody),
+		)
 	}
 
 	if err = json.Unmarshal(rawBody, &body); err != nil {
@@ -142,7 +132,9 @@ func (ep *EventProcessor) handleScraperRequest(
 	}
 	defer func() {
 		if err := ep.state.DeleteActiveRequest(ctx, body.URL); err != nil {
-			zap.S().Error("deleting active request from state", "error", err)
+			otelzap.S().
+				Ctx(ctx).
+				Errorw("deleting active request from state", "error", err)
 		}
 	}()
 
@@ -172,11 +164,11 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 		return err
 	} else {
-		logger.Debug("Response is saved")
+		otelzap.S().Ctx(ctx).Debugw("Response is saved")
 	}
 
 	if err = ep.eventProvider.Fire(
-		logger,
+		ctx,
 		messaging.ScraperResponseEvent{
 			RequestID: event.RequestID,
 			Domain:    event.Domain,

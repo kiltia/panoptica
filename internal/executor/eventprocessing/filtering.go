@@ -10,28 +10,24 @@ import (
 
 	"github.com/bits-and-blooms/bloom/v3"
 	"github.com/temoto/robotstxt"
-	"go.uber.org/zap"
 )
 
 type BaseScraperFilter struct {
 	bloomFilter *bloom.BloomFilter
 	robots      *robotstxt.RobotsData
 	strategy    models.HeadlessStrategy
-	logger      *zap.SugaredLogger
 	mainPageURL *url.URL
 }
 
 func NewBaseScraperFilter(
 	robots *robotstxt.RobotsData,
 	strategy models.HeadlessStrategy,
-	logger *zap.SugaredLogger,
 ) *BaseScraperFilter {
 	bloomFilter := bloom.NewWithEstimates(100000, 0.01)
 	return &BaseScraperFilter{
 		bloomFilter: bloomFilter,
 		robots:      robots,
 		strategy:    strategy,
-		logger:      logger,
 	}
 }
 

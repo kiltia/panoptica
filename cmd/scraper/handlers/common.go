@@ -11,7 +11,7 @@ import (
 	"crawler/pkg/models"
 	"crawler/pkg/urls/urlparse"
 
-	"go.uber.org/zap"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 func fetchData(
@@ -31,7 +31,7 @@ func fetchData(
 	if err != nil {
 		return data, triedOptions, err
 	}
-	zap.S().Debugw("URL variants", "variants", urlOptions)
+	otelzap.S().Ctx(ctx).Debugw("URL variants", "variants", urlOptions)
 	for _, tryURL := range urlOptions {
 		triedOptions = append(triedOptions, tryURL.String())
 		data, err = state.AppState.Fetcher.Fetch(ctx, tryURL.String(), opts)
