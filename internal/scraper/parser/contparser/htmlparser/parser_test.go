@@ -1,6 +1,7 @@
 package htmlparser
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"slices"
@@ -55,7 +56,8 @@ func TestExtractUrls(t *testing.T) {
 					err,
 				)
 			}
-			urls, warnings := parser.ExtractURLs(
+			urls, warnings := parser.extractURLs(
+				context.Background(),
 				doc,
 				testCase.baseLink,
 			)
@@ -122,7 +124,7 @@ func TextExtractEmails(t *testing.T) {
 				)
 			}
 
-			foundEmails := parser.extractEmails(doc)
+			foundEmails := parser.extractEmails(context.Background(), doc)
 			if len(foundEmails) != len(testCase.expectedEmails) {
 				t.Errorf(
 					"The number of emails does not match. Got: %d, expected: %d.",

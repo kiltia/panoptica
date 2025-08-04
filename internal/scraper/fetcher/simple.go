@@ -102,6 +102,14 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	currUrl url.URL,
 	debugInfo map[string]any,
 ) (*string, bool, error) {
+	tracer := otel.Tracer("scraper.fetcher")
+	ctx, span := tracer.Start(ctx, "SimpleFetcher.handleRobotsTxt",
+		trace.WithAttributes(
+			attribute.String("robots_url", currUrl.Host+"/robots.txt"),
+		),
+	)
+	defer span.End()
+
 	robotsUrl := currUrl
 	robotsUrl.Path = "/robots.txt"
 	robotsUrlStr := robotsUrl.String()
@@ -119,21 +127,31 @@ func (f *SimpleFetcher) handleRobotsTxt(
 	var robots *robotstxt.RobotsData
 
 	if cached != nil { // try to parse from cache first
+		span.SetAttributes(attribute.Bool("cache_hit", true))
 		content = cached.Data.Content
 		robots, err = robotstxt.FromString(content)
 		if err != nil {
+			span.RecordError(err)
 			return nil, false, fmt.Errorf("parsing cached robots.txt: %w", err)
 		}
+		otelzap.Ctx(ctx).Debug("Using cached robots.txt")
 	}
 
 	if cached == nil { // fetch from the web
+		span.SetAttributes(attribute.Bool("cache_hit", false))
+		otelzap.Ctx(ctx).Debug("Fetching robots.txt from website")
 		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
 		if err != nil {
+			span.RecordError(err)
 			return nil, true, fmt.Errorf(
 				"error fetching robots.txt from website: %w",
 				err,
 			)
 		}
+		span.SetAttributes(
+			attribute.Int("response_size", len(resp.Body())),
+			attribute.Int("status_code", resp.StatusCode()),
+		)
 
 		robotsBytes := resp.Body()
 		content = string(robotsBytes)
@@ -142,6 +160,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 			robotsBytes,
 		)
 		if err != nil {
+			span.RecordError(err)
 			return &content, true, errors.New(
 				errors.ErrorTypeContent,
 				"parsing robots.txt",
@@ -263,29 +282,45 @@ func (f *SimpleFetcher) Do(
 					}
 				}
 
+				_, httpSpan := tracer.Start(ctx, "SimpleFetcher.httpRequest",
+					trace.WithAttributes(
+						attribute.String("url", currUrlStr),
+					),
+				)
 				otelzap.Ctx(ctx).Debug("Performing HTTP request")
 				resp, err := f.httpClient.
 					R().
 					SetContext(ctx).
 					Get(currUrlStr)
-				data.Headers = resp.Header()
-				data.StatusCode = int16(resp.StatusCode())
-				data.Url = resp.Request.URL
-				data.ResponseSize = resp.Size()
-				data.ResponseTime = resp.Time().Seconds()
 				if err != nil {
+					httpSpan.RecordError(err)
+					httpSpan.End()
 					otelzap.Ctx(ctx).
 						Debug("Error while fetching website content")
 					errCh <- err
 					return
 				}
+				data.Headers = resp.Header()
+				data.StatusCode = int16(resp.StatusCode())
+				data.Url = resp.Request.URL
+				data.ResponseSize = resp.Size()
+				data.ResponseTime = resp.Time().Seconds()
+				httpSpan.SetAttributes(
+					attribute.Int("status_code", resp.StatusCode()),
+					attribute.Int64("response_size", resp.Size()),
+					attribute.Float64(
+						"response_time_seconds",
+						resp.Time().Seconds(),
+					),
+				)
+				httpSpan.End()
 
 				if resp.RawResponse.TLS != nil &&
 					len(resp.RawResponse.TLS.PeerCertificates) > 0 {
 					data.Certificate = resp.RawResponse.TLS.PeerCertificates[0].Raw
 				}
 
-				content, encoding, err := f.parseResponseBody(resp)
+				content, encoding, err := f.parseResponseBody(ctx, resp)
 				if err != nil {
 					otelzap.Ctx(ctx).Debug("Error while parsing website body")
 					errCh <- err
@@ -295,17 +330,27 @@ func (f *SimpleFetcher) Do(
 				data.Encoding = encoding
 
 				if f.cclient != nil {
+					_, cacheWriteSpan := tracer.Start(
+						ctx,
+						"SimpleFetcher.cacheWrite",
+						trace.WithAttributes(
+							attribute.String("url", currUrlStr),
+							attribute.Int("content_size", len(data.Content)),
+						),
+					)
 					err = f.cclient.UpsertWebpage(
 						currUrlStr,
 						data.ToCached(),
 						cache.CollectionFastRotateSimple,
 					)
 					if err != nil {
+						cacheWriteSpan.RecordError(err)
 						otelzap.S().Ctx(ctx).Warnw(
 							"Storing data in cache",
 							"error", err,
 						)
 					}
+					cacheWriteSpan.End()
 				}
 			}
 
@@ -383,9 +428,26 @@ func (f *SimpleFetcher) Do(
 }
 
 func (f *SimpleFetcher) parseResponseBody(
+	ctx context.Context,
 	resp *resty.Response,
 ) (string, string, error) {
+	tracer := otel.Tracer("scraper.fetcher")
+	_, span := tracer.Start(ctx, "SimpleFetcher.parseResponseBody",
+		trace.WithAttributes(
+			attribute.Int("body_size", len(resp.Body())),
+		),
+	)
+	defer span.End()
+
 	content, encoding, err := util.ToUtf8(resp.Header(), resp.Body())
+	if err != nil {
+		span.RecordError(err)
+	} else {
+		span.SetAttributes(
+			attribute.String("encoding", encoding),
+			attribute.Int("content_length", len(content)),
+		)
+	}
 	return content, encoding, err
 }
 

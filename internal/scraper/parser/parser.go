@@ -56,7 +56,13 @@ func (p *Parser) FullParse(
 
 	switch cparser {
 	case models.ContentParserHtml:
-		data, err = p.htmlParser.Parse(ctx, content, url, parseMarkdown, parseEmails)
+		data, err = p.htmlParser.Parse(
+			ctx,
+			content,
+			url,
+			parseMarkdown,
+			parseEmails,
+		)
 		// NOTE(evgenymng): possibly more parsers here
 	default:
 		// Error will be logged in error hook
@@ -90,7 +96,7 @@ func (p *Parser) ParseTables(
 	ctx := context.Background()
 	otelzap.Ctx(ctx).Debug("Performing website table parsing")
 
-	data, err = p.tableParser.Parse(content, classNames, unwrapLinks)
+	data, err = p.tableParser.Parse(ctx, content, classNames, unwrapLinks)
 	if err != nil {
 		return models.TableParseData{}, err
 	}

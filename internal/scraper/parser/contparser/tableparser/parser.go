@@ -1,6 +1,7 @@
 package tableparser
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"slices"
@@ -11,6 +12,9 @@ import (
 	"crawler/pkg/models"
 	ft "crawler/pkg/util/functools"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/net/html"
 )
 
@@ -44,15 +48,25 @@ func New() *TableParser {
 // names and tries to extract their content in a
 // JSON representation.
 func (tp *TableParser) Parse(
+	ctx context.Context,
 	content io.ReadCloser,
 	classNames []string,
 	unwrapLinks bool,
 ) (data []models.ParsedTable, err error) {
+	tracer := otel.Tracer("scraper.parser")
+	_, span := tracer.Start(ctx, "TableParser.Parse",
+		trace.WithAttributes(
+			attribute.Int("class_count", len(classNames)),
+			attribute.Bool("unwrap_links", unwrapLinks),
+		),
+	)
+	defer span.End()
 	data = []models.ParsedTable{}
 
 	// try to parse page's content
 	doc, err := html.Parse(content)
 	if err != nil {
+		span.RecordError(err)
 		return data, err
 	}
 
@@ -69,9 +83,12 @@ func (tp *TableParser) Parse(
 		})
 	}
 
+	span.SetAttributes(attribute.Int("tables_found", len(tables)))
+
 	for _, table := range tables {
-		tableData, err := tp.parseTable(table, unwrapLinks)
+		tableData, err := tp.parseTable(ctx, table, unwrapLinks)
 		if err != nil {
+			span.RecordError(err)
 			return nil, err
 		}
 		data = append(data, tableData)
@@ -81,10 +98,21 @@ func (tp *TableParser) Parse(
 
 // For a given [table] node extracts its data in the
 // specific format.
-func (tp *TableParser) parseTable(table *html.Node, unwrapLinks bool) (
+func (tp *TableParser) parseTable(
+	ctx context.Context,
+	table *html.Node,
+	unwrapLinks bool,
+) (
 	parsed models.ParsedTable,
 	err error,
 ) {
+	tracer := otel.Tracer("scraper.parser")
+	_, span := tracer.Start(ctx, "TableParser.parseTable",
+		trace.WithAttributes(
+			attribute.Bool("unwrap_links", unwrapLinks),
+		),
+	)
+	defer span.End()
 	// iterate over the children of the table
 	for c := table.FirstChild; c != nil; c = c.NextSibling {
 		if c.Type == html.ElementNode && c.Data == "thead" {
@@ -125,7 +153,17 @@ func (tp *TableParser) parseTable(table *html.Node, unwrapLinks bool) (
 
 	// serialize the table to HTML string
 	parsed.TableHtml, err = htmlutil.NodeToHtml(table)
+	if err != nil {
+		span.RecordError(err)
+	}
 	parsed.ClassNames = htmlutil.GetElementClassNames(table)
+
+	span.SetAttributes(
+		attribute.Int("headers_count", len(parsed.Headers)),
+		attribute.Int("rows_count", len(parsed.Rows)),
+		attribute.Int("class_names_count", len(parsed.ClassNames)),
+	)
+
 	return parsed, err
 }
 
