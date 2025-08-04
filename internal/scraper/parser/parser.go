@@ -32,6 +32,7 @@ func (p *Parser) FullParse(
 	url string,
 	cparser models.ContentParserType,
 	parseMarkdown bool,
+	parseEmails bool,
 ) (models.ParserResult, error) {
 	var data models.HtmlData
 	var err error
@@ -39,7 +40,7 @@ func (p *Parser) FullParse(
 
 	switch cparser {
 	case models.ContentParserHtml:
-		data, err = p.htmlParser.Parse(content, url, parseMarkdown)
+		data, err = p.htmlParser.Parse(content, url, parseMarkdown, parseEmails)
 		// NOTE(evgenymng): possibly more parsers here
 	default:
 		// Error will be logged in error hook

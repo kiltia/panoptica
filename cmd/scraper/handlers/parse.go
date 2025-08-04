@@ -43,7 +43,7 @@ func GetParse(
 		return out, err
 	}
 
-	parsed, err := parseData(data, in.Parser, in.ParseMarkdown)
+	parsed, err := parseData(data, in.Parser, in.ParseMarkdown, in.ParseEmails)
 	if err != nil {
 		return out, err
 	}
@@ -112,6 +112,7 @@ func parseData(
 	data models.FetcherResult,
 	parser models.ContentParserType,
 	parseMarkdown bool,
+	parseEmails bool,
 ) (parsed models.ParserResult, err error) {
 	parsed, err = state.AppState.Parser.FullParse(
 		io.NopCloser(strings.NewReader(data.Content)),
@@ -119,6 +120,7 @@ func parseData(
 		data.Url,
 		parser,
 		parseMarkdown,
+		parseEmails,
 	)
 	return parsed, err
 }
