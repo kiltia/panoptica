@@ -69,7 +69,6 @@ func GetParseV2(
 	c *gin.Context,
 	in *models.ScrapeRequestV2,
 ) ([]*models.ScrapeResponse, error) {
-
 	wg := sync.WaitGroup{}
 
 	type Result struct {
