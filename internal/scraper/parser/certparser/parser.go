@@ -1,10 +1,13 @@
 package certparser
 
 import (
+	"context"
 	"crypto/x509"
 	"encoding/asn1"
 
 	"crawler/pkg/models"
+
+	"go.opentelemetry.io/otel"
 )
 
 type CertificateParser struct {
@@ -47,8 +50,13 @@ func New() *CertificateParser {
 }
 
 func (cparser *CertificateParser) ParseCertificate(
+	ctx context.Context,
 	cert *x509.Certificate,
 ) models.CertificateInfo {
+	tracer := otel.Tracer("scraper.parser")
+	_, span := tracer.Start(ctx, "certParser.ParseCertificate")
+	defer span.End()
+
 	altNameDns, altNameOthers := cparser.parseSan(
 		cert.Extensions,
 	)

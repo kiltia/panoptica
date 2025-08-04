@@ -323,35 +323,41 @@ func (f *HeadlessFetcher) checkCache(
 	opts FetchOptions,
 ) (models.FetcherResult, bool, error) {
 	tracer := otel.Tracer("scraper.fetcher")
-	if !opts.ForceRefresh && f.cclient != nil {
-		_, cacheSpan := tracer.Start(ctx, "HeadlessFetcher.checkCache",
-			trace.WithAttributes(
-				attribute.String("url", url),
-			),
-		)
-		cached, err := f.cclient.GetWebpage(
-			url,
-			cache.CollectionFastRotateHeadless,
-		)
-		if err != nil {
-			cacheSpan.RecordError(err)
-			otelzap.S().
-				Ctx(ctx).
-				Warnw("Failed to fetch data from the cache", "error", err)
-		} else if cached != nil {
-			cacheSpan.SetAttributes(attribute.Bool("cache_hit", true))
-			otelzap.Ctx(ctx).Debug("Using cached response")
-			data := models.FetcherResultFromCached(cached.Data)
-			data.Cache = cached
-			cacheSpan.End()
-			return data, true, nil
-		} else {
-			cacheSpan.SetAttributes(attribute.Bool("cache_hit", false))
-		}
-		cacheSpan.End()
+	ctx, span := tracer.Start(ctx, "HeadlessFetcher.checkCache",
+		trace.WithAttributes(
+			attribute.String("url", url),
+		),
+	)
+	defer span.End()
+
+	if opts.ForceRefresh || f.cclient == nil {
+		span.SetAttributes(attribute.Bool("cache_hit", false))
+		otelzap.Ctx(ctx).Debug("Cache is not available")
+		return models.FetcherResult{}, false, nil
 	}
 
-	otelzap.Ctx(ctx).Debug("Cache is not available")
+	cached, err := f.cclient.GetWebpage(
+		url,
+		cache.CollectionFastRotateHeadless,
+	)
+	if err != nil {
+		span.RecordError(err)
+		otelzap.S().
+			Ctx(ctx).
+			Warnw("Failed to fetch data from the cache", "error", err)
+		span.SetAttributes(attribute.Bool("cache_hit", false))
+		return models.FetcherResult{}, false, nil
+	}
+
+	if cached != nil {
+		span.SetAttributes(attribute.Bool("cache_hit", true))
+		otelzap.Ctx(ctx).Debug("Using cached response")
+		data := models.FetcherResultFromCached(cached.Data)
+		data.Cache = cached
+		return data, true, nil
+	}
+
+	span.SetAttributes(attribute.Bool("cache_hit", false))
 	return models.FetcherResult{}, false, nil
 }
 

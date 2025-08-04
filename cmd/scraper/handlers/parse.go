@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"io"
 	"regexp"
 	"strings"
@@ -65,17 +66,8 @@ func GetParse(
 		return out, err
 	}
 
-	_, parseSpan := tracer.Start(ctx, "parseData",
-		trace.WithAttributes(
-			attribute.String("parser_type", string(in.Parser)),
-			attribute.String("url", data.Url),
-		),
-	)
-	parsed, err := parseData(data, in.Parser, in.ParseMarkdown, in.ParseEmails)
-	parseSpan.End()
-
+	parsed, err := parseData(ctx, data, in.Parser, in.ParseMarkdown, in.ParseEmails)
 	if err != nil {
-		parseSpan.RecordError(err)
 		span.RecordError(err)
 		return out, err
 	}
@@ -143,11 +135,21 @@ var cloudflareRegex = regexp.MustCompile(
 )
 
 func parseData(
+	ctx context.Context,
 	data models.FetcherResult,
 	parser models.ContentParserType,
 	parseMarkdown bool,
 	parseEmails bool,
 ) (parsed models.ParserResult, err error) {
+	tracer := otel.Tracer("scraper.handlers")
+	_, span := tracer.Start(ctx, "parseData",
+		trace.WithAttributes(
+			attribute.String("parser_type", string(parser)),
+			attribute.String("url", data.Url),
+		),
+	)
+	defer span.End()
+
 	parsed, err = state.AppState.Parser.FullParse(
 		io.NopCloser(strings.NewReader(data.Content)),
 		data.Certificate,
@@ -156,5 +158,8 @@ func parseData(
 		parseMarkdown,
 		parseEmails,
 	)
+	if err != nil {
+		span.RecordError(err)
+	}
 	return parsed, err
 }

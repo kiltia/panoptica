@@ -158,7 +158,7 @@ func (f *SimpleFetcher) handleRobotsTxt(
 			}
 			if err = f.cclient.UpsertRobots(data); err != nil {
 				otelzap.S().Ctx(ctx).
-					Warnw("Caching robots.txt", "error", err, "url", robotsUrlStr)
+					Warnw("Caching robots.txt", "error", err)
 			}
 		}
 	}
@@ -233,33 +233,10 @@ func (f *SimpleFetcher) Do(
 			currUrlStr := currUrl.String()
 			debugInfo["url"] = currUrlStr
 
-			var cached *models.CacheEntry[models.CachedWebpage]
-			if !opts.ForceRefresh && f.cclient != nil {
-				_, cacheSpan := tracer.Start(ctx, "SimpleFetcher.checkCache",
-					trace.WithAttributes(
-						attribute.String("url", currUrlStr),
-					),
-				)
-				cached, err = f.cclient.GetWebpage(
-					currUrlStr,
-					cache.CollectionFastRotateSimple,
-				)
-				if err != nil {
-					cacheSpan.RecordError(err)
-					otelzap.S().Ctx(ctx).Warnw(
-						"Fetching data from cache",
-						"error", err,
-					)
-					err = nil
-				} else if cached != nil {
-					cacheSpan.SetAttributes(attribute.Bool("cache_hit", true))
-					otelzap.Ctx(ctx).Debug("Using cached response")
-					data = models.FetcherResultFromCached(cached.Data)
-					data.Cache = cached
-				} else {
-					cacheSpan.SetAttributes(attribute.Bool("cache_hit", false))
-				}
-				cacheSpan.End()
+			cached, _ := f.checkCache(ctx, currUrlStr, opts)
+			if cached != nil {
+				data = models.FetcherResultFromCached(cached.Data)
+				data.Cache = cached
 			}
 
 			if cached == nil {
@@ -503,4 +480,45 @@ func (f *SimpleFetcher) handleError(
 		errors.WithDebugInfo(debugInfo),
 		errors.WithInner(err),
 	)
+}
+
+func (f *SimpleFetcher) checkCache(
+	ctx context.Context,
+	url string,
+	opts FetchOptions,
+) (*models.CacheEntry[models.CachedWebpage], error) {
+	tracer := otel.Tracer("scraper.fetcher")
+	ctx, span := tracer.Start(ctx, "SimpleFetcher.checkCache",
+		trace.WithAttributes(
+			attribute.String("url", url),
+		),
+	)
+	defer span.End()
+
+	if opts.ForceRefresh || f.cclient == nil {
+		span.SetAttributes(attribute.Bool("cache_hit", false))
+		return nil, nil
+	}
+
+	cached, err := f.cclient.GetWebpage(
+		url,
+		cache.CollectionFastRotateSimple,
+	)
+	if err != nil {
+		span.RecordError(err)
+		otelzap.S().Ctx(ctx).Warnw(
+			"Fetching data from cache",
+			"error", err,
+		)
+		return nil, nil
+	}
+
+	if cached != nil {
+		span.SetAttributes(attribute.Bool("cache_hit", true))
+		otelzap.Ctx(ctx).Debug("Using cached response")
+	} else {
+		span.SetAttributes(attribute.Bool("cache_hit", false))
+	}
+
+	return cached, nil
 }

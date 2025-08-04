@@ -16,6 +16,8 @@ import (
 	"github.com/temoto/robotstxt"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func (ep *EventProcessor) handleScraperResponse(
@@ -192,7 +194,12 @@ func (ep *EventProcessor) handleIncomingRequest(
 	handlerFunc ExecutionHandler,
 ) models.ExecutorResponse {
 	tracer := otel.Tracer("executor.eventprocessing")
-	ctx, span := tracer.Start(ctx, "EventProcessor.handleIncomingRequest")
+	ctx, span := tracer.Start(ctx, "EventProcessor.handleIncomingRequest",
+		trace.WithAttributes(
+			attribute.String("request_id", event.RequestID.String()),
+			attribute.String("domain", event.Domain),
+		),
+	)
 	defer span.End()
 
 	var err error

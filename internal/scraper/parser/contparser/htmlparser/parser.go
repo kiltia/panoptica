@@ -1,6 +1,7 @@
 package htmlparser
 
 import (
+	"context"
 	"io"
 	"regexp"
 	"strings"
@@ -13,6 +14,9 @@ import (
 
 	htmltomarkdown "github.com/JohannesKaufmann/html-to-markdown/v2"
 	"github.com/JohannesKaufmann/html-to-markdown/v2/converter"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/net/html"
 )
 
@@ -29,19 +33,30 @@ func New() *HtmlParser {
 }
 
 func (hp *HtmlParser) Parse(
+	ctx context.Context,
 	content io.ReadCloser,
 	baseUrl string,
 	parseMarkdown bool,
 	parseEmails bool,
 ) (models.HtmlData, error) {
+	tracer := otel.Tracer("scraper.parser")
+	_, span := tracer.Start(ctx, "htmlParser.Parse",
+		trace.WithAttributes(
+			attribute.String("url", baseUrl),
+		),
+	)
+	defer span.End()
+
 	doc, err := html.Parse(content)
 	if err != nil {
+		span.RecordError(err)
 		return models.HtmlData{}, err
 	}
 
 	parsedUrls, warnings := hp.ExtractURLs(doc, baseUrl)
 	rawHtml, err := htmlutil.NodeToHtml(doc)
 	if err != nil {
+		span.RecordError(err)
 		return models.HtmlData{}, err
 	}
 	var pageMarkdown string
@@ -53,6 +68,7 @@ func (hp *HtmlParser) Parse(
 			),
 		)
 		if err != nil {
+			span.RecordError(err)
 			return models.HtmlData{}, err
 		}
 	}

@@ -271,7 +271,7 @@ func llmHandler(
 			if r.FinalUrl != "" {
 				successPageURLs = append(successPageURLs, u)
 			} else {
-				otelzap.S().Ctx(ctx).Warnw("Final URL is empty for response with empty error so it will be skipped", "response", r)
+				otelzap.S().Ctx(ctx).Warnw("Final URL is empty for response with empty error so it will be skipped")
 			}
 		}
 	}
@@ -285,7 +285,9 @@ func llmHandler(
 			return urls.ScrapedURL{ResolvedURL: u}
 		}),
 	)
-	otelzap.S().Ctx(ctx).Debugw("Extracted useful urls", "urls", selectedUrls)
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Extracted useful urls", "count", len(selectedUrls))
 	if err != nil {
 		span.RecordError(err)
 		return models.ExecutorResponse{

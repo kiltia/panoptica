@@ -56,16 +56,7 @@ func (p *Parser) FullParse(
 
 	switch cparser {
 	case models.ContentParserHtml:
-		_, htmlSpan := tracer.Start(ctx, "htmlParser.Parse",
-			trace.WithAttributes(
-				attribute.String("url", url),
-			),
-		)
-		data, err = p.htmlParser.Parse(content, url, parseMarkdown, parseEmails)
-		htmlSpan.End()
-		if err != nil {
-			htmlSpan.RecordError(err)
-		}
+		data, err = p.htmlParser.Parse(ctx, content, url, parseMarkdown, parseEmails)
 		// NOTE(evgenymng): possibly more parsers here
 	default:
 		// Error will be logged in error hook
@@ -77,16 +68,12 @@ func (p *Parser) FullParse(
 
 	resp := models.ParserResult{HtmlData: data}
 	if len(certRaw) != 0 {
-		_, certSpan := tracer.Start(ctx, "certParser.ParseCertificate")
 		cert, err := x509.ParseCertificate(certRaw)
 		if err != nil {
-			certSpan.RecordError(err)
-			certSpan.End()
 			span.RecordError(err)
 			return models.ParserResult{}, err
 		}
-		certInfo := p.certParser.ParseCertificate(cert)
-		certSpan.End()
+		certInfo := p.certParser.ParseCertificate(ctx, cert)
 		resp.CertificateInfo = &certInfo
 	}
 	return resp, nil
