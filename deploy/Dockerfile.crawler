@@ -12,7 +12,7 @@ COPY internal internal
 COPY pkg pkg
 RUN mkdir ./bin && go build -v -o ./bin ./...
 
-FROM chromedp/headless-shell:140.0.7259.2 AS final
+FROM chromedp/headless-shell:stable AS final
 
 RUN apt-get update && apt-get install -y ca-certificates
 
