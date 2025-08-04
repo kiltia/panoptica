@@ -40,6 +40,7 @@ type ScrapeRequest struct {
 	ForceRefresh     bool              `query:"force_refresh"     json:"force_refresh,omitzero"                                                 description:"Force refresh cached data"`
 	DebugSleep       int               `query:"debug_sleep"       json:"debug_sleep,omitzero"                                                   description:"Sleep for a given amount of seconds before returning the response"`
 	ParseMarkdown    bool              `query:"parse_markdown"    json:"parse_markdown,omitzero"                                                description:"Parse markdown"`
+	ParseEmails      bool              `query:"parse_emails"      json:"parse_emails,omitzero"                                                  description:"Parse emails"`
 }
 
 // The Scraper response which is returned after the full parse request.

@@ -32,6 +32,7 @@ func (hp *HtmlParser) Parse(
 	content io.ReadCloser,
 	baseUrl string,
 	parseMarkdown bool,
+	parseEmails bool,
 ) (models.HtmlData, error) {
 	doc, err := html.Parse(content)
 	if err != nil {
@@ -54,6 +55,10 @@ func (hp *HtmlParser) Parse(
 		if err != nil {
 			return models.HtmlData{}, err
 		}
+	}
+	var pageEmails []string
+	if parseEmails {
+		pageEmails = hp.extractEmails(doc)
 	}
 
 	strUrls := ft.Map(parsedUrls, func(cu urls.ScrapedURL) string {
@@ -111,7 +116,7 @@ func (hp *HtmlParser) Parse(
 			warnings,
 			func(w error) string { return w.Error() },
 		),
-		Emails:       hp.extractEmails(doc),
+		Emails:       pageEmails,
 		PageHtml:     rawHtml,
 		PageMarkdown: pageMarkdown,
 	}, nil
