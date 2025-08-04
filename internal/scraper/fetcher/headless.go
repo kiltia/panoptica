@@ -14,7 +14,6 @@ import (
 	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
 	"crawler/pkg/errors"
-	"crawler/pkg/log"
 	"crawler/pkg/models"
 
 	"crawler/pkg/headers"
@@ -22,9 +21,11 @@ import (
 	"github.com/chromedp/cdproto/fetch"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+	"go.uber.org/zap"
 )
 
 type HeadlessFetcher struct {
@@ -183,8 +184,8 @@ func (rs *HeadlessRequestState) GetFetchResult() models.FetcherResult {
 		redirectUrls[i] = rs.requests[redirect].RP.Request.URL
 	}
 
-	// Context not available here, using background context
-	log.S(context.Background()).Debug(rs.currentId)
+	// Context not available here, using regular zap
+	zap.S().Debug(rs.currentId)
 	lastRequest := rs.requests[rs.currentId]
 
 	responseHeaders := lastRequest.RR.Response.Headers
@@ -235,9 +236,8 @@ func (f *HeadlessFetcher) Healthcheck(ctx context.Context) {
 	for {
 		select {
 		case <-f.brCtx.Done():
-			log.S(ctx).Warn(
-				"Headless healthcheck detected dead chrome context, it will be recreated",
-			)
+			otelzap.Ctx(ctx).
+				Warn("Headless healthcheck detected dead chrome context, it will be recreated")
 			ch := make(chan struct{})
 			f.swapBarrier.Store(ch)
 			f.brCtx, f.brCancel = chromedp.NewContext(
@@ -286,34 +286,12 @@ func (f *HeadlessFetcher) Do(
 		)
 	}
 
-	log.S(ctx).Debug("Performing fetching using headless browser")
+	otelzap.Ctx(ctx).Debug("Performing fetching using headless browser")
 
-	if !opts.ForceRefresh && f.cclient != nil {
-		_, cacheSpan := tracer.Start(ctx, "HeadlessFetcher.checkCache",
-			trace.WithAttributes(
-				attribute.String("url", url),
-			),
-		)
-		cached, err := f.cclient.GetWebpage(
-			url,
-			cache.CollectionFastRotateHeadless,
-		)
-		if err != nil {
-			cacheSpan.RecordError(err)
-			log.S(ctx).Warn("Failed to fetch data from the cache", "error", err)
-		} else if cached != nil {
-			cacheSpan.SetAttributes(attribute.Bool("cache_hit", true))
-			log.S(ctx).Debug("Using cached response")
-			data = models.FetcherResultFromCached(cached.Data)
-			data.Cache = cached
-			cacheSpan.End()
-			return data, nil
-		} else {
-			cacheSpan.SetAttributes(attribute.Bool("cache_hit", false))
-		}
-		cacheSpan.End()
-	} else {
-		log.S(ctx).Debug("Cache is not available")
+	var cacheHit bool
+	data, cacheHit, err = f.checkCache(ctx, url, opts)
+	if cacheHit {
+		return data, nil
 	}
 
 	data, err = f.headlessNavigate(ctx, url)
@@ -330,11 +308,51 @@ func (f *HeadlessFetcher) Do(
 			cache.CollectionFastRotateHeadless,
 		)
 		if err != nil {
-			log.S(ctx).Warn("Failed to store data in the cache", "error", err)
+			otelzap.S().
+				Ctx(ctx).
+				Warnw("Failed to store data in the cache", "error", err)
 			err = nil
 		}
 	}
 	return data, err
+}
+
+func (f *HeadlessFetcher) checkCache(
+	ctx context.Context,
+	url string,
+	opts FetchOptions,
+) (models.FetcherResult, bool, error) {
+	tracer := otel.Tracer("scraper.fetcher")
+	if !opts.ForceRefresh && f.cclient != nil {
+		_, cacheSpan := tracer.Start(ctx, "HeadlessFetcher.checkCache",
+			trace.WithAttributes(
+				attribute.String("url", url),
+			),
+		)
+		cached, err := f.cclient.GetWebpage(
+			url,
+			cache.CollectionFastRotateHeadless,
+		)
+		if err != nil {
+			cacheSpan.RecordError(err)
+			otelzap.S().
+				Ctx(ctx).
+				Warnw("Failed to fetch data from the cache", "error", err)
+		} else if cached != nil {
+			cacheSpan.SetAttributes(attribute.Bool("cache_hit", true))
+			otelzap.Ctx(ctx).Debug("Using cached response")
+			data := models.FetcherResultFromCached(cached.Data)
+			data.Cache = cached
+			cacheSpan.End()
+			return data, true, nil
+		} else {
+			cacheSpan.SetAttributes(attribute.Bool("cache_hit", false))
+		}
+		cacheSpan.End()
+	}
+
+	otelzap.Ctx(ctx).Debug("Cache is not available")
+	return models.FetcherResult{}, false, nil
 }
 
 // Close all remaining connections, shutdown a headless
@@ -389,26 +407,27 @@ func (f *HeadlessFetcher) headlessNavigate(
 	ctx context.Context,
 	requestUrl string,
 ) (models.FetcherResult, error) {
-	logger := log.S(ctx).With("url", requestUrl)
-	headlessCtx, cancel := context.WithTimeout(
-		ctx,
-		f.cfg.Timeout,
-	)
+	tracer := otel.Tracer("scraper.fetcher")
+	ctx, span := tracer.Start(ctx, "HeadlessFetcher.headlessNavigate")
+	defer span.End()
+
+	timeoutCtx, cancel := context.WithTimeout(ctx, f.cfg.Timeout)
 	defer cancel()
+
 	// NOTE(nrydanov): This is required as the headless browser sometimes
 	// crashes. If it happens, it restarts the browser, but all started
 	// requrests are stopped until the browser is restarted.
-	err := f.waitForBrowser(headlessCtx)
+	err := f.waitForBrowser(timeoutCtx)
 	if err != nil {
 		return models.FetcherResult{}, err
 	}
+
 	tabCtx, _ := chromedp.NewContext(f.brCtx)
-	context.AfterFunc(headlessCtx, func() {
-		logger.Debug(
-			"Headless context is done, closing tab context",
-		)
+	context.AfterFunc(timeoutCtx, func() {
+		otelzap.Ctx(ctx).Debug("Headless context is done, closing tab context")
 		_ = chromedp.Cancel(tabCtx)
 	})
+
 	wg := sync.WaitGroup{}
 	state := NewHeadlessRequestState()
 	chromedp.ListenTarget(tabCtx, func(ev any) {
@@ -418,61 +437,99 @@ func (f *HeadlessFetcher) headlessNavigate(
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				logger.Debug("OutgoingRequestHandler event handled")
-				OutgoingRequestHandler(tabCtx, logger, e)
+				otelzap.Ctx(ctx).Debug("OutgoingRequestHandler event handled")
+				outgoingRequestHandler(ctx, tabCtx, e)
 			}()
 		}
 	})
+
 	// tasks to navigate and wait for JavaScript execution
 	tasks := chromedp.Tasks{
 		network.Enable(),
 		fetch.Enable(),
 		network.SetCacheDisabled(true),
 		network.SetExtraHTTPHeaders(f.headers),
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			err := chromedp.Navigate(requestUrl).Do(ctx)
-			if err != nil {
-				logger.Debugw("Error on navigating to the page", "error", err)
-				return err
-			}
-
-			logger.Debug("Navigated to the page")
-
-			return nil
-		}),
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			certBytes, err := extractCertificate(ctx)
-			if err != nil {
-				return err
-			}
-			logger.Debug("Extracted certificate")
-			state.CertBytes = certBytes
-			return nil
-		}),
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			ch := make(chan struct{})
-			go func() {
-				wg.Wait()
-				ch <- struct{}{}
-			}()
-
-			select {
-			case <-ch:
-				logger.Debug("All tasks are done")
-				return nil
-			case <-ctx.Done():
-				logger.Debug("Context is done, closing channel")
-				return ctx.Err()
-			case <-time.After(f.cfg.NetworkTimeout):
-				logger.Warn(
-					"Timeout waiting for tasks to finish, the rest will be abandoned",
-				)
-				return nil
-			}
-		}),
+		chromedp.ActionFunc(navigateAction(ctx, requestUrl)),
+		chromedp.ActionFunc(extractCertificateAction(ctx, state)),
+		chromedp.ActionFunc(syncAction(ctx, &wg, f.cfg.NetworkTimeout)),
 		// Waiting Javascript to hydrate the page after load
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			jsWaitForHydration := fmt.Sprintf(`
+		chromedp.ActionFunc(hydrateAction(ctx)),
+		chromedp.OuterHTML("html", &state.Content),
+	}
+	if err := chromedp.Run(tabCtx, tasks); err != nil {
+		otelzap.S().
+			Ctx(ctx).
+			Debugw("Error occured while running headless", "error", err)
+		return models.FetcherResult{}, f.handleError(err, map[string]any{})
+	}
+
+	return state.GetFetchResult(), nil
+}
+
+func navigateAction(
+	ctx context.Context,
+	requestUrl string,
+) func(context.Context) error {
+	return func(actionCtx context.Context) error {
+		err := chromedp.Navigate(requestUrl).Do(actionCtx)
+		if err != nil {
+			otelzap.S().
+				Ctx(ctx).
+				Debugw("Error on navigating to the page", "error", err)
+			return err
+		}
+
+		otelzap.Ctx(ctx).Debug("Navigated to the page")
+
+		return nil
+	}
+}
+
+func extractCertificateAction(
+	ctx context.Context,
+	state *HeadlessRequestState,
+) func(context.Context) error {
+	return func(actionCtx context.Context) error {
+		certBytes, err := extractCertificate(actionCtx)
+		if err != nil {
+			return err
+		}
+		otelzap.Ctx(ctx).Debug("Extracted certificate")
+		state.CertBytes = certBytes
+		return nil
+	}
+}
+
+func syncAction(
+	ctx context.Context,
+	wg *sync.WaitGroup,
+	timeout time.Duration,
+) func(context.Context) error {
+	return func(actionCtx context.Context) error {
+		ch := make(chan struct{})
+		go func() {
+			wg.Wait()
+			ch <- struct{}{}
+		}()
+
+		select {
+		case <-ch:
+			otelzap.Ctx(ctx).Debug("All tasks are done")
+			return nil
+		case <-actionCtx.Done():
+			otelzap.Ctx(ctx).Debug("Context is done, closing channel")
+			return actionCtx.Err()
+		case <-time.After(timeout):
+			otelzap.Ctx(ctx).
+				Warn("Timeout waiting for tasks to finish, the rest will be abandoned")
+			return nil
+		}
+	}
+}
+
+func hydrateAction(ctx context.Context) func(context.Context) error {
+	return func(actionCtx context.Context) error {
+		jsWaitForHydration := fmt.Sprintf(`
         (function() {
             return new Promise(resolve => {
                 if (document.readyState === "complete") {
@@ -497,16 +554,8 @@ func (f *HeadlessFetcher) headlessNavigate(
             });
         })();`, 30*1000)
 
-			return chromedp.Evaluate(jsWaitForHydration, nil).Do(ctx)
-		}),
-		chromedp.OuterHTML("html", &state.Content),
+		return chromedp.Evaluate(jsWaitForHydration, nil).Do(actionCtx)
 	}
-	if err := chromedp.Run(tabCtx, tasks); err != nil {
-		logger.Debugw("Error occured while running headless", "error", err)
-		return models.FetcherResult{}, f.handleError(err, map[string]any{})
-	}
-
-	return state.GetFetchResult(), nil
 }
 
 // This function tries to convert a generic [error] to
@@ -524,7 +573,6 @@ func (f *HeadlessFetcher) handleError(
 	}
 
 	if stderrors.Is(err, context.Canceled) {
-		log.S(context.Background()).Debug("Headless request is timed out")
 		return errors.New(
 			errors.ErrorTypeNetwork,
 			"Headless request is timed out",
@@ -562,7 +610,8 @@ func (f *HeadlessFetcher) handleError(
 			errors.WithInner(err),
 		)
 	} else {
-		log.S(context.Background()).Debug(
+		// No context available, use regular zap
+		zap.S().Debug(
 			"Unknown error in headless error handling routine",
 		)
 		return errors.New(

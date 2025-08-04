@@ -23,20 +23,21 @@ type FetcherResult struct {
 	RobotsTxt      *string
 }
 
-func FetcherResultFromCached(data CachedWebpage) (fd FetcherResult) {
-	fd.Url = data.Url
-	fd.Content = string(data.Content)
-	fd.StatusCode = data.StatusCode
-	fd.Redirects = data.Redirects
-	fd.ResponseSize = data.ResponseSize
-	fd.ResponseTime = data.ResponseTime
-	fd.UserAgent = data.UserAgent
-	fd.Encoding = data.Encoding
-	fd.Certificate = data.Certificate
-	fd.HeadlessUsed = data.HeadlessUsed
-	fd.Headers = data.Headers
-	fd.RequestHeaders = data.RequestHeaders
-	return fd
+func FetcherResultFromCached(data CachedWebpage) FetcherResult {
+	return FetcherResult{
+		Url:            data.Url,
+		Content:        string(data.Content),
+		StatusCode:     data.StatusCode,
+		Certificate:    data.Certificate,
+		Redirects:      data.Redirects,
+		ResponseSize:   data.ResponseSize,
+		ResponseTime:   data.ResponseTime,
+		Headers:        data.Headers,
+		HeadlessUsed:   data.HeadlessUsed,
+		RequestHeaders: data.RequestHeaders,
+		Encoding:       data.Encoding,
+		UserAgent:      data.UserAgent,
+	}
 }
 
 func (fd FetcherResult) ToCached() CachedWebpage {

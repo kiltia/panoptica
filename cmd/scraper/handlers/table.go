@@ -9,7 +9,7 @@ import (
 	"crawler/pkg/models"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 func GetTable(
@@ -31,7 +31,7 @@ func GetTable(
 		return out, err
 	}
 
-	zap.S().Debug("Website data fetching successful")
+	otelzap.Ctx(c).Debug("Website data fetching successful")
 
 	parsed, err := parseTableData(
 		data,
@@ -41,7 +41,7 @@ func GetTable(
 	if err != nil {
 		return out, err
 	}
-	zap.S().Debug("Website data parsing successful")
+	otelzap.Ctx(c).Debug("Website data parsing successful")
 
 	out.AddParsedData(parsed.ParsedTables)
 	return out, nil

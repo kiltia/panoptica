@@ -8,9 +8,9 @@ import (
 	"crawler/internal/scraper/parser/certparser"
 	"crawler/internal/scraper/parser/contparser/htmlparser"
 	"crawler/internal/scraper/parser/contparser/tableparser"
-	"crawler/pkg/log"
 	"crawler/pkg/models"
 
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -52,7 +52,7 @@ func (p *Parser) FullParse(
 
 	var data models.HtmlData
 	var err error
-	log.S(ctx).Debug("Performing full website parsing")
+	otelzap.Ctx(ctx).Debug("Performing full website parsing")
 
 	switch cparser {
 	case models.ContentParserHtml:
@@ -101,7 +101,7 @@ func (p *Parser) ParseTables(
 	var err error
 	// Create context for logging since we don't have one passed in
 	ctx := context.Background()
-	log.S(ctx).Debug("Performing website table parsing")
+	otelzap.Ctx(ctx).Debug("Performing website table parsing")
 
 	data, err = p.tableParser.Parse(content, classNames, unwrapLinks)
 	if err != nil {

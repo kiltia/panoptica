@@ -6,10 +6,10 @@ import (
 	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/parser"
-	"crawler/pkg/log"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
 
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -82,7 +82,7 @@ func (f *Fetcher) Fetch(
 	case models.HeadlessStrategyFalse:
 		data, err = f.simple.Do(ctx, url, opts)
 	default:
-		log.S(ctx).
+		otelzap.Ctx(ctx).
 			Warn("Unknown headless strategy, fallback to simple strategy")
 		data, err = f.simple.Do(ctx, url, opts)
 	}
