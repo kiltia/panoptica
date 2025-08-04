@@ -1,10 +1,11 @@
 package tfidf
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/goccy/go-json"
 
 	"crawler/internal/discoverer/embedders/names"
 	"crawler/internal/discoverer/tokenizers"
