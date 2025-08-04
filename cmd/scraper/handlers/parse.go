@@ -10,11 +10,11 @@ import (
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/errors"
-	"crawler/pkg/log"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
 
 	"github.com/gin-gonic/gin"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -79,14 +79,14 @@ func GetParse(
 		span.RecordError(err)
 		return out, err
 	}
-	log.S(ctx).Debug("Website data parsing successful")
+	otelzap.Ctx(ctx).Debug("Website data parsing successful")
 
 	out.AddParsedData(&parsed)
 
 	// NOTE(evgenymng): This is hilarious...
 	if cloudflareRegex.MatchString(out.Parsed.FullText) ||
 		(strings.Contains(out.Parsed.Header, "Sorry you have been blocked") && strings.Contains(out.Parsed.Header, "Cloudflare")) {
-		log.S(ctx).Debug("Cloudflare ban detected")
+		otelzap.Ctx(ctx).Debug("Cloudflare ban detected")
 		err := errors.New(
 			errors.ErrorTypeContent,
 			"Blocked by cloudflare",

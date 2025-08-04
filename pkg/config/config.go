@@ -12,10 +12,9 @@ import (
 )
 
 type LogConfig struct {
-	Level           zap.AtomicLevel `env:"LEVEL, default=debug"`
-	DebugTime       time.Duration   `env:"DEBUG_TIME, default=60s"`
-	Active          atomic.Bool     `env:"ACTIVE, default=false"`
-	EnableTelemetry bool            `env:"ENABLE_TELEMETRY, default=false"`
+	Level     zap.AtomicLevel `env:"LEVEL, default=debug"`
+	DebugTime time.Duration   `env:"DEBUG_TIME, default=60s"`
+	Active    atomic.Bool     `env:"ACTIVE, default=false"`
 }
 
 type ServerConfig struct {
