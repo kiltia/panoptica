@@ -13,7 +13,6 @@ import (
 	"crawler/pkg/urls"
 
 	"github.com/google/uuid"
-	"go.uber.org/zap"
 	"resty.dev/v3"
 )
 
@@ -114,7 +113,6 @@ type RequestStateProvider interface {
 
 type PubSubProvider interface {
 	Subscribe(
-		logger *zap.SugaredLogger,
 		ctx context.Context,
 		channel string,
 		handler func(message []byte),
@@ -135,7 +133,7 @@ type PubSubProvider interface {
 
 type EventProvider interface {
 	Fire(
-		logger *zap.SugaredLogger,
+		ctx context.Context,
 		event messaging.Event,
 	) error
 	// StartMessageRelay starts provider-specific workers that relay messages to Go channels

@@ -12,6 +12,7 @@ import (
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"github.com/google/uuid"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.uber.org/zap"
 )
 
@@ -39,7 +40,7 @@ func (k KafkaEventProvider) GetConsumer() *kafka.Consumer {
 }
 
 func (k KafkaEventProvider) Fire(
-	logger *zap.SugaredLogger,
+	ctx context.Context,
 	event messaging.Event,
 ) error {
 	var eventType messaging.EventType
@@ -53,7 +54,7 @@ func (k KafkaEventProvider) Fire(
 		eventType = messaging.EventTypeIncomingRequest
 	}
 
-	logger.Debugw("Firing event", "event_type", string(eventType))
+	otelzap.S().Ctx(ctx).Debugw("Firing event", "event_type", string(eventType))
 
 	payload, err := json.Marshal(event)
 	if err != nil {

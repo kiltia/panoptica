@@ -12,6 +12,8 @@ import (
 	"crawler/pkg/util/channels"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+	"go.opentelemetry.io/otel"
 	"go.uber.org/zap"
 )
 
@@ -29,17 +31,21 @@ type ChannelState struct {
 // 4. Pending requests will be processed when the domain lock is released
 func (ep *EventProcessor) scheduleScraperRequest(
 	ctx context.Context,
-	logger *zap.SugaredLogger,
 	requestEvent messaging.ScraperRequestEvent,
 	domainLock bool,
 ) error {
-	logger.Debug("Scheduling scraper request")
+	tracer := otel.Tracer("executor.handlers")
+	ctx, span := tracer.Start(ctx, "scheduleScraperRequest")
+	defer span.End()
+
+	otelzap.Ctx(ctx).Debug("Scheduling scraper request")
 	locked, err := ep.state.TryLockDomain(
 		ctx,
 		requestEvent.Domain,
 		requestEvent.RequestID,
 	)
 	if err != nil {
+		span.RecordError(err)
 		return errors.New(
 			errors.ErrorTypeComponent,
 			"locking domain",

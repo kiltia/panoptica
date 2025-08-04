@@ -11,17 +11,16 @@ import (
 	s "crawler/internal/executor/state"
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
-	"crawler/pkg/log"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
 	"crawler/pkg/util/channels"
 	"crawler/pkg/util/functools"
 
 	"github.com/temoto/robotstxt"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
-	"go.uber.org/zap"
 )
 
 type chunk struct {
@@ -33,7 +32,6 @@ type TraversedPages = map[urls.RawURL]models.ScrapeResponse
 
 type ExecutionHandler func(
 	ep *EventProcessor,
-	logger *zap.SugaredLogger,
 	ctx context.Context,
 	cfg EventProcessorConfig,
 	ev messaging.IncomingRequestEvent,
@@ -51,9 +49,7 @@ func GetHandler(
 	case models.StrategyLLM:
 		return llmHandler, nil
 	default:
-		// Use background context for logging since we don't have a span context here
-		log.S(context.Background()).
-			Warnw("Unexpected execution mode", "mode", mode)
+		otelzap.S().Warnw("Unexpected execution mode", "mode", mode)
 		return nil, errors.New(
 			errors.ErrorTypeUnexpected,
 			"Unexpected execution mode",
@@ -65,7 +61,6 @@ func GetHandler(
 // ExecutorRequest type inside as it does type assertion
 func singleHandler(
 	ep *EventProcessor,
-	logger *zap.SugaredLogger,
 	ctx context.Context,
 	cfg EventProcessorConfig,
 	ev messaging.IncomingRequestEvent,
@@ -85,14 +80,14 @@ func singleHandler(
 
 	middlewareCh := make(chan models.ExecutorResponse)
 
-	if err = ep.pubsub.Subscribe(logger, ctx, fmt.Sprintf(
+	if err = ep.pubsub.Subscribe(ctx, fmt.Sprintf(
 		"%s:%s:%s",
 		s.CrawlingPrefix,
 		ev.RequestID,
 		s.RedisResponsePostfix,
 	), func(msg []byte) {
 		defer close(middlewareCh)
-		resp, err := ep.handlePubsubMessage(ctx, logger, msg, ev.RequestID)
+		resp, err := ep.handlePubsubMessage(ctx, msg, ev.RequestID)
 		if err != nil {
 			middlewareCh <- models.ExecutorResponse{Error: err}
 		}
@@ -123,10 +118,8 @@ func singleHandler(
 		).CrawlDelay
 	}
 
-	ctx2, scheduleSpan := tracer.Start(ctx, "scheduleScraperRequest")
 	if err := ep.scheduleScraperRequest(
-		ctx2,
-		logger,
+		ctx,
 		scraperRequestEvent,
 		request.EnableDomainLock,
 	); err != nil {
@@ -136,6 +129,7 @@ func singleHandler(
 		return models.ExecutorResponse{Error: err}
 	}
 	scheduleSpan.End()
+
 	select {
 	case <-ctx.Done():
 		err := errors.New(
@@ -146,10 +140,11 @@ func singleHandler(
 		span.RecordError(err)
 		return models.ExecutorResponse{Error: err}
 	case resp := <-middlewareCh:
-		log.S(ctx).With(
+		otelzap.S().Ctx(ctx).Debugw(
+			"Handler got response from subscription",
 			"request_id", ev.RequestID.String(),
 			"url", request.URL,
-		).Debug("Handler got response from subscription")
+		)
 		if resp.Error != nil {
 			span.RecordError(resp.Error)
 		}
@@ -161,7 +156,6 @@ func singleHandler(
 // MapReduceExecutorRequest type inside as it does type assertion
 func webVerificationHandler(
 	ep *EventProcessor,
-	logger *zap.SugaredLogger,
 	ctx context.Context,
 	cfg EventProcessorConfig,
 	ev messaging.IncomingRequestEvent,
@@ -177,15 +171,12 @@ func webVerificationHandler(
 	defer span.End()
 
 	request := ev.Request.(*models.WebVerificationRequest)
-	log.S(ctx).With(
+	otelzap.S().Ctx(ctx).Debugw(
+		"Handling web verification request",
 		"request_id", ev.RequestID.String(),
 		"url", request.URL,
-	).Debugw(
-		"Handling web verification request",
-		"depth",
-		request.Depth,
-		"max_useful_urls",
-		request.MaxUsefulUrls,
+		"depth", request.Depth,
+		"max_useful_urls", request.MaxUsefulUrls,
 	)
 
 	span.SetAttributes(
@@ -224,7 +215,6 @@ func webVerificationHandler(
 
 func llmHandler(
 	ep *EventProcessor,
-	logger *zap.SugaredLogger,
 	ctx context.Context,
 	cfg EventProcessorConfig,
 	ev messaging.IncomingRequestEvent,
@@ -284,12 +274,9 @@ func llmHandler(
 	traversedPages := traversalResult.TraversedPages
 	steps := traversalResult.DebugSteps
 
-	log.S(ctx).With(
-		"request_id", ev.RequestID.String(),
-	).Debugw(
+	otelzap.S().Ctx(ctx).Debugw(
 		"Selecting between the following URLs",
-		"urls",
-		slices.Collect(maps.Keys(traversedPages)),
+		"urls", slices.Collect(maps.Keys(traversedPages)),
 	)
 
 	successPageURLs := make([]string, 0)
@@ -298,9 +285,7 @@ func llmHandler(
 			if r.FinalUrl != "" {
 				successPageURLs = append(successPageURLs, u)
 			} else {
-				log.S(ctx).With(
-					"request_id", ev.RequestID.String(),
-				).Warnw("Final URL is empty for response with empty error so it will be skipped", "response", r)
+				otelzap.S().Ctx(ctx).Warnw("Final URL is empty for response with empty error so it will be skipped", "response", r)
 			}
 		}
 	}
@@ -318,9 +303,7 @@ func llmHandler(
 	urlSelectionSpan.SetAttributes(
 		attribute.Int("selected_urls_count", len(selectedUrls)),
 	)
-	log.S(ctx).With(
-		"request_id", ev.RequestID.String(),
-	).Debugw("Extracted useful urls", "urls", selectedUrls)
+	otelzap.S().Ctx(ctx).Debugw("Extracted useful urls", "urls", selectedUrls)
 	if err != nil {
 		urlSelectionSpan.RecordError(err)
 		urlSelectionSpan.End()

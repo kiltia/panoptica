@@ -9,17 +9,16 @@ import (
 	"crawler/pkg/models"
 
 	"github.com/google/uuid"
-	"go.uber.org/zap"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 func (ep *EventProcessor) handlePubsubMessage(
 	ctx context.Context,
-	logger *zap.SugaredLogger,
 	msg []byte,
 	requestID uuid.UUID,
 ) (*models.ScrapeResponse, error) {
 	resp := models.ScrapeResponse{}
-	zap.S().Debugw("Got message from pubsub", "message", string(msg))
+	otelzap.S().Ctx(ctx).Debugw("Got message from pubsub", "message", string(msg))
 
 	if err := json.Unmarshal(msg, &resp); err != nil {
 		return nil, errors.New(
@@ -34,8 +33,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 	}
 
 	body, err := ep.storage.GetResponse(ctx, requestID)
-	zap.S().
-		Debugw("Got response from storage provider", "request_id", requestID.String(), "body_size", len(body))
+	otelzap.S().Ctx(ctx).Debugw("Got response from storage provider", "body_size", len(body))
 	if err != nil {
 		return nil, errors.New(
 			errors.ErrorTypeComponent,
@@ -43,7 +41,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 			errors.WithErrorCode(errors.ErrorCodeStorageError),
 		)
 	}
-	logger.Debug("Handler got response from storage provider")
+	otelzap.Ctx(ctx).Debug("Handler got response from storage provider")
 
 	return parseResponse(body)
 }

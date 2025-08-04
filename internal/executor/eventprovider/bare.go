@@ -10,7 +10,7 @@ import (
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
 
-	"go.uber.org/zap"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 const EventProviderTimeout = time.Second * 120
@@ -22,7 +22,7 @@ type BareEventProvider struct {
 }
 
 func (p BareEventProvider) Fire(
-	l *zap.SugaredLogger,
+	ctx context.Context,
 	event messaging.Event,
 ) error {
 	timeout := time.After(EventProviderTimeout)
@@ -54,7 +54,7 @@ func (p BareEventProvider) Fire(
 		)
 	}
 
-	l.Errorw(
+	otelzap.S().Ctx(ctx).Errorw(
 		"Event provider can't send event to channel after timeout",
 		"event", event,
 	)

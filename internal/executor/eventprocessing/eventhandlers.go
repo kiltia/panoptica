@@ -14,6 +14,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/temoto/robotstxt"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+	"go.opentelemetry.io/otel"
 	"go.uber.org/zap"
 )
 
@@ -195,13 +197,14 @@ func (ep *EventProcessor) handleScraperRequest(
 func (ep *EventProcessor) handleIncomingRequest(
 	ctx context.Context,
 	event messaging.IncomingRequestEvent,
-	logger *zap.SugaredLogger,
 	handlerFunc ExecutionHandler,
 ) models.ExecutorResponse {
+	tracer := otel.Tracer("executor.eventprocessing")
+	ctx, span := tracer.Start(ctx, "EventProcessor.handleIncomingRequest")
+	defer span.End()
+
 	var err error
-	logger.Debugw(
-		"Handling incoming request",
-	)
+	otelzap.Ctx(ctx).Debug("Handling incoming request")
 
 	baseRequest := event.Request.GetBaseRequest()
 	baseRequest.ParsedURL, err = urls.ParseRawURL(baseRequest.URL)
@@ -221,14 +224,13 @@ func (ep *EventProcessor) handleIncomingRequest(
 	); err != nil {
 		return models.ExecutorResponse{Error: err}
 	} else {
-		logger.Debugw("Request body is saved", "body_size", len(serialized))
+		otelzap.S().Ctx(ctx).Debugw("Request body is saved", "body_size", len(serialized))
 	}
 
-	robots := ep.fetchRobotsTxt(event.Request, logger)
+	robots := ep.fetchRobotsTxt(ctx, event.Request)
 
 	return handlerFunc(
 		ep,
-		logger,
 		ctx,
 		ep.config,
 		event,
@@ -237,8 +239,8 @@ func (ep *EventProcessor) handleIncomingRequest(
 }
 
 func (ep *EventProcessor) fetchRobotsTxt(
+	ctx context.Context,
 	request models.Request,
-	logger *zap.SugaredLogger,
 ) *robotstxt.RobotsData {
 	if request.ShouldSkipRobotsCheck() {
 		return &robotstxt.RobotsData{}
@@ -261,13 +263,13 @@ func (ep *EventProcessor) fetchRobotsTxt(
 	}
 
 	if err != nil {
-		logger.Debugw("getting robots.txt", "error", err)
+		otelzap.S().Ctx(ctx).Debugw("getting robots.txt", "error", err)
 		return &robotstxt.RobotsData{}
 	}
 
 	robots, err := robotstxt.FromStatusAndBytes(status, resp)
 	if err != nil {
-		logger.Debugw("parsing robots.txt", "error", err)
+		otelzap.S().Ctx(ctx).Debugw("parsing robots.txt", "error", err)
 		return &robotstxt.RobotsData{}
 	}
 

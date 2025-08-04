@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/redis/go-redis/v9"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.uber.org/zap"
 )
 
@@ -58,13 +59,13 @@ func (r *RedisPubSub) stopListening(ctx context.Context, channel string) error {
 	defer r.mapping.Delete(channel)
 	err := r.pubsub.Unsubscribe(ctx, channel)
 	if err != nil {
-		zap.S().Error(
+		otelzap.S().Ctx(ctx).Errorw(
 			"redis pub/sub provider was unable to unsubscribe from channel",
 			"error", err,
 		)
 		return err
 	} else {
-		zap.S().Debug("Redis pub/sub provider unsubscribed from channel")
+		otelzap.L().Ctx(ctx).Debug("Redis pub/sub provider unsubscribed from channel")
 	}
 
 	return nil
@@ -72,7 +73,7 @@ func (r *RedisPubSub) stopListening(ctx context.Context, channel string) error {
 
 func (r *RedisPubSub) Listen() error {
 	for msg := range r.pubsub.Channel() {
-		zap.S().Debug("Got a new message from pubsub channel")
+		zap.L().Debug("Got a new message from pubsub channel")
 		v, loaded := r.mapping.Load(msg.Channel)
 		if !loaded {
 			// Channel not found, continue to next message
@@ -95,7 +96,6 @@ func (r *RedisPubSub) Listen() error {
 // This function requires creating special context with cancel.
 // You should always close context after required actions are made.
 func (r *RedisPubSub) Subscribe(
-	logger *zap.SugaredLogger,
 	ctx context.Context,
 	channel string,
 	handler func(message []byte),
@@ -107,13 +107,13 @@ func (r *RedisPubSub) Subscribe(
 			err,
 		)
 	} else {
-		zap.S().Debugw("Started listening Redis channel for request", "channel", channel)
+		otelzap.S().Ctx(ctx).Debugw("Started listening Redis channel for request", "channel", channel)
 	}
 	go func() {
 		defer func() {
 			err := r.stopListening(ctx, channel)
 			if err != nil {
-				zap.S().Errorw(
+				otelzap.S().Ctx(ctx).Errorw(
 					"Error while stopping listening for a new Redis pubsub channel",
 					"error", err,
 				)
@@ -124,9 +124,9 @@ func (r *RedisPubSub) Subscribe(
 			case <-ctx.Done():
 				return
 			case message, opened := <-eventCh:
-				zap.S().Debug("Got message from event channel")
+				otelzap.L().Ctx(ctx).Debug("Got message from event channel")
 				if !opened {
-					zap.S().Debug("Redis pubsub channel is closed")
+					otelzap.L().Ctx(ctx).Debug("Redis pubsub channel is closed")
 					return
 				}
 				handler([]byte(message.Payload))
