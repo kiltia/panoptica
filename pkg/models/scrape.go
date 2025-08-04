@@ -20,7 +20,7 @@ const (
 )
 
 type ScrapeRequestV2 struct {
-	URLs             []urls.RawURL     `query:"urls"               json:"urls"                        validate:"required"`
+	URLs             []urls.RawURL     `query:"urls"              json:"urls"                       validate:"required"`
 	Fields           []string          `query:"field"             json:"fields,omitempty"                                                       description:"Don't return full response, only listed fields"`
 	Parser           ContentParserType `query:"parser"            json:"parser,omitzero"            validate:"omitempty,oneof=html"             description:"Parser type"                                                       enums:"html"             default:"html"`
 	Tag              string            `query:"-"                 json:"tag,omitzero"                                                           description:"For the backwards compatibility with the Contact Extractor"`
