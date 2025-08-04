@@ -3,11 +3,12 @@ package eventprocessing
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/goccy/go-json"
 
 	"crawler/internal/discoverer"
 	"crawler/internal/executor/config"

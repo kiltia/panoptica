@@ -3,12 +3,13 @@ package llm
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
 	"text/template"
 	"time"
+
+	"github.com/goccy/go-json"
 
 	"crawler/pkg/errors"
 	"crawler/pkg/models"

@@ -2,11 +2,12 @@ package eventprocessing
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/goccy/go-json"
 
 	"crawler/pkg/errors"
 	"crawler/pkg/models"

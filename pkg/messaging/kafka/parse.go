@@ -1,7 +1,7 @@
 package kafka
 
 import (
-	"encoding/json"
+	"github.com/goccy/go-json"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"go.uber.org/zap"

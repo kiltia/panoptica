@@ -1,5 +1,5 @@
 package models
 
-import "encoding/json"
+import "github.com/goccy/go-json"
 
 type LLMResponse = json.RawMessage

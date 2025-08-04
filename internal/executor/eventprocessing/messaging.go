@@ -2,7 +2,8 @@ package eventprocessing
 
 import (
 	"context"
-	"encoding/json"
+
+	"github.com/goccy/go-json"
 
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"

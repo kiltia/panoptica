@@ -2,8 +2,9 @@ package eventprovider
 
 import (
 	"context"
-	"encoding/json"
 	"sync"
+
+	"github.com/goccy/go-json"
 
 	"crawler/internal/executor/config"
 	"crawler/internal/executor/eventprocessing"
