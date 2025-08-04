@@ -460,7 +460,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 		chromedp.ActionFunc(syncAction(ctx, &wg, f.cfg.NetworkTimeout)),
 		// Waiting Javascript to hydrate the page after load
 		chromedp.ActionFunc(hydrateAction(ctx)),
-		chromedp.OuterHTML("html", &state.Content),
+		chromedp.ActionFunc(extractDOMAction(ctx, &state.Content)),
 	}
 	if err := chromedp.Run(tabCtx, tasks); err != nil {
 		otelzap.S().
@@ -477,8 +477,17 @@ func navigateAction(
 	requestUrl string,
 ) func(context.Context) error {
 	return func(actionCtx context.Context) error {
+		tracer := otel.Tracer("scraper.fetcher")
+		_, span := tracer.Start(ctx, "HeadlessFetcher.navigate",
+			trace.WithAttributes(
+				attribute.String("url", requestUrl),
+			),
+		)
+		defer span.End()
+
 		err := chromedp.Navigate(requestUrl).Do(actionCtx)
 		if err != nil {
+			span.RecordError(err)
 			otelzap.S().
 				Ctx(ctx).
 				Debugw("Error on navigating to the page", "error", err)
@@ -535,6 +544,11 @@ func syncAction(
 
 func hydrateAction(ctx context.Context) func(context.Context) error {
 	return func(actionCtx context.Context) error {
+		tracer := otel.Tracer("scraper.fetcher")
+		_, span := tracer.Start(ctx, "HeadlessFetcher.jsHydration")
+		defer span.End()
+
+		otelzap.Ctx(ctx).Debug("Waiting for JavaScript hydration")
 		jsWaitForHydration := fmt.Sprintf(`
         (function() {
             return new Promise(resolve => {
@@ -561,6 +575,26 @@ func hydrateAction(ctx context.Context) func(context.Context) error {
         })();`, 30*1000)
 
 		return chromedp.Evaluate(jsWaitForHydration, nil).Do(actionCtx)
+	}
+}
+
+func extractDOMAction(
+	ctx context.Context,
+	content *string,
+) func(context.Context) error {
+	return func(actionCtx context.Context) error {
+		tracer := otel.Tracer("scraper.fetcher")
+		_, span := tracer.Start(ctx, "HeadlessFetcher.extractDOM")
+		defer span.End()
+
+		otelzap.Ctx(ctx).Debug("Extracting DOM content")
+		err := chromedp.OuterHTML("html", content).Do(actionCtx)
+		if err != nil {
+			span.RecordError(err)
+		} else {
+			span.SetAttributes(attribute.Int("dom_size", len(*content)))
+		}
+		return err
 	}
 }
 

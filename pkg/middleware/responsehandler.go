@@ -33,7 +33,11 @@ func MetadataMiddleware(cfg *config.MetadataConfig) gin.HandlerFunc {
 	}
 }
 
-func saveURLMetadata(c *gin.Context, resp *models.ScrapeResponse, cfg *config.MetadataConfig) {
+func saveURLMetadata(
+	c *gin.Context,
+	resp *models.ScrapeResponse,
+	cfg *config.MetadataConfig,
+) {
 	switch cfg.Output {
 	case "logs":
 		zap.S().Infow("URL metadata", "metadata", resp.ToUrlMetadata())
@@ -42,7 +46,11 @@ func saveURLMetadata(c *gin.Context, resp *models.ScrapeResponse, cfg *config.Me
 	}
 }
 
-func saveDomainMetadata(c *gin.Context, resp *models.ScrapeResponse, cfg *config.MetadataConfig) {
+func saveDomainMetadata(
+	c *gin.Context,
+	resp *models.ScrapeResponse,
+	cfg *config.MetadataConfig,
+) {
 	switch cfg.Output {
 	case "logs":
 		zap.S().Infow("Domain metadata", "metadata", resp.ToDomainMetadata())

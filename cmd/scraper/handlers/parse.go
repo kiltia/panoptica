@@ -66,7 +66,13 @@ func GetParse(
 		return out, err
 	}
 
-	parsed, err := parseData(ctx, data, in.Parser, in.ParseMarkdown, in.ParseEmails)
+	parsed, err := parseData(
+		ctx,
+		data,
+		in.Parser,
+		in.ParseMarkdown,
+		in.ParseEmails,
+	)
 	if err != nil {
 		span.RecordError(err)
 		return out, err
