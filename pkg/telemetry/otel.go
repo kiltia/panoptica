@@ -37,8 +37,12 @@ func InitOTel(ctx context.Context, cfg *pubconfig.OTelConfig) (err error) {
 		err = errors.Join(inErr, shutdown(ctx))
 	}
 
-	// configure intenral otel logger
+	// configure internal otel logger
 	logger := zapr.NewLogger(zap.S().Desugar())
+	// NOTE(evgenymng): At the moment of writing, this line produces
+	// Invalid Logger name.	{"name": ""}
+	// debug level log message. It's not our fault. It seems, they
+	// use empty names for loggers internally.
 	otel.SetLogger(logger)
 
 	// set up tracer provider

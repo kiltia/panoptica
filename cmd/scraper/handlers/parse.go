@@ -157,6 +157,7 @@ func parseData(
 	defer span.End()
 
 	parsed, err = state.AppState.Parser.FullParse(
+		ctx,
 		io.NopCloser(strings.NewReader(data.Content)),
 		data.Certificate,
 		data.Url,

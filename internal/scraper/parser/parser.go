@@ -31,6 +31,7 @@ func New() *Parser {
 }
 
 func (p *Parser) FullParse(
+	ctx context.Context,
 	content io.ReadCloser,
 	certRaw []byte,
 	url string,
@@ -38,9 +39,7 @@ func (p *Parser) FullParse(
 	parseMarkdown bool,
 	parseEmails bool,
 ) (models.ParserResult, error) {
-	// Create a context for tracing since we don't have one passed in
 	tracer := otel.Tracer("scraper.parser")
-	ctx := context.Background()
 	ctx, span := tracer.Start(ctx, "Parser.FullParse",
 		trace.WithAttributes(
 			attribute.String("url", url),
@@ -86,14 +85,13 @@ func (p *Parser) FullParse(
 }
 
 func (p *Parser) ParseTables(
+	ctx context.Context,
 	content io.ReadCloser,
 	classNames []string,
 	unwrapLinks bool,
 ) (models.TableParseData, error) {
 	var data []models.ParsedTable
 	var err error
-	// Create context for logging since we don't have one passed in
-	ctx := context.Background()
 	otelzap.Ctx(ctx).Debug("Performing website table parsing")
 
 	data, err = p.tableParser.Parse(ctx, content, classNames, unwrapLinks)
