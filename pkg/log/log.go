@@ -21,6 +21,7 @@ func Init(
 	conf.Level = cfg.Level
 
 	logger := zap.Must(conf.Build())
+	zap.ReplaceGlobals(logger)
 
 	// wrap with OpenTelemetry integration
 	otelLogger := otelzap.New(logger, otelzap.WithMinLevel(zapcore.DebugLevel))

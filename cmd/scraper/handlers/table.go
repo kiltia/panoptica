@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"io"
 	"strings"
 
@@ -16,6 +17,7 @@ func GetTable(
 	c *gin.Context,
 	in *models.TableRequest,
 ) (*models.TableResponse, error) {
+	ctx := c.Request.Context()
 	out := &models.TableResponse{}
 	out.AddRequestData(in)
 
@@ -25,15 +27,16 @@ func GetTable(
 		ForceRefresh:    in.ForceRefresh,
 		SkipRobotsCheck: in.SkipRobotsCheck,
 	}
-	data, triedOptions, err := fetchData(c, opts)
+	data, triedOptions, err := fetchData(ctx, opts)
 	out.AddFetchedData(triedOptions, &data)
 	if err != nil {
 		return out, err
 	}
 
-	otelzap.Ctx(c).Debug("Website data fetching successful")
+	otelzap.Ctx(ctx).Debug("Website data fetching successful")
 
 	parsed, err := parseTableData(
+		ctx,
 		data,
 		in.ClassNames,
 		in.UnwrapLinks,
@@ -41,18 +44,20 @@ func GetTable(
 	if err != nil {
 		return out, err
 	}
-	otelzap.Ctx(c).Debug("Website data parsing successful")
+	otelzap.Ctx(ctx).Debug("Website data parsing successful")
 
 	out.AddParsedData(parsed.ParsedTables)
 	return out, nil
 }
 
 func parseTableData(
+	ctx context.Context,
 	data models.FetcherResult,
 	classNames []string,
 	unwrapLinks bool,
 ) (parsed models.TableParseData, err error) {
 	parsed, err = state.AppState.Parser.ParseTables(
+		ctx,
 		io.NopCloser(strings.NewReader(data.Content)),
 		classNames,
 		unwrapLinks,
