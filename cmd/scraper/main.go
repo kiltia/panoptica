@@ -38,10 +38,19 @@ func main() {
 	f := server.NewFizzEngine(&sharedCfg.Server)
 
 	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
-		err := telemetry.InitOTel(ctx, &sharedCfg.OTel)
+		otelShutdown, err := telemetry.InitOTel(ctx, &sharedCfg.OTel)
 		if err != nil {
 			zap.S().Fatalw("initializing OpenTelemetry", zap.Error(err))
 		}
+
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-ctx.Done()
+			if err := otelShutdown(context.Background()); err != nil {
+				zap.S().Errorw("OpenTelemetry clenup failed", zap.Error(err))
+			}
+		}()
 
 		wg.Add(1)
 		go func() {

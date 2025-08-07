@@ -1,7 +1,7 @@
 # Sanity checks
 
 host := '127.0.0.1'
-port := '8012'
+port := '8080'
 url := 'apple.com'
 force_refresh := 'true'
 headless_browser := 'false'

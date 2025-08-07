@@ -44,10 +44,19 @@ func main() {
 		Infow("Starting the Executor service", "release", os.Getenv("RELEASE"))
 
 	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
-		err := telemetry.InitOTel(ctx, &sharedCfg.OTel)
+		otelShutdown, err := telemetry.InitOTel(ctx, &sharedCfg.OTel)
 		if err != nil {
 			zap.S().Fatalw("initializing OpenTelemetry", zap.Error(err))
 		}
+
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-ctx.Done()
+			if err := otelShutdown(context.Background()); err != nil {
+				zap.S().Errorw("OpenTelemetry cleanup failed", zap.Error(err))
+			}
+		}()
 
 		// NOTE(nrydanov): Container can panic later if some of the clients
 		// can't be initialized. Maybe we need to reconsider this behaviour.
