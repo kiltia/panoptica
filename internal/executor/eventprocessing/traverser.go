@@ -135,7 +135,11 @@ func (pt *PageTraverser) processDepthLevel(
 	filter *BaseScraperFilter,
 	config TraversalConfig,
 ) depthProcessingResult {
+	var err error
 	foundSlice := slices.Collect(maps.Keys(foundURLs))
+	availableURLs := slices.Collect(maps.Values(foundURLs))
+	// Preprocess URLs before strategy selection
+	availableURLs = pt.preprocess(availableURLs, config.StableURLs)
 	debugCollector.AddAvailableURLs(depth, foundURLs)
 
 	pt.logger.Debugw(
@@ -147,18 +151,15 @@ func (pt *PageTraverser) processDepthLevel(
 	filter.Add(foundSlice)
 	filteredURLs, err := pt.applyBaseFiltering(
 		depth,
-		foundURLs,
+		availableURLs,
 		traversedPages,
 		debugCollector,
 		filter,
 	)
+	debugCollector.AddPrefilteredURLs(depth, filteredURLs)
 	if err != nil {
 		return depthProcessingResult{Error: err}
 	}
-
-	// Preprocess URLs before strategy selection
-	filteredURLs = pt.preprocess(filteredURLs, config.StableURLs)
-	debugCollector.AddPrefilteredURLs(depth, filteredURLs)
 
 	// Apply URL selection strategy
 	selectedURLs, err := pt.selectionStrategy.SelectURLs(
@@ -169,16 +170,27 @@ func (pt *PageTraverser) processDepthLevel(
 		debugCollector,
 		filter,
 	)
-	if err != nil {
-		return depthProcessingResult{Error: err}
-	}
-
 	// Postprocess URLs after strategy selection
 	selectedURLs = pt.postprocess(
 		selectedURLs,
 		config.StableURLs,
 		config.URLHardLimit,
 	)
+	debugCollector.AddSuggestedURLs(depth, selectedURLs)
+	if err != nil {
+		return depthProcessingResult{Error: err}
+	}
+	selectedURLs, err = pt.applyBaseFiltering(
+		depth,
+		selectedURLs,
+		traversedPages,
+		debugCollector,
+		filter,
+	)
+	if err != nil {
+		return depthProcessingResult{Error: err}
+	}
+	debugCollector.AddSelectedURLs(depth, selectedURLs)
 
 	if len(selectedURLs) == 0 {
 		return depthProcessingResult{
@@ -186,7 +198,6 @@ func (pt *PageTraverser) processDepthLevel(
 		}
 	}
 
-	debugCollector.AddSelectedURLs(depth, selectedURLs)
 	pt.logger.Debugw(
 		"Selected URLs for scraping",
 		"count",
@@ -208,7 +219,7 @@ func (pt *PageTraverser) processDepthLevel(
 
 func (pt *PageTraverser) applyBaseFiltering(
 	depth int,
-	foundURLs map[urls.RawURL]urls.ScrapedURL,
+	URLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
 	debugCollector DebugCollector,
 	filter *BaseScraperFilter,
@@ -217,16 +228,14 @@ func (pt *PageTraverser) applyBaseFiltering(
 
 	if depth == 0 {
 		// First level: no filtering, use main page URL
-		for _, u := range foundURLs {
-			filteredURLs = append(filteredURLs, u)
-		}
+		filteredURLs = append(filteredURLs, URLs...)
 	} else {
 		// Apply base filtering for subsequent levels
 		var err error
 		filteredURLs, err = filter.Filter(
 			debugCollector,
 			depth,
-			slices.Collect(maps.Values(foundURLs)),
+			URLs,
 			traversedPages,
 		)
 		if err != nil {
@@ -325,8 +334,6 @@ func (pt *PageTraverser) processRequests(
 		} else {
 			zap.S().Warnf("Duplicate response for %s", r.FinalUrl)
 		}
-		// Store response
-		traversedPages[r.FinalUrl] = r
 
 		// Extract URLs for next iteration
 		for _, u := range r.Parsed.Urls {

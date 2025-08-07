@@ -79,6 +79,10 @@ func (d *DebugStep) AddAvailableURLs(
 	d.AvailableURLs = append(d.AvailableURLs, urlSlice...)
 }
 
+func (d *DebugStep) AddSuggestedURLs(s []urls.ScrapedURL) {
+	d.SuggestedURLs = append(d.SuggestedURLs, s...)
+}
+
 func (d *DebugStep) AddPrefilteredURLs(s []urls.ScrapedURL) {
 	d.PrefilteredURLs = append(d.PrefilteredURLs, s...)
 }

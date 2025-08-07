@@ -13,6 +13,7 @@ type DebugCollector interface {
 	AddFilteredAsNotParsed(depth int, s urls.ScrapedURL)
 	AddAvailableURLs(depth int, available map[urls.RawURL]urls.ScrapedURL)
 	AddPrefilteredURLs(depth int, s []urls.ScrapedURL)
+	AddSuggestedURLs(depth int, s []urls.ScrapedURL)
 	AddLLMData(depth int, s []urls.ScrapedURL, prompt string)
 	AddSelectedURLs(depth int, s []urls.ScrapedURL)
 	AddHallucinated(depth int, url string)
@@ -105,6 +106,11 @@ func (r *OpDebugCollector) GetAllSteps() []*models.DebugStep {
 	return r.steps
 }
 
+func (r *OpDebugCollector) AddSuggestedURLs(depth int, s []urls.ScrapedURL) {
+	r.ensureStepExists(depth)
+	r.steps[depth].AddSuggestedURLs(s)
+}
+
 // NoOpDebugCollector is a no-op implementation that discards all debug information
 type NoOpDebugCollector struct{}
 
@@ -162,6 +168,8 @@ func (n *NoOpDebugCollector) AddHallucinated(depth int, url string) {}
 func (n *NoOpDebugCollector) GetAllSteps() []*models.DebugStep {
 	return nil
 }
+
+func (n *NoOpDebugCollector) AddSuggestedURLs(depth int, s []urls.ScrapedURL) {}
 
 // NewDebugCollector creates the appropriate debug collector based on whether debug is enabled
 func NewDebugCollector(writeDebugInfo bool) DebugCollector {
