@@ -20,7 +20,7 @@ func TestExtractUrls(t *testing.T) {
 		{
 			"Alivetech get links",
 			"alivetech.html",
-			"https:://dsc.alivetech.org",
+			"https://dsc.alivetech.org",
 			22,
 			0,
 		},
@@ -54,7 +54,7 @@ func TestExtractUrls(t *testing.T) {
 					err,
 				)
 			}
-			urls, warnings := parser.ExtractUrls(
+			urls, warnings := parser.ExtractURLs(
 				doc,
 				testCase.baseLink,
 			)

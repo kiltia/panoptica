@@ -6,6 +6,7 @@ import (
 )
 
 func TestIsUseful(t *testing.T) {
+	t.Parallel()
 	type args struct {
 		cu      ScrapedURL
 		hostURL url.URL
@@ -20,10 +21,10 @@ func TestIsUseful(t *testing.T) {
 			name: "Simple test",
 			args: args{
 				cu: ScrapedURL{
-					ResolvedURL:        "https://www.apple.com/us/search",
-					Type:       "href",
-					TagName:    "a",
-					AnchorText: &anchor,
+					ResolvedURL: "https://www.apple.com/us/search",
+					Type:        "href",
+					TagName:     "a",
+					AnchorText:  &anchor,
 				},
 				hostURL: url.URL{Host: "www.apple.com", Scheme: "https"},
 			},
@@ -33,8 +34,8 @@ func TestIsUseful(t *testing.T) {
 			name: "URL is not useful, no type",
 			args: args{
 				cu: ScrapedURL{
-					ResolvedURL:  "https://www.apple.com/us/search",
-					Type: "",
+					ResolvedURL: "https://www.apple.com/us/search",
+					Type:        "",
 				},
 				hostURL: url.URL{Host: "www.apple.com", Scheme: "https"},
 			},
@@ -43,10 +44,10 @@ func TestIsUseful(t *testing.T) {
 			"URL is useful and different only by www and scheme",
 			args{
 				cu: ScrapedURL{
-					ResolvedURL:        "https://www.apple.com/us/search",
-					Type:       "href",
-					TagName:    "a",
-					AnchorText: &anchor,
+					ResolvedURL: "https://www.apple.com/us/search",
+					Type:        "href",
+					TagName:     "a",
+					AnchorText:  &anchor,
 				},
 				hostURL: url.URL{Host: "apple.com", Scheme: "http"},
 			},
@@ -56,8 +57,8 @@ func TestIsUseful(t *testing.T) {
 			"URL is not useful, not subdomain",
 			args{
 				cu: ScrapedURL{
-					ResolvedURL:  "https://www.apple.com/us/search",
-					Type: "href",
+					ResolvedURL: "https://www.apple.com/us/search",
+					Type:        "href",
 				},
 				hostURL: url.URL{Host: "www.google.com", Scheme: "https"},
 			},
@@ -67,8 +68,8 @@ func TestIsUseful(t *testing.T) {
 			"URL is not useful, same domain, but not subdomain",
 			args{
 				cu: ScrapedURL{
-					ResolvedURL:  "https://www.apple.com/us/search",
-					Type: "href",
+					ResolvedURL: "https://www.apple.com/us/search",
+					Type:        "href",
 				},
 				hostURL: url.URL{Host: "locate.apple.com", Scheme: "https"},
 			},
@@ -90,6 +91,7 @@ func TestIsUseful(t *testing.T) {
 }
 
 func TestIsSubdomainOfDomain(t *testing.T) {
+	t.Parallel()
 	type args struct {
 		domain url.URL
 		sub    url.URL

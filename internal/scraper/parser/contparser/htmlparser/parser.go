@@ -39,7 +39,7 @@ func (hp *HtmlParser) Parse(
 		return models.HtmlData{}, err
 	}
 
-	parsedUrls, warnings := hp.ExtractUrls(doc, baseUrl)
+	parsedUrls, warnings := hp.ExtractURLs(doc, baseUrl)
 	rawHtml, err := htmlutil.NodeToHtml(doc)
 	if err != nil {
 		return models.HtmlData{}, err
@@ -122,9 +122,9 @@ func (hp *HtmlParser) Parse(
 	}, nil
 }
 
-func (hp *HtmlParser) ExtractUrls(
+func (hp *HtmlParser) ExtractURLs(
 	node *html.Node,
-	baseUrl string,
+	baseURL string,
 ) ([]urls.ScrapedURL, []error) {
 	collectedUrls := []urls.ScrapedURL{}
 	errors := []error{}
@@ -137,10 +137,10 @@ func (hp *HtmlParser) ExtractUrls(
 				attrsMap[a.Key] = a.Val
 			}
 			for _, pattern := range hp.attrsWithUrls {
-				originalURL, isURL := attrsMap[pattern]
-				if isURL {
+				originalURL, ok := attrsMap[pattern]
+				if ok {
 					resolvedURL, err := urls.JoinURLs(
-						baseUrl,
+						baseURL,
 						strings.TrimSpace(originalURL),
 					)
 					if err != nil {
@@ -158,11 +158,11 @@ func (hp *HtmlParser) ExtractUrls(
 						anchorText = &defaultAnchorText
 					}
 					url := urls.ScrapedURL{
-						Original:   originalURL,
-						ResolvedURL:        resolvedURL,
-						Type:       pattern,
-						TagName:    n.Data,
-						AnchorText: anchorText,
+						Original:    originalURL,
+						ResolvedURL: resolvedURL,
+						Type:        pattern,
+						TagName:     n.Data,
+						AnchorText:  anchorText,
 						Attributes: urls.AttributeInfo{
 							Rel:      ft.GetOrNil(attrsMap, "rel"),
 							HrefLang: ft.GetOrNil(attrsMap, "hreflang"),

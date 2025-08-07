@@ -39,6 +39,7 @@ func compareURL(t *testing.T, got, want *url.URL) {
 }
 
 func TestParse(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string
 		input   string

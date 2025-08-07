@@ -21,7 +21,7 @@ func parseAbs(input *url.URL) (*url.URL, error) {
 			return input, errors.New("missing host with http/https scheme")
 		}
 	default:
-		return nil, errors.New("unexpected scheme")
+		return input, nil
 	}
 
 	return input, nil
@@ -52,8 +52,7 @@ func Parse(input string) (*url.URL, error) {
 	}
 
 	if parsedURL.Scheme != "" {
-		parsedURL, err = parseAbs(parsedURL)
-		return parsedURL, err
+		return parseAbs(parsedURL)
 	}
 
 	if parsedURL.Host == "" && parsedURL.Path != "" {
