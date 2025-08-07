@@ -3,6 +3,7 @@ package htmlutil
 import (
 	"fmt"
 	"os"
+	"slices"
 	"testing"
 
 	"golang.org/x/net/html"
@@ -60,13 +61,7 @@ func TestExtractTitlesText(t *testing.T) {
 				)
 			}
 			for _, expectedTitle := range testCase.expectedTitles {
-				found := false
-				for _, foundTitle := range foundTitles {
-					if expectedTitle == foundTitle {
-						found = true
-						break
-					}
-				}
+				found := slices.Contains(foundTitles, expectedTitle)
 				if !found {
 					t.Errorf(
 						"Expected title %s doesn't found in html",
@@ -144,13 +139,7 @@ func TestExtractMetaInfo(t *testing.T) {
 				)
 			}
 			for _, expectedMetaInfo := range testCase.expectedMetaInfoArray {
-				found := false
-				for _, foundMetaInfo := range foundMetaInfoArray {
-					if expectedMetaInfo == foundMetaInfo {
-						found = true
-						break
-					}
-				}
+				found := slices.Contains(foundMetaInfoArray, expectedMetaInfo)
 				if !found {
 					t.Errorf(
 						"Expected meta info %s doesn't found in html",

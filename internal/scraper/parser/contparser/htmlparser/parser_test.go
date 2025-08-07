@@ -3,6 +3,7 @@ package htmlparser
 import (
 	"fmt"
 	"os"
+	"slices"
 	"testing"
 
 	"golang.org/x/net/html"
@@ -130,13 +131,7 @@ func TextExtractEmails(t *testing.T) {
 				)
 			}
 			for _, expectedEmail := range testCase.expectedEmails {
-				found := false
-				for _, foundEmail := range foundEmails {
-					if expectedEmail == foundEmail {
-						found = true
-						break
-					}
-				}
+				found := slices.Contains(foundEmails, expectedEmail)
 				if !found {
 					t.Errorf(
 						"Expected email %s doesn't found in html",
