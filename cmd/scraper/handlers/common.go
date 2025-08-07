@@ -9,7 +9,7 @@ import (
 	"crawler/internal/scraper/state"
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
-	"crawler/pkg/urls"
+	"crawler/pkg/urls/urlparse"
 
 	"go.uber.org/zap"
 )
@@ -22,12 +22,7 @@ func fetchData(
 	triedOptions []string,
 	err error,
 ) {
-	valErr := urls.ValidateURL(opts.Url)
-	if valErr != nil {
-		return data, triedOptions, err
-	}
-
-	parsedURL, err := urls.ParseRawURL(opts.Url)
+	parsedURL, err := urlparse.Parse(opts.Url)
 	if err != nil {
 		return data, triedOptions, err
 	}

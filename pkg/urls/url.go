@@ -1,8 +1,10 @@
 package urls
 
 import (
+	"errors"
 	"net/url"
-	"strings"
+
+	"crawler/pkg/urls/urlparse"
 )
 
 type ShortURLInfo struct {
@@ -30,12 +32,16 @@ func (cu ScrapedURL) FinalURL() RawURL {
 	}
 }
 
-func (cu ScrapedURL) AsDiscovererInput() (string, string) {
+func (cu ScrapedURL) AsDiscovererInput() (string, string, error) {
 	anchorText := ""
 	if cu.AnchorText != nil {
 		anchorText = *cu.AnchorText
 	}
-	return anchorText, getPathText(cu.URL)
+	pathText, err := getPathText(cu.URL)
+	if err != nil {
+		return "", "", err
+	}
+	return anchorText, pathText, nil
 }
 
 func (cu ScrapedURL) AsShortURLInput() ShortURLInfo {
@@ -55,16 +61,18 @@ type AttributeInfo struct {
 	Sizes    *string `json:"sizes"`
 }
 
-func ParseRawURL(rawURL string) (output *url.URL, err error) {
-	rawURL = strings.Split(rawURL, "#")[0]
-	output, err = url.ParseRequestURI(rawURL)
-	if err != nil || output.Host == "" {
-		output, err = url.ParseRequestURI("https://" + rawURL)
-		if err != nil {
-			return
-		}
-		output.Scheme = ""
+func ParseRawURL(rawURL string) (*url.URL, error) {
+	url, err := urlparse.Parse(rawURL)
+	if err != nil {
+		return nil, err
 	}
 
-	return
+	switch url.Scheme {
+	case "http", "https":
+		return url, nil
+	case "":
+		return url, nil
+	default:
+		return nil, errors.New("unexpected input scheme")
+	}
 }

@@ -7,8 +7,11 @@ import (
 	"strings"
 )
 
-func getPathText(finalURL string) string {
-	parsedURL, _ := ParseRawURL(finalURL)
+func getPathText(finalURL string) (string, error) {
+	parsedURL, err := ParseRawURL(finalURL)
+	if err != nil {
+		return "", err
+	}
 	urlString := fmt.Sprintf(
 		"%s %s %s",
 		parsedURL.Path,
@@ -24,5 +27,5 @@ func getPathText(finalURL string) string {
 
 	urlString = strings.TrimSpace(urlString)
 
-	return urlString
+	return urlString, nil
 }
