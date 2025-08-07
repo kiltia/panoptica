@@ -8,10 +8,9 @@ import (
 	"crawler/pkg/urls/urlparse"
 
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/otel"
 	"go.uber.org/zap"
 )
-
-// NOTE(evgenymng): re-implement the metadata-writing middleware
 
 func MetadataMiddleware(cfg *config.MetadataConfig) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -38,6 +37,10 @@ func saveURLMetadata(
 	resp *models.ScrapeResponse,
 	cfg *config.MetadataConfig,
 ) {
+	tracer := otel.Tracer("middleware")
+	_, span := tracer.Start(c.Request.Context(), "saveURLMetadata")
+	defer span.End()
+
 	switch cfg.Output {
 	case "logs":
 		zap.S().Infow("URL metadata", "metadata", resp.ToUrlMetadata())
@@ -51,6 +54,10 @@ func saveDomainMetadata(
 	resp *models.ScrapeResponse,
 	cfg *config.MetadataConfig,
 ) {
+	tracer := otel.Tracer("middleware")
+	_, span := tracer.Start(c.Request.Context(), "saveDomainMetadata")
+	defer span.End()
+
 	switch cfg.Output {
 	case "logs":
 		zap.S().Infow("Domain metadata", "metadata", resp.ToDomainMetadata())

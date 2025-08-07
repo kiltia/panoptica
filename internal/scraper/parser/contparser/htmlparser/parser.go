@@ -41,7 +41,7 @@ func (hp *HtmlParser) Parse(
 	parseEmails bool,
 ) (models.HtmlData, error) {
 	tracer := otel.Tracer("scraper.parser")
-	_, span := tracer.Start(ctx, "htmlParser.Parse",
+	_, span := tracer.Start(ctx, "HtmlParser.Parse",
 		trace.WithAttributes(
 			attribute.String("url", baseUrl),
 		),
@@ -113,7 +113,7 @@ func (hp *HtmlParser) extractURLs(
 	baseURL string,
 ) ([]urls.ScrapedURL, []error) {
 	tracer := otel.Tracer("scraper.parser")
-	_, span := tracer.Start(ctx, "HtmlParser.ExtractUrls",
+	_, span := tracer.Start(ctx, "HtmlParser.extractURLs",
 		trace.WithAttributes(
 			attribute.String("base_url", baseURL),
 		),
