@@ -30,7 +30,7 @@ func NewFetcher(
 	cclient *cache.MongoClient,
 ) (*Fetcher, error) {
 	var err error
-	f := Fetcher{}
+	f := Fetcher{cfg: cfg}
 	f.simple, err = NewSimpleFetcher(ctx, &cfg.Simple, cclient)
 	if err != nil {
 		return nil, err
