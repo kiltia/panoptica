@@ -23,10 +23,12 @@ import (
 
 // [InitOTel] initializes telemetry providers for traces, metrics and logs,
 // and sets them as global providers available anywhere in the code.
-func InitOTel(ctx context.Context, cfg *pubconfig.OTelConfig) (err error) {
+func InitOTel(
+	ctx context.Context,
+	cfg *pubconfig.OTelConfig,
+) (shutdown func(context.Context) error, err error) {
 	var shutdownFuncs []func(context.Context) error
-	shutdown := func(ctx context.Context) error {
-		var err error
+	shutdown = func(ctx context.Context) (err error) {
 		for _, fn := range shutdownFuncs {
 			err = errors.Join(err, fn(ctx))
 		}
@@ -44,6 +46,11 @@ func InitOTel(ctx context.Context, cfg *pubconfig.OTelConfig) (err error) {
 	// debug level log message. It's not our fault. It seems, they
 	// use empty names for loggers internally.
 	otel.SetLogger(logger)
+
+	if !cfg.Enabled {
+		// everything will be no-op
+		return
+	}
 
 	// set up tracer provider
 	tp, err := newTracerProvider(ctx, cfg)

@@ -5,16 +5,14 @@ import (
 	"context"
 	"fmt"
 	"sync/atomic"
-	"time"
 
 	"github.com/sethvargo/go-envconfig"
 	"go.uber.org/zap"
 )
 
 type LogConfig struct {
-	Level     zap.AtomicLevel `env:"LEVEL, default=debug"`
-	DebugTime time.Duration   `env:"DEBUG_TIME, default=60s"`
-	Active    atomic.Bool     `env:"ACTIVE, default=false"`
+	Level  zap.AtomicLevel `env:"LEVEL, default=debug"`
+	Active atomic.Bool     `env:"ACTIVE, default=false"`
 }
 
 type ServerConfig struct {
@@ -47,6 +45,7 @@ type DocsConfig struct {
 }
 
 type OTelConfig struct {
+	Enabled     bool   `env:"ENABLED"`
 	Host        string `env:"HOST, default=localhost"`
 	Port        uint16 `env:"PORT, default=4317"`
 	Secure      bool   `env:"SECURE"`
