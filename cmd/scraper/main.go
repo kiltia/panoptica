@@ -44,7 +44,7 @@ func main() {
 			if err != nil {
 				zap.S().Fatalw("startup application", "error", err)
 			}
-			server.Serve(ctx, f, &sharedCfg, registerHandlers(&sharedCfg))
+			server.Serve(ctx, f, &sharedCfg, registerHandlers(&sharedCfg, &cfg))
 			ss.OnShutdown()
 		}()
 		zap.S().Info("Application started")
@@ -53,11 +53,13 @@ func main() {
 
 func registerHandlers(
 	sharedCfg *pubconfig.Config,
+	cfg *config.Config,
 ) func(*fizz.Fizz) {
 	return func(f *fizz.Fizz) {
 		mw := []gin.HandlerFunc{
-			gzip.Gzip(gzip.DefaultCompression),
 			middleware.ServerLimitMiddleware(&sharedCfg.Server),
+			gzip.Gzip(gzip.DefaultCompression),
+			middleware.MetadataMiddleware(&cfg.Metadata),
 		}
 
 		// register handlers

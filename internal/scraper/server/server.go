@@ -17,7 +17,7 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 	zap.S().Debug("Initializing application state")
 
 	if cfg.EnableCache {
-		zap.S().Debug("Initializing MongoDB client")
+		zap.S().Info("Initializing MongoDB client")
 		var err error
 		state.AppState.MongoClient, err = cache.NewMongoClient(ctx, &cfg.Mongo)
 		if err != nil {
@@ -26,11 +26,11 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 			)
 			return err
 		}
-		zap.S().Debug("MongoDB client initialized")
+		zap.S().Info("MongoDB client initialized")
 	}
 
 	if cfg.Metadata.Output == config.MetadataOutputClickhouse {
-		zap.S().Debug("Initializing ClickHouse client")
+		zap.S().Info("Initializing ClickHouse client")
 		var err error
 		state.AppState.ClickHouseClient, err = clickhouse.NewMetadataClient(
 			&cfg.Metadata,
@@ -41,14 +41,14 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 			)
 			return err
 		}
-		zap.S().Debug("ClickHouse client initialized")
+		zap.S().Info("ClickHouse client initialized")
 
-		zap.S().Debug("Initializing metadata queue monitor")
+		zap.S().Info("Initializing metadata queue monitor")
 		go state.AppState.ClickHouseClient.QueueMonitor(ctx)
-		zap.S().Debug("Metadata queue monitor has been launched")
+		zap.S().Info("Metadata queue monitor has been launched")
 	}
 
-	zap.S().Debug("Initializing Fetcher")
+	zap.S().Info("Initializing Fetcher")
 	var err error
 	state.AppState.Fetcher, err = fetcher.NewFetcher(
 		ctx,
@@ -58,36 +58,36 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 	if err != nil {
 		return err
 	}
-	zap.S().Debug("Fetcher initialized")
+	zap.S().Info("Fetcher initialized")
 
-	zap.S().Debug("Initializing Parser")
+	zap.S().Info("Initializing Parser")
 	state.AppState.Parser = parser.New()
-	zap.S().Debug("Parser initialized")
+	zap.S().Info("Parser initialized")
 
-	zap.S().Debug("Application state initialized")
+	zap.S().Info("Application state initialized")
 	return nil
 }
 
 func OnShutdown() {
 	if state.AppState.Fetcher != nil {
-		zap.S().Debug("Shutting down Fetcher")
+		zap.S().Info("Shutting down Fetcher")
 		state.AppState.Fetcher.Close()
-		zap.S().Debug("Fetcher shutdown complete")
+		zap.S().Info("Fetcher shutdown complete")
 	}
 
 	if state.AppState.MongoClient != nil {
-		zap.S().Debug("Shutting down MongoDB client")
+		zap.S().Info("Shutting down MongoDB client")
 		err := state.AppState.MongoClient.Close()
 		if err != nil {
-			zap.S().Debug("Error in MongoDB client shutdown")
+			zap.S().Info("Error in MongoDB client shutdown")
 		} else {
-			zap.S().Debug("MongoDB client shutdown complete")
+			zap.S().Info("MongoDB client shutdown complete")
 		}
 	}
 
 	if state.AppState.ClickHouseClient != nil {
-		zap.S().Debug("Shutting down ClickHouse client")
+		zap.S().Info("Shutting down ClickHouse client")
 		state.AppState.ClickHouseClient.Close()
-		zap.S().Debug("ClickHouse client shutdown complete")
+		zap.S().Info("ClickHouse client shutdown complete")
 	}
 }

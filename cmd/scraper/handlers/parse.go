@@ -21,6 +21,7 @@ func GetParse(
 	c *gin.Context,
 	in *models.ScrapeRequest,
 ) (*models.ScrapeResponse, error) {
+	var err error
 	defer func() {
 		if in.DebugSleep != 0 {
 			time.Sleep(time.Duration(in.DebugSleep) * time.Second)
@@ -28,6 +29,11 @@ func GetParse(
 	}()
 
 	out := &models.ScrapeResponse{}
+	defer func() {
+		if err == nil {
+			c.Set("resp", out)
+		}
+	}()
 	out.AddRequestData(in)
 
 	opts := fetcher.FetchOptions{
