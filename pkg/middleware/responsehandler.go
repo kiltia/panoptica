@@ -1,37 +1,52 @@
 // Package middleware contains common middlewares.
 package middleware
 
+import (
+	"crawler/internal/scraper/config"
+	"crawler/internal/scraper/state"
+	"crawler/pkg/models"
+	"crawler/pkg/urls/urlparse"
+
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
+)
+
 // NOTE(evgenymng): re-implement the metadata-writing middleware
 
-// func respond(c *gin.Context, status int, obj any) {
-// if c.Request.URL.Path == "/parse" {
-// 	if resp, ok := obj.(parse.ParseResponse); ok {
-// 		if !resp.Cache.IsFromCache {
-// 			saveUrlMetadata(c, resp)
-// 			if orig, err := url.Parse(resp.OriginalUrl); err == nil {
-// 				if len(orig.Path) == 0 || orig.Path == "/" {
-// 					saveDomainMetadata(c, resp)
-// 				}
-// 			}
-// 		}
-// 	}
-// }
-// }
+func MetadataMiddleware(cfg *config.MetadataConfig) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Next()
+		resp, ok := c.Get("resp")
+		if !ok {
+			c.Next()
+			return
+		}
+		if resp, ok := resp.(*models.ScrapeResponse); ok {
+			if !resp.Cache.IsFromCache {
+				saveURLMetadata(c, resp, cfg)
+				if _, err := urlparse.Parse(resp.OriginalUrl); err == nil {
+					saveDomainMetadata(c, resp, cfg)
+				}
 
-// TODO(evgenymng): move to another middleware
-//
-// func saveUrlMetadata(c *gin.Context, resp parse.ParseResponse) {
-// 	if config.C.Metadata.Output == "logs" {
-// 		zap.S().Info("URL metadata")
-// 	} else if config.C.Metadata.Output == "clickhouse" {
-// 		state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
-// 	}
-// }
-//
-// func saveDomainMetadata(c *gin.Context, resp parse.ParseResponse) {
-// 	if config.C.Metadata.Output == "logs" {
-// 		zap.S().Info("Domain metadata")
-// 	} else if config.C.Metadata.Output == "clickhouse" {
-// 		state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
-// 	}
-// }
+			}
+		}
+	}
+}
+
+func saveURLMetadata(c *gin.Context, resp *models.ScrapeResponse, cfg *config.MetadataConfig) {
+	switch cfg.Output {
+	case "logs":
+		zap.S().Infow("URL metadata", "metadata", resp.ToUrlMetadata())
+	case "clickhouse":
+		state.AppState.ClickHouseClient.Push(c, resp.ToUrlMetadata())
+	}
+}
+
+func saveDomainMetadata(c *gin.Context, resp *models.ScrapeResponse, cfg *config.MetadataConfig) {
+	switch cfg.Output {
+	case "logs":
+		zap.S().Infow("Domain metadata", "metadata", resp.ToDomainMetadata())
+	case "clickhouse":
+		state.AppState.ClickHouseClient.Push(c, resp.ToDomainMetadata())
+	}
+}

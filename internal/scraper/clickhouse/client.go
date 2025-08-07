@@ -127,7 +127,7 @@ func (mc *MetadataClient) unloadBatch(
 	ctx context.Context,
 	batch []models.Metadata,
 ) {
-	zap.S().Debug("Unloading metadata batch to the database")
+	zap.S().Info("Unloading metadata batch to the database")
 
 	batchLength := len(batch)
 	for i := range batchLength {
@@ -149,7 +149,7 @@ func (mc *MetadataClient) unloadBatch(
 		}
 	}
 
-	zap.S().Debug(
+	zap.S().Info(
 		"Saved metadata batch to the database",
 	)
 }
