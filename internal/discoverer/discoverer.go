@@ -71,7 +71,10 @@ func (d *Discoverer) getURLEmbedding(
 	url urls.ScrapedURL,
 ) ([]float64, error) {
 	embedding := make([]float64, 0)
-	text, pathText := url.AsDiscovererInput()
+	text, pathText, err := url.AsDiscovererInput()
+	if err != nil {
+		return nil, err
+	}
 	pathTextEmbedding, err := d.pathFeatureExtractor.GetEmbedding(
 		pathText,
 	)
@@ -122,7 +125,10 @@ func (d *Discoverer) Fit(urls []urls.ScrapedURL, isUseful []bool) error {
 	texts := make([]string, 0)
 	pathTexts := make([]string, 0)
 	for _, url := range urls {
-		text, path := url.AsDiscovererInput()
+		text, path, err := url.AsDiscovererInput()
+		if err != nil {
+			return err
+		}
 		texts = append(texts, text)
 		pathTexts = append(pathTexts, path)
 	}
