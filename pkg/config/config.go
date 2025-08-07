@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"sync/atomic"
+	"time"
 
 	"github.com/sethvargo/go-envconfig"
 	"go.uber.org/zap"
