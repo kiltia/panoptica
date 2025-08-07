@@ -76,7 +76,7 @@ func (pt *PageTraverser) TraversePages(
 	// Initialize traversal state
 	startingURL := config.Request.GetBaseRequest().URL
 	foundURLs := map[urls.RawURL]urls.ScrapedURL{
-		startingURL: {URL: startingURL, Original: startingURL},
+		startingURL: {ResolvedURL: startingURL, Original: startingURL},
 	}
 
 	debugCollector := NewDebugCollector(config.EnableDebug)
@@ -257,7 +257,7 @@ func (pt *PageTraverser) preprocess(
 	// Apply stable sorting before strategy selection for deterministic results
 	if stableURLs {
 		slices.SortFunc(urlsList, func(a, b urls.ScrapedURL) int {
-			return strings.Compare(a.FinalURL(), b.FinalURL())
+			return strings.Compare(a.ResolvedURL, b.ResolvedURL)
 		})
 	}
 
@@ -272,7 +272,7 @@ func (pt *PageTraverser) postprocess(
 	// Apply stable sorting after strategy selection if needed
 	if stableURLs {
 		slices.SortFunc(urlsList, func(a, b urls.ScrapedURL) int {
-			return strings.Compare(a.FinalURL(), b.FinalURL())
+			return strings.Compare(a.ResolvedURL, b.ResolvedURL)
 		})
 	}
 
@@ -337,7 +337,7 @@ func (pt *PageTraverser) processRequests(
 
 		// Extract URLs for next iteration
 		for _, u := range r.Parsed.Urls {
-			nextFoundURLs[u.FinalURL()] = u
+			nextFoundURLs[u.ResolvedURL] = u
 		}
 	}
 

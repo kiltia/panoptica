@@ -20,7 +20,7 @@ func TestIsUseful(t *testing.T) {
 			name: "Simple test",
 			args: args{
 				cu: ScrapedURL{
-					URL:        "https://www.apple.com/us/search",
+					ResolvedURL:        "https://www.apple.com/us/search",
 					Type:       "href",
 					TagName:    "a",
 					AnchorText: &anchor,
@@ -33,7 +33,7 @@ func TestIsUseful(t *testing.T) {
 			name: "URL is not useful, no type",
 			args: args{
 				cu: ScrapedURL{
-					URL:  "https://www.apple.com/us/search",
+					ResolvedURL:  "https://www.apple.com/us/search",
 					Type: "",
 				},
 				hostURL: url.URL{Host: "www.apple.com", Scheme: "https"},
@@ -43,7 +43,7 @@ func TestIsUseful(t *testing.T) {
 			"URL is useful and different only by www and scheme",
 			args{
 				cu: ScrapedURL{
-					URL:        "https://www.apple.com/us/search",
+					ResolvedURL:        "https://www.apple.com/us/search",
 					Type:       "href",
 					TagName:    "a",
 					AnchorText: &anchor,
@@ -56,7 +56,7 @@ func TestIsUseful(t *testing.T) {
 			"URL is not useful, not subdomain",
 			args{
 				cu: ScrapedURL{
-					URL:  "https://www.apple.com/us/search",
+					ResolvedURL:  "https://www.apple.com/us/search",
 					Type: "href",
 				},
 				hostURL: url.URL{Host: "www.google.com", Scheme: "https"},
@@ -67,7 +67,7 @@ func TestIsUseful(t *testing.T) {
 			"URL is not useful, same domain, but not subdomain",
 			args{
 				cu: ScrapedURL{
-					URL:  "https://www.apple.com/us/search",
+					ResolvedURL:  "https://www.apple.com/us/search",
 					Type: "href",
 				},
 				hostURL: url.URL{Host: "locate.apple.com", Scheme: "https"},

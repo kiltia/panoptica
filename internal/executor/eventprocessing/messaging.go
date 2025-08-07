@@ -89,7 +89,7 @@ func (ep *EventProcessor) createResponseStream(
 
 	for i, url := range urls {
 		newRequest := r.ConvertToSingleRequest()
-		newRequest.URL = url.FinalURL()
+		newRequest.URL = url.ResolvedURL
 		newUUID := uuid.New()
 		// TODO(nrydanov): Do there smth better
 		serializedBody, err := json.Marshal(newRequest)

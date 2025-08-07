@@ -58,7 +58,7 @@ func (f *BaseScraperFilter) Filter(
 	filteredUrls := functools.Filter(
 		candidates,
 		func(cand urls.ScrapedURL) bool {
-			finalURL := cand.FinalURL()
+			finalURL := cand.ResolvedURL
 			// NOTE(nrydanov): This removing bad extensions, links outside the domain
 			// and other stuff
 			{
@@ -74,7 +74,7 @@ func (f *BaseScraperFilter) Filter(
 			{
 				robotsOk, err := checkRobotsTxt(
 					*f.robots,
-					cand.FinalURL(),
+					cand.ResolvedURL,
 					f.strategy,
 				)
 				robotsOk = robotsOk && err == nil
@@ -85,7 +85,7 @@ func (f *BaseScraperFilter) Filter(
 			}
 			// NOTE(nrydanov): Remove already processed URLs
 			{
-				_, exists := traversedPages[cand.FinalURL()]
+				_, exists := traversedPages[cand.ResolvedURL]
 				if exists {
 					debugCollector.AddFilteredAsTraversed(depth, cand)
 					return false
@@ -103,9 +103,9 @@ func (f *BaseScraperFilter) Filter(
 
 			// NOTE(nrydanov): 	Filter out URLs that are not in the available URLs
 			{
-				present := f.bloomFilter.Test([]byte(cand.FinalURL()))
+				present := f.bloomFilter.Test([]byte(cand.ResolvedURL))
 				if !present {
-					debugCollector.AddHallucinated(depth, cand.FinalURL())
+					debugCollector.AddHallucinated(depth, cand.ResolvedURL)
 					return false
 				}
 			}

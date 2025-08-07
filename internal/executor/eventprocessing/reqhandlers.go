@@ -237,7 +237,7 @@ func llmHandler(
 		request.Model,
 		request.URLSelectionOptions.Config,
 		functools.Map(successPageURLs, func(u string) urls.ScrapedURL {
-			return urls.ScrapedURL{URL: u}
+			return urls.ScrapedURL{ResolvedURL: u}
 		}),
 	)
 	zap.S().Debugw("Extracted useful urls", "urls", selectedUrls)
@@ -255,7 +255,7 @@ func llmHandler(
 
 	selected := make([]models.ScrapeResponse, 0)
 	for _, url := range selectedUrls {
-		selected = append(selected, traversedPages[url.FinalURL()])
+		selected = append(selected, traversedPages[url.ResolvedURL])
 	}
 
 	chunkResults, globalResult, err := llmProcessingStep(

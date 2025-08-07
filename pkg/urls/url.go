@@ -15,21 +15,13 @@ type ShortURLInfo struct {
 type RawURL = string
 
 type ScrapedURL struct {
-	Original   string        `json:"original"`
-	URL        string        `json:"url"`
-	Type       string        `json:"type"`
-	TagName    string        `json:"tag_name"`
-	AnchorText *string       `json:"anchor_text"`
-	Attributes AttributeInfo `json:"attributes"`
-	PathText   string        `json:"-"`
-}
-
-func (cu ScrapedURL) FinalURL() RawURL {
-	if cu.URL == "" {
-		return cu.Original
-	} else {
-		return cu.URL
-	}
+	Original    string        `json:"original"`
+	ResolvedURL string        `json:"url"`
+	Type        string        `json:"type"`
+	TagName     string        `json:"tag_name"`
+	AnchorText  *string       `json:"anchor_text"`
+	Attributes  AttributeInfo `json:"attributes"`
+	PathText    string        `json:"-"`
 }
 
 func (cu ScrapedURL) AsDiscovererInput() (string, string, error) {
@@ -37,7 +29,7 @@ func (cu ScrapedURL) AsDiscovererInput() (string, string, error) {
 	if cu.AnchorText != nil {
 		anchorText = *cu.AnchorText
 	}
-	pathText, err := getPathText(cu.URL)
+	pathText, err := getPathText(cu.ResolvedURL)
 	if err != nil {
 		return "", "", err
 	}
@@ -49,7 +41,7 @@ func (cu ScrapedURL) AsShortURLInput() ShortURLInfo {
 	if cu.AnchorText != nil {
 		anchorText = *cu.AnchorText
 	}
-	return ShortURLInfo{URL: cu.FinalURL(), AnchorText: anchorText}
+	return ShortURLInfo{URL: cu.ResolvedURL, AnchorText: anchorText}
 }
 
 type AttributeInfo struct {
