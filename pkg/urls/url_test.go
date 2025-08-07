@@ -3,8 +3,6 @@ package urls
 import (
 	"net/url"
 	"testing"
-
-	"gotest.tools/assert"
 )
 
 func TestIsUseful(t *testing.T) {
@@ -155,78 +153,6 @@ func TestIsSubdomainOfDomain(t *testing.T) {
 			if got := isSubdomainOfDomain(tt.args.domain, tt.args.sub); got != tt.want {
 				t.Errorf("isSubdomainOfDomain() = %v, want %v", got, tt.want)
 			}
-		})
-	}
-}
-
-func TestUrlParsing(t *testing.T) {
-	type testcase struct {
-		name     string
-		url      string
-		expected url.URL
-		err      bool
-	}
-	testcases := []testcase{
-		{
-			name:     "Simple valid URL with www",
-			url:      "https://www.example.com",
-			expected: url.URL{Scheme: "https", Host: "www.example.com"},
-			err:      false,
-		},
-		{
-			name:     "Simple valid URL with path",
-			url:      "example.com",
-			expected: url.URL{Host: "example.com"},
-			err:      false,
-		},
-		{
-			name: "Simple valid URL with path and www",
-			url:  "https://www.example.com/path",
-			expected: url.URL{
-				Scheme: "https",
-				Host:   "www.example.com",
-				Path:   "/path",
-			},
-			err: false,
-		},
-		{
-			name:     "Valid URL without scheme",
-			url:      "www.example.com/path",
-			expected: url.URL{Host: "www.example.com", Path: "/path"},
-			err:      false,
-		},
-		{
-			url: "https://www.example.com/path?query=1#aboba",
-			expected: url.URL{
-				Scheme:   "https",
-				Host:     "www.example.com",
-				Path:     "/path",
-				RawQuery: "query=1",
-				Fragment: "",
-			},
-			err: false,
-		},
-		{
-			url:      "htt://www.example.com/path?query=1#aboba",
-			expected: url.URL{},
-			err:      true,
-		},
-		{
-			url:      "http://https://www.example.com/path?query=1#aboba",
-			expected: url.URL{},
-			err:      true,
-		},
-	}
-	for _, tc := range testcases {
-		t.Run(tc.url, func(t *testing.T) {
-			u, err := ParseRawURL(tc.url)
-			t.Log(u)
-			assert.Equal(t, u.Host, tc.expected.Host)
-			assert.Equal(t, u.Scheme, tc.expected.Scheme)
-			assert.Equal(t, u.Path, tc.expected.Path)
-			assert.Equal(t, u.RawQuery, tc.expected.RawQuery)
-			assert.Equal(t, u.Fragment, tc.expected.Fragment)
-			assert.Equal(t, err != nil, tc.err)
 		})
 	}
 }

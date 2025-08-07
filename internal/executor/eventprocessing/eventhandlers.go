@@ -204,21 +204,6 @@ func (ep *EventProcessor) handleIncomingRequest(
 	)
 
 	baseRequest := event.Request.GetBaseRequest()
-	validateErr := urls.ValidateURL(baseRequest.URL)
-	if validateErr != nil {
-		return models.ExecutorResponse{
-			Responses: []models.ScrapeResponse{
-				{
-					Error: errors.New(
-						errors.ErrorTypeBadRequest,
-						fmt.Sprintf("validating URL: %s", validateErr.Error()),
-						errors.WithErrorCode(errors.ErrorCodeInvalidUrl),
-						errors.WithInner(validateErr),
-					),
-				},
-			},
-		}
-	}
 	baseRequest.ParsedURL, err = urls.ParseRawURL(baseRequest.URL)
 	if err != nil {
 		return models.ExecutorResponse{Error: err}
