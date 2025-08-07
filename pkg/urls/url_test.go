@@ -204,3 +204,53 @@ func TestDomainExtraction(t *testing.T) {
 		})
 	}
 }
+
+func TestJoinURLs(t *testing.T) {
+	type args struct {
+		baseURL string
+		relURL  string
+	}
+	tests := []struct {
+		name    string
+		args    args
+		want    string
+		wantErr bool
+	}{
+		{
+			name: "Base test",
+			args: args{
+				baseURL: "https://www.apple.com",
+				relURL:  "/contact",
+			},
+			want: "https://www.apple.com/contact",
+		},
+		{
+			name: "Base test, with query",
+			args: args{
+				baseURL: "https://www.apple.com?q=1",
+				relURL:  "/contact",
+			},
+			want: "https://www.apple.com/contact",
+		},
+		{
+			name: "Two absolute URLs",
+			args: args{
+				baseURL: "https://www.apple.com/us/search",
+				relURL:  "https://www.apple.com/us/shop",
+			},
+			want: "https://www.apple.com/us/shop",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := JoinURLs(tt.args.baseURL, tt.args.relURL)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("JoinURLs() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if got != tt.want {
+				t.Errorf("JoinURLs() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

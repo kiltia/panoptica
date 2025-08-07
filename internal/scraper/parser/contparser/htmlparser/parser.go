@@ -137,11 +137,11 @@ func (hp *HtmlParser) ExtractUrls(
 				attrsMap[a.Key] = a.Val
 			}
 			for _, pattern := range hp.attrsWithUrls {
-				originalUrl, isUrl := attrsMap[pattern]
-				if isUrl {
-					finalUrl, err := joinUrls(
+				originalURL, isURL := attrsMap[pattern]
+				if isURL {
+					absURL, err := urls.JoinURLs(
 						baseUrl,
-						strings.TrimSpace(originalUrl),
+						strings.TrimSpace(originalURL),
 					)
 					if err != nil {
 						errors = append(errors, err)
@@ -158,8 +158,8 @@ func (hp *HtmlParser) ExtractUrls(
 						anchorText = &defaultAnchorText
 					}
 					url := urls.ScrapedURL{
-						Original:   originalUrl,
-						URL:        finalUrl,
+						Original:   originalURL,
+						URL:        absURL,
 						Type:       pattern,
 						TagName:    n.Data,
 						AnchorText: anchorText,
