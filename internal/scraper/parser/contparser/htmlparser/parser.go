@@ -39,26 +39,29 @@ func (hp *HtmlParser) Parse(
 	baseUrl string,
 	parseMarkdown bool,
 	parseEmails bool,
-) (models.HtmlData, error) {
+) (data models.HtmlData, err error) {
 	tracer := otel.Tracer("scraper.parser")
 	_, span := tracer.Start(ctx, "HtmlParser.Parse",
 		trace.WithAttributes(
 			attribute.String("url", baseUrl),
 		),
 	)
-	defer span.End()
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+		}
+		span.End()
+	}()
 
 	doc, err := hp.parseHTMLDocument(ctx, content)
 	if err != nil {
-		span.RecordError(err)
-		return models.HtmlData{}, err
+		return
 	}
 
 	parsedUrls, warnings := hp.extractURLs(ctx, doc, baseUrl)
 	rawHtml, err := htmlutil.NodeToHtml(doc)
 	if err != nil {
-		span.RecordError(err)
-		return models.HtmlData{}, err
+		return
 	}
 
 	var emails []string
@@ -70,8 +73,7 @@ func (hp *HtmlParser) Parse(
 	if parseMarkdown {
 		pageMarkdown, err = hp.convertToMarkdown(ctx, rawHtml, baseUrl)
 		if err != nil {
-			span.RecordError(err)
-			return models.HtmlData{}, err
+			return
 		}
 	}
 
@@ -86,7 +88,7 @@ func (hp *HtmlParser) Parse(
 	facebookProps := hp.extractOpenGraphMetadata(ctx, doc)
 	twitterProps := hp.extractTwitterCardMetadata(ctx, doc)
 
-	return models.HtmlData{
+	data = models.HtmlData{
 		Title:              metadata.title,
 		Description:        metadata.description,
 		Keywords:           metadata.keywords,
@@ -104,7 +106,8 @@ func (hp *HtmlParser) Parse(
 		Emails:       emails,
 		PageHtml:     rawHtml,
 		PageMarkdown: pageMarkdown,
-	}, nil
+	}
+	return
 }
 
 func (hp *HtmlParser) extractURLs(
