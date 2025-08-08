@@ -17,7 +17,8 @@ func GetSingleRequest(
 	channels *ep.ChannelState,
 ) func(*gin.Context, *models.ExecutorRequest) (*models.ExecutorResponse, error) {
 	return func(c *gin.Context, in *models.ExecutorRequest) (*models.ExecutorResponse, error) {
-		otelzap.Ctx(c).Debug("Handling new parse request")
+		ctx := c.Request.Context()
+		otelzap.Ctx(ctx).Debug("Handling new parse request")
 
 		in.ExecutionMode = models.StrategySingle
 
@@ -29,8 +30,9 @@ func GetWebVerificationRequest(
 	channels *ep.ChannelState,
 ) func(*gin.Context, *models.WebVerificationRequest) (*models.ExecutorResponse, error) {
 	return func(c *gin.Context, in *models.WebVerificationRequest) (*models.ExecutorResponse, error) {
+		ctx := c.Request.Context()
 		otelzap.S().
-			Ctx(c).
+			Ctx(ctx).
 			Debugw("Handling new WV parse request", "request", in)
 
 		in.ExecutionMode = models.StrategyWV
@@ -43,7 +45,8 @@ func PostLLMRequest(
 	channels *ep.ChannelState,
 ) func(*gin.Context, *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
 	return func(c *gin.Context, in *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
-		otelzap.Ctx(c).Debug("Handling new parse request")
+		ctx := c.Request.Context()
+		otelzap.Ctx(ctx).Debug("Handling new parse request")
 
 		// NOTE(nrydanov): Manually extract query parameters that tonic can't handle properly
 		if maxUsefulUrlsStr := c.Query("max_useful_urls"); maxUsefulUrlsStr != "" {
@@ -89,6 +92,7 @@ func submitAndWait(
 	c *gin.Context,
 	request models.Request,
 ) (*models.ExecutorResponse, error) {
+	ctx := c.Request.Context()
 	handlerCh := make(chan models.ExecutorResponse)
 
 	channels.IncomingRequests <- messaging.IncomingRequestEvent{
@@ -96,7 +100,7 @@ func submitAndWait(
 		CallbackCh: handlerCh,
 		RequestID:  uuid.New(),
 	}
-	otelzap.Ctx(c).Debug("Request via HTTP is sent to channel")
+	otelzap.Ctx(ctx).Debug("Request via HTTP is sent to channel")
 
 	select {
 	case r := <-handlerCh:
