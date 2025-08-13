@@ -49,9 +49,7 @@ func GetParse(
 
 	out := &models.ScrapeResponse{}
 	defer func() {
-		if err == nil {
-			c.Set("resp", out)
-		}
+		c.Set("resp", out)
 	}()
 	out.AddRequestData(in)
 
