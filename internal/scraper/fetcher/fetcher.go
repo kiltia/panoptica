@@ -45,7 +45,6 @@ func NewFetcher(
 		if err != nil {
 			return nil, err
 		}
-		go f.headless.Healthcheck(ctx)
 		f.parser = parser.New()
 	}
 	return &f, nil
