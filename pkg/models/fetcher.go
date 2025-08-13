@@ -23,6 +23,9 @@ type FetcherResult struct {
 	RobotsTxt      *string
 }
 
+func (fd *FetcherResult) CanBeParsed() bool {
+	return fd.StatusCode != 0
+}
 func FetcherResultFromCached(data CachedWebpage) FetcherResult {
 	return FetcherResult{
 		Url:            data.Url,

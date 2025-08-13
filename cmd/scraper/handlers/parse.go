@@ -62,7 +62,7 @@ func GetParse(
 	}
 	data, triedOptions, err := fetchData(c.Request.Context(), opts)
 	out.AddFetchedData(triedOptions, &data)
-	if err != nil && data.StatusCode == 0 {
+	if err != nil && !data.CanBeParsed() {
 		span.RecordError(err)
 		return out, err
 	}
