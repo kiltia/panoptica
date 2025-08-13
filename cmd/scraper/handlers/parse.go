@@ -25,6 +25,9 @@ func GetParse(
 	c *gin.Context,
 	in *models.ScrapeRequest,
 ) (*models.ScrapeResponse, error) {
+	context.AfterFunc(c.Request.Context(), func() {
+		otelzap.Ctx(c).Debug("Request context is done")
+	})
 	tracer := otel.Tracer("scraper.handlers")
 	ctx := c.Request.Context()
 	ctx, span := tracer.Start(ctx, "GetParse",
