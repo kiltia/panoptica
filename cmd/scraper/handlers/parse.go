@@ -59,7 +59,7 @@ func GetParse(
 		UrlParser:       in.Parser,
 		SkipRobotsCheck: in.SkipRobotsCheck,
 	}
-	data, triedOptions, err := fetchData(ctx, opts)
+	data, triedOptions, err := fetchData(c.Request.Context(), opts)
 	out.AddFetchedData(triedOptions, &data)
 	if err != nil && data.StatusCode == 0 {
 		span.RecordError(err)
