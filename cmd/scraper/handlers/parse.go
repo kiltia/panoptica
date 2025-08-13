@@ -25,11 +25,11 @@ func GetParse(
 	c *gin.Context,
 	in *models.ScrapeRequest,
 ) (*models.ScrapeResponse, error) {
-	context.AfterFunc(c.Request.Context(), func() {
+	ctx := c.Request.Context()
+	context.AfterFunc(ctx, func() {
 		otelzap.Ctx(c).Debug("Request context is done")
 	})
 	tracer := otel.Tracer("scraper.handlers")
-	ctx := c.Request.Context()
 	ctx, span := tracer.Start(ctx, "GetParse",
 		trace.WithAttributes(
 			attribute.String("url", in.URL),
@@ -60,7 +60,7 @@ func GetParse(
 		UrlParser:       in.Parser,
 		SkipRobotsCheck: in.SkipRobotsCheck,
 	}
-	data, triedOptions, err := fetchData(c.Request.Context(), opts)
+	data, triedOptions, err := fetchData(ctx, opts)
 	out.AddFetchedData(triedOptions, &data)
 	if err != nil && !data.CanBeParsed() {
 		span.RecordError(err)
