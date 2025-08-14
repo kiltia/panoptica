@@ -104,9 +104,6 @@ func submitAndWait(
 
 	select {
 	case r := <-handlerCh:
-		if r.Error != nil {
-			return nil, r.Error
-		}
 		return &r, nil
 	case <-c.Done():
 		return nil, errors.New(
