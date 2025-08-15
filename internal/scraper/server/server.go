@@ -7,7 +7,6 @@ import (
 
 	"crawler/internal/mongodb"
 	"crawler/internal/noop"
-	"crawler/internal/scraper/clickhouse"
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/parser"
@@ -19,7 +18,10 @@ import (
 	"go.uber.org/zap"
 )
 
-func initMongoClient(ctx context.Context, cfg *config.MongoConfig) (*mongo.Client, error) {
+func initMongoClient(
+	ctx context.Context,
+	cfg *config.MongoConfig,
+) (*mongo.Client, error) {
 	client, err := mongo.Connect(
 		ctx,
 		options.Client().SetAuth(options.Credential{
@@ -50,12 +52,6 @@ func initMongoClient(ctx context.Context, cfg *config.MongoConfig) (*mongo.Clien
 	return client, nil
 }
 
-func initCache(ctx context.Context, cfg *config.Config) {
-	if cfg.EnableCache {
-
-	}
-}
-
 func OnStartup(ctx context.Context, cfg *config.Config) error {
 	zap.S().Debug("Initializing application state")
 
@@ -70,25 +66,6 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 			return err
 		}
 		zap.S().Info("MongoDB client initialized")
-	}
-
-	if cfg.Metadata.Output == config.MetadataOutputClickhouse {
-		zap.S().Info("Initializing ClickHouse client")
-		var err error
-		state.AppState.ClickHouseClient, err = clickhouse.NewMetadataClient(
-			&cfg.Metadata,
-		)
-		if err != nil {
-			zap.S().Debug(
-				"Error in the ClickHouse client initialization",
-			)
-			return err
-		}
-		zap.S().Info("ClickHouse client initialized")
-
-		zap.S().Info("Initializing metadata queue monitor")
-		go state.AppState.ClickHouseClient.QueueMonitor(ctx)
-		zap.S().Info("Metadata queue monitor has been launched")
 	}
 
 	zap.S().Info("Initializing Fetcher")
@@ -129,7 +106,7 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 		headlessCache = noop.NewNoopPageCache()
 		robotsCache = noop.NewNoopRobotsCache()
 	}
-	state.AppState.Fetcher, err = fetcher.NewFetcher(
+	state.AppState.Fetcher, err = fetcher.NewScraper(
 		ctx,
 		cfg,
 		simpleCache,

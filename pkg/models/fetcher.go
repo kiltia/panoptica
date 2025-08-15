@@ -29,7 +29,9 @@ func (fd *FetcherResult) CanBeParsed() bool {
 	return fd.StatusCode != nil && *fd.StatusCode != 0
 }
 
-func FetcherResultFromCached(cacheEntry *CacheEntry[CachedWebpage]) FetcherResult {
+func FetcherResultFromCached(
+	cacheEntry *CacheEntry[CachedWebpage],
+) FetcherResult {
 	data := cacheEntry.Data
 	return FetcherResult{
 		URL:            data.Url,

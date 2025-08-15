@@ -1,4 +1,3 @@
-// Package cache contains entities related to Mongo caching logic.
 package mongodb
 
 type Collection string
