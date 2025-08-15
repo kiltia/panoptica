@@ -6,7 +6,6 @@ import (
 )
 
 func buildCacheKey(key *url.URL) (string, error) {
-
 	host := key.Hostname()
 	path := key.Path
 

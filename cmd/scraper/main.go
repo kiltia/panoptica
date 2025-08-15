@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"crawler/cmd/scraper/handlers"
+	"crawler/internal/clickhouse"
 	"crawler/internal/scraper/config"
 	ss "crawler/internal/scraper/server"
 	pubconfig "crawler/pkg/config"
@@ -70,12 +71,26 @@ func registerHandlers(
 	sharedCfg *pubconfig.Config,
 	cfg *config.Config,
 ) func(*fizz.Fizz) {
+	var metadataProvider middleware.MetadataProvider
+	switch cfg.Metadata.Output {
+	case config.MetadataOutputClickhouse:
+		var err error
+		metadataProvider, err = clickhouse.NewClient(
+			context.Background(),
+			&cfg.Metadata,
+		)
+		if err != nil {
+			log.Fatalf("initializing ClickHouse client: %v", err)
+		}
+	case config.MetadataOutputLogs:
+		metadataProvider = &middleware.NoopMetadataProvider{}
+	}
 	return func(f *fizz.Fizz) {
 		mw := []gin.HandlerFunc{
 			middleware.OTelMiddleware(&sharedCfg.OTel),
 			middleware.ServerLimitMiddleware(&sharedCfg.Server),
 			gzip.Gzip(gzip.DefaultCompression),
-			middleware.MetadataMiddleware(&cfg.Metadata),
+			middleware.MetadataMiddleware(metadataProvider),
 		}
 
 		// register handlers

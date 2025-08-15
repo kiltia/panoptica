@@ -2,11 +2,12 @@ package fetcher
 
 import (
 	"context"
+	"net/url"
+
 	"crawler/internal/mongodb"
 	"crawler/internal/noop"
 	"crawler/pkg/models"
 	"crawler/pkg/robots"
-	"net/url"
 )
 
 type PageCache interface {
@@ -20,18 +21,24 @@ type PageCache interface {
 	) error
 }
 
-var _ PageCache = (*mongodb.MongoCache)(nil)
-var _ PageCache = (*noop.NoopPageCache)(nil)
+var (
+	_ PageCache = (*mongodb.MongoRepo)(nil)
+	_ PageCache = (*noop.NoopPageCache)(nil)
+)
 
 type RobotsCache interface {
 	UpsertRobots(data models.CachedRobots) error
 	GetRobots(url *url.URL) (*models.CacheEntry[models.CachedRobots], error)
 }
 
-var _ RobotsCache = (*mongodb.MongoCache)(nil)
+var _ RobotsCache = (*mongodb.MongoRepo)(nil)
 
 type RobotsTxtChecker interface {
-	CheckRobotsTxt(ctx context.Context, url *url.URL, header string) (*robots.RobotsCheckResult, error)
+	CheckRobotsTxt(
+		ctx context.Context,
+		url *url.URL,
+		header string,
+	) (*robots.RobotsCheckResult, error)
 }
 
 var _ RobotsTxtChecker = (*robots.RobotsTxtChecker)(nil)

@@ -1,3 +1,4 @@
+// Package clickhouse contains
 package clickhouse
 
 import (
@@ -13,17 +14,18 @@ import (
 	"go.uber.org/zap"
 )
 
-type MetadataClient struct {
+type ClickhouseClient struct {
 	conn         driver.Conn
 	queue        chan models.Metadata
 	canCloseConn chan bool
 	cfg          *config.MetadataConfig
 }
 
-func NewMetadataClient(
+func NewClient(
+	ctx context.Context,
 	cfg *config.MetadataConfig,
 ) (
-	client *MetadataClient,
+	client *ClickhouseClient,
 	err error,
 ) {
 	zap.S().Info("Opening connection to the ClickHouse server")
@@ -50,7 +52,7 @@ func NewMetadataClient(
 	}
 
 	zap.S().Info("Successfully connected to the ClickHouse server")
-	client = &MetadataClient{
+	client = &ClickhouseClient{
 		conn: conn,
 		queue: make(
 			chan models.Metadata,
@@ -59,10 +61,12 @@ func NewMetadataClient(
 		canCloseConn: make(chan bool, 1),
 		cfg:          cfg,
 	}
+
+	go client.QueueMonitor(ctx)
 	return client, err
 }
 
-func (mc *MetadataClient) Push(
+func (mc *ClickhouseClient) Push(
 	ctx context.Context,
 	rec models.Metadata,
 ) {
@@ -77,7 +81,7 @@ func (mc *MetadataClient) Push(
 	}
 }
 
-func (mc *MetadataClient) QueueMonitor(ctx context.Context) {
+func (mc *ClickhouseClient) QueueMonitor(ctx context.Context) {
 	zap.S().Debug("Watching over the metadata queue")
 
 	nextUnload := time.Now().Add(mc.cfg.UnloadTimeout)
@@ -116,14 +120,14 @@ Loop:
 	zap.S().Debug("Stopped watching over the metadata queue")
 }
 
-func (mc *MetadataClient) Close() {
+func (mc *ClickhouseClient) Close() {
 	<-mc.canCloseConn
 	_ = mc.conn.Close()
 	close(mc.queue)
 	close(mc.canCloseConn)
 }
 
-func (mc *MetadataClient) unloadBatch(
+func (mc *ClickhouseClient) unloadBatch(
 	ctx context.Context,
 	batch []models.Metadata,
 ) {

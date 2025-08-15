@@ -12,7 +12,6 @@ import (
 	"net/url"
 	"time"
 
-	"crawler/internal/scraper/config"
 	"crawler/pkg/models"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -21,37 +20,10 @@ import (
 	"go.uber.org/zap"
 )
 
-type MongoCache struct {
-	client         *mongo.Client
-	noop           bool
-	requestTimeout time.Duration
-	ctx            context.Context
-	cancel         context.CancelFunc
-	cfg            *config.MongoConfig
-	collection     Collection
-}
-
-func NewRepository(
-	ctx context.Context,
-	client *mongo.Client,
-	collection Collection,
-	cfg *config.MongoConfig,
-) (*MongoCache, error) {
-	mongoCtx, mongoCancel := context.WithCancel(ctx)
-
-	return &MongoCache{
-		client:         client,
-		requestTimeout: 10 * time.Second,
-		ctx:            mongoCtx,
-		cancel:         mongoCancel,
-		cfg:            cfg,
-	}, nil
-}
-
 var ErrMongoClientIsNil = errors.New("mongo client is nil")
 
 // Update or insert webpage data in the database.
-func (mc *MongoCache) UpsertWebpage(
+func (mc *MongoRepo) UpsertWebpage(
 	keyURL *url.URL,
 	data models.CachedWebpage,
 ) error {
@@ -92,7 +64,7 @@ func (mc *MongoCache) UpsertWebpage(
 
 // Fetch webpage data from the database. [nil] as the
 // first return value, if there is no record.
-func (mc *MongoCache) GetWebpage(
+func (mc *MongoRepo) GetWebpage(
 	url *url.URL,
 	pageType string,
 ) (*models.CacheEntry[models.CachedWebpage], error) {
@@ -135,7 +107,7 @@ func (mc *MongoCache) GetWebpage(
 }
 
 // Update or insert `robots.txt` data in the database.
-func (mc *MongoCache) UpsertRobots(data models.CachedRobots) error {
+func (mc *MongoRepo) UpsertRobots(data models.CachedRobots) error {
 	if mc == nil {
 		return ErrMongoClientIsNil
 	}
@@ -144,7 +116,7 @@ func (mc *MongoCache) UpsertRobots(data models.CachedRobots) error {
 
 // Fetch `robots.txt` data from the database. [nil] as the
 // first return value, if there is no record.
-func (mc *MongoCache) GetRobots(
+func (mc *MongoRepo) GetRobots(
 	url *url.URL,
 ) (*models.CacheEntry[models.CachedRobots], error) {
 	if mc == nil {
@@ -154,7 +126,7 @@ func (mc *MongoCache) GetRobots(
 }
 
 func upsert[T any](
-	mc *MongoCache,
+	mc *MongoRepo,
 	collName Collection,
 	url *url.URL,
 	data T,
@@ -189,7 +161,7 @@ func upsert[T any](
 }
 
 func get[T any](
-	mc *MongoCache,
+	mc *MongoRepo,
 	collName Collection,
 	rawKey *url.URL,
 ) (*models.CacheEntry[T], error) {
@@ -217,15 +189,7 @@ func get[T any](
 	return &document, nil
 }
 
-func (mc *MongoCache) Close() error {
-	if err := mc.client.Disconnect(mc.ctx); err != nil {
-		return err
-	}
-	mc.cancel()
-	return nil
-}
-
-func (mc *MongoCache) getCacheKey(url *url.URL) (string, error) {
+func (mc *MongoRepo) getCacheKey(url *url.URL) (string, error) {
 	key, err := buildCacheKey(url)
 	if err != nil {
 		return "", err

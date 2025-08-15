@@ -1,8 +1,12 @@
+// Package noop contains logic related to "no-op" implementations of
+// external interfaces. Primarily, it is used to disable some features
+// by request.
 package noop
 
 import (
-	"crawler/pkg/models"
 	"net/url"
+
+	"crawler/pkg/models"
 )
 
 type NoopPageCache struct{}

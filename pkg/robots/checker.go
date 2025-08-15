@@ -2,10 +2,11 @@ package robots
 
 import (
 	"context"
-	"crawler/pkg/models"
 	"errors"
 	"fmt"
 	"net/url"
+
+	"crawler/pkg/models"
 
 	"github.com/temoto/robotstxt"
 	"resty.dev/v3"
@@ -42,10 +43,14 @@ func NewRobotsTxtChecker(
 	}
 }
 
-var ErrDisallowed = errors.New("url is disallowed by robots.txt")
-var ErrCacheIsNotAvailable = errors.New("cache is not available")
+var (
+	ErrDisallowed          = errors.New("url is disallowed by robots.txt")
+	ErrCacheIsNotAvailable = errors.New("cache is not available")
+)
 
-func (c *RobotsTxtChecker) tryCache(url *url.URL) (*models.CachedRobots, error) {
+func (c *RobotsTxtChecker) tryCache(
+	url *url.URL,
+) (*models.CachedRobots, error) {
 	if !c.enableCache {
 		return nil, ErrCacheIsNotAvailable
 	}
