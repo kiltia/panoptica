@@ -13,7 +13,6 @@ import (
 
 type MongoRepo struct {
 	client         *mongo.Client
-	noop           bool
 	requestTimeout time.Duration
 	ctx            context.Context
 	cancel         context.CancelFunc
