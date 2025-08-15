@@ -63,6 +63,7 @@ func GetParse(
 	data, triedOptions, err := fetchData(ctx, opts)
 	out.AddFetchedData(triedOptions, &data)
 	if err != nil && !data.CanBeParsed() {
+		otelzap.S().Ctx(ctx).Debugw("Website data parsing failed", "error", err)
 		span.RecordError(err)
 		return out, err
 	}
@@ -152,7 +153,7 @@ func parseData(
 	_, span := tracer.Start(ctx, "parseData",
 		trace.WithAttributes(
 			attribute.String("parser_type", string(parser)),
-			attribute.String("url", data.Url),
+			attribute.String("url", data.URL),
 		),
 	)
 	defer span.End()
@@ -161,7 +162,7 @@ func parseData(
 		ctx,
 		io.NopCloser(strings.NewReader(data.Content)),
 		data.Certificate,
-		data.Url,
+		data.URL,
 		parser,
 		parseMarkdown,
 		parseEmails,

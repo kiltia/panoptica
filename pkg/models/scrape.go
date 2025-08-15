@@ -51,9 +51,9 @@ type ScrapeResponse struct {
 	Parser           ContentParserType         `json:"parser"`
 	FinalUrl         string                    `json:"final_url"`
 	RedirectChain    []string                  `json:"redirect_chain"`
-	Status           int16                     `json:"status"`
-	ResponseSize     int64                     `json:"response_size"`
-	ResponseTime     float64                   `json:"response_time"`
+	Status           *int16                     `json:"status"`
+	ResponseSize     *int64                     `json:"response_size"`
+	ResponseTime     *float64                   `json:"response_time"`
 	Headers          map[string]string         `json:"headers"`
 	RequestHeaders   map[string]string         `json:"request_headers"`
 	Encoding         string                    `json:"encoding"`
@@ -87,7 +87,7 @@ func (resp *ScrapeResponse) AddFetchedData(
 	data *FetcherResult,
 ) {
 	resp.TriedUrlOptions = opts
-	resp.FinalUrl = data.Url
+	resp.FinalUrl = data.URL
 	resp.RedirectChain = data.Redirects
 	resp.Status = data.StatusCode
 	resp.HeadlessUsed = data.HeadlessUsed

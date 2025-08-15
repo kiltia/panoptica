@@ -34,7 +34,7 @@ func fetchData(
 	otelzap.S().Ctx(ctx).Debugw("URL variants", "variants", urlOptions)
 	for _, tryURL := range urlOptions {
 		triedOptions = append(triedOptions, tryURL.String())
-		data, err = state.AppState.Fetcher.Fetch(ctx, tryURL.String(), opts)
+		data, err = state.AppState.Fetcher.Fetch(ctx, &tryURL, opts)
 		if err == nil {
 			break
 		} else if cerr, ok := err.(*errors.CrawlerError); ok && cerr.EarlyStop {
