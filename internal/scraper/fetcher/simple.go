@@ -12,23 +12,24 @@ import (
 	"slices"
 	"time"
 
-	"crawler/internal/cache"
+	"crawler/internal/mongodb"
 	"crawler/internal/scraper/config"
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
+	"crawler/pkg/robots"
 
 	"crawler/pkg/urls"
 	"crawler/pkg/util"
 
-	"github.com/go-resty/resty/v2"
-	"github.com/temoto/robotstxt"
+	"github.com/go-playground/validator/v10"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 	"golang.org/x/net/publicsuffix"
+	"resty.dev/v3"
 )
 
 type SimpleFetcher struct {
@@ -37,15 +38,22 @@ type SimpleFetcher struct {
 	httpClient *resty.Client
 
 	// Fetcher's cache client.
-	cclient *cache.MongoClient
+	pageCache   PageCache
+	robotsCache RobotsCache
+
+	enableCache bool
 
 	cfg *config.SimpleConfig
+
+	validate *validator.Validate
 }
 
 func NewSimpleFetcher(
 	ctx context.Context,
 	cfg *config.SimpleConfig,
-	cclient *cache.MongoClient,
+	simpleRepo PageCache,
+	robotsRepo RobotsCache,
+	enableCache bool,
 ) (*SimpleFetcher, error) {
 	transport := &http.Transport{
 		TLSClientConfig: &tls.Config{
@@ -71,360 +79,309 @@ func NewSimpleFetcher(
 		SetTimeout(cfg.Timeout).
 		SetHeaders(headers.SimpleClientHeaders()).
 		SetRetryCount(0).
-		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse
-		})).
 		SetCookieJar(jar).
 		SetDebug(false).
 		SetLogger(zap.S())
 	httpClient.SetTransport(transport)
 
+	validator := validator.New()
+
 	return &SimpleFetcher{
-		cclient:    cclient,
-		cfg:        cfg,
-		httpClient: httpClient,
+		pageCache:   simpleRepo,
+		cfg:         cfg,
+		httpClient:  httpClient,
+		validate:    validator,
+		robotsCache: robotsRepo,
+		enableCache: enableCache,
 	}, nil
 }
 
-// NOTE(evgenymng, nrydanov): this entire logic should (probably?) be moved to
-// the executor.
-//
-// This function tries to find out, if the crawler is banned
-// from accessing the [url].
-//
-// HTTP response codes are interpreted according to Google's spec.
-// For more info, see the implementation of [robotstxt.FromStatusAndBytes].
-//
-// Server-side errors are interpreted as a "no". In case of unexpected
-// error, returns one.
-func (f *SimpleFetcher) handleRobotsTxt(
+func (f *SimpleFetcher) Close() {
+}
+
+func (f *SimpleFetcher) scrape(
 	ctx context.Context,
-	currUrl url.URL,
+	url *url.URL,
+	opts FetchOptions,
 	debugInfo map[string]any,
-) (*string, bool, error) {
-	tracer := otel.Tracer("scraper.fetcher")
-	ctx, span := tracer.Start(ctx, "SimpleFetcher.handleRobotsTxt",
-		trace.WithAttributes(
-			attribute.String("robots_url", currUrl.Host+"/robots.txt"),
-		),
+	tracer trace.Tracer,
+) (models.FetcherResult, error) {
+	var data models.FetcherResult
+	checker := robots.NewRobotsTxtChecker(
+		opts.SkipRobotsCheck,
+		f.enableCache,
+		f.robotsCache,
+		f.httpClient,
 	)
-	defer span.End()
-
-	robotsUrl := currUrl
-	robotsUrl.Path = "/robots.txt"
-	robotsUrlStr := robotsUrl.String()
-
-	var cached *models.CacheEntry[models.CachedRobots]
-	var err error
-	if f.cclient != nil {
-		cached, err = f.cclient.GetRobots(robotsUrlStr)
-		if err != nil {
-			otelzap.S().Ctx(ctx).Warnw("Fetching data from cache", "error", err)
-		}
-	}
-
-	var content string
-	var robots *robotstxt.RobotsData
-
-	if cached != nil { // try to parse from cache first
-		span.SetAttributes(attribute.Bool("cache_hit", true))
-		content = cached.Data.Content
-		robots, err = robotstxt.FromString(content)
-		if err != nil {
-			span.RecordError(err)
-			return nil, false, fmt.Errorf("parsing cached robots.txt: %w", err)
-		}
-		otelzap.Ctx(ctx).Debug("Using cached robots.txt")
-	}
-
-	if cached == nil { // fetch from the web
-		span.SetAttributes(attribute.Bool("cache_hit", false))
-		otelzap.Ctx(ctx).Debug("Fetching robots.txt from website")
-		resp, err := f.httpClient.R().SetContext(ctx).Get(robotsUrlStr)
-		if err != nil {
-			span.RecordError(err)
-			return nil, true, fmt.Errorf(
-				"error fetching robots.txt from website: %w",
-				err,
-			)
-		}
-		span.SetAttributes(
-			attribute.Int("response_size", len(resp.Body())),
-			attribute.Int("status_code", resp.StatusCode()),
-		)
-
-		robotsBytes := resp.Body()
-		content = string(robotsBytes)
-		robots, err = robotstxt.FromStatusAndBytes(
-			resp.StatusCode(),
-			robotsBytes,
-		)
-		if err != nil {
-			span.RecordError(err)
-			return &content, true, errors.New(
+	result, err := checker.CheckRobotsTxt(ctx, url, headers.SimpleUserAgent)
+	if err != nil {
+		if stderrors.Is(err, robots.ErrDisallowed) {
+			return data, errors.New(
 				errors.ErrorTypeContent,
-				"parsing robots.txt",
-				errors.WithErrorCode(errors.ErrorCodeRobotsTxtParseError),
+				"disallowed by robots.txt",
+				errors.WithErrorCode(errors.ErrorCodeDisallowed),
 				errors.WithDebugInfo(debugInfo),
 				errors.WithInner(err),
 			)
-		}
-
-		if f.cclient != nil {
-			data := models.CachedRobots{
-				Url:     robotsUrlStr,
-				Content: content,
-			}
-			if err = f.cclient.UpsertRobots(data); err != nil {
-				otelzap.S().Ctx(ctx).
-					Warnw("Caching robots.txt", "error", err)
-			}
+		} else {
+			otelzap.S().Ctx(ctx).Debugw(
+				"Insignificant error in the robots.txt handling",
+				"error", err,
+			)
+			return data, err
 		}
 	}
 
-	// check if request is allowed by robots.txt
-	grp := robots.FindGroup(headers.SimpleUserAgent)
-	if grp == nil {
-		return &content, true, nil
+	data.RobotsTxt = &result.Content
+	httpClient := f.httpClient.
+		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		}))
+
+	resp, err := func() (*resty.Response, error) {
+		ctx, httpSpan := tracer.Start(ctx, "SimpleFetcher.httpRequest",
+			trace.WithAttributes(
+				attribute.String("url", url.String()),
+			),
+		)
+		defer httpSpan.End()
+		otelzap.S().Ctx(ctx).Debugw("Performing HTTP request", "url", url.String())
+		resp, err := httpClient.
+			R().
+			SetContext(ctx).
+			Get(url.String())
+		if err != nil {
+			httpSpan.RecordError(err)
+			otelzap.S().Ctx(ctx).
+				Errorw("Error while fetching website content", "error", err)
+		}
+		httpSpan.SetAttributes(
+			attribute.Int("status_code", resp.StatusCode()),
+			attribute.Int64("response_size", resp.Size()),
+			attribute.Float64(
+				"response_time_seconds",
+				resp.Duration().Seconds(),
+			),
+		)
+		return resp, err
+	}()
+	if err != nil {
+		return data, err
 	}
-	if !grp.Test(currUrl.Path) {
-		return &content, false, errors.New(
-			errors.ErrorTypeContent,
-			"Request disallowed by robots.txt",
-			errors.WithErrorCode(errors.ErrorCodeDisallowed),
+
+	data = models.FetcherResultFromResponse(resp)
+
+	content, encoding, err := f.parseResponseBody(ctx, resp)
+	if err != nil {
+		otelzap.Ctx(ctx).Debug("Error while parsing website body")
+		// checked
+		return data, err
+	}
+	data.Content, data.Encoding = content, encoding
+
+	return data, nil
+}
+
+func (f *SimpleFetcher) tryRedirect(
+	ctx context.Context,
+	data models.FetcherResult,
+	currentURL *url.URL,
+	debugInfo map[string]any,
+) (*url.URL, error) {
+	statusCode := *data.StatusCode
+	var err error
+	switch {
+	case statusCode >= 400:
+		return nil, errors.New(
+			errors.ErrorTypeBadStatusCode,
+			fmt.Sprintf("HTTP error status code: %d", data.StatusCode),
+			errors.WithErrorCode(errors.ErrorCodeBadStatus),
 			errors.WithDebugInfo(debugInfo),
+		)
+	case statusCode >= 300 && statusCode < 400:
+		currentURL, err = urls.ParseRawURL(data.Headers.Get("Location"))
+		if err != nil {
+			return nil, fmt.Errorf("error retrieving redirect location from headers after GET: %w", err)
+		}
+
+		if slices.Contains(redirectBlacklist, currentURL.Host) {
+			err = errors.New(
+				errors.ErrorTypeNetwork,
+				"Redirect to blacklisted domain",
+				errors.WithErrorCode(errors.ErrorCodeStatusForbidden),
+				errors.WithDebugInfo(debugInfo),
+			)
+			otelzap.Ctx(ctx).
+				Debug("Got redirect on domain from blacklist")
+			return currentURL, err
+		}
+
+		otelzap.Ctx(ctx).Debug("Got redirect")
+	}
+	return currentURL, nil
+}
+
+func (f *SimpleFetcher) writeToCache(
+	ctx context.Context,
+	data models.FetcherResult,
+	url *url.URL,
+) error {
+
+	tracer := otel.Tracer("scraper.fetcher")
+	_, cacheWriteSpan := tracer.Start(
+		ctx,
+		"SimpleFetcher.cacheWrite",
+		trace.WithAttributes(
+			attribute.String("url", url.String()),
+			attribute.Int("content_size", len(data.Content)),
+		),
+	)
+	defer cacheWriteSpan.End()
+	if f.pageCache != nil {
+		err := f.pageCache.UpsertWebpage(
+			url,
+			data.ToCached(),
+		)
+		if err != nil {
+			cacheWriteSpan.RecordError(err)
+			otelzap.S().Ctx(ctx).Warnw(
+				"storing data in cache",
+				"error", err,
+			)
+			return err
+		}
+	}
+	return nil
+}
+
+func (f *SimpleFetcher) followRedirect(
+	ctx context.Context,
+	currentURL *url.URL,
+	opts FetchOptions,
+	debugInfo map[string]any,
+) (models.FetcherResult, *url.URL, error) {
+	tracer := otel.Tracer("scraper.fetcher")
+	ctx, span := tracer.Start(ctx, "SimpleFetcher.followRedirect",
+		trace.WithAttributes(
+			attribute.String("url", currentURL.String()),
+			attribute.Bool("force_refresh", opts.ForceRefresh),
+			attribute.Bool("skip_robots_check", opts.SkipRobotsCheck),
+		),
+	)
+	defer span.End()
+	debugInfo["url"] = currentURL.String()
+
+	var scraped models.FetcherResult
+	if cached, ok := f.checkCache(ctx, currentURL, opts); ok {
+		scraped = models.FetcherResultFromCached(cached)
+	} else {
+		var err error
+		scraped, err = f.scrape(ctx, currentURL, opts, debugInfo, tracer)
+		if err != nil {
+			return scraped, nil, f.handleError(err, debugInfo)
+		}
+		scraped.Redirects = append(scraped.Redirects, currentURL.String())
+		scraped.UserAgent = headers.SimpleUserAgent
+		scraped.RequestHeaders = f.httpClient.Header()
+		_ = f.writeToCache(ctx, scraped, currentURL)
+	}
+
+	nextURL, err := f.tryRedirect(ctx, scraped, currentURL, debugInfo)
+	if err != nil {
+		return scraped, nil, err
+	}
+
+	err = f.validate.Struct(scraped)
+	if err != nil {
+		return scraped, nextURL, errors.New(
+			errors.ErrorTypeUnexpected,
+			"validating struct",
+			errors.WithInner(err),
 		)
 	}
 
-	return &content, true, nil
+	return scraped, nextURL, nil
+
 }
 
 // Navigate to the specified URL, follow redirects,
 // and get page's content, response status code, or error, if any.
 func (f *SimpleFetcher) Do(
 	ctx context.Context,
-	origUrl urls.RawURL,
+	originalURL *url.URL,
 	opts FetchOptions,
 ) (
-	data models.FetcherResult,
-	err error,
+	models.FetcherResult,
+	error,
 ) {
+	type opResult struct {
+		result models.FetcherResult
+		err    error
+	}
+	var err error
+
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "SimpleFetcher.Do",
 		trace.WithAttributes(
-			attribute.String("url", origUrl),
+			attribute.String("url", originalURL.String()),
 			attribute.Bool("force_refresh", opts.ForceRefresh),
 			attribute.Bool("skip_robots_check", opts.SkipRobotsCheck),
 		),
 	)
-	defer func() {
-		if err != nil {
-			span.RecordError(err)
-		}
-		span.SetAttributes(
-			attribute.Int("status_code", int(data.StatusCode)),
-			attribute.String("final_url", data.Url),
-			attribute.Bool("cache_hit", data.Cache != nil),
-		)
-		span.End()
-	}()
 
-	data.UserAgent = headers.SimpleUserAgent
+	otelzap.S().Ctx(ctx).Debugw("Performing HTTP request", "url", originalURL)
+
+	ctx, cancel := context.WithTimeout(ctx, f.cfg.Timeout)
+	defer cancel()
+
 	debugInfo := map[string]any{
 		"from": "resty",
-		"url":  origUrl,
+		"url":  originalURL,
 	}
 
-	prevUrl := &url.URL{}
-	currUrl, err := url.Parse(origUrl)
-	if err != nil {
-		return data, err
-	}
+	resultCh := make(chan opResult)
 
-	okCh := make(chan bool, 1)
-	errCh := make(chan error, 1)
-
-	go func() {
-		defer close(okCh)
-		defer close(errCh)
+	go func(url url.URL) {
+		var data models.FetcherResult
+		currentURL := url
+		defer func() {
+			if err != nil {
+				span.RecordError(err)
+			}
+			span.SetAttributes(
+				// attribute.Int("status_code", int(*data.StatusCode)),
+				attribute.String("final_url", data.URL),
+				attribute.Bool("cache_hit", data.Cache != nil),
+			)
+			span.End()
+		}()
 		for range f.cfg.MaxRedirects {
-			currUrl = prevUrl.ResolveReference(currUrl)
-			currUrlStr := currUrl.String()
-			debugInfo["url"] = currUrlStr
-
-			cached, _ := f.checkCache(ctx, currUrlStr, opts)
-			if cached != nil {
-				data = models.FetcherResultFromCached(cached.Data)
-				data.Cache = cached
-			}
-
-			if cached == nil {
-				data.RequestHeaders = f.httpClient.Header
-				if !opts.SkipRobotsCheck {
-					otelzap.Ctx(ctx).Debug("Performing robots.txt check")
-					robotsTxt, allowed, err := f.handleRobotsTxt(
-						ctx, *currUrl, debugInfo,
-					)
-					data.RobotsTxt = robotsTxt
-
-					if !allowed {
-						otelzap.Ctx(ctx).Debug("robots.txt check disallowed")
-						errCh <- err
-						return
-					}
-
-					if err != nil {
-						otelzap.S().Ctx(ctx).Debugw(
-							"Minor error in the robots.txt handling. "+
-								"Recovered successfully",
-							"error", err,
-						)
-					}
-				}
-
-				_, httpSpan := tracer.Start(ctx, "SimpleFetcher.httpRequest",
-					trace.WithAttributes(
-						attribute.String("url", currUrlStr),
-					),
-				)
-				otelzap.Ctx(ctx).Debug("Performing HTTP request")
-				resp, err := f.httpClient.
-					R().
-					SetContext(ctx).
-					Get(currUrlStr)
-				if err != nil {
-					httpSpan.RecordError(err)
-					httpSpan.End()
-					otelzap.Ctx(ctx).
-						Debug("Error while fetching website content")
-					errCh <- err
-					return
-				}
-				data.Headers = resp.Header()
-				data.StatusCode = int16(resp.StatusCode())
-				data.Url = resp.Request.URL
-				data.ResponseSize = resp.Size()
-				data.ResponseTime = resp.Time().Seconds()
-				httpSpan.SetAttributes(
-					attribute.Int("status_code", resp.StatusCode()),
-					attribute.Int64("response_size", resp.Size()),
-					attribute.Float64(
-						"response_time_seconds",
-						resp.Time().Seconds(),
-					),
-				)
-				httpSpan.End()
-
-				if resp.RawResponse.TLS != nil &&
-					len(resp.RawResponse.TLS.PeerCertificates) > 0 {
-					data.Certificate = resp.RawResponse.TLS.PeerCertificates[0].Raw
-				}
-
-				content, encoding, err := f.parseResponseBody(ctx, resp)
-				if err != nil {
-					otelzap.Ctx(ctx).Debug("Error while parsing website body")
-					errCh <- err
-					return
-				}
-				data.Content = content
-				data.Encoding = encoding
-
-				if f.cclient != nil {
-					_, cacheWriteSpan := tracer.Start(
-						ctx,
-						"SimpleFetcher.cacheWrite",
-						trace.WithAttributes(
-							attribute.String("url", currUrlStr),
-							attribute.Int("content_size", len(data.Content)),
-						),
-					)
-					err = f.cclient.UpsertWebpage(
-						currUrlStr,
-						data.ToCached(),
-						cache.CollectionFastRotateSimple,
-					)
-					if err != nil {
-						cacheWriteSpan.RecordError(err)
-						otelzap.S().Ctx(ctx).Warnw(
-							"Storing data in cache",
-							"error", err,
-						)
-					}
-					cacheWriteSpan.End()
-				}
-			}
-
-			data.Redirects = append(data.Redirects, currUrlStr)
-			switch {
-			case data.StatusCode >= 400:
-				errCh <- errors.New(
-					errors.ErrorTypeBadStatusCode,
-					fmt.Sprintf("HTTP error status code: %d", data.StatusCode),
-					errors.WithErrorCode(errors.ErrorCodeBadStatus),
-					errors.WithDebugInfo(debugInfo),
-				)
-				return
-			case data.StatusCode >= 300 && data.StatusCode < 400:
-				prevUrl = currUrl
-				currUrl, err = urls.ParseRawURL(data.Headers.Get("Location"))
-				if err != nil {
-					errCh <- fmt.Errorf("error retrieving redirect location from headers after GET: %w", err)
-					return
-				}
-
-				if slices.Contains(redirectBlacklist, currUrl.Host) {
-					err = errors.New(
-						errors.ErrorTypeNetwork,
-						"Redirect to blacklisted domain",
-						errors.WithErrorCode(errors.ErrorCodeStatusForbidden),
-						errors.WithDebugInfo(debugInfo),
-					)
-					otelzap.Ctx(ctx).
-						Debug("Got redirect on domain from blacklist")
-					errCh <- err
-					return
-				}
-
-				// reset per-request fields
-				data.Content = ""
-				data.Headers = nil
-				data.StatusCode = 0
-				data.ResponseSize = 0
-				data.ResponseTime = 0
-				data.Certificate = nil
-				data.RequestHeaders = nil
-				data.Cache = nil
-
-				otelzap.Ctx(ctx).Debug("Got redirect")
-				continue
-			default:
-				okCh <- true
+			scraped, nextURL, err := f.followRedirect(ctx, &currentURL, opts, debugInfo)
+			if err != nil {
+				resultCh <- opResult{err: err, result: data}
 				return
 			}
+			if *nextURL == currentURL {
+				resultCh <- opResult{result: scraped, err: nil}
+				break
+			}
+			currentURL = *nextURL
 		}
-
-		errCh <- errors.New(
+		resultCh <- opResult{result: data, err: errors.New(
 			errors.ErrorTypeNetwork,
 			"Too many redirects",
 			errors.WithErrorCode(errors.ErrorCodeTooManyRedirects),
 			errors.WithDebugInfo(debugInfo),
-		)
-	}()
+		)}
+	}(*originalURL)
 
 	select {
-	case <-okCh:
-		return data, nil
-	case err := <-errCh:
-		return data, f.handleError(err, debugInfo)
 	case <-ctx.Done():
-		return data, errors.New(
-			errors.ErrorTypeNetwork,
-			"Simple fetcher operation timed out",
-			errors.WithErrorCode(errors.ErrorCodeSimpleTimeout),
-			errors.WithDebugInfo(debugInfo),
-			errors.WithInner(ctx.Err()),
-		)
+		return models.FetcherResult{}, fmt.Errorf("fetching data from website: %w", ctx.Err())
+	case result := <-resultCh:
+		return result.result, result.err
 	}
+
 }
 
 func (f *SimpleFetcher) parseResponseBody(
@@ -434,12 +391,12 @@ func (f *SimpleFetcher) parseResponseBody(
 	tracer := otel.Tracer("scraper.fetcher")
 	_, span := tracer.Start(ctx, "SimpleFetcher.parseResponseBody",
 		trace.WithAttributes(
-			attribute.Int("body_size", len(resp.Body())),
+			attribute.Int("body_size", len(resp.Bytes())),
 		),
 	)
 	defer span.End()
 
-	content, encoding, err := util.ToUtf8(resp.Header(), resp.Body())
+	content, encoding, err := util.ToUtf8(resp.Header(), resp.Bytes())
 	if err != nil {
 		span.RecordError(err)
 	} else {
@@ -546,33 +503,33 @@ func (f *SimpleFetcher) handleError(
 
 func (f *SimpleFetcher) checkCache(
 	ctx context.Context,
-	url string,
+	url *url.URL,
 	opts FetchOptions,
-) (*models.CacheEntry[models.CachedWebpage], error) {
+) (*models.CacheEntry[models.CachedWebpage], bool) {
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "SimpleFetcher.checkCache",
 		trace.WithAttributes(
-			attribute.String("url", url),
+			attribute.String("url", url.String()),
 		),
 	)
 	defer span.End()
 
-	if opts.ForceRefresh || f.cclient == nil {
+	if opts.ForceRefresh || f.pageCache == nil {
 		span.SetAttributes(attribute.Bool("cache_hit", false))
-		return nil, nil
+		return nil, false
 	}
 
-	cached, err := f.cclient.GetWebpage(
+	cached, err := f.pageCache.GetWebpage(
 		url,
-		cache.CollectionFastRotateSimple,
+		string(mongodb.CollectionFastRotateSimple),
 	)
 	if err != nil {
 		span.RecordError(err)
 		otelzap.S().Ctx(ctx).Warnw(
-			"Fetching data from cache",
+			"fetching data from cache",
 			"error", err,
 		)
-		return nil, nil
+		return nil, false
 	}
 
 	if cached != nil {
@@ -582,5 +539,5 @@ func (f *SimpleFetcher) checkCache(
 		span.SetAttributes(attribute.Bool("cache_hit", false))
 	}
 
-	return cached, nil
+	return cached, true
 }

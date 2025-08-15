@@ -1,4 +1,4 @@
-package cache
+package mongodb
 
 import (
 	"bytes"
@@ -6,8 +6,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"time"
 
 	"crawler/internal/scraper/config"
@@ -16,54 +18,28 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
-	"go.mongodb.org/mongo-driver/mongo/readpref"
 	"go.uber.org/zap"
 )
 
-type MongoClient struct {
+type MongoCache struct {
 	client         *mongo.Client
+	noop           bool
 	requestTimeout time.Duration
 	ctx            context.Context
 	cancel         context.CancelFunc
 	cfg            *config.MongoConfig
+	collection     Collection
 }
 
-func NewMongoClient(
+func NewRepository(
 	ctx context.Context,
+	client *mongo.Client,
+	collection Collection,
 	cfg *config.MongoConfig,
-) (*MongoClient, error) {
+) (*MongoCache, error) {
 	mongoCtx, mongoCancel := context.WithCancel(ctx)
 
-	client, err := mongo.Connect(
-		mongoCtx,
-		options.Client().SetAuth(options.Credential{
-			Username: cfg.Username,
-			Password: cfg.Password,
-		}).SetHosts(
-			[]string{
-				fmt.Sprintf(
-					"%s:%s",
-					cfg.Host,
-					cfg.Port,
-				),
-			},
-		),
-	)
-	if err != nil {
-		mongoCancel()
-		return nil, err
-	}
-
-	pingCtx, cancel := context.WithTimeout(mongoCtx, 2*time.Second)
-	defer cancel()
-
-	err = client.Ping(pingCtx, readpref.Primary())
-	if err != nil {
-		mongoCancel()
-		return nil, err
-	}
-
-	return &MongoClient{
+	return &MongoCache{
 		client:         client,
 		requestTimeout: 10 * time.Second,
 		ctx:            mongoCtx,
@@ -72,12 +48,16 @@ func NewMongoClient(
 	}, nil
 }
 
+var ErrMongoClientIsNil = errors.New("mongo client is nil")
+
 // Update or insert webpage data in the database.
-func (mc *MongoClient) UpsertWebpage(
-	keyUrl string,
+func (mc *MongoCache) UpsertWebpage(
+	keyURL *url.URL,
 	data models.CachedWebpage,
-	collection Collection,
 ) error {
+	if mc == nil {
+		return ErrMongoClientIsNil
+	}
 	zap.S().Debug("Compressing webpage content")
 
 	var compressed bytes.Buffer
@@ -98,7 +78,7 @@ func (mc *MongoClient) UpsertWebpage(
 		"Finished compressing website content",
 	)
 
-	err := upsert(mc, collection, keyUrl, data)
+	err := upsert(mc, mc.collection, keyURL, data)
 
 	if err != nil {
 		return fmt.Errorf("upserting data: %w", err)
@@ -112,11 +92,14 @@ func (mc *MongoClient) UpsertWebpage(
 
 // Fetch webpage data from the database. [nil] as the
 // first return value, if there is no record.
-func (mc *MongoClient) GetWebpage(
-	url string,
-	collection Collection,
+func (mc *MongoCache) GetWebpage(
+	url *url.URL,
+	pageType string,
 ) (*models.CacheEntry[models.CachedWebpage], error) {
-	document, err := get[models.CachedWebpage](mc, collection, url)
+	if mc == nil {
+		return nil, ErrMongoClientIsNil
+	}
+	document, err := get[models.CachedWebpage](mc, Collection(pageType), url)
 	if err != nil {
 		zap.S().Debug(
 			"Failed to get webpage data",
@@ -152,25 +135,31 @@ func (mc *MongoClient) GetWebpage(
 }
 
 // Update or insert `robots.txt` data in the database.
-func (mc *MongoClient) UpsertRobots(data models.CachedRobots) error {
+func (mc *MongoCache) UpsertRobots(data models.CachedRobots) error {
+	if mc == nil {
+		return ErrMongoClientIsNil
+	}
 	return upsert(mc, CollectionRobots, data.Url, data)
 }
 
 // Fetch `robots.txt` data from the database. [nil] as the
 // first return value, if there is no record.
-func (mc *MongoClient) GetRobots(
-	url string,
+func (mc *MongoCache) GetRobots(
+	url *url.URL,
 ) (*models.CacheEntry[models.CachedRobots], error) {
+	if mc == nil {
+		return nil, ErrMongoClientIsNil
+	}
 	return get[models.CachedRobots](mc, CollectionRobots, url)
 }
 
 func upsert[T any](
-	mc *MongoClient,
+	mc *MongoCache,
 	collName Collection,
-	rawKey string,
+	url *url.URL,
 	data T,
 ) error {
-	key, err := mc.getCacheKey(rawKey)
+	key, err := mc.getCacheKey(url)
 	if err != nil {
 		return err
 	}
@@ -200,9 +189,9 @@ func upsert[T any](
 }
 
 func get[T any](
-	mc *MongoClient,
+	mc *MongoCache,
 	collName Collection,
-	rawKey string,
+	rawKey *url.URL,
 ) (*models.CacheEntry[T], error) {
 	key, err := mc.getCacheKey(rawKey)
 	if err != nil {
@@ -228,7 +217,7 @@ func get[T any](
 	return &document, nil
 }
 
-func (mc *MongoClient) Close() error {
+func (mc *MongoCache) Close() error {
 	if err := mc.client.Disconnect(mc.ctx); err != nil {
 		return err
 	}
@@ -236,8 +225,8 @@ func (mc *MongoClient) Close() error {
 	return nil
 }
 
-func (mc *MongoClient) getCacheKey(rawUrl string) (string, error) {
-	key, err := buildCacheKey(rawUrl)
+func (mc *MongoCache) getCacheKey(url *url.URL) (string, error) {
+	key, err := buildCacheKey(url)
 	if err != nil {
 		return "", err
 	}

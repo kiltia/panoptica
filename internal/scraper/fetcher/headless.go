@@ -6,12 +6,13 @@ import (
 	stderrors "errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	"crawler/internal/cache"
+	"crawler/internal/mongodb"
 	"crawler/internal/scraper/config"
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
@@ -43,8 +44,7 @@ type HeadlessFetcher struct {
 	// chromedp's browser allocation context [CancelFunc]
 	allocCancel context.CancelFunc
 
-	// Fetcher's cache client
-	cclient *cache.MongoClient
+	pageCache PageCache
 
 	// HTTP headers that fetcher sends with each request
 	headers network.Headers
@@ -55,7 +55,7 @@ type HeadlessFetcher struct {
 func NewHeadlessFetcher(
 	ctx context.Context,
 	cfg *config.HeadlessConfig,
-	cclient *cache.MongoClient,
+	cclient PageCache,
 ) (*HeadlessFetcher, error) {
 	// define options for the allocator
 	opts := append(
@@ -109,7 +109,6 @@ func NewHeadlessFetcher(
 	}
 
 	return &HeadlessFetcher{
-		cclient:     cclient,
 		cfg:         cfg,
 		allocCtx:    allocCtx,
 		allocCancel: allocCancel,
@@ -127,7 +126,7 @@ type RequestLifecycle struct {
 	LF   *network.EventLoadingFinished
 }
 
-func NewHeadlessRequestState() *HeadlessRequestState {
+func newHeadlessRequestState() *HeadlessRequestState {
 	return &HeadlessRequestState{
 		requests:  make(map[string]RequestLifecycle),
 		redirects: make([]string, 0),
@@ -204,12 +203,16 @@ func (rs *HeadlessRequestState) GetFetchResult() models.FetcherResult {
 	responseTime := lastRequest.LF.Timestamp.Time().
 		Sub(lastRequest.RWBS.Timestamp.Time())
 
+	size := int64(fullSize)
+	time := responseTime.Seconds()
+	status := int16(lastRequest.RR.Response.Status)
+
 	return models.FetcherResult{
-		StatusCode:     int16(lastRequest.RR.Response.Status),
+		StatusCode:     &status,
 		Redirects:      redirectUrls,
-		Url:            lastRequest.RP.Request.URL,
-		ResponseSize:   int64(fullSize),
-		ResponseTime:   responseTime.Seconds(),
+		URL:            lastRequest.RP.Request.URL,
+		ResponseSize:   &size,
+		ResponseTime:   &time,
 		Headers:        respHeaders,
 		Content:        rs.Content,
 		Certificate:    rs.CertBytes,
@@ -253,7 +256,7 @@ func (f *HeadlessFetcher) Healthcheck(ctx context.Context) {
 
 func (f *HeadlessFetcher) Do(
 	ctx context.Context,
-	url string,
+	url *url.URL,
 	opts FetchOptions,
 ) (
 	data models.FetcherResult,
@@ -262,7 +265,7 @@ func (f *HeadlessFetcher) Do(
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "HeadlessFetcher.Do",
 		trace.WithAttributes(
-			attribute.String("url", url),
+			attribute.String("url", url.String()),
 			attribute.Bool("force_refresh", opts.ForceRefresh),
 		),
 	)
@@ -271,8 +274,8 @@ func (f *HeadlessFetcher) Do(
 			span.RecordError(err)
 		}
 		span.SetAttributes(
-			attribute.Int("status_code", int(data.StatusCode)),
-			attribute.String("final_url", data.Url),
+			attribute.Int("status_code", int(*data.StatusCode)),
+			attribute.String("final_url", data.URL),
 			attribute.Bool("cache_hit", data.Cache != nil),
 		)
 		span.End()
@@ -294,51 +297,47 @@ func (f *HeadlessFetcher) Do(
 		return data, nil
 	}
 
-	data, err = f.headlessNavigate(ctx, url)
+	data, err = f.headlessNavigate(ctx, url.String())
 	data.HeadlessUsed = true
 	data.UserAgent = headers.HeadlessUserAgent
 	if err != nil {
 		return data, err
 	}
 
-	if f.cclient != nil {
-		err = f.cclient.UpsertWebpage(
-			url,
-			data.ToCached(),
-			cache.CollectionFastRotateHeadless,
-		)
-		if err != nil {
-			otelzap.S().
-				Ctx(ctx).
-				Warnw("Failed to store data in the cache", "error", err)
-			err = nil
-		}
+	if err := f.pageCache.UpsertWebpage(
+		url,
+		data.ToCached(),
+	); err != nil {
+		otelzap.S().
+			Ctx(ctx).
+			Warnw("Failed to store data in the cache", "error", err)
 	}
-	return data, err
+
+	return data, nil
 }
 
 func (f *HeadlessFetcher) checkCache(
 	ctx context.Context,
-	url string,
+	url *url.URL,
 	opts FetchOptions,
 ) (models.FetcherResult, bool, error) {
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "HeadlessFetcher.checkCache",
 		trace.WithAttributes(
-			attribute.String("url", url),
+			attribute.String("url", url.String()),
 		),
 	)
 	defer span.End()
 
-	if opts.ForceRefresh || f.cclient == nil {
+	if opts.ForceRefresh {
 		span.SetAttributes(attribute.Bool("cache_hit", false))
 		otelzap.Ctx(ctx).Debug("Cache is not available")
 		return models.FetcherResult{}, false, nil
 	}
 
-	cached, err := f.cclient.GetWebpage(
+	cached, err := f.pageCache.GetWebpage(
 		url,
-		cache.CollectionFastRotateHeadless,
+		string(mongodb.CollectionFastRotateHeadless),
 	)
 	if err != nil {
 		span.RecordError(err)
@@ -352,7 +351,7 @@ func (f *HeadlessFetcher) checkCache(
 	if cached != nil {
 		span.SetAttributes(attribute.Bool("cache_hit", true))
 		otelzap.Ctx(ctx).Debug("Using cached response")
-		data := models.FetcherResultFromCached(cached.Data)
+		data := models.FetcherResultFromCached(cached)
 		data.Cache = cached
 		return data, true, nil
 	}
@@ -435,7 +434,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	})
 
 	wg := sync.WaitGroup{}
-	state := NewHeadlessRequestState()
+	state := newHeadlessRequestState()
 	chromedp.ListenTarget(tabCtx, func(ev any) {
 		state.Add(ev)
 		switch e := ev.(type) {

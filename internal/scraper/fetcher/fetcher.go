@@ -2,12 +2,11 @@ package fetcher
 
 import (
 	"context"
+	"net/url"
 
-	"crawler/internal/cache"
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/parser"
 	"crawler/pkg/models"
-	"crawler/pkg/urls"
 
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
@@ -15,13 +14,18 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+type PageScraper interface {
+	Do(ctx context.Context, url *url.URL, opts FetchOptions) (models.FetcherResult, error)
+	Close()
+}
+
 // The [Fetcher] component of the Web Scraper.
 //
 // Its goal is to perform HTTP requests to remote websites
 // and try to successfully retrieve pages' content.
 type Fetcher struct {
-	headless *HeadlessFetcher
-	simple   *SimpleFetcher
+	headless PageScraper
+	simple   PageScraper
 	parser   *parser.Parser
 	cfg      *config.Config
 }
@@ -30,35 +34,43 @@ type Fetcher struct {
 func NewFetcher(
 	ctx context.Context,
 	cfg *config.Config,
-	cclient *cache.MongoClient,
+	simpleCache PageCache,
+	robotsCache RobotsCache,
+	headlessCache PageCache,
 ) (*Fetcher, error) {
 	var err error
 	f := Fetcher{cfg: cfg}
-	f.simple, err = NewSimpleFetcher(ctx, &cfg.Simple, cclient)
-	if err != nil {
+
+	if f.simple, err = NewSimpleFetcher(
+		ctx,
+		&cfg.Simple,
+		simpleCache,
+		robotsCache,
+		cfg.EnableCache,
+	); err != nil {
 		return nil, err
 	}
 
 	if cfg.EnableHeadless {
-		f.headless, err = NewHeadlessFetcher(ctx, &cfg.Headless, cclient)
-		go f.headless.Healthcheck(ctx)
+		headless, err := NewHeadlessFetcher(ctx, &cfg.Headless, headlessCache)
 		if err != nil {
 			return nil, err
 		}
-		f.parser = parser.New()
+		go headless.Healthcheck(ctx)
+		f.headless, f.parser = headless, parser.New()
 	}
 	return &f, nil
 }
 
 func (f *Fetcher) Fetch(
 	ctx context.Context,
-	url urls.RawURL,
+	url *url.URL,
 	opts FetchOptions,
 ) (data models.FetcherResult, err error) {
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "Fetcher.Fetch",
 		trace.WithAttributes(
-			attribute.String("url", url),
+			attribute.String("url", url.String()),
 			attribute.String("strategy", string(opts.Strat)),
 			attribute.Bool("force_refresh", opts.ForceRefresh),
 			attribute.Bool("skip_robots_check", opts.SkipRobotsCheck),
@@ -69,8 +81,8 @@ func (f *Fetcher) Fetch(
 			span.RecordError(err)
 		}
 		span.SetAttributes(
-			attribute.Int("status_code", int(data.StatusCode)),
-			attribute.String("final_url", data.Url),
+		// attribute.Int("status_code", int(*data.StatusCode)),
+		// attribute.String("final_url", data.Url),
 		)
 		span.End()
 	}()

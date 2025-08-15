@@ -2,16 +2,59 @@ package server
 
 import (
 	"context"
+	"fmt"
+	"time"
 
-	"crawler/internal/cache"
+	"crawler/internal/mongodb"
+	"crawler/internal/noop"
 	"crawler/internal/scraper/clickhouse"
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/parser"
 	"crawler/internal/scraper/state"
 
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/mongo/readpref"
 	"go.uber.org/zap"
 )
+
+func initMongoClient(ctx context.Context, cfg *config.MongoConfig) (*mongo.Client, error) {
+	client, err := mongo.Connect(
+		ctx,
+		options.Client().SetAuth(options.Credential{
+			Username: cfg.Username,
+			Password: cfg.Password,
+		}).SetHosts(
+			[]string{
+				fmt.Sprintf(
+					"%s:%s",
+					cfg.Host,
+					cfg.Port,
+				),
+			},
+		),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+
+	err = client.Ping(pingCtx, readpref.Primary())
+	if err != nil {
+		return nil, err
+	}
+
+	return client, nil
+}
+
+func initCache(ctx context.Context, cfg *config.Config) {
+	if cfg.EnableCache {
+
+	}
+}
 
 func OnStartup(ctx context.Context, cfg *config.Config) error {
 	zap.S().Debug("Initializing application state")
@@ -19,7 +62,7 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 	if cfg.EnableCache {
 		zap.S().Info("Initializing MongoDB client")
 		var err error
-		state.AppState.MongoClient, err = cache.NewMongoClient(ctx, &cfg.Mongo)
+		state.AppState.MongoClient, err = initMongoClient(ctx, &cfg.Mongo)
 		if err != nil {
 			zap.S().Debug(
 				"Error in the MongoDB client initialization",
@@ -50,10 +93,48 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 
 	zap.S().Info("Initializing Fetcher")
 	var err error
+	var simpleCache fetcher.PageCache
+	var robotsCache fetcher.RobotsCache
+	var headlessCache fetcher.PageCache
+	if cfg.EnableCache {
+		simpleCache, err = mongodb.NewRepository(
+			ctx,
+			state.AppState.MongoClient,
+			mongodb.CollectionFastRotateSimple,
+			&cfg.Mongo,
+		)
+		if err != nil {
+			return err
+		}
+		headlessCache, err = mongodb.NewRepository(
+			ctx,
+			state.AppState.MongoClient,
+			mongodb.CollectionFastRotateHeadless,
+			&cfg.Mongo,
+		)
+		if err != nil {
+			return err
+		}
+		robotsCache, err = mongodb.NewRepository(
+			ctx,
+			state.AppState.MongoClient,
+			mongodb.CollectionRobots,
+			&cfg.Mongo,
+		)
+		if err != nil {
+			return err
+		}
+	} else {
+		simpleCache = noop.NewNoopPageCache()
+		headlessCache = noop.NewNoopPageCache()
+		robotsCache = noop.NewNoopRobotsCache()
+	}
 	state.AppState.Fetcher, err = fetcher.NewFetcher(
 		ctx,
 		cfg,
-		state.AppState.MongoClient,
+		simpleCache,
+		robotsCache,
+		headlessCache,
 	)
 	if err != nil {
 		return err
@@ -77,7 +158,7 @@ func OnShutdown() {
 
 	if state.AppState.MongoClient != nil {
 		zap.S().Info("Shutting down MongoDB client")
-		err := state.AppState.MongoClient.Close()
+		err := state.AppState.MongoClient.Disconnect(context.TODO())
 		if err != nil {
 			zap.S().Info("Error in MongoDB client shutdown")
 		} else {
