@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"crawler/internal/scraper/fetcher"
+	"crawler/internal/scraper"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
@@ -16,7 +16,7 @@ import (
 
 func fetchData(
 	ctx context.Context,
-	opts fetcher.FetchOptions,
+	opts scraper.FetchOptions,
 ) (
 	data models.FetcherResult,
 	triedOptions []string,

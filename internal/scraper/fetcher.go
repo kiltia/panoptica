@@ -1,4 +1,4 @@
-package fetcher
+package scraper
 
 import (
 	"context"
@@ -15,33 +15,37 @@ import (
 )
 
 type PageScraper interface {
-	Do(ctx context.Context, url *url.URL, opts FetchOptions) (models.FetcherResult, error)
+	Do(
+		ctx context.Context,
+		url *url.URL,
+		opts FetchOptions,
+	) (models.FetcherResult, error)
 	Close()
 }
 
-// The [Fetcher] component of the Web Scraper.
+// Scraper object the core component of the Web Scraper.
 //
 // Its goal is to perform HTTP requests to remote websites
 // and try to successfully retrieve pages' content.
-type Fetcher struct {
+type Scraper struct {
 	headless PageScraper
 	simple   PageScraper
 	parser   *parser.Parser
 	cfg      *config.Config
 }
 
-// Creates new [Fetcher] instance.
-func NewFetcher(
+// NewScraper creates [Scraper] instance.
+func NewScraper(
 	ctx context.Context,
 	cfg *config.Config,
 	simpleCache PageCache,
 	robotsCache RobotsCache,
 	headlessCache PageCache,
-) (*Fetcher, error) {
+) (*Scraper, error) {
 	var err error
-	f := Fetcher{cfg: cfg}
+	f := Scraper{cfg: cfg}
 
-	if f.simple, err = NewSimpleFetcher(
+	if f.simple, err = NewSimpleScraper(
 		ctx,
 		&cfg.Simple,
 		simpleCache,
@@ -52,7 +56,7 @@ func NewFetcher(
 	}
 
 	if cfg.EnableHeadless {
-		headless, err := NewHeadlessFetcher(ctx, &cfg.Headless, headlessCache)
+		headless, err := NewHeadlessScraper(ctx, &cfg.Headless, headlessCache)
 		if err != nil {
 			return nil, err
 		}
@@ -62,7 +66,7 @@ func NewFetcher(
 	return &f, nil
 }
 
-func (f *Fetcher) Fetch(
+func (f *Scraper) Fetch(
 	ctx context.Context,
 	url *url.URL,
 	opts FetchOptions,
@@ -101,7 +105,7 @@ func (f *Fetcher) Fetch(
 }
 
 // Frees all resources, closes remaining connections.
-func (f *Fetcher) Close() {
+func (f *Scraper) Close() {
 	if f.cfg.EnableHeadless {
 		f.headless.Close()
 	}

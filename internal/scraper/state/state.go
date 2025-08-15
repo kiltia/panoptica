@@ -1,7 +1,7 @@
 package state
 
 import (
-	"crawler/internal/scraper/fetcher"
+	"crawler/internal/scraper"
 	"crawler/internal/scraper/parser"
 	"crawler/pkg/middleware"
 
@@ -11,6 +11,6 @@ import (
 var AppState struct {
 	MongoClient      *mongo.Client
 	ClickHouseClient middleware.MetadataProvider
-	Fetcher          *fetcher.Scraper
+	Fetcher          *scraper.Scraper
 	Parser           *parser.Parser
 }
