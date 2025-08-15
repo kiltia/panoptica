@@ -2,7 +2,9 @@ package scraper
 
 import (
 	"context"
+	"io"
 	"net/url"
+	"strings"
 
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/parser"
@@ -41,6 +43,7 @@ func NewScraper(
 	simpleCache PageCache,
 	robotsCache RobotsCache,
 	headlessCache PageCache,
+	parser *parser.Parser,
 ) (*Scraper, error) {
 	var err error
 	f := Scraper{cfg: cfg}
@@ -61,7 +64,7 @@ func NewScraper(
 			return nil, err
 		}
 		go headless.Healthcheck(ctx)
-		f.headless, f.parser = headless, parser.New()
+		f.headless, f.parser = headless, parser
 	}
 	return &f, nil
 }
@@ -102,6 +105,38 @@ func (f *Scraper) Fetch(
 		data, err = f.simple.Do(ctx, url, opts)
 	}
 	return data, err
+}
+
+func (s *Scraper) Parse(
+	ctx context.Context,
+	data models.FetcherResult,
+	parser models.ContentParserType,
+	parseMarkdown bool,
+	parseEmails bool,
+) (parsed models.ParserResult, err error) {
+	return s.parser.FullParse(
+		ctx,
+		io.NopCloser(strings.NewReader(data.Content)),
+		data.Certificate,
+		data.URL,
+		parser,
+		parseMarkdown,
+		parseEmails,
+	)
+}
+
+func (s *Scraper) ParseTables(
+	ctx context.Context,
+	data models.FetcherResult,
+	classNames []string,
+	unwrapLinks bool,
+) (parsed models.TableParseData, err error) {
+	return s.parser.ParseTables(
+		ctx,
+		io.NopCloser(strings.NewReader(data.Content)),
+		classNames,
+		unwrapLinks,
+	)
 }
 
 // Frees all resources, closes remaining connections.

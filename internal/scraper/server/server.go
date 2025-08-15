@@ -106,12 +106,13 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 		headlessCache = noop.NewNoopPageCache()
 		robotsCache = noop.NewNoopRobotsCache()
 	}
-	state.AppState.Fetcher, err = scraper.NewScraper(
+	state.AppState.Scraper, err = scraper.NewScraper(
 		ctx,
 		cfg,
 		simpleCache,
 		robotsCache,
 		headlessCache,
+		parser.New(),
 	)
 	if err != nil {
 		return err
@@ -119,7 +120,6 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 	zap.S().Info("Fetcher initialized")
 
 	zap.S().Info("Initializing Parser")
-	state.AppState.Parser = parser.New()
 	zap.S().Info("Parser initialized")
 
 	zap.S().Info("Application state initialized")
@@ -127,9 +127,9 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 }
 
 func OnShutdown() {
-	if state.AppState.Fetcher != nil {
+	if state.AppState.Scraper != nil {
 		zap.S().Info("Shutting down Fetcher")
-		state.AppState.Fetcher.Close()
+		state.AppState.Scraper.Close()
 		zap.S().Info("Fetcher shutdown complete")
 	}
 

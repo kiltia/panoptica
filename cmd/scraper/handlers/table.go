@@ -2,8 +2,6 @@ package handlers
 
 import (
 	"context"
-	"io"
-	"strings"
 
 	"crawler/internal/scraper"
 	"crawler/internal/scraper/state"
@@ -56,9 +54,9 @@ func parseTableData(
 	classNames []string,
 	unwrapLinks bool,
 ) (parsed models.TableParseData, err error) {
-	parsed, err = state.AppState.Parser.ParseTables(
+	parsed, err = state.AppState.Scraper.ParseTables(
 		ctx,
-		io.NopCloser(strings.NewReader(data.Content)),
+		data,
 		classNames,
 		unwrapLinks,
 	)

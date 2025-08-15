@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"context"
-	"io"
 	"regexp"
 	"strings"
 	"sync"
@@ -158,11 +157,9 @@ func parseData(
 	)
 	defer span.End()
 
-	parsed, err = state.AppState.Parser.FullParse(
+	parsed, err = state.AppState.Scraper.Parse(
 		ctx,
-		io.NopCloser(strings.NewReader(data.Content)),
-		data.Certificate,
-		data.URL,
+		data,
 		parser,
 		parseMarkdown,
 		parseEmails,
