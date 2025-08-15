@@ -7,8 +7,8 @@ import (
 
 	"crawler/internal/mongodb"
 	"crawler/internal/noop"
-	"crawler/internal/scraper/config"
 	"crawler/internal/scraper"
+	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/parser"
 	"crawler/internal/scraper/state"
 
