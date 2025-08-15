@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"crawler/internal/scraper/fetcher"
+	"crawler/internal/scraper"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
@@ -53,7 +53,7 @@ func GetParse(
 	}()
 	out.AddRequestData(in)
 
-	opts := fetcher.FetchOptions{
+	opts := scraper.FetchOptions{
 		Url:             in.URL,
 		Strat:           in.HeadlessStrategy,
 		ForceRefresh:    in.ForceRefresh,

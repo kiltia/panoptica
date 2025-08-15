@@ -1,4 +1,4 @@
-package fetcher
+package scraper
 
 import (
 	"context"
@@ -48,7 +48,7 @@ type SimpleFetcher struct {
 	validate *validator.Validate
 }
 
-func NewSimpleFetcher(
+func NewSimpleScraper(
 	ctx context.Context,
 	cfg *config.SimpleConfig,
 	simpleRepo PageCache,
@@ -128,15 +128,18 @@ func (f *SimpleFetcher) scrape(
 				"Insignificant error in the robots.txt handling",
 				"error", err,
 			)
-			return data, err
 		}
 	}
 
 	data.RobotsTxt = &result.Content
 	httpClient := f.httpClient.
-		SetRedirectPolicy(resty.RedirectPolicyFunc(func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse
-		}))
+		SetRedirectPolicy(
+			resty.RedirectPolicyFunc(
+				func(req *http.Request, via []*http.Request) error {
+					return http.ErrUseLastResponse
+				},
+			),
+		)
 
 	resp, err := func() (*resty.Response, error) {
 		ctx, httpSpan := tracer.Start(ctx, "SimpleFetcher.httpRequest",
@@ -145,7 +148,9 @@ func (f *SimpleFetcher) scrape(
 			),
 		)
 		defer httpSpan.End()
-		otelzap.S().Ctx(ctx).Debugw("Performing HTTP request", "url", url.String())
+		otelzap.S().
+			Ctx(ctx).
+			Debugw("Performing HTTP request", "url", url.String())
 		resp, err := httpClient.
 			R().
 			SetContext(ctx).
@@ -182,7 +187,7 @@ func (f *SimpleFetcher) scrape(
 	return data, nil
 }
 
-func (f *SimpleFetcher) tryRedirect(
+func (f *SimpleFetcher) handleHTTPResponse(
 	ctx context.Context,
 	data models.FetcherResult,
 	currentURL *url.URL,
@@ -201,7 +206,10 @@ func (f *SimpleFetcher) tryRedirect(
 	case statusCode >= 300 && statusCode < 400:
 		currentURL, err = urls.ParseRawURL(data.Headers.Get("Location"))
 		if err != nil {
-			return nil, fmt.Errorf("error retrieving redirect location from headers after GET: %w", err)
+			return nil, fmt.Errorf(
+				"error retrieving redirect location from headers after GET: %w",
+				err,
+			)
 		}
 
 		if slices.Contains(redirectBlacklist, currentURL.Host) {
@@ -226,7 +234,6 @@ func (f *SimpleFetcher) writeToCache(
 	data models.FetcherResult,
 	url *url.URL,
 ) error {
-
 	tracer := otel.Tracer("scraper.fetcher")
 	_, cacheWriteSpan := tracer.Start(
 		ctx,
@@ -286,13 +293,12 @@ func (f *SimpleFetcher) followRedirect(
 		_ = f.writeToCache(ctx, scraped, currentURL)
 	}
 
-	nextURL, err := f.tryRedirect(ctx, scraped, currentURL, debugInfo)
+	nextURL, err := f.handleHTTPResponse(ctx, scraped, currentURL, debugInfo)
 	if err != nil {
 		return scraped, nil, err
 	}
 
-	err = f.validate.Struct(scraped)
-	if err != nil {
+	if err := f.validate.Struct(scraped); err != nil {
 		return scraped, nextURL, errors.New(
 			errors.ErrorTypeUnexpected,
 			"validating struct",
@@ -301,7 +307,6 @@ func (f *SimpleFetcher) followRedirect(
 	}
 
 	return scraped, nextURL, nil
-
 }
 
 // Navigate to the specified URL, follow redirects,
@@ -356,7 +361,12 @@ func (f *SimpleFetcher) Do(
 			span.End()
 		}()
 		for range f.cfg.MaxRedirects {
-			scraped, nextURL, err := f.followRedirect(ctx, &currentURL, opts, debugInfo)
+			scraped, nextURL, err := f.followRedirect(
+				ctx,
+				&currentURL,
+				opts,
+				debugInfo,
+			)
 			if err != nil {
 				resultCh <- opResult{err: err, result: data}
 				return
@@ -377,11 +387,13 @@ func (f *SimpleFetcher) Do(
 
 	select {
 	case <-ctx.Done():
-		return models.FetcherResult{}, fmt.Errorf("fetching data from website: %w", ctx.Err())
+		return models.FetcherResult{}, fmt.Errorf(
+			"fetching data from website: %w",
+			ctx.Err(),
+		)
 	case result := <-resultCh:
 		return result.result, result.err
 	}
-
 }
 
 func (f *SimpleFetcher) parseResponseBody(

@@ -8,7 +8,7 @@ import (
 	"crawler/internal/mongodb"
 	"crawler/internal/noop"
 	"crawler/internal/scraper/config"
-	"crawler/internal/scraper/fetcher"
+	"crawler/internal/scraper"
 	"crawler/internal/scraper/parser"
 	"crawler/internal/scraper/state"
 
@@ -70,9 +70,9 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 
 	zap.S().Info("Initializing Fetcher")
 	var err error
-	var simpleCache fetcher.PageCache
-	var robotsCache fetcher.RobotsCache
-	var headlessCache fetcher.PageCache
+	var simpleCache scraper.PageCache
+	var robotsCache scraper.RobotsCache
+	var headlessCache scraper.PageCache
 	if cfg.EnableCache {
 		simpleCache, err = mongodb.NewRepository(
 			ctx,
@@ -106,7 +106,7 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 		headlessCache = noop.NewNoopPageCache()
 		robotsCache = noop.NewNoopRobotsCache()
 	}
-	state.AppState.Fetcher, err = fetcher.NewScraper(
+	state.AppState.Fetcher, err = scraper.NewScraper(
 		ctx,
 		cfg,
 		simpleCache,

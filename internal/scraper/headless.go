@@ -1,4 +1,4 @@
-package fetcher
+package scraper
 
 import (
 	"context"
@@ -52,7 +52,7 @@ type HeadlessFetcher struct {
 	cfg *config.HeadlessConfig
 }
 
-func NewHeadlessFetcher(
+func NewHeadlessScraper(
 	ctx context.Context,
 	cfg *config.HeadlessConfig,
 	cclient PageCache,

@@ -5,7 +5,7 @@ import (
 	"io"
 	"strings"
 
-	"crawler/internal/scraper/fetcher"
+	"crawler/internal/scraper"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/models"
 
@@ -21,7 +21,7 @@ func GetTable(
 	out := &models.TableResponse{}
 	out.AddRequestData(in)
 
-	opts := fetcher.FetchOptions{
+	opts := scraper.FetchOptions{
 		Url:             in.URL,
 		Strat:           in.HeadlessStrategy,
 		ForceRefresh:    in.ForceRefresh,
