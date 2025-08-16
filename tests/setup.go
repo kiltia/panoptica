@@ -33,6 +33,47 @@ var nameToInit map[resourceName]initializerFunc = map[resourceName]initializerFu
 	Executor: initExecutor,
 }
 
+var ErrExecutorNotResponding = errors.New("executor is not responding")
+var ErrMongoNotResponding = errors.New("mongo is not responding")
+var ErrRedisNotResponding = errors.New("redis is not responding")
+var ErrScraperNotResponding = errors.New("scraper is not responding")
+
+func SetupEnv(
+	t *testing.T,
+	resources []resourceName,
+) (Resources, error) {
+	var err error
+	var r Resources
+	t.Log("Setting up environment")
+	pool, err := dockertest.NewPool("")
+	if err != nil {
+		return r, err
+	}
+
+	err = pool.Client.Ping()
+
+	if err != nil {
+		return r, err
+	} else {
+		t.Log("Docker pool is ready")
+		r.Pool = pool
+	}
+	networkName := "orb-test"
+	network, err := createNetwork(networkName, err, pool)
+
+	for _, resource := range resources {
+		err = nameToInit[resource](t, pool, network.ID, &r)
+		if err != nil {
+			return r, fmt.Errorf("failed to initialize %s: %w", resource, err)
+		}
+	}
+
+	t.Log("Waiting for environment to be ready", EnvWaitTime)
+	time.Sleep(EnvWaitTime)
+
+	return r, err
+}
+
 func createNetwork(
 	networkName string,
 	err error,
@@ -84,42 +125,6 @@ func pingService(resource *dockertest.Resource, path string, port string) bool {
 	return ok
 }
 
-func setupEnv(
-	t *testing.T,
-	resources []resourceName,
-) (Resources, error) {
-	var err error
-	var r Resources
-	t.Log("Setting up environment")
-	pool, err := dockertest.NewPool("")
-	if err != nil {
-		return r, err
-	}
-
-	err = pool.Client.Ping()
-
-	if err != nil {
-		return r, err
-	} else {
-		t.Log("Docker pool is ready")
-		r.Pool = pool
-	}
-	networkName := "orb-test"
-	network, err := createNetwork(networkName, err, pool)
-
-	for _, resource := range resources {
-		err = nameToInit[resource](t, pool, network.ID, &r)
-		if err != nil {
-			return r, err
-		}
-	}
-
-	t.Log("Waiting for environment to be ready", EnvWaitTime)
-	time.Sleep(EnvWaitTime)
-
-	return r, err
-}
-
 func initRedis(
 	t *testing.T,
 	pool *dockertest.Pool,
@@ -135,7 +140,6 @@ func initRedis(
 			Tag:        "8.1.0",
 			NetworkID:  networkId,
 		}, func(config *docker.HostConfig) {
-			config.AutoRemove = true
 			config.RestartPolicy = docker.RestartPolicy{
 				Name: "no",
 			}
@@ -163,7 +167,7 @@ func initRedis(
 
 		return db.Ping(context.Background()).Err()
 	}); err != nil {
-		return err
+		return ErrRedisNotResponding
 	} else {
 		t.Log("Redis is ready")
 	}
@@ -199,7 +203,6 @@ func initMongo(
 				},
 			},
 		}, func(hc *docker.HostConfig) {
-			hc.AutoRemove = true
 			hc.RestartPolicy = docker.RestartPolicy{
 				Name: "no",
 			}
@@ -226,7 +229,7 @@ func initMongo(
 
 		return db.Ping(context.Background(), nil)
 	}); err != nil {
-		return err
+		return ErrMongoNotResponding
 	} else {
 		t.Log("Mongo is ready")
 	}
@@ -271,7 +274,6 @@ func initScraper(
 			ExposedPorts: []string{"80/tcp"},
 		},
 		func(hc *docker.HostConfig) {
-			hc.AutoRemove = true
 			hc.RestartPolicy = docker.RestartPolicy{
 				Name: "no",
 			}
@@ -288,7 +290,7 @@ func initScraper(
 	ok := pingService(scraper, "/ping", "80/tcp")
 
 	if !ok {
-		return errors.New("scraper is not responding")
+		return ErrScraperNotResponding
 	} else {
 		t.Log("Scraper is ready")
 	}
@@ -328,6 +330,7 @@ func initExecutor(
 				"CRAWLER_SCRAPER_SIMPLE_SERVICE_PORT=80",
 				"CRAWLER_SCRAPER_HEADLESS_SERVICE_HOST=orb-scraper",
 				"CRAWLER_SCRAPER_HEADLESS_SERVICE_PORT=80",
+				"RUNTIME_ENABLE_LLM=false",
 			},
 			Entrypoint: []string{
 				"/app/executor",
@@ -343,7 +346,6 @@ func initExecutor(
 			ExposedPorts: []string{"80/tcp"},
 		},
 		func(hc *docker.HostConfig) {
-			hc.AutoRemove = true
 			hc.RestartPolicy = docker.RestartPolicy{
 				Name: "no",
 			}
@@ -351,7 +353,7 @@ func initExecutor(
 	)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to start container: %w", err)
 	} else {
 		t.Log("Executor is successfully started")
 		r.Executor = executor
@@ -360,7 +362,7 @@ func initExecutor(
 	ok := pingService(executor, "/ping", "80/tcp")
 
 	if !ok {
-		return errors.New("executor is not responding")
+		return ErrExecutorNotResponding
 	} else {
 		t.Log("Executor is ready")
 	}

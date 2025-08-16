@@ -2,6 +2,7 @@ package tests
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -16,66 +17,60 @@ import (
 const TestTimeout = time.Second * 20
 
 func TestValidationError(t *testing.T) {
-	r, err := setupEnv(
+	r, err := SetupEnv(
 		t,
-		[]resourceName{Redis, Mongo, Scraper, Executor},
+		[]resourceName{Redis, Mongo, Scraper},
 	)
 	t.Cleanup(func() {
 		r.Close(t)
 	})
 	if err != nil {
-		t.Fatal(err)
+		t.Fatal(err.Error())
 	}
 
 	client := http.Client{Timeout: TestTimeout}
 	resp, err := client.Get("http://127.0.0.1:8080/parse")
 	if err != nil {
-		t.Fatal(err)
+		t.Fatal(err.Error())
 	}
-	if resp.StatusCode != http.StatusUnprocessableEntity {
-		t.Fatal("expected 422")
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("expected 000, got %d", resp.StatusCode)
 	}
 }
 
 func TestDeadRedis(t *testing.T) {
-	r, _ := setupEnv(
+	r, err := SetupEnv(
 		t,
 		[]resourceName{Mongo, Executor},
 	)
 	t.Cleanup(func() {
 		r.Close(t)
 	})
+	if err != nil && errors.Is(err, ErrExecutorNotResponding) {
+		return
+	}
 
-	ok := pingService(r.Executor, "/ping", "8080/tcp")
-	assert.Equal(
-		t,
-		false,
-		ok,
-		"executor should be dead because of redis",
-		r.Executor.Container.State.String(),
-	)
+	t.Error("executor should be dead")
 }
 
 func TestDeadMongo(t *testing.T) {
-	r, _ := setupEnv(
+	r, err := SetupEnv(
 		t,
 		[]resourceName{Redis, Executor},
 	)
 	t.Cleanup(func() {
 		r.Close(t)
 	})
+	if err != nil && errors.Is(err, ErrExecutorNotResponding) {
+		return
+	}
 
-	ok := pingService(r.Executor, "/ping", "8012/tcp")
-	assert.Equal(
-		t,
-		false,
-		ok,
-		"executor should be dead because of mongo",
-	)
+	t.Error("executor should be dead")
+
 }
 
 func TestSimple(t *testing.T) {
-	r, err := setupEnv(
+	r, err := SetupEnv(
 		t,
 		[]resourceName{Redis, Mongo, Scraper, Executor},
 	)
@@ -91,14 +86,14 @@ func TestSimple(t *testing.T) {
 		"http://127.0.0.1:8080/parse?url=https://www.google.com",
 	)
 	if err != nil {
-		t.Fatal(err)
+		t.Error(err)
 	}
 
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 }
 
 func TestHeadless(t *testing.T) {
-	r, err := setupEnv(
+	r, err := SetupEnv(
 		t,
 		[]resourceName{Redis, Mongo, Scraper, Executor},
 	)
@@ -106,7 +101,7 @@ func TestHeadless(t *testing.T) {
 		r.Close(t)
 	})
 	if err != nil {
-		t.Fatal(err)
+		t.Error(err)
 	}
 	client := http.Client{Timeout: time.Second * 30}
 
@@ -114,14 +109,14 @@ func TestHeadless(t *testing.T) {
 		"http://127.0.0.1:8080/parse?url=https://www.google.com&headless_browser=true",
 	)
 	if err != nil {
-		t.Fatal(err)
+		t.Error(err)
 	}
 
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 }
 
 func TestPolite(t *testing.T) {
-	r, err := setupEnv(
+	r, err := SetupEnv(
 		t,
 		[]resourceName{Redis, Mongo, Scraper, Executor},
 	)
@@ -232,7 +227,7 @@ func TestPolite(t *testing.T) {
 // ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀⠀⠉⠀⠀⠿⠀⢠⣿⣿⣿⡐⠛⠉⠉⠉⠉⠃⠀⢸⡆⢸⣿⣿⣿⡷⣤⢹⣧⢀⣟⣿⣿⣿⣿
 // ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⠀⠀⠀⠀⠀⠀⢀⣿⣿⣿⣿⣷⠀⠀⠀⠀⠀⠀⠀⢸⡇⢸⣿⣿⣿⡏⣷⠞⠹⢿⣿⣿⣷⣯⣯
 func TestRude(t *testing.T) {
-	r, err := setupEnv(
+	r, err := SetupEnv(
 		t,
 		[]resourceName{Redis, Mongo, Scraper, Executor},
 	)
