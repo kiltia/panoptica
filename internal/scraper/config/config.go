@@ -1,3 +1,4 @@
+// Package config contains configuration models for the Scraper service
 package config
 
 import (
