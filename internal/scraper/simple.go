@@ -178,7 +178,6 @@ func (f *SimpleFetcher) scrape(
 	content, encoding, err := f.parseResponseBody(ctx, resp)
 	if err != nil {
 		otelzap.Ctx(ctx).Debug("Error while parsing website body")
-		// checked
 		return data, err
 	}
 	data.Content, data.Encoding = &content, encoding
@@ -371,12 +370,13 @@ func (f *SimpleFetcher) Do(
 				opts,
 				debugInfo,
 			)
+			data = scraped
 			if err != nil {
 				resultCh <- opResult{err: err, result: data}
 				return
 			}
 			if *nextURL == currentURL {
-				resultCh <- opResult{result: scraped, err: nil}
+				resultCh <- opResult{result: data, err: nil}
 				break
 			}
 			currentURL = *nextURL
