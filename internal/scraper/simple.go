@@ -198,7 +198,7 @@ func (f *SimpleFetcher) handleHTTPResponse(
 	case statusCode >= 400:
 		return nil, errors.New(
 			errors.ErrorTypeBadStatusCode,
-			fmt.Sprintf("HTTP error status code: %d", data.StatusCode),
+			fmt.Sprintf("HTTP error status code: %d", *data.StatusCode),
 			errors.WithErrorCode(errors.ErrorCodeBadStatus),
 			errors.WithDebugInfo(debugInfo),
 		)
