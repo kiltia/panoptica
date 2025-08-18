@@ -33,10 +33,12 @@ var nameToInit map[resourceName]initializerFunc = map[resourceName]initializerFu
 	Executor: initExecutor,
 }
 
-var ErrExecutorNotResponding = errors.New("executor is not responding")
-var ErrMongoNotResponding = errors.New("mongo is not responding")
-var ErrRedisNotResponding = errors.New("redis is not responding")
-var ErrScraperNotResponding = errors.New("scraper is not responding")
+var (
+	ErrExecutorNotResponding = errors.New("executor is not responding")
+	ErrMongoNotResponding    = errors.New("mongo is not responding")
+	ErrRedisNotResponding    = errors.New("redis is not responding")
+	ErrScraperNotResponding  = errors.New("scraper is not responding")
+)
 
 func SetupEnv(
 	t *testing.T,
