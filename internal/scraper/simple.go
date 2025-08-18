@@ -18,7 +18,6 @@ import (
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
 	"crawler/pkg/robots"
-	"crawler/pkg/urls/urlparse"
 
 	"crawler/pkg/urls"
 	"crawler/pkg/util"
@@ -210,7 +209,7 @@ func (f *SimpleFetcher) handleHTTPResponse(
 		}
 
 		currentURL, err = urls.ParseRawURL(location)
-		if err != nil && stderrors.Is(err, urlparse.ErrParsingEmpty) {
+		if err != nil {
 			return nil, fmt.Errorf(
 				"error retrieving redirect location from headers after GET: %w",
 				err,
