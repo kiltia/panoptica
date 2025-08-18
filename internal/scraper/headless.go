@@ -214,7 +214,7 @@ func (rs *HeadlessRequestState) GetFetchResult() models.FetcherResult {
 		ResponseSize:   &size,
 		ResponseTime:   &time,
 		Headers:        respHeaders,
-		Content:        rs.Content,
+		Content:        &rs.Content,
 		Certificate:    rs.CertBytes,
 		RequestHeaders: reqHeaders,
 	}

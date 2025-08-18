@@ -1,3 +1,4 @@
+// Package parser contains logic related to parsing website content
 package parser
 
 import (

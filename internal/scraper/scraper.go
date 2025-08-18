@@ -116,7 +116,7 @@ func (s *Scraper) Parse(
 ) (parsed models.ParserResult, err error) {
 	return s.parser.FullParse(
 		ctx,
-		io.NopCloser(strings.NewReader(data.Content)),
+		io.NopCloser(strings.NewReader(*data.Content)),
 		data.Certificate,
 		data.URL,
 		parser,
@@ -133,7 +133,7 @@ func (s *Scraper) ParseTables(
 ) (parsed models.TableParseData, err error) {
 	return s.parser.ParseTables(
 		ctx,
-		io.NopCloser(strings.NewReader(data.Content)),
+		io.NopCloser(strings.NewReader(*data.Content)),
 		classNames,
 		unwrapLinks,
 	)
