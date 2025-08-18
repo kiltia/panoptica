@@ -1,4 +1,4 @@
-// Package clickhouse contains
+// Package clickhouse contains Clickhouse client implementation.
 package clickhouse
 
 import (
