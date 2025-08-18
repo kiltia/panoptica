@@ -63,7 +63,12 @@ func GetParse(
 	out.AddFetchedData(triedOptions, &data)
 	if err != nil && !data.CanBeParsed() {
 		otelzap.S().Ctx(ctx).Debugw("Website data parsing failed", "error", err)
+		converted, ok := err.(*errors.CrawlerError)
 		span.RecordError(err)
+		if ok {
+			out.Error = converted
+			return out, nil
+		}
 		return out, err
 	}
 

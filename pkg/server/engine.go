@@ -21,8 +21,8 @@ func ErrorHook(c *gin.Context, e error) (int, any) {
 	zap.S().Error(e)
 	var be tonic.BindError
 	if stderrors.As(e, &be) {
-		return http.StatusBadRequest, models.ExecutorResponse{
-			Error: errors.New(
+		return http.StatusBadRequest, map[string]any{
+			"error": errors.New(
 				errors.ErrorTypeBadRequest,
 				e.Error(),
 				errors.WithErrorCode(errors.ErrorCodeValidationError),
@@ -38,8 +38,8 @@ func ErrorHook(c *gin.Context, e error) (int, any) {
 		}
 	}
 	// return as 500 by default
-	return http.StatusInternalServerError, models.ExecutorResponse{
-		Error: errors.New(errors.ErrorTypeUnexpected, e.Error()),
+	return http.StatusInternalServerError, map[string]any{
+		"error": errors.New(errors.ErrorTypeUnexpected, e.Error()),
 	}
 }
 
