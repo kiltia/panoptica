@@ -66,7 +66,6 @@ func TestDeadMongo(t *testing.T) {
 	}
 
 	t.Error("executor should be dead")
-
 }
 
 func TestSimple(t *testing.T) {
