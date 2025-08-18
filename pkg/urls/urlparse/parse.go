@@ -6,6 +6,14 @@ import (
 	"strings"
 )
 
+var (
+	ErrParsingEmpty = errors.New("parsing empty string")
+	ErrMissingHost  = errors.New(
+		"missing host with http/https scheme",
+	)
+	ErrHostWithoutTopLevelDomain = errors.New("host without top-level domain")
+)
+
 func parseAbs(input *url.URL) (*url.URL, error) {
 	if strings.Contains(input.Scheme, ".") && input.Host == "" {
 		newURL, err := url.Parse("http://" + input.String())
@@ -18,7 +26,7 @@ func parseAbs(input *url.URL) (*url.URL, error) {
 	switch input.Scheme {
 	case "http", "https":
 		if input.Host == "" {
-			return input, errors.New("missing host with http/https scheme")
+			return input, ErrMissingHost
 		}
 	default:
 		return input, nil
@@ -30,7 +38,7 @@ func parseAbs(input *url.URL) (*url.URL, error) {
 func parseRel(input *url.URL) (*url.URL, error) {
 	if !strings.HasPrefix(input.Path, "/") {
 		if len(strings.Split(input.Path, ".")) < 2 {
-			return input, errors.New("host without top-level domain")
+			return input, ErrHostWithoutTopLevelDomain
 		}
 		newURL, err := url.Parse("http://" + input.String())
 		if err != nil {
@@ -44,7 +52,7 @@ func parseRel(input *url.URL) (*url.URL, error) {
 
 func Parse(input string) (*url.URL, error) {
 	if input == "" {
-		return nil, errors.New("parsing empty string")
+		return nil, ErrParsingEmpty
 	}
 	parsedURL, err := url.Parse(input)
 	if err != nil {
