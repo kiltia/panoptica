@@ -18,6 +18,7 @@ import (
 	"crawler/pkg/headers"
 	"crawler/pkg/models"
 	"crawler/pkg/robots"
+	"crawler/pkg/urls/urlparse"
 
 	"crawler/pkg/urls"
 	"crawler/pkg/util"
@@ -113,7 +114,7 @@ func (f *SimpleFetcher) scrape(
 		f.robotsCache,
 		f.httpClient,
 	)
-	result, err := checker.CheckRobotsTxt(ctx, url, headers.SimpleUserAgent)
+	_, err := checker.CheckRobotsTxt(ctx, url, headers.SimpleUserAgent)
 	if err != nil {
 		if stderrors.Is(err, robots.ErrDisallowed) {
 			return data, errors.New(
@@ -131,7 +132,6 @@ func (f *SimpleFetcher) scrape(
 		}
 	}
 
-	data.RobotsTxt = &result.Content
 	httpClient := f.httpClient.
 		SetRedirectPolicy(
 			resty.RedirectPolicyFunc(
@@ -182,7 +182,7 @@ func (f *SimpleFetcher) scrape(
 		// checked
 		return data, err
 	}
-	data.Content, data.Encoding = content, encoding
+	data.Content, data.Encoding = &content, encoding
 
 	return data, nil
 }
@@ -204,8 +204,13 @@ func (f *SimpleFetcher) handleHTTPResponse(
 			errors.WithDebugInfo(debugInfo),
 		)
 	case statusCode >= 300 && statusCode < 400:
-		currentURL, err = urls.ParseRawURL(data.Headers.Get("Location"))
-		if err != nil {
+		location := data.Headers.Get("Location")
+		if location == "" {
+			return currentURL, nil
+		}
+
+		currentURL, err = urls.ParseRawURL(location)
+		if err != nil && stderrors.Is(err, urlparse.ErrParsingEmpty) {
 			return nil, fmt.Errorf(
 				"error retrieving redirect location from headers after GET: %w",
 				err,
@@ -240,7 +245,7 @@ func (f *SimpleFetcher) writeToCache(
 		"SimpleFetcher.cacheWrite",
 		trace.WithAttributes(
 			attribute.String("url", url.String()),
-			attribute.Int("content_size", len(data.Content)),
+			attribute.Int("content_size", len(*data.Content)),
 		),
 	)
 	defer cacheWriteSpan.End()
@@ -551,5 +556,5 @@ func (f *SimpleFetcher) checkCache(
 		span.SetAttributes(attribute.Bool("cache_hit", false))
 	}
 
-	return cached, true
+	return cached, cached != nil
 }

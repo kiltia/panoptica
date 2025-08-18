@@ -63,7 +63,6 @@ type ScrapeResponse struct {
 	Parsed           HtmlData                  `json:"parsed"`
 	Error            *errors.CrawlerError      `json:"error"`
 	TriedUrlOptions  []string                  `json:"tried_url_options"`
-	RobotsTxt        *string                   `json:"-"`
 	MainPage         bool                      `json:"-"`
 }
 
@@ -94,7 +93,6 @@ func (resp *ScrapeResponse) AddFetchedData(
 	resp.RequestUserAgent = data.UserAgent
 	resp.ResponseSize = data.ResponseSize
 	resp.ResponseTime = data.ResponseTime
-	resp.RobotsTxt = data.RobotsTxt
 	resp.Encoding = data.Encoding
 	if data.Cache != nil {
 		resp.Cache = *data.Cache
@@ -184,9 +182,6 @@ func (resp ScrapeResponse) ToDomainMetadata() (md DomainMetadata) {
 		md.Domain = urls.ExtractDomain(*link)
 	}
 	md.Certificate = resp.Certificate
-	if resp.RobotsTxt != nil {
-		md.RobotsTxt = *resp.RobotsTxt
-	}
 
 	return md
 }

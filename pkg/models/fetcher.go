@@ -10,9 +10,9 @@ import (
 // of the fetching process.
 type FetcherResult struct {
 	Cache          *CacheEntry[CachedWebpage]
-	Content        string      `validate:"required"`
-	StatusCode     *int16      `validate:"required"`
-	Certificate    []byte      `validate:"required"`
+	Content        *string `validate:"required"`
+	StatusCode     *int16  `validate:"required"`
+	Certificate    []byte
 	Redirects      []string    `validate:"required"`
 	URL            string      `validate:"required"`
 	ResponseSize   *int64      `validate:"required"`
@@ -22,7 +22,6 @@ type FetcherResult struct {
 	RequestHeaders http.Header `validate:"required"`
 	Encoding       string      `validate:"required"`
 	UserAgent      string      `validate:"required"`
-	RobotsTxt      *string
 }
 
 func (fd *FetcherResult) CanBeParsed() bool {
@@ -33,9 +32,10 @@ func FetcherResultFromCached(
 	cacheEntry *CacheEntry[CachedWebpage],
 ) FetcherResult {
 	data := cacheEntry.Data
+	c := string(data.Content)
 	return FetcherResult{
 		URL:            data.Url,
-		Content:        string(data.Content),
+		Content:        &c,
 		StatusCode:     data.StatusCode,
 		Certificate:    data.Certificate,
 		Redirects:      data.Redirects,
@@ -62,6 +62,7 @@ func FetcherResultFromResponse(
 	status := int16(resp.StatusCode())
 	size := resp.Size()
 	time := resp.Duration().Seconds()
+	content := resp.String()
 
 	return FetcherResult{
 		Headers:        resp.Header(),
@@ -69,7 +70,7 @@ func FetcherResultFromResponse(
 		URL:            resp.Request.URL,
 		ResponseSize:   &size,
 		ResponseTime:   &time,
-		Content:        resp.String(),
+		Content:        &content,
 		Certificate:    certData,
 		RequestHeaders: resp.Request.Header,
 		Encoding:       resp.Header().Get("Content-Encoding"),
@@ -78,9 +79,10 @@ func FetcherResultFromResponse(
 }
 
 func (fd FetcherResult) ToCached() CachedWebpage {
+	c := []byte(*fd.Content)
 	return CachedWebpage{
 		Url:            fd.URL,
-		Content:        []byte(fd.Content),
+		Content:        c,
 		StatusCode:     fd.StatusCode,
 		Certificate:    fd.Certificate,
 		Redirects:      fd.Redirects,
