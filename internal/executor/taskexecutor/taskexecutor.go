@@ -1,4 +1,4 @@
-package eventprocessing
+package taskexecutor
 
 import (
 	"bytes"
@@ -19,6 +19,12 @@ import (
 	"go.uber.org/zap"
 	"resty.dev/v3"
 )
+
+type HeartbeatBackend interface {
+	// This function is used to send periodic heartbeat to ensure that
+	// task processor is still alive.
+	Heartbeat(ctx context.Context, key string) error
+}
 
 type RestyExecutor struct {
 	client     *resty.Client
@@ -67,7 +73,7 @@ func (e RestyExecutor) sendRequest(
 func startHeartbeat(
 	requestCtx context.Context,
 	cfg *config.RedisConfig,
-	state RequestStateProvider,
+	backend HeartbeatBackend,
 	domain string,
 ) {
 	for {
@@ -81,7 +87,7 @@ func startHeartbeat(
 				domain,
 				s.RedisInProgressPostfix,
 			)
-			err := state.Heartbeat(requestCtx, key)
+			err := backend.Heartbeat(requestCtx, key)
 			if err != nil {
 				zap.S().Error("sending heartbeat", "error", err)
 			}
@@ -109,7 +115,7 @@ func (e RestyExecutor) testHeadless(
 	if err != nil {
 		return false, err
 	}
-	response, err := parseResponse(buf.Bytes())
+	response, err := models.ParseResponse(buf.Bytes())
 	if err != nil {
 		return false, err
 	}
@@ -134,7 +140,7 @@ func (e RestyExecutor) testHeadless(
 }
 
 func (e RestyExecutor) PerformRequest(
-	state RequestStateProvider,
+	heartbeat HeartbeatBackend,
 	ctx context.Context,
 	r messaging.ScraperRequestEvent,
 	body models.ScrapeRequest,
@@ -143,23 +149,13 @@ func (e RestyExecutor) PerformRequest(
 		ctx,
 		e.execCfg.RequestTimeout,
 	)
+	defer cancel()
 	domain := r.Domain
-	defer func() {
-		err := state.ReleaseLock(
-			requestCtx,
-			domain,
-			r.RequestID,
-		)
-		if err != nil {
-			zap.S().Error("releasing lock", "error", err)
-		}
-		cancel()
-	}()
 
 	go startHeartbeat(
 		requestCtx,
 		e.redisCfg,
-		state,
+		heartbeat,
 		domain,
 	)
 
@@ -231,15 +227,4 @@ func (e RestyExecutor) PerformRequest(
 		return nil, err
 	}
 	return buf.Bytes(), nil
-}
-
-func parseResponse(
-	raw []byte,
-) (*models.ScrapeResponse, error) {
-	var result models.ScrapeResponse
-	if err := json.Unmarshal(raw, &result); err != nil {
-		return &models.ScrapeResponse{}, err
-	}
-
-	return &result, nil
 }

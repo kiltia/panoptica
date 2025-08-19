@@ -3,6 +3,8 @@ package models
 import (
 	"crawler/pkg/errors"
 	"crawler/pkg/urls"
+
+	"github.com/goccy/go-json"
 )
 
 type HeadlessStrategy string
@@ -64,6 +66,18 @@ type ScrapeResponse struct {
 	Error            *errors.CrawlerError      `json:"error"`
 	TriedUrlOptions  []string                  `json:"tried_url_options"`
 	MainPage         bool                      `json:"-"`
+}
+
+// ParseResponse parses the raw response from the scraper.
+func ParseResponse(
+	raw []byte,
+) (*ScrapeResponse, error) {
+	var result ScrapeResponse
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return &ScrapeResponse{}, err
+	}
+
+	return &result, nil
 }
 
 func (resp *ScrapeResponse) AddRequestData(

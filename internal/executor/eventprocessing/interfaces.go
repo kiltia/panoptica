@@ -9,6 +9,7 @@ import (
 	"crawler/internal/executor/config"
 	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
+	"crawler/internal/executor/taskexecutor"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
 

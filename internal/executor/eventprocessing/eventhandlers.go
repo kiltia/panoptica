@@ -17,7 +17,47 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+	"go.uber.org/zap"
+	"resty.dev/v3"
 )
+
+func (ep *EventProcessor) handlePubsubMessage(
+	ctx context.Context,
+	msg []byte,
+	requestID uuid.UUID,
+) (*models.ScrapeResponse, error) {
+	resp := models.ScrapeResponse{}
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Got message from pubsub", "message", string(msg))
+
+	if err := json.Unmarshal(msg, &resp); err != nil {
+		return nil, errors.New(
+			errors.ErrorTypeUnexpected,
+			"unmarshalling message",
+			errors.WithInner(err),
+		)
+	}
+
+	if resp.Error != nil {
+		return &resp, resp.Error
+	}
+
+	body, err := ep.storage.GetResponse(ctx, requestID)
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Got response from storage provider", "body_size", len(body))
+	if err != nil {
+		return nil, errors.New(
+			errors.ErrorTypeComponent,
+			"getting response",
+			errors.WithErrorCode(errors.ErrorCodeStorageError),
+		)
+	}
+	otelzap.Ctx(ctx).Debug("Handler got response from storage provider")
+
+	return models.ParseResponse(body)
+}
 
 func (ep *EventProcessor) handleScraperResponse(
 	ctx context.Context,
@@ -139,13 +179,25 @@ func (ep *EventProcessor) handleScraperRequest(
 		}
 	}()
 
-	var rawResponse []byte
-	rawResponse, err = ep.taskExecutor.PerformRequest(
-		ep.state,
-		ctx,
-		event,
-		body,
-	)
+	rawResponse, err := func() ([]byte, error) {
+		defer func() {
+			err := ep.state.ReleaseLock(
+				ctx,
+				event.Domain,
+				event.RequestID,
+			)
+			if err != nil {
+				zap.S().Error("releasing lock", "error", err)
+			}
+		}()
+
+		return ep.taskExecutor.PerformRequest(
+			ep.state,
+			ctx,
+			event,
+			body,
+		)
+	}()
 	if err != nil {
 		err = errors.New(
 			errors.ErrorTypeComponent,
@@ -225,7 +277,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 		otelzap.S().Ctx(ctx).Debugw("Request body is saved", "body_size", len(serialized))
 	}
 
-	robots := ep.fetchRobotsTxt(ctx, event.Request)
+	robots := fetchRobotsTxt(ep.httpClient, ctx, event.Request)
 
 	return handlerFunc(
 		ep,
@@ -236,7 +288,9 @@ func (ep *EventProcessor) handleIncomingRequest(
 	)
 }
 
-func (ep *EventProcessor) fetchRobotsTxt(
+// Deprecated: RobotsTxtChecker from pkg/robots/checker.go should be used instead
+func fetchRobotsTxt(
+	httpClient *resty.Client,
 	ctx context.Context,
 	request models.Request,
 ) *robotstxt.RobotsData {
@@ -250,7 +304,7 @@ func (ep *EventProcessor) fetchRobotsTxt(
 
 	// Try https first, then http as fallback
 	for _, robotsURL := range request.GetRobotsTxtURLs() {
-		r, reqErr := ep.httpClient.R().Get(robotsURL)
+		r, reqErr := httpClient.R().Get(robotsURL)
 		if reqErr != nil {
 			continue
 		}

@@ -1,4 +1,4 @@
-package eventprocessing
+package urlfilter
 
 import (
 	"crawler/pkg/models"
@@ -172,8 +172,8 @@ func (n *NoOpDebugCollector) GetAllSteps() []*models.DebugStep {
 func (n *NoOpDebugCollector) AddSuggestedURLs(depth int, s []urls.ScrapedURL) {}
 
 // NewDebugCollector creates the appropriate debug collector based on whether debug is enabled
-func NewDebugCollector(writeDebugInfo bool) DebugCollector {
-	if writeDebugInfo {
+func NewDebugCollector(write bool) DebugCollector {
+	if write {
 		return NewOpDebugCollector()
 	}
 	return NewNoOpDebugCollector()

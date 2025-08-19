@@ -13,7 +13,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-func (ep *EventProcessor) ScraperResponseProcessor(
+func (ep *EventProcessor) scraperResponseProcessor(
 	ctx context.Context,
 	inputCh <-chan messaging.ScraperResponseEvent,
 ) {
@@ -62,7 +62,7 @@ func (ep *EventProcessor) ScraperResponseProcessor(
 	}
 }
 
-func (ep *EventProcessor) ScraperRequestProcessor(
+func (ep *EventProcessor) scraperRequestProvessor(
 	ctx context.Context,
 	inputCh <-chan messaging.ScraperRequestEvent,
 ) {
@@ -109,7 +109,7 @@ func (ep *EventProcessor) ScraperRequestProcessor(
 	}
 }
 
-func (ep *EventProcessor) IncomingRequestProcessor(
+func (ep *EventProcessor) incomingRequestProcessor(
 	ctx context.Context,
 	inputCh <-chan messaging.IncomingRequestEvent,
 ) {
@@ -219,7 +219,7 @@ func (ep *EventProcessor) startIncomingRequestWorkers(
 				wg.Done()
 				otelzap.Ctx(ctx).Debug("Incoming request worker is closed")
 			}()
-			ep.IncomingRequestProcessor(ctx, channels.IncomingRequests)
+			ep.incomingRequestProcessor(ctx, channels.IncomingRequests)
 		}()
 	}
 	otelzap.S().Ctx(ctx).Infow(
@@ -241,7 +241,7 @@ func (ep *EventProcessor) startScraperRequestWorkers(
 				wg.Done()
 				otelzap.Ctx(ctx).Debug("Scraper request worker is closed")
 			}()
-			ep.ScraperRequestProcessor(ctx, channels.ScraperRequests)
+			ep.scraperRequestProvessor(ctx, channels.ScraperRequests)
 		}()
 	}
 	otelzap.S().Ctx(ctx).Infow(
@@ -263,7 +263,7 @@ func (ep *EventProcessor) startScraperResponseWorkers(
 				wg.Done()
 				otelzap.Ctx(ctx).Debug("Scraper response worker is closed")
 			}()
-			ep.ScraperResponseProcessor(ctx, channels.ScraperResponses)
+			ep.scraperResponseProcessor(ctx, channels.ScraperResponses)
 		}()
 	}
 	otelzap.S().Ctx(ctx).Infow(

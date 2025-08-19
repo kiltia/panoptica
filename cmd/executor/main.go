@@ -13,6 +13,7 @@ import (
 	ep "crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
+	"crawler/internal/executor/taskexecutor"
 	pubconfig "crawler/pkg/config"
 	"crawler/pkg/launch"
 	pkglog "crawler/pkg/log"
@@ -24,6 +25,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/loopfz/gadgeto/tonic"
 	"github.com/wI2L/fizz"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	_ "go.uber.org/automaxprocs"
 	"go.uber.org/zap"
 )
@@ -125,7 +127,7 @@ func main() {
 			initEventProvider(ctx, &cfg, channels),
 			initPubSubProvider(ctx, &cfg, clients),
 			storageProvider,
-			ep.NewRestyExecutor(
+			taskexecutor.NewRestyExecutor(
 				clients.GetResty(),
 				&cfg.Executor,
 				&cfg.Redis,
@@ -160,7 +162,7 @@ func registerHandlers(
 	channels *ep.ChannelState,
 ) func(*fizz.Fizz) {
 	mws := []gin.HandlerFunc{
-		middleware.OTelMiddleware(&sharedCfg.OTel),
+		otelgin.Middleware(sharedCfg.OTel.ServiceName),
 		gzip.Gzip(gzip.DefaultCompression),
 		middleware.ServerLimitMiddleware(&sharedCfg.Server),
 	}

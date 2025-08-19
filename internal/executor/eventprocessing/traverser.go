@@ -11,6 +11,7 @@ import (
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
 	"crawler/pkg/urls"
+	urlfilter "crawler/pkg/urls/filter"
 
 	"github.com/temoto/robotstxt"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
@@ -26,8 +27,8 @@ type URLSelectionStrategy interface {
 		depth int,
 		filteredURLs []urls.ScrapedURL,
 		traversedPages TraversedPages,
-		debugCollector DebugCollector,
-		filter *BaseScraperFilter,
+		debugCollector urlfilter.DebugCollector,
+		filter *urlfilter.BaseScraperFilter,
 	) ([]urls.ScrapedURL, error)
 }
 
@@ -92,11 +93,12 @@ func (pt *PageTraverser) TraversePages(
 		startingURL: {ResolvedURL: startingURL, Original: startingURL},
 	}
 
-	debugCollector := NewDebugCollector(config.EnableDebug)
+	debugCollector := urlfilter.NewDebugCollector(config.EnableDebug)
 	traversedPages := make(TraversedPages)
-	filter := NewBaseScraperFilter(
+	filter := urlfilter.NewBaseScraperFilter(
 		pt.robots,
 		config.HeadlessStrategy,
+		debugCollector,
 	)
 
 	// Main traversal loop
@@ -143,8 +145,8 @@ func (pt *PageTraverser) processDepthLevel(
 	depth int,
 	foundURLs map[urls.RawURL]urls.ScrapedURL,
 	traversedPages TraversedPages,
-	debugCollector DebugCollector,
-	filter *BaseScraperFilter,
+	debugCollector urlfilter.DebugCollector,
+	filter *urlfilter.BaseScraperFilter,
 	config TraversalConfig,
 ) depthProcessingResult {
 	var err error
@@ -165,7 +167,6 @@ func (pt *PageTraverser) processDepthLevel(
 		depth,
 		availableURLs,
 		traversedPages,
-		debugCollector,
 		filter,
 	)
 	debugCollector.AddPrefilteredURLs(depth, filteredURLs)
@@ -196,7 +197,6 @@ func (pt *PageTraverser) processDepthLevel(
 		depth,
 		selectedURLs,
 		traversedPages,
-		debugCollector,
 		filter,
 	)
 	if err != nil {
@@ -234,8 +234,7 @@ func (pt *PageTraverser) applyBaseFiltering(
 	depth int,
 	URLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-	debugCollector DebugCollector,
-	filter *BaseScraperFilter,
+	filter *urlfilter.BaseScraperFilter,
 ) ([]urls.ScrapedURL, error) {
 	var filteredURLs []urls.ScrapedURL
 
@@ -246,7 +245,6 @@ func (pt *PageTraverser) applyBaseFiltering(
 		// Apply base filtering for subsequent levels
 		var err error
 		filteredURLs, err = filter.Filter(
-			debugCollector,
 			depth,
 			URLs,
 			traversedPages,
@@ -302,7 +300,7 @@ func (pt *PageTraverser) processRequests(
 	depth int,
 	selectedURLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-	filter *BaseScraperFilter,
+	filter *urlfilter.BaseScraperFilter,
 	config TraversalConfig,
 ) depthProcessingResult {
 	scraped, err := pt.eventProcessor.createResponseStream(
@@ -365,7 +363,7 @@ func (pt *PageTraverser) processRequests(
 
 func (pt *PageTraverser) handleMainPage(
 	response models.ScrapeResponse,
-	filter *BaseScraperFilter,
+	filter *urlfilter.BaseScraperFilter,
 ) error {
 	if response.Error != nil {
 		return nil // Allow main page errors to be handled by caller
@@ -400,8 +398,8 @@ func (wv *WebVerificationStrategy) SelectURLs(
 	depth int,
 	filteredURLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-	debugCollector DebugCollector,
-	filter *BaseScraperFilter,
+	debugCollector urlfilter.DebugCollector,
+	filter *urlfilter.BaseScraperFilter,
 ) ([]urls.ScrapedURL, error) {
 	if depth == 0 {
 		return filteredURLs, nil
@@ -435,8 +433,8 @@ func (llm *LLMStrategy) SelectURLs(
 	depth int,
 	filteredURLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-	debugCollector DebugCollector,
-	filter *BaseScraperFilter,
+	debugCollector urlfilter.DebugCollector,
+	filter *urlfilter.BaseScraperFilter,
 ) ([]urls.ScrapedURL, error) {
 	if depth == 0 {
 		return filteredURLs, nil
@@ -462,7 +460,6 @@ func (llm *LLMStrategy) SelectURLs(
 
 	// Apply post-LLM filtering to ensure LLM didn't add unexpected URLs
 	selectedURLs, err = filter.Filter(
-		debugCollector,
 		depth,
 		selectedURLs,
 		traversedPages,
