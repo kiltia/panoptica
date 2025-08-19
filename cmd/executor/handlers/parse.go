@@ -95,6 +95,13 @@ func submitAndWait(
 	ctx := c.Request.Context()
 	handlerCh := make(chan models.ExecutorResponse)
 
+	baseRequest := request.GetBaseRequest()
+	if request.GetBaseRequest().Polite {
+		baseRequest.EnableCrawlDelay = true
+		baseRequest.EnableDomainLock = true
+		baseRequest.SkipRobotsCheck = false
+	}
+
 	channels.IncomingRequests <- messaging.IncomingRequestEvent{
 		Request:    request,
 		CallbackCh: handlerCh,
