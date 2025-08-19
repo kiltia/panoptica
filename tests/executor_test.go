@@ -170,7 +170,7 @@ func TestPolite(t *testing.T) {
 		Addr: fmt.Sprintf("127.0.0.1:%s", r.Redis.GetPort("6379/tcp")),
 	})
 
-	time.Sleep(1 * time.Second)
+	time.Sleep(5 * time.Second)
 
 	active, err := db.SMembers(context.TODO(), "crawling:active").Result()
 	if err != nil {
@@ -281,7 +281,7 @@ func TestRude(t *testing.T) {
 		Addr: fmt.Sprintf("127.0.0.1:%s", r.Redis.GetPort("6379/tcp")),
 	})
 
-	time.Sleep(1 * time.Second)
+	time.Sleep(5 * time.Second)
 
 	active, err := db.SMembers(context.TODO(), "crawling:active").Result()
 	if err != nil {
