@@ -1,4 +1,6 @@
 // Package clickhouse contains Clickhouse client implementation.
+//
+// In this project, it's primarily used to store URL and domain metadata.
 package clickhouse
 
 import (

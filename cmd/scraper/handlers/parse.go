@@ -1,3 +1,4 @@
+// Package handlers provides handler function for the Scraper service.
 package handlers
 
 import (

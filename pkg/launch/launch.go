@@ -1,4 +1,4 @@
-// Package launch contains common launch logic.
+// Package launch contains common server launch logic.
 package launch
 
 import (

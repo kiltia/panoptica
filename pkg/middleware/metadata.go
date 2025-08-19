@@ -1,4 +1,4 @@
-// Package middleware contains common middlewares.
+// Package middleware contains custom middlewares used in the project.
 package middleware
 
 import (

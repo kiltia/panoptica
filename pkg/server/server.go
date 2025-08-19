@@ -1,4 +1,7 @@
 // Package server contains common server logic.
+//
+// Here you can find handlers and middleware register, OpenAPI generation and
+// other HTTP-server related stuff.
 package server
 
 import (

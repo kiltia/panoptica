@@ -55,7 +55,41 @@ type StorageProvider interface {
 	Close(ctx context.Context) error
 }
 
+type LockBackend interface {
+	// This function tries to acquire lock domain with given request_id.
+	TryLockDomain(
+		ctx context.Context,
+		domain string,
+		requestID uuid.UUID,
+	) (bool, error)
+	// This function immediately releases lock domain with given request_id.
+	ReleaseLock(
+		ctx context.Context,
+		domain string,
+		requestID uuid.UUID,
+	) error
+}
+
+type RequestTracker interface {
+	// AddActiveRequest adds a request to the active requests list.
+	AddActiveRequest(
+		ctx context.Context,
+		url string,
+	) error
+	// DeleteActiveRequest removes a request from the active requests list.
+	DeleteActiveRequest(
+		ctx context.Context,
+		url string,
+	) error
+}
+
 type RequestStateProvider interface {
+	// Currently we assume that lock and tracker functionality is managed
+	// by the same provider, but it can be separated in the future.
+	LockBackend
+	RequestTracker
+	taskexecutor.HeartbeatBackend
+
 	GetNextRequest(
 		ctx context.Context,
 		domain string,
@@ -80,35 +114,11 @@ type RequestStateProvider interface {
 		domain string,
 		requestID uuid.UUID,
 	) error
-	// This function tries to acquire lock domain with given request_id.
-	TryLockDomain(
-		ctx context.Context,
-		domain string,
-		requestID uuid.UUID,
-	) (bool, error)
-	// This function immediately releases lock domain with given request_id.
-	ReleaseLock(
-		ctx context.Context,
-		domain string,
-		requestID uuid.UUID,
-	) error
-	// This function is used to send periodic heartbeat to ensure that
-	// task processor is still alive.
-	Heartbeat(ctx context.Context, key string) error
 	// This function returns request body for given request_id.
 	GetRequestBody(
 		ctx context.Context,
 		requestID uuid.UUID,
 	) ([]byte, error)
-
-	AddActiveRequest(
-		ctx context.Context,
-		url string,
-	) error
-	DeleteActiveRequest(
-		ctx context.Context,
-		url string,
-	) error
 }
 
 type PubSubProvider interface {
@@ -164,7 +174,7 @@ type LLMProvider interface {
 
 type TaskExecutor interface {
 	PerformRequest(
-		state RequestStateProvider,
+		heartbeat taskexecutor.HeartbeatBackend,
 		ctx context.Context,
 		r messaging.ScraperRequestEvent,
 		body models.ScrapeRequest,

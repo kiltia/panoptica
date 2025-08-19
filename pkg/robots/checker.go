@@ -1,3 +1,10 @@
+// Package robots provides high-level API for working with robots.txt
+// within the project.
+//
+// The primary thing here is RobotsTxtChecker, which is responsible for
+// robots.txt related logic.
+// It also utilizes RobotsCache interface and can retrieve cached robots.txt
+// from the cache.
 package robots
 
 import (
