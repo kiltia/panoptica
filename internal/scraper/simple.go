@@ -391,9 +391,11 @@ func (f *SimpleFetcher) Do(
 
 	select {
 	case <-ctx.Done():
-		return models.FetcherResult{}, fmt.Errorf(
-			"fetching data from website: %w",
-			ctx.Err(),
+		return models.FetcherResult{}, errors.New(
+			errors.ErrorTypeNetwork,
+			"Simple fetcher timed out",
+			errors.WithErrorCode(errors.ErrorCodeSimpleTimeout),
+			errors.WithDebugInfo(debugInfo),
 		)
 	case result := <-resultCh:
 		return result.result, result.err
