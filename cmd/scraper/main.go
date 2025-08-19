@@ -20,6 +20,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/loopfz/gadgeto/tonic"
 	"github.com/wI2L/fizz"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	_ "go.uber.org/automaxprocs"
 	"go.uber.org/zap"
 )
@@ -87,7 +88,7 @@ func registerHandlers(
 	}
 	return func(f *fizz.Fizz) {
 		mw := []gin.HandlerFunc{
-			middleware.OTelMiddleware(&sharedCfg.OTel),
+			otelgin.Middleware(sharedCfg.OTel.ServiceName),
 			middleware.ServerLimitMiddleware(&sharedCfg.Server),
 			gzip.Gzip(gzip.DefaultCompression),
 			middleware.MetadataMiddleware(metadataProvider),
