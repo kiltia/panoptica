@@ -1,3 +1,4 @@
+// Package telemetry contains OpenTelemetry-related logic.
 package telemetry
 
 import (

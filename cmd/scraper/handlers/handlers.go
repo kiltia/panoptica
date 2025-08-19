@@ -1,3 +1,4 @@
+// Package handlers provides handler function for the Scraper service.
 package handlers
 
 import (
@@ -27,7 +28,7 @@ func fetchData(
 		return data, triedOptions, err
 	}
 
-	urlOptions, err := GetUrlOptions(parsedURL)
+	urlOptions, err := getUrlOptions(parsedURL)
 	if err != nil {
 		return data, triedOptions, err
 	}
@@ -46,7 +47,7 @@ func fetchData(
 
 // Tries different variants of an [origUrl]:
 // different schemas, w/ and w/o "www" prefix.
-func GetUrlOptions(parsedURL *url.URL) (
+func getUrlOptions(parsedURL *url.URL) (
 	urlsToTry []url.URL,
 	err error,
 ) {
