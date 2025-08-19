@@ -333,6 +333,8 @@ func initExecutor(
 				"CRAWLER_SCRAPER_HEADLESS_SERVICE_HOST=orb-scraper",
 				"CRAWLER_SCRAPER_HEADLESS_SERVICE_PORT=80",
 				"RUNTIME_ENABLE_LLM=false",
+				"RUNTIME_STATE_PROVIDER=redis",
+				"RUNTIME_STORAGE_PROVIDER=mongo",
 			},
 			Entrypoint: []string{
 				"/app/executor",
@@ -372,7 +374,7 @@ func initExecutor(
 	return nil
 }
 
-const EnvWaitTime = time.Second * 2
+const EnvWaitTime = time.Second * 5
 
 type Resources struct {
 	Pool     *dockertest.Pool
