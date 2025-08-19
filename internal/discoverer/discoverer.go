@@ -12,6 +12,7 @@ import (
 	ft "crawler/pkg/util/functools"
 )
 
+// Discoverer is a structure that implements the "smart" mode logic.
 type Discoverer struct {
 	pathFeatureExtractor embedders.Embedder
 	textFeatureExtractor embedders.Embedder
@@ -19,6 +20,7 @@ type Discoverer struct {
 	usefulLinkThreshold  int
 }
 
+// New creates a new Discoverer instance.
 func New(
 	pathFeatureExtractor embedders.Embedder,
 	textFeatureExtractor embedders.Embedder,
@@ -33,6 +35,7 @@ func New(
 	}
 }
 
+// NewFromFile creates a new Discoverer instance from the given files.
 func NewFromFile(
 	pathFeatureExtractorPath string,
 	textFeatureExtractorPath string,
@@ -118,8 +121,10 @@ func (d *Discoverer) IsHeadlessNeeded(
 	return false, nil
 }
 
+// Fit trains the logistic regression model.
+//
 // NOTE(sokunkov): Train of logistic regression doesn't
-// very optimally and quickly, so I wouldn't recommend
+// very optimally and quick, so I wouldn't recommend
 // using it just yet.
 func (d *Discoverer) Fit(urls []urls.ScrapedURL, isUseful []bool) error {
 	texts := make([]string, 0)
@@ -154,6 +159,7 @@ func (d *Discoverer) Fit(urls []urls.ScrapedURL, isUseful []bool) error {
 	return d.logisticRegression.Fit(X, y)
 }
 
+// Validate validates the logistic regression model.
 func (d *Discoverer) Validate(
 	urls []urls.ScrapedURL,
 	isUseful []bool,

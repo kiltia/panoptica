@@ -46,17 +46,17 @@ func fetchData(
 
 // Tries different variants of an [origUrl]:
 // different schemas, w/ and w/o "www" prefix.
-func GetUrlOptions(parsedUrl *url.URL) (
+func GetUrlOptions(parsedURL *url.URL) (
 	urlsToTry []url.URL,
 	err error,
 ) {
-	host := parsedUrl.Host
+	host := parsedURL.Host
 
 	var schemes []string
-	if parsedUrl.Scheme == "" {
+	if parsedURL.Scheme == "" {
 		schemes = []string{"https", "http"}
 	} else {
-		schemes = []string{parsedUrl.Scheme}
+		schemes = []string{parsedURL.Scheme}
 	}
 
 	var hostPrefixes []string
@@ -70,9 +70,9 @@ func GetUrlOptions(parsedUrl *url.URL) (
 	var urlOptions []url.URL
 	for _, scheme := range schemes {
 		for _, hostPrefix := range hostPrefixes {
-			parsedUrl.Scheme = scheme
-			parsedUrl.Host = hostPrefix + host
-			urlOptions = append(urlOptions, *parsedUrl)
+			parsedURL.Scheme = scheme
+			parsedURL.Host = hostPrefix + host
+			urlOptions = append(urlOptions, *parsedURL)
 		}
 	}
 

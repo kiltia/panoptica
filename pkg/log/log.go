@@ -1,3 +1,4 @@
+// Package log provides logger utilities for the project.
 package log
 
 import (

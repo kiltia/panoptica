@@ -1,3 +1,4 @@
+// Package errors provides a set of business-level errors for the project.
 package errors
 
 import (
