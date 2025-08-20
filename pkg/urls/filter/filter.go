@@ -19,22 +19,24 @@ type TraversedPages = map[urls.RawURL]models.ScrapeResponse
 
 type BaseScraperFilter struct {
 	bloomFilter    *bloom.BloomFilter
-	robots         *robotstxt.RobotsData
+	robots         robotstxt.RobotsData
 	strategy       models.HeadlessStrategy
 	mainPageURL    *url.URL
+	debugInfo      map[models.DebugKey]any
 	debugCollector DebugCollector
 }
 
 func NewBaseScraperFilter(
-	robots *robotstxt.RobotsData,
+	robots robotstxt.RobotsData,
 	strategy models.HeadlessStrategy,
 	debugCollector DebugCollector,
-) *BaseScraperFilter {
+) BaseScraperFilter {
 	bloomFilter := bloom.NewWithEstimates(100000, 0.01)
-	return &BaseScraperFilter{
+	return BaseScraperFilter{
 		bloomFilter:    bloomFilter,
 		robots:         robots,
 		strategy:       strategy,
+		debugInfo:      make(map[models.DebugKey]any),
 		debugCollector: debugCollector,
 	}
 }
@@ -59,32 +61,45 @@ func (f *BaseScraperFilter) Filter(
 ) ([]urls.ScrapedURL, error) {
 	filterFuncs := []FilterFunc{
 		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
-			f.debugCollector.AddFilteredAsUseless(depth, scraped)
-			return urls.IsUseful(scraped, *mainPage)
-		},
-		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
-			f.debugCollector.AddFilteredByRobots(depth, scraped)
-			robotsOk, err := checkRobotsTxt(
-				*f.robots,
-				scraped.ResolvedURL,
-				f.strategy,
-			)
-			return robotsOk && err == nil
-		},
-		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
-			f.debugCollector.AddFilteredAsTraversed(depth, scraped)
-			_, exists := traversedPages[scraped.ResolvedURL]
-			return !exists
-		},
-		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
-			f.debugCollector.AddFilteredAsNotParsed(depth, scraped)
-			_, err := urls.ParseRawURL(scraped.ResolvedURL)
-			ok := err == nil && scraped.ResolvedURL != ""
+			ok := urls.IsUseful(scraped, *mainPage)
+			if !ok {
+				f.debugCollector.Add(depth, models.KeyUseless, scraped)
+			}
 			return ok
 		},
 		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
-			f.debugCollector.AddHallucinated(depth, scraped.ResolvedURL)
-			return !f.bloomFilter.Test([]byte(scraped.ResolvedURL))
+			robotsOk, err := checkRobotsTxt(
+				f.robots,
+				scraped.ResolvedURL,
+				f.strategy,
+			)
+			ok := robotsOk && err == nil
+			if !ok {
+				f.debugCollector.Add(depth, models.KeyRobots, scraped)
+			}
+			return ok
+		},
+		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
+			_, exists := traversedPages[scraped.ResolvedURL]
+			if exists {
+				f.debugCollector.Add(depth, models.KeyTraversed, scraped)
+			}
+			return !exists
+		},
+		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
+			_, err := urls.ParseRawURL(scraped.ResolvedURL)
+			ok := err == nil && scraped.ResolvedURL != ""
+			if !ok {
+				f.debugCollector.Add(depth, models.KeyNotParsed, scraped)
+			}
+			return ok
+		},
+		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
+			present := f.bloomFilter.Test([]byte(scraped.ResolvedURL))
+			if !present {
+				f.debugCollector.Add(depth, models.KeyHallucinated, scraped)
+			}
+			return present
 		},
 	}
 
@@ -99,9 +114,9 @@ func (f *BaseScraperFilter) filter(
 		return nil, fmt.Errorf("main page URL is not set")
 	}
 
-	var result []urls.ScrapedURL
+	result := candidates
 	for _, filter := range filters {
-		result = functools.Filter(candidates, func(u urls.ScrapedURL) bool {
+		result = functools.Filter(result, func(u urls.ScrapedURL) bool {
 			return filter(f.mainPageURL, u)
 		})
 	}

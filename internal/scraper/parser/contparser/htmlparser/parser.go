@@ -188,7 +188,7 @@ func (hp *HtmlParser) extractURLs(
 	if len(errors) > 0 {
 		otelzap.S().
 			Ctx(ctx).
-			Debugw("URL extraction had errors", "error_count", len(errors))
+			Warnw("URL extraction had errors", "error_count", len(errors), "errors", errors)
 	}
 
 	return collectedUrls, errors

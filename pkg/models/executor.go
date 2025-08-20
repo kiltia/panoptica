@@ -3,10 +3,8 @@ package models
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
 	"net/url"
 	"reflect"
-	"slices"
 
 	"crawler/pkg/urls"
 
@@ -30,6 +28,37 @@ const (
 	GroupingStrategyChunk GroupingStrategy = "chunk"
 )
 
+type DebugKey string
+
+type DebugStep map[DebugKey]any
+
+func (d DebugStep) Add(key DebugKey, data ...urls.ScrapedURL) {
+	_, ok := d[key]
+	if !ok {
+		d[key] = make([]urls.ScrapedURL, 0)
+	}
+
+	v := d[key].([]urls.ScrapedURL)
+	d[key] = append(v, data...)
+}
+
+func (d DebugStep) AddLLMData(selectPrompt string) {
+	d[KeyLLMData] = selectPrompt
+}
+
+const (
+	KeyRobots       DebugKey = "disallowed"
+	KeyTraversed    DebugKey = "traversed"
+	KeyUseless      DebugKey = "useless"
+	KeyNotParsed    DebugKey = "not_parsed"
+	KeyAvailable    DebugKey = "available_urls"
+	KeyPrefiltered  DebugKey = "prefiltered_urls"
+	KeySuggested    DebugKey = "suggested_urls"
+	KeySelected     DebugKey = "selected_urls"
+	KeyHallucinated DebugKey = "hallucinated"
+	KeyLLMData      DebugKey = "llm_data"
+)
+
 type TaskOptions struct {
 	Prompt string          `json:"prompt"`
 	Config json.RawMessage `json:"config"`
@@ -42,59 +71,6 @@ type TaskResult struct {
 	Error       error           `json:"error"`
 }
 
-type DebugStep struct {
-	AvailableURLs       []urls.ScrapedURL `json:"available_urls,omitzero"`
-	PrefilteredURLs     []urls.ScrapedURL `json:"prefiltered_urls,omitzero"`
-	SuggestedURLs       []urls.ScrapedURL `json:"suggested_urls,omitzero"`
-	Hallucinated        []string          `json:"hallucinated,omitzero"`
-	SelectedURLs        []urls.ScrapedURL `json:"selected_urls,omitzero"`
-	FilteredByRobots    []urls.ScrapedURL `json:"filtered_by_robots,omitzero"`
-	FilteredAsTraversed []urls.ScrapedURL `json:"filtered_as_traversed,omitzero"`
-	FilteredAsUseless   []urls.ScrapedURL `json:"filtered_as_useless,omitzero"`
-	FilteredAsNotParsed []urls.ScrapedURL `json:"filtered_as_not_parsed,omitzero"`
-	SelectURLPrompt     string            `json:"select_url_prompt,omitzero"`
-}
-
-func (d *DebugStep) AddFilteredByRobots(s urls.ScrapedURL) {
-	d.FilteredByRobots = append(d.FilteredByRobots, s)
-}
-
-func (d *DebugStep) AddFilteredAsTraversed(s urls.ScrapedURL) {
-	d.FilteredAsTraversed = append(d.FilteredAsTraversed, s)
-}
-
-func (d *DebugStep) AddFilteredAsUseless(s urls.ScrapedURL) {
-	d.FilteredAsUseless = append(d.FilteredAsUseless, s)
-}
-
-func (d *DebugStep) AddFilteredAsNotParsed(s urls.ScrapedURL) {
-	d.FilteredAsNotParsed = append(d.FilteredAsNotParsed, s)
-}
-
-func (d *DebugStep) AddAvailableURLs(
-	available map[urls.RawURL]urls.ScrapedURL,
-) {
-	urlSlice := slices.Collect(maps.Values(available))
-	d.AvailableURLs = append(d.AvailableURLs, urlSlice...)
-}
-
-func (d *DebugStep) AddSuggestedURLs(s []urls.ScrapedURL) {
-	d.SuggestedURLs = append(d.SuggestedURLs, s...)
-}
-
-func (d *DebugStep) AddPrefilteredURLs(s []urls.ScrapedURL) {
-	d.PrefilteredURLs = append(d.PrefilteredURLs, s...)
-}
-
-func (d *DebugStep) AddLLMData(s []urls.ScrapedURL, prompt string) {
-	d.SuggestedURLs = append(d.SuggestedURLs, s...)
-	d.SelectURLPrompt = prompt
-}
-
-func (d *DebugStep) AddSelectedURLs(s []urls.ScrapedURL) {
-	d.SelectedURLs = append(d.SelectedURLs, s...)
-}
-
 type Result struct {
 	Results       []TaskResult `json:"results,omitzero"`
 	ReducedResult TaskResult   `json:"reduced,omitzero"`
@@ -103,9 +79,9 @@ type Result struct {
 type ExecutorResponse struct {
 	Responses []ScrapeResponse `json:"responses"`
 	// Should only be set in case of internal executor error
-	Error           error        `json:"error"`
-	ExecutionResult Result       `json:"result,omitzero"`
-	DebugInfo       []*DebugStep `json:"debug,omitzero"`
+	Error           error       `json:"error"`
+	ExecutionResult Result      `json:"result,omitzero"`
+	DebugInfo       []DebugStep `json:"debug,omitzero"`
 }
 
 type LLMExecutionOptions struct {
