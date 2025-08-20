@@ -34,7 +34,7 @@ func TestValidationError(t *testing.T) {
 		t.Fatal(err.Error())
 	}
 	if resp.StatusCode != http.StatusBadRequest {
-		t.Fatalf("expected 000, got %d", resp.StatusCode)
+		t.Fatalf("expected 400, got %d", resp.StatusCode)
 	}
 }
 
