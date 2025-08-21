@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"crawler/pkg/models"
+	"crawler/internal/cache"
 
 	"github.com/temoto/robotstxt"
 	"resty.dev/v3"
@@ -26,8 +26,8 @@ type RobotsCheckResult struct {
 }
 
 type RobotsCache interface {
-	UpsertRobots(data models.CachedRobots) error
-	GetRobots(url *url.URL) (*models.CacheEntry[models.CachedRobots], error)
+	UpsertRobots(data cache.CachedRobots) error
+	GetRobots(url *url.URL) (*cache.CacheEntry[cache.CachedRobots], error)
 }
 
 type RobotsTxtChecker struct {
@@ -57,7 +57,7 @@ var (
 
 func (c *RobotsTxtChecker) tryCache(
 	url *url.URL,
-) (*models.CachedRobots, error) {
+) (*cache.CachedRobots, error) {
 	if !c.enableCache {
 		return nil, ErrCacheIsNotAvailable
 	}

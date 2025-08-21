@@ -6,7 +6,7 @@ package noop
 import (
 	"net/url"
 
-	"crawler/pkg/models"
+	"crawler/internal/cache"
 )
 
 type NoopPageCache struct{}
@@ -18,13 +18,13 @@ func NewNoopPageCache() *NoopPageCache {
 func (nc *NoopPageCache) GetWebpage(
 	url *url.URL,
 	pageType string,
-) (*models.CacheEntry[models.CachedWebpage], error) {
+) (*cache.CacheEntry[cache.CachedWebpage], error) {
 	return nil, nil
 }
 
 func (nc *NoopPageCache) UpsertWebpage(
 	url *url.URL,
-	data models.CachedWebpage,
+	data cache.CachedWebpage,
 ) error {
 	return nil
 }
@@ -37,10 +37,10 @@ func NewNoopRobotsCache() *NoopRobotsCache {
 
 func (nc *NoopRobotsCache) GetRobots(
 	url *url.URL,
-) (*models.CacheEntry[models.CachedRobots], error) {
+) (*cache.CacheEntry[cache.CachedRobots], error) {
 	return nil, nil
 }
 
-func (nc *NoopRobotsCache) UpsertRobots(data models.CachedRobots) error {
+func (nc *NoopRobotsCache) UpsertRobots(data cache.CachedRobots) error {
 	return nil
 }

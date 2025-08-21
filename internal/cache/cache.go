@@ -1,4 +1,4 @@
-package models
+package cache
 
 import (
 	"net/http"
@@ -7,7 +7,7 @@ import (
 )
 
 type CacheEntry[T any] struct {
-	Id           string    `json:"cache_key"     bson:"_id,omitempty"`
+	ID           string    `json:"cache_key"     bson:"_id,omitempty"`
 	LastModified time.Time `json:"last_modified" bson:"last_modified,omitempty"`
 	Data         T         `json:"-"             bson:"data,omitempty"`
 
@@ -17,7 +17,7 @@ type CacheEntry[T any] struct {
 }
 
 type CachedWebpage struct {
-	Url            string      `bson:"url,omitempty"`
+	URL            string      `bson:"url,omitempty"`
 	Content        []byte      `bson:"content,omitempty"`
 	StatusCode     *int16      `bson:"status_code,omitempty"`
 	Certificate    []byte      `bson:"certificate,omitempty"`
@@ -32,6 +32,6 @@ type CachedWebpage struct {
 }
 
 type CachedRobots struct {
-	Url     *url.URL `bson:"url,omitempty"`
+	URL     *url.URL `bson:"url,omitempty"`
 	Content string   `bson:"content,omitempty"`
 }
