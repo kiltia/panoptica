@@ -7,7 +7,7 @@ import (
 	ep "crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -16,12 +16,12 @@ import (
 
 func GetSingleRequest(
 	channels *ep.ChannelState,
-) func(*gin.Context, *models.ExecutorRequest) (*models.ExecutorResponse, error) {
-	return func(c *gin.Context, in *models.ExecutorRequest) (*models.ExecutorResponse, error) {
+) func(*gin.Context, *executor.ExecutorRequest) (*executor.ExecutorResponse, error) {
+	return func(c *gin.Context, in *executor.ExecutorRequest) (*executor.ExecutorResponse, error) {
 		ctx := c.Request.Context()
 		otelzap.Ctx(ctx).Debug("Handling new parse request")
 
-		in.ExecutionMode = models.StrategySingle
+		in.ExecutionMode = executor.StrategySingle
 
 		return submitAndWait(channels, c, in)
 	}
@@ -29,14 +29,14 @@ func GetSingleRequest(
 
 func GetWebVerificationRequest(
 	channels *ep.ChannelState,
-) func(*gin.Context, *models.WebVerificationRequest) (*models.ExecutorResponse, error) {
-	return func(c *gin.Context, in *models.WebVerificationRequest) (*models.ExecutorResponse, error) {
+) func(*gin.Context, *executor.WebVerificationRequest) (*executor.ExecutorResponse, error) {
+	return func(c *gin.Context, in *executor.WebVerificationRequest) (*executor.ExecutorResponse, error) {
 		ctx := c.Request.Context()
 		otelzap.S().
 			Ctx(ctx).
 			Debugw("Handling new WV parse request", "request", in)
 
-		in.ExecutionMode = models.StrategyWV
+		in.ExecutionMode = executor.StrategyWV
 
 		return submitAndWait(channels, c, in)
 	}
@@ -44,8 +44,8 @@ func GetWebVerificationRequest(
 
 func PostLLMRequest(
 	channels *ep.ChannelState,
-) func(*gin.Context, *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
-	return func(c *gin.Context, in *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
+) func(*gin.Context, *executor.LLMExecutorRequest) (*executor.ExecutorResponse, error) {
+	return func(c *gin.Context, in *executor.LLMExecutorRequest) (*executor.ExecutorResponse, error) {
 		ctx := c.Request.Context()
 		otelzap.Ctx(ctx).Debug("Handling new parse request")
 
@@ -82,7 +82,7 @@ func PostLLMRequest(
 			}
 		}
 
-		in.ExecutionMode = models.StrategyLLM
+		in.ExecutionMode = executor.StrategyLLM
 
 		return submitAndWait(channels, c, in)
 	}
@@ -91,10 +91,10 @@ func PostLLMRequest(
 func submitAndWait(
 	channels *ep.ChannelState,
 	c *gin.Context,
-	request models.Request,
-) (*models.ExecutorResponse, error) {
+	request executor.Request,
+) (*executor.ExecutorResponse, error) {
 	ctx := c.Request.Context()
-	handlerCh := make(chan models.ExecutorResponse)
+	handlerCh := make(chan executor.ExecutorResponse)
 
 	baseRequest := request.GetBaseRequest()
 	if request.GetBaseRequest().Polite {

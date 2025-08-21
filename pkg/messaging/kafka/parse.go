@@ -1,3 +1,4 @@
+// Package kafka contains kafka-related logic.
 package kafka
 
 import (

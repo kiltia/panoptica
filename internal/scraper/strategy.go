@@ -1,22 +1,13 @@
 package scraper
 
 import (
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 )
 
 // Interface for all fetching strategies to implement.
 type FetchStrategy interface {
 	Do(
 		url string,
-		opts FetchOptions,
-	) (models.FetcherResult, error)
-}
-
-type FetchOptions struct {
-	Url                   string
-	Strat                 models.HeadlessStrategy
-	HeadlessRandomPercent int
-	ForceRefresh          bool
-	SkipRobotsCheck       bool
-	UrlParser             models.ContentParserType
+		opts scraper.FetchOptions,
+	) (scraper.FetcherResult, error)
 }

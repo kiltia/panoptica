@@ -8,7 +8,8 @@ import (
 	"crawler/internal/executor/messaging"
 	"crawler/internal/executor/state"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
+	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
 
 	"github.com/google/uuid"
@@ -25,8 +26,8 @@ func (ep *EventProcessor) handlePubsubMessage(
 	ctx context.Context,
 	msg []byte,
 	requestID uuid.UUID,
-) (*models.ScrapeResponse, error) {
-	resp := models.ScrapeResponse{}
+) (*scraper.ScrapeResponse, error) {
+	resp := scraper.ScrapeResponse{}
 	otelzap.S().
 		Ctx(ctx).
 		Debugw("Got message from pubsub", "message", string(msg))
@@ -56,7 +57,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 	}
 	otelzap.Ctx(ctx).Debug("Handler got response from storage provider")
 
-	return models.ParseResponse(body)
+	return scraper.ParseResponse(body)
 }
 
 func (ep *EventProcessor) handleScraperResponse(
@@ -132,7 +133,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		}
 	}()
 
-	var body models.ScrapeRequest
+	var body scraper.ScrapeRequest
 
 	rawBody, err := ep.state.GetRequestBody(ctx, event.RequestID)
 	if err != nil {
@@ -243,7 +244,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	ctx context.Context,
 	event messaging.IncomingRequestEvent,
 	handlerFunc ExecutionHandler,
-) models.ExecutorResponse {
+) executor.ExecutorResponse {
 	tracer := otel.Tracer("executor.eventprocessing")
 	ctx, span := tracer.Start(ctx, "EventProcessor.handleIncomingRequest",
 		trace.WithAttributes(
@@ -259,20 +260,20 @@ func (ep *EventProcessor) handleIncomingRequest(
 	baseRequest := event.Request.GetBaseRequest()
 	baseRequest.ParsedURL, err = urls.ParseRawURL(baseRequest.URL)
 	if err != nil {
-		return models.ExecutorResponse{Error: err}
+		return executor.ExecutorResponse{Error: err}
 	}
 
 	event.Domain = urls.ExtractDomain(*baseRequest.ParsedURL)
 
 	serialized, err := json.Marshal(event.Request)
 	if err != nil {
-		return models.ExecutorResponse{Error: err}
+		return executor.ExecutorResponse{Error: err}
 	}
 
 	if err := ep.state.SaveRequestBody(
 		ctx, event.RequestID, serialized, event.Domain,
 	); err != nil {
-		return models.ExecutorResponse{Error: err}
+		return executor.ExecutorResponse{Error: err}
 	} else {
 		otelzap.S().Ctx(ctx).Debugw("Request body is saved", "body_size", len(serialized))
 	}
@@ -292,7 +293,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 func fetchRobotsTxt(
 	httpClient *resty.Client,
 	ctx context.Context,
-	request models.Request,
+	request executor.Request,
 ) *robotstxt.RobotsData {
 	if request.ShouldSkipRobotsCheck() {
 		return &robotstxt.RobotsData{}

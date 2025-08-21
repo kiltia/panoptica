@@ -6,7 +6,7 @@ import (
 
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
 	"crawler/pkg/urls"
 	"crawler/pkg/util/channels"
 
@@ -83,12 +83,12 @@ func (ep *EventProcessor) scheduleScraperRequest(
 func (ep *EventProcessor) createResponseStream(
 	ctx context.Context,
 	urls []urls.ScrapedURL,
-	r models.MapReduceRequest,
+	r executor.MapReduceRequest,
 	domain string,
-) (<-chan models.ExecutorResponse, error) {
-	chs := make([]chan models.ExecutorResponse, len(urls))
+) (<-chan executor.ExecutorResponse, error) {
+	chs := make([]chan executor.ExecutorResponse, len(urls))
 	for i := range chs {
-		chs[i] = make(chan models.ExecutorResponse)
+		chs[i] = make(chan executor.ExecutorResponse)
 	}
 
 	for i, url := range urls {

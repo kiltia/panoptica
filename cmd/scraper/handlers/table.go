@@ -3,9 +3,8 @@ package handlers
 import (
 	"context"
 
-	"crawler/internal/scraper"
 	"crawler/internal/scraper/state"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 
 	"github.com/gin-gonic/gin"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
@@ -13,14 +12,14 @@ import (
 
 func GetTable(
 	c *gin.Context,
-	in *models.TableRequest,
-) (*models.TableResponse, error) {
+	in *scraper.TableRequest,
+) (*scraper.TableResponse, error) {
 	ctx := c.Request.Context()
-	out := &models.TableResponse{}
+	out := &scraper.TableResponse{}
 	out.AddRequestData(in)
 
 	opts := scraper.FetchOptions{
-		Url:             in.URL,
+		URL:             in.URL,
 		Strat:           in.HeadlessStrategy,
 		ForceRefresh:    in.ForceRefresh,
 		SkipRobotsCheck: in.SkipRobotsCheck,
@@ -50,10 +49,10 @@ func GetTable(
 
 func parseTableData(
 	ctx context.Context,
-	data models.FetcherResult,
+	data scraper.FetcherResult,
 	classNames []string,
 	unwrapLinks bool,
-) (parsed models.TableParseData, err error) {
+) (parsed scraper.TableParseData, err error) {
 	parsed, err = state.AppState.Scraper.ParseTables(
 		ctx,
 		data,

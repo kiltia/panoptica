@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/url"
 
-	"crawler/internal/cache"
 	"crawler/internal/mongodb"
 	"crawler/internal/noop"
+	"crawler/pkg/cache"
 	"crawler/pkg/robots"
 )
 

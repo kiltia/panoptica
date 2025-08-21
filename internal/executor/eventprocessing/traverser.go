@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
+	"crawler/pkg/executor/debug"
+	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
 	urlfilter "crawler/pkg/urls/filter"
 
@@ -45,15 +47,15 @@ type TraversalConfig struct {
 	Depth            int
 	StableURLs       bool // Whether to apply stable sorting for deterministic results
 	URLHardLimit     int
-	HeadlessStrategy models.HeadlessStrategy
-	Request          models.MapReduceRequest
+	HeadlessStrategy scraper.HeadlessStrategy
+	Request          executor.MapReduceRequest
 	EnableDebug      bool
 }
 
 // TraversalResult contains the results of page traversal
 type TraversalResult struct {
 	TraversedPages TraversedPages
-	DebugSteps     []models.DebugStep
+	DebugSteps     []debug.DebugStep
 	Error          error
 }
 
@@ -159,7 +161,7 @@ func (pt *PageTraverser) processDepthLevel(
 	availableURLs = pt.preprocess(availableURLs, config.StableURLs)
 	debugCollector.Add(
 		depth,
-		models.KeyAvailable,
+		debug.KeyAvailable,
 		slices.Collect(maps.Values(foundURLs))...)
 
 	otelzap.S().Ctx(ctx).Debugw(
@@ -175,7 +177,7 @@ func (pt *PageTraverser) processDepthLevel(
 		traversedPages,
 		filter,
 	)
-	debugCollector.Add(depth, models.KeyPrefiltered, filteredURLs...)
+	debugCollector.Add(depth, debug.KeyPrefiltered, filteredURLs...)
 	if err != nil {
 		return depthProcessingResult{Error: err}
 	}
@@ -195,7 +197,7 @@ func (pt *PageTraverser) processDepthLevel(
 		config.StableURLs,
 		config.URLHardLimit,
 	)
-	debugCollector.Add(depth, models.KeySuggested, selectedURLs...)
+	debugCollector.Add(depth, debug.KeySuggested, selectedURLs...)
 	if err != nil {
 		return depthProcessingResult{Error: err}
 	}
@@ -208,7 +210,7 @@ func (pt *PageTraverser) processDepthLevel(
 	if err != nil {
 		return depthProcessingResult{Error: err}
 	}
-	debugCollector.Add(depth, models.KeySelected, selectedURLs...)
+	debugCollector.Add(depth, debug.KeySelected, selectedURLs...)
 
 	if len(selectedURLs) == 0 {
 		return depthProcessingResult{
@@ -345,14 +347,14 @@ func (pt *PageTraverser) processRequests(
 			r.MainPage = true
 		}
 
-		if _, ok := traversedPages[r.FinalUrl]; !ok {
-			traversedPages[r.FinalUrl] = r
+		if _, ok := traversedPages[r.FinalURL]; !ok {
+			traversedPages[r.FinalURL] = r
 		} else {
-			otelzap.S().Ctx(ctx).Warnw("Duplicate response", "url", r.FinalUrl)
+			otelzap.S().Ctx(ctx).Warnw("Duplicate response", "url", r.FinalURL)
 		}
 
 		// Extract URLs for next iteration
-		for _, u := range r.Parsed.Urls {
+		for _, u := range r.HTMLData.Urls {
 			nextFoundURLs[u.ResolvedURL] = u
 		}
 	}
@@ -367,14 +369,14 @@ func (pt *PageTraverser) processRequests(
 }
 
 func (pt *PageTraverser) handleMainPage(
-	response models.ScrapeResponse,
+	response scraper.ScrapeResponse,
 	filter *urlfilter.BaseScraperFilter,
 ) error {
 	if response.Error != nil {
 		return nil // Allow main page errors to be handled by caller
 	}
 
-	mainPage, parseErr := urls.ParseRawURL(response.FinalUrl)
+	mainPage, parseErr := urls.ParseRawURL(response.FinalURL)
 	if parseErr != nil {
 		return errors.New(
 			errors.ErrorTypeUnexpected,
@@ -417,13 +419,13 @@ func (wv *WebVerificationStrategy) SelectURLs(
 // LLMStrategy implements URLSelectionStrategy for LLM-based selection
 type LLMStrategy struct {
 	llmProcessor  LLMProcessor
-	request       *models.LLMExecutorRequest
+	request       *executor.LLMExecutorRequest
 	maxUsefulUrls int
 }
 
 func NewLLMStrategy(
 	llmProcessor LLMProcessor,
-	request *models.LLMExecutorRequest,
+	request *executor.LLMExecutorRequest,
 	maxUsefulUrls int,
 ) *LLMStrategy {
 	return &LLMStrategy{
@@ -462,7 +464,7 @@ func (llm *LLMStrategy) SelectURLs(
 	}
 
 	debugCollector.AddLLMData(depth, prompt)
-	debugCollector.Add(depth, models.KeySelected, selectedURLs...)
+	debugCollector.Add(depth, debug.KeySelected, selectedURLs...)
 
 	// Apply post-LLM filtering to ensure LLM didn't add unexpected URLs
 	selectedURLs, err = filter.Filter(

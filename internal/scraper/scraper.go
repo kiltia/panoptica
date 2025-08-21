@@ -1,27 +1,32 @@
+// Package scraper contains internal structs and methods related to Scraper.
 package scraper
 
 import (
 	"context"
 	"io"
+	"net/http"
 	"net/url"
 	"strings"
 
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/parser"
-	"crawler/pkg/models"
+	"crawler/pkg/cache"
+	"crawler/pkg/cert"
+	"crawler/pkg/scraper"
 
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+	"resty.dev/v3"
 )
 
 type PageScraper interface {
 	Do(
 		ctx context.Context,
 		url *url.URL,
-		opts FetchOptions,
-	) (models.FetcherResult, error)
+		opts scraper.FetchOptions,
+	) (scraper.FetcherResult, error)
 	Close()
 }
 
@@ -72,8 +77,8 @@ func NewScraper(
 func (f *Scraper) Fetch(
 	ctx context.Context,
 	url *url.URL,
-	opts FetchOptions,
-) (data models.FetcherResult, err error) {
+	opts scraper.FetchOptions,
+) (data scraper.FetcherResult, err error) {
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "Fetcher.Fetch",
 		trace.WithAttributes(
@@ -95,9 +100,9 @@ func (f *Scraper) Fetch(
 	}()
 
 	switch opts.Strat {
-	case models.HeadlessStrategyTrue:
+	case scraper.HeadlessStrategyTrue:
 		data, err = f.headless.Do(ctx, url, opts)
-	case models.HeadlessStrategyFalse:
+	case scraper.HeadlessStrategyFalse:
 		data, err = f.simple.Do(ctx, url, opts)
 	default:
 		otelzap.Ctx(ctx).
@@ -109,16 +114,16 @@ func (f *Scraper) Fetch(
 
 func (s *Scraper) Parse(
 	ctx context.Context,
-	data models.FetcherResult,
-	parser models.ContentParserType,
+	data scraper.FetcherResult,
+	parser scraper.ContentParserType,
 	parseMarkdown bool,
 	parseEmails bool,
-) (parsed models.ParserResult, err error) {
+) (parsed scraper.ParserResult, err error) {
 	return s.parser.FullParse(
 		ctx,
 		io.NopCloser(strings.NewReader(*data.Content)),
 		data.Certificate,
-		data.URL,
+		data.FinalURL,
 		parser,
 		parseMarkdown,
 		parseEmails,
@@ -127,10 +132,10 @@ func (s *Scraper) Parse(
 
 func (s *Scraper) ParseTables(
 	ctx context.Context,
-	data models.FetcherResult,
+	data scraper.FetcherResult,
 	classNames []string,
 	unwrapLinks bool,
-) (parsed models.TableParseData, err error) {
+) (parsed scraper.TableParseData, err error) {
 	return s.parser.ParseTables(
 		ctx,
 		io.NopCloser(strings.NewReader(*data.Content)),
@@ -143,5 +148,104 @@ func (s *Scraper) ParseTables(
 func (f *Scraper) Close() {
 	if f.cfg.EnableHeadless {
 		f.headless.Close()
+	}
+}
+
+type ParserResult struct {
+	HTMLData        scraper.HTMLData
+	CertificateInfo *cert.CertificateInfo
+}
+
+type TableParseData struct {
+	ParsedTables []scraper.ParsedTable
+}
+
+// Represents data that has been gathered as a result
+// of the fetching process.
+type FetcherResult struct {
+	Cache          *cache.CacheEntry[cache.CachedWebpage]
+	Content        *string `validate:"required"`
+	StatusCode     *int16  `validate:"required"`
+	Certificate    []byte
+	Redirects      []string    `validate:"required"`
+	URL            string      `validate:"required"`
+	ResponseSize   *int64      `validate:"required"`
+	ResponseTime   *float64    `validate:"required"`
+	Headers        http.Header `validate:"required"`
+	HeadlessUsed   bool
+	RequestHeaders http.Header `validate:"required"`
+	Encoding       string      `validate:"required"`
+	UserAgent      string      `validate:"required"`
+}
+
+func (fd *FetcherResult) CanBeParsed() bool {
+	return fd.StatusCode != nil && *fd.StatusCode != 0
+}
+
+func FetcherResultFromCached(
+	cacheEntry *cache.CacheEntry[cache.CachedWebpage],
+) FetcherResult {
+	data := cacheEntry.Data
+	c := string(data.Content)
+	return FetcherResult{
+		URL:            data.URL,
+		Content:        &c,
+		StatusCode:     data.StatusCode,
+		Certificate:    data.Certificate,
+		Redirects:      data.Redirects,
+		ResponseSize:   data.ResponseSize,
+		ResponseTime:   data.ResponseTime,
+		Headers:        data.Headers,
+		HeadlessUsed:   data.HeadlessUsed,
+		RequestHeaders: data.RequestHeaders,
+		Encoding:       data.Encoding,
+		UserAgent:      data.UserAgent,
+		Cache:          cacheEntry,
+	}
+}
+
+func FetcherResultFromResponse(
+	resp *resty.Response,
+) FetcherResult {
+	var certData []byte
+	if resp.RawResponse.TLS != nil &&
+		len(resp.RawResponse.TLS.PeerCertificates) > 0 {
+		certData = resp.RawResponse.TLS.PeerCertificates[0].Raw
+	}
+
+	status := int16(resp.StatusCode())
+	size := resp.Size()
+	time := resp.Duration().Seconds()
+	content := resp.String()
+
+	return FetcherResult{
+		Headers:        resp.Header(),
+		StatusCode:     &status,
+		URL:            resp.Request.URL,
+		ResponseSize:   &size,
+		ResponseTime:   &time,
+		Content:        &content,
+		Certificate:    certData,
+		RequestHeaders: resp.Request.Header,
+		Encoding:       resp.Header().Get("Content-Encoding"),
+		UserAgent:      resp.Header().Get("User-Agent"),
+	}
+}
+
+func (fd FetcherResult) ToCached() cache.CachedWebpage {
+	c := []byte(*fd.Content)
+	return cache.CachedWebpage{
+		URL:            fd.URL,
+		Content:        c,
+		StatusCode:     fd.StatusCode,
+		Certificate:    fd.Certificate,
+		Redirects:      fd.Redirects,
+		ResponseSize:   fd.ResponseSize,
+		ResponseTime:   fd.ResponseTime,
+		Headers:        fd.Headers,
+		HeadlessUsed:   fd.HeadlessUsed,
+		RequestHeaders: fd.RequestHeaders,
+		UserAgent:      fd.UserAgent,
+		Encoding:       fd.Encoding,
 	}
 }

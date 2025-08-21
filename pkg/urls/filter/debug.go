@@ -1,7 +1,7 @@
 package urlfilter
 
 import (
-	"crawler/pkg/models"
+	"crawler/pkg/executor/debug"
 	"crawler/pkg/urls"
 )
 
@@ -9,15 +9,15 @@ type DebugKey string
 
 // DebugCollector manages all debug steps and actually collects debug information
 type DebugCollector struct {
-	steps   []models.DebugStep
+	steps   []debug.DebugStep
 	collect bool
 }
 
 // NewDebugCollector construct new DebugCollector
 func NewDebugCollector(collect bool, depth int) DebugCollector {
-	steps := make([]models.DebugStep, depth)
+	steps := make([]debug.DebugStep, depth)
 	for i := range steps {
-		steps[i] = make(map[models.DebugKey]any)
+		steps[i] = make(map[debug.DebugKey]any)
 	}
 	return DebugCollector{
 		steps:   steps,
@@ -25,13 +25,13 @@ func NewDebugCollector(collect bool, depth int) DebugCollector {
 	}
 }
 
-func (r *DebugCollector) GetSteps() []models.DebugStep {
+func (r *DebugCollector) GetSteps() []debug.DebugStep {
 	return r.steps
 }
 
 func (r *DebugCollector) Add(
 	depth int,
-	key models.DebugKey,
+	key debug.DebugKey,
 	urls ...urls.ScrapedURL,
 ) {
 	if !r.collect {

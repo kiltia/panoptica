@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"crawler/internal/executor/messaging"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
 
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
@@ -146,7 +146,7 @@ func (ep *EventProcessor) incomingRequestProcessor(
 
 				procCtx, cancel := context.WithCancel(procCtx)
 				defer cancel()
-				var r models.ExecutorResponse
+				var r executor.ExecutorResponse
 				defer close(ev.CallbackCh)
 				defer func() {
 					ev.CallbackCh <- r

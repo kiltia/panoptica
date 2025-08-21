@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"crawler/internal/cache"
+	"crawler/pkg/cache"
 
 	"github.com/temoto/robotstxt"
 	"resty.dev/v3"
@@ -37,7 +37,7 @@ type RobotsTxtChecker struct {
 	cache       RobotsCache
 }
 
-func NewRobotsTxtChecker(
+func New(
 	skipCheck bool,
 	enableCache bool,
 	cache RobotsCache,
@@ -71,6 +71,8 @@ func (c *RobotsTxtChecker) tryCache(
 	return nil, nil
 }
 
+// CheckRobotsTxt checks robots.txt for the given [url] and [header].
+//
 // NOTE(evgenymng, nrydanov): this entire logic should (probably?) be moved to
 // the executor.
 //

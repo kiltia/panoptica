@@ -4,7 +4,7 @@ package messaging
 import (
 	"time"
 
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
 
 	"github.com/google/uuid"
 )
@@ -23,10 +23,10 @@ type ScraperResponseEvent struct {
 }
 
 type IncomingRequestEvent struct {
-	RequestID  uuid.UUID                    `json:"request_id"`
-	Domain     string                       `json:"-"`
-	Request    models.Request               `json:"request"`
-	CallbackCh chan models.ExecutorResponse `json:"-"`
+	RequestID  uuid.UUID                      `json:"request_id"`
+	Domain     string                         `json:"-"`
+	Request    executor.Request               `json:"request"`
+	CallbackCh chan executor.ExecutorResponse `json:"-"`
 }
 
 type ScraperRequestEvent struct {

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
 	"crawler/pkg/urls"
 
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
@@ -179,7 +179,7 @@ func (gp *GeminiProcessor) Process(
 	model string,
 	generateConfig json.RawMessage,
 	content string,
-) (models.LLMResponse, string, error) {
+) (executor.LLMResponse, string, error) {
 	tracer := otel.Tracer("executor.llm")
 	ctx, span := tracer.Start(ctx, "Process",
 		trace.WithAttributes(
@@ -195,7 +195,7 @@ func (gp *GeminiProcessor) Process(
 		span.RecordError(err)
 		otelzap.S().Ctx(ctx).
 			Errorw("Error while parsing prompt into Go template", "error", err)
-		return models.LLMResponse{}, "", err
+		return executor.LLMResponse{}, "", err
 	}
 
 	parsedConfig, err := gp.deserializeConfig(generateConfig)
@@ -216,7 +216,7 @@ func (gp *GeminiProcessor) Process(
 
 	var result bytes.Buffer
 	if err = tmpl.Execute(&result, data{Content: string(content)}); err != nil {
-		return models.LLMResponse{}, "", fmt.Errorf(
+		return executor.LLMResponse{}, "", fmt.Errorf(
 			"error while executing template: %w",
 			err,
 		)
@@ -235,7 +235,7 @@ func (gp *GeminiProcessor) Process(
 	if err != nil {
 		otelzap.S().Ctx(ctx).
 			Errorw("Error while generating content using Gemini", "error", err)
-		return models.LLMResponse{}, processed, err
+		return executor.LLMResponse{}, processed, err
 	}
 
 	var text []byte
@@ -243,7 +243,7 @@ func (gp *GeminiProcessor) Process(
 		text = append(text, parts.Text...)
 	}
 	if json.Valid(text) {
-		return models.LLMResponse(text), processed, nil
+		return executor.LLMResponse(text), processed, nil
 	} else {
 		return text, processed, errors.New(
 			errors.ErrorTypeComponent,

@@ -6,8 +6,9 @@ import (
 	"fmt"
 	"net/url"
 
+	"crawler/pkg/executor/debug"
 	"crawler/pkg/headers"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
 	"crawler/pkg/util/functools"
 
@@ -15,20 +16,20 @@ import (
 	"github.com/temoto/robotstxt"
 )
 
-type TraversedPages = map[urls.RawURL]models.ScrapeResponse
+type TraversedPages = map[urls.RawURL]scraper.ScrapeResponse
 
 type BaseScraperFilter struct {
 	bloomFilter    *bloom.BloomFilter
 	robots         robotstxt.RobotsData
-	strategy       models.HeadlessStrategy
+	strategy       scraper.HeadlessStrategy
 	mainPageURL    *url.URL
-	debugInfo      map[models.DebugKey]any
+	debugInfo      map[debug.DebugKey]any
 	debugCollector DebugCollector
 }
 
 func NewBaseScraperFilter(
 	robots robotstxt.RobotsData,
-	strategy models.HeadlessStrategy,
+	strategy scraper.HeadlessStrategy,
 	debugCollector DebugCollector,
 ) BaseScraperFilter {
 	bloomFilter := bloom.NewWithEstimates(100000, 0.01)
@@ -36,7 +37,7 @@ func NewBaseScraperFilter(
 		bloomFilter:    bloomFilter,
 		robots:         robots,
 		strategy:       strategy,
-		debugInfo:      make(map[models.DebugKey]any),
+		debugInfo:      make(map[debug.DebugKey]any),
 		debugCollector: debugCollector,
 	}
 }
@@ -63,7 +64,7 @@ func (f *BaseScraperFilter) Filter(
 		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
 			ok := urls.IsUseful(scraped, *mainPage)
 			if !ok {
-				f.debugCollector.Add(depth, models.KeyUseless, scraped)
+				f.debugCollector.Add(depth, debug.KeyUseless, scraped)
 			}
 			return ok
 		},
@@ -75,14 +76,14 @@ func (f *BaseScraperFilter) Filter(
 			)
 			ok := robotsOk && err == nil
 			if !ok {
-				f.debugCollector.Add(depth, models.KeyRobots, scraped)
+				f.debugCollector.Add(depth, debug.KeyRobots, scraped)
 			}
 			return ok
 		},
 		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
 			_, exists := traversedPages[scraped.ResolvedURL]
 			if exists {
-				f.debugCollector.Add(depth, models.KeyTraversed, scraped)
+				f.debugCollector.Add(depth, debug.KeyTraversed, scraped)
 			}
 			return !exists
 		},
@@ -90,14 +91,14 @@ func (f *BaseScraperFilter) Filter(
 			_, err := urls.ParseRawURL(scraped.ResolvedURL)
 			ok := err == nil && scraped.ResolvedURL != ""
 			if !ok {
-				f.debugCollector.Add(depth, models.KeyNotParsed, scraped)
+				f.debugCollector.Add(depth, debug.KeyNotParsed, scraped)
 			}
 			return ok
 		},
 		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
 			present := f.bloomFilter.Test([]byte(scraped.ResolvedURL))
 			if !present {
-				f.debugCollector.Add(depth, models.KeyHallucinated, scraped)
+				f.debugCollector.Add(depth, debug.KeyHallucinated, scraped)
 			}
 			return present
 		},
@@ -127,7 +128,7 @@ func (f *BaseScraperFilter) filter(
 func checkRobotsTxt(
 	robotsData robotstxt.RobotsData,
 	requestURL string,
-	headlessStrategy models.HeadlessStrategy,
+	headlessStrategy scraper.HeadlessStrategy,
 ) (bool, error) {
 	var path string
 	link, err := urls.ParseRawURL(requestURL)
@@ -141,11 +142,11 @@ func checkRobotsTxt(
 	headlessAllowed := headlessGroup == nil || headlessGroup.Test(path)
 	simpleAllowed := simpleGroup == nil || simpleGroup.Test(path)
 	switch headlessStrategy {
-	case models.HeadlessStrategySmart:
+	case scraper.HeadlessStrategySmart:
 		return simpleAllowed && headlessAllowed, nil
-	case models.HeadlessStrategyTrue:
+	case scraper.HeadlessStrategyTrue:
 		return headlessAllowed, nil
-	case models.HeadlessStrategyFalse:
+	case scraper.HeadlessStrategyFalse:
 		return simpleAllowed, nil
 	default:
 		return false, errors.New("unexpected headless strategy")

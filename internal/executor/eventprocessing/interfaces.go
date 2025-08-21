@@ -10,7 +10,7 @@ import (
 	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
 	"crawler/internal/executor/taskexecutor"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
 
 	"github.com/google/uuid"
@@ -185,7 +185,7 @@ type TaskExecutor interface {
 		state RequestStateProvider,
 		ctx context.Context,
 		r messaging.ScraperRequestEvent,
-		body models.ScrapeRequest,
+		body scraper.ScrapeRequest,
 	) ([]byte, error)
 }
 

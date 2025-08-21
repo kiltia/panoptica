@@ -1,8 +1,10 @@
-package models
+// Package scraper contains public structs and functions related to Scraper.
+package scraper
 
 import (
 	"fmt"
 
+	"crawler/pkg/cert"
 	"crawler/pkg/errors"
 )
 
@@ -12,10 +14,10 @@ type Metadata interface {
 	QueryParams() []any
 }
 
-// Per-URL metadata that gets printed to logs whenever request finishes.
-type UrlMetadata struct {
-	OriginalUrl     string           `json:"original_url"`
-	FinalUrl        string           `json:"final_url"`
+// URLMetadata contains per-URL metadata that gets pushed to logs whenever request finishes.
+type URLMetadata struct {
+	OriginalURL     string           `json:"original_url"`
+	FinalURL        string           `json:"final_url"`
 	Status          *int16           `json:"status"`
 	ResponseSize    *int64           `json:"response_size"`
 	ResponseTime    *float64         `json:"response_time"`
@@ -23,10 +25,10 @@ type UrlMetadata struct {
 	ErrorType       errors.ErrorType `json:"error_type"`
 	ErrorCode       errors.ErrorCode `json:"error_code"`
 	HeadlessUsed    bool             `json:"headless_used"`
-	HtmlTitle       string           `json:"html_title"`
-	UrlCount        int              `json:"url_count"`
+	HTMLTitle       string           `json:"html_title"`
+	URLCount        int              `json:"url_count"`
 	RedirectChain   []string         `json:"redirect_chain"`
-	TriedUrlOptions []string         `json:"tried_url_options"`
+	TriedURLOptions []string         `json:"tried_url_options"`
 	Instagram       []string         `json:"instagram"`
 	LinkedIn        []string         `json:"linkedin"`
 	Facebook        []string         `json:"facebook"`
@@ -50,32 +52,32 @@ const urlInsertQuery = `
     )
 `
 
-func (md UrlMetadata) GetTable() string {
+func (md URLMetadata) GetTable() string {
 	return "url_metadata"
 }
 
-func (md UrlMetadata) InsertQuery() string {
+func (md URLMetadata) InsertQuery() string {
 	return fmt.Sprintf(
 		urlInsertQuery,
 		md.GetTable(),
 	)
 }
 
-func (md UrlMetadata) QueryParams() []any {
+func (md URLMetadata) QueryParams() []any {
 	return []any{
-		md.OriginalUrl, md.FinalUrl, md.Status, md.ResponseSize,
+		md.OriginalURL, md.FinalURL, md.Status, md.ResponseSize,
 		md.ResponseTime, md.ErrorReason, md.ErrorType, md.ErrorCode,
-		md.HeadlessUsed, md.HtmlTitle, md.UrlCount, md.RedirectChain,
-		md.TriedUrlOptions, md.Instagram, md.LinkedIn, md.Facebook,
+		md.HeadlessUsed, md.HTMLTitle, md.URLCount, md.RedirectChain,
+		md.TriedURLOptions, md.Instagram, md.LinkedIn, md.Facebook,
 		md.YouTube, md.Twitter, md.Pinterest, md.TikTok,
 	}
 }
 
-// Per-domain metadata that gets printed to logs whenever request finishes.
+// DomainMetadata is per-domain metadata that gets pushed to logs whenever request finishes.
 type DomainMetadata struct {
-	Domain      string           `json:"domain"`
-	RobotsTxt   string           `json:"robots_txt"`
-	Certificate *CertificateInfo `json:"certificate"`
+	Domain      string                `json:"domain"`
+	RobotsTxt   string                `json:"robots_txt"`
+	Certificate *cert.CertificateInfo `json:"certificate"`
 }
 
 const domainInsertQuery = `
@@ -144,7 +146,7 @@ func (md DomainMetadata) QueryParams() []any {
 		md.Certificate.Subject.PostalCode,
 		md.Certificate.Subject.Other,
 		md.Certificate.Subject.Duplicated,
-		md.Certificate.AltNameDns,
+		md.Certificate.AltNameDNS,
 		md.Certificate.AltNameOther,
 	}...)
 	return fields

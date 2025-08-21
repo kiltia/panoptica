@@ -9,7 +9,7 @@ import (
 	"crawler/internal/scraper/parser/certparser"
 	"crawler/internal/scraper/parser/contparser/htmlparser"
 	"crawler/internal/scraper/parser/contparser/tableparser"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
@@ -36,10 +36,10 @@ func (p *Parser) FullParse(
 	content io.ReadCloser,
 	certRaw []byte,
 	url string,
-	cparser models.ContentParserType,
+	cparser scraper.ContentParserType,
 	parseMarkdown bool,
 	parseEmails bool,
-) (models.ParserResult, error) {
+) (scraper.ParserResult, error) {
 	tracer := otel.Tracer("scraper.parser")
 	ctx, span := tracer.Start(ctx, "Parser.FullParse",
 		trace.WithAttributes(
@@ -50,12 +50,12 @@ func (p *Parser) FullParse(
 	)
 	defer span.End()
 
-	var data models.HtmlData
+	var data scraper.HTMLData
 	var err error
 	otelzap.Ctx(ctx).Debug("Performing full website parsing")
 
 	switch cparser {
-	case models.ContentParserHtml:
+	case scraper.ContentParserHTML:
 		data, err = p.htmlParser.Parse(
 			ctx,
 			content,
@@ -69,15 +69,15 @@ func (p *Parser) FullParse(
 	}
 	if err != nil {
 		span.RecordError(err)
-		return models.ParserResult{}, err
+		return scraper.ParserResult{}, err
 	}
 
-	resp := models.ParserResult{HtmlData: data}
+	resp := scraper.ParserResult{HTMLData: data}
 	if len(certRaw) != 0 {
 		cert, err := x509.ParseCertificate(certRaw)
 		if err != nil {
 			span.RecordError(err)
-			return models.ParserResult{}, err
+			return scraper.ParserResult{}, err
 		}
 		certInfo := p.certParser.ParseCertificate(ctx, cert)
 		resp.CertificateInfo = &certInfo
@@ -90,15 +90,15 @@ func (p *Parser) ParseTables(
 	content io.ReadCloser,
 	classNames []string,
 	unwrapLinks bool,
-) (models.TableParseData, error) {
-	var data []models.ParsedTable
+) (scraper.TableParseData, error) {
+	var data []scraper.ParsedTable
 	var err error
 	otelzap.Ctx(ctx).Debug("Performing website table parsing")
 
 	data, err = p.tableParser.Parse(ctx, content, classNames, unwrapLinks)
 	if err != nil {
-		return models.TableParseData{}, err
+		return scraper.TableParseData{}, err
 	}
 
-	return models.TableParseData{ParsedTables: data}, nil
+	return scraper.TableParseData{ParsedTables: data}, nil
 }

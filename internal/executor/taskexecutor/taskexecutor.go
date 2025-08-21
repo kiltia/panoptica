@@ -13,7 +13,7 @@ import (
 	"crawler/internal/executor/config"
 	"crawler/internal/executor/messaging"
 	s "crawler/internal/executor/state"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
 
 	"go.uber.org/zap"
@@ -115,7 +115,7 @@ func (e RestyExecutor) testHeadless(
 	if err != nil {
 		return false, err
 	}
-	response, err := models.ParseResponse(buf.Bytes())
+	response, err := scraper.ParseResponse(buf.Bytes())
 	if err != nil {
 		return false, err
 	}
@@ -124,12 +124,12 @@ func (e RestyExecutor) testHeadless(
 		zap.S().Debug("Response body requires headless")
 		headlessNeeded = true
 	} else {
-		parsedUrl, err := urls.ParseRawURL(response.FinalUrl)
+		parsedUrl, err := urls.ParseRawURL(response.FinalURL)
 		if err != nil {
 			return false, err
 		}
 		headlessNeeded, err = e.discoverer.IsHeadlessNeeded(
-			response.Parsed.Urls,
+			response.HTMLData.Urls,
 			parsedUrl,
 		)
 		if err != nil {
@@ -143,7 +143,7 @@ func (e RestyExecutor) PerformRequest(
 	heartbeat HeartbeatBackend,
 	ctx context.Context,
 	r messaging.ScraperRequestEvent,
-	body models.ScrapeRequest,
+	body scraper.ScrapeRequest,
 ) ([]byte, error) {
 	requestCtx, cancel := context.WithTimeout(
 		ctx,
@@ -169,13 +169,13 @@ func (e RestyExecutor) PerformRequest(
 	var headlessNeeded bool
 
 	switch strategy {
-	case models.HeadlessStrategyFalse:
+	case scraper.HeadlessStrategyFalse:
 		headlessNeeded = false
 
-	case models.HeadlessStrategyTrue:
+	case scraper.HeadlessStrategyTrue:
 		headlessNeeded = true
 
-	case models.HeadlessStrategySmart:
+	case scraper.HeadlessStrategySmart:
 		<-time.After(r.SimpleWait * time.Second)
 		headlessNeeded, err = e.testHeadless(ctx, request)
 		if err != nil {

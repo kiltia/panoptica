@@ -15,7 +15,7 @@ import (
 	"crawler/internal/mongodb"
 	"crawler/internal/scraper/config"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 
 	"crawler/pkg/headers"
 
@@ -177,7 +177,7 @@ func (rs *HeadlessRequestState) Add(ev any) {
 	}
 }
 
-func (rs *HeadlessRequestState) GetFetchResult() models.FetcherResult {
+func (rs *HeadlessRequestState) GetFetchResult() scraper.FetcherResult {
 	redirectUrls := make([]string, len(rs.redirects))
 	for i, redirect := range rs.redirects {
 		redirectUrls[i] = rs.requests[redirect].RP.Request.URL
@@ -207,10 +207,10 @@ func (rs *HeadlessRequestState) GetFetchResult() models.FetcherResult {
 	time := responseTime.Seconds()
 	status := int16(lastRequest.RR.Response.Status)
 
-	return models.FetcherResult{
+	return scraper.FetcherResult{
 		StatusCode:     &status,
 		Redirects:      redirectUrls,
-		URL:            lastRequest.RP.Request.URL,
+		FinalURL:       lastRequest.RP.Request.URL,
 		ResponseSize:   &size,
 		ResponseTime:   &time,
 		Headers:        respHeaders,
@@ -257,9 +257,9 @@ func (f *HeadlessFetcher) Healthcheck(ctx context.Context) {
 func (f *HeadlessFetcher) Do(
 	ctx context.Context,
 	url *url.URL,
-	opts FetchOptions,
+	opts scraper.FetchOptions,
 ) (
-	data models.FetcherResult,
+	data scraper.FetcherResult,
 	err error,
 ) {
 	tracer := otel.Tracer("scraper.fetcher")
@@ -275,7 +275,7 @@ func (f *HeadlessFetcher) Do(
 		}
 		span.SetAttributes(
 			attribute.Int("status_code", int(*data.StatusCode)),
-			attribute.String("final_url", data.URL),
+			attribute.String("final_url", data.FinalURL),
 			attribute.Bool("cache_hit", data.Cache != nil),
 		)
 		span.End()
@@ -319,8 +319,8 @@ func (f *HeadlessFetcher) Do(
 func (f *HeadlessFetcher) checkCache(
 	ctx context.Context,
 	url *url.URL,
-	opts FetchOptions,
-) (models.FetcherResult, bool, error) {
+	opts scraper.FetchOptions,
+) (scraper.FetcherResult, bool, error) {
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "HeadlessFetcher.checkCache",
 		trace.WithAttributes(
@@ -332,7 +332,7 @@ func (f *HeadlessFetcher) checkCache(
 	if opts.ForceRefresh {
 		span.SetAttributes(attribute.Bool("cache_hit", false))
 		otelzap.Ctx(ctx).Debug("Cache is not available")
-		return models.FetcherResult{}, false, nil
+		return scraper.FetcherResult{}, false, nil
 	}
 
 	cached, err := f.pageCache.GetWebpage(
@@ -345,19 +345,19 @@ func (f *HeadlessFetcher) checkCache(
 			Ctx(ctx).
 			Warnw("Failed to fetch data from the cache", "error", err)
 		span.SetAttributes(attribute.Bool("cache_hit", false))
-		return models.FetcherResult{}, false, nil
+		return scraper.FetcherResult{}, false, nil
 	}
 
 	if cached != nil {
 		span.SetAttributes(attribute.Bool("cache_hit", true))
 		otelzap.Ctx(ctx).Debug("Using cached response")
-		data := models.FetcherResultFromCached(cached)
+		data := scraper.FetcherResultFromCached(cached)
 		data.Cache = cached
 		return data, true, nil
 	}
 
 	span.SetAttributes(attribute.Bool("cache_hit", false))
-	return models.FetcherResult{}, false, nil
+	return scraper.FetcherResult{}, false, nil
 }
 
 // Close all remaining connections, shutdown a headless
@@ -411,7 +411,7 @@ func (f HeadlessFetcher) waitForBrowser(ctx context.Context) error {
 func (f *HeadlessFetcher) headlessNavigate(
 	ctx context.Context,
 	requestUrl string,
-) (models.FetcherResult, error) {
+) (scraper.FetcherResult, error) {
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "HeadlessFetcher.headlessNavigate")
 	defer span.End()
@@ -424,7 +424,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 	// requrests are stopped until the browser is restarted.
 	err := f.waitForBrowser(timeoutCtx)
 	if err != nil {
-		return models.FetcherResult{}, err
+		return scraper.FetcherResult{}, err
 	}
 
 	tabCtx, _ := chromedp.NewContext(f.brCtx)
@@ -465,7 +465,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 		otelzap.S().
 			Ctx(ctx).
 			Debugw("Error occured while running headless", "error", err)
-		return models.FetcherResult{}, f.handleError(err, map[string]any{})
+		return scraper.FetcherResult{}, f.handleError(err, map[string]any{})
 	}
 
 	return state.GetFetchResult(), nil
@@ -628,7 +628,7 @@ func (f *HeadlessFetcher) handleError(
 		return errors.New(
 			errors.ErrorTypeNetwork,
 			"DNS resolution failed",
-			errors.WithErrorCode(errors.ErrorCodeDnsNotFound),
+			errors.WithErrorCode(errors.ErrorCodeDNSNotFound),
 			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
 		)

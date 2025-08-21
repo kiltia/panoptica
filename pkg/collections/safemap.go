@@ -1,3 +1,4 @@
+// Package collections contains some extra collection we use in the project.
 package collections
 
 import "sync"

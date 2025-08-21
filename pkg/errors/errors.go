@@ -6,8 +6,12 @@ import (
 	"net/http"
 )
 
+// ErrorType represents wide classification of the error.
 type ErrorType string
 
+// ErrorCode represents some subcategory of the error inside its type.
+//
+// This is primarily used to provide some details in its type.
 type ErrorCode string
 
 // Default retryable mapping based on error types
@@ -20,7 +24,7 @@ var defaultRetryableByCode = map[ErrorCode]bool{
 }
 
 var earlyStopByCode = map[ErrorCode]bool{
-	ErrorCodeDnsNotFound:  true,
+	ErrorCodeDNSNotFound:  true,
 	ErrorCodeNetOpFailed:  true,
 	ErrorCodeAddressError: true,
 	ErrorCodeNone:         true,
@@ -73,7 +77,7 @@ const (
 	ErrorCodeCloudflareBan       ErrorCode = "cloudflare_ban"
 
 	// type: Network
-	ErrorCodeDnsNotFound           ErrorCode = "dns_not_found"
+	ErrorCodeDNSNotFound           ErrorCode = "dns_not_found"
 	ErrorCodeNetOpFailed           ErrorCode = "network_operation_failed"
 	ErrorCodeAddressError          ErrorCode = "address_error"
 	ErrorCodeTooManyRedirects      ErrorCode = "too_many_redirects"
@@ -90,8 +94,8 @@ const (
 	ErrorCodeCertificateError ErrorCode = "certificate_error"
 
 	// type: BadRequest
-	ErrorCodeInvalidUrl    ErrorCode = "invalid_url"
-	ErrorCodeInvalidApiKey ErrorCode = "invalid_api_key"
+	ErrorCodeInvalidURL    ErrorCode = "invalid_url"
+	ErrorCodeInvalidAPIKey ErrorCode = "invalid_api_key"
 	// feature-specific
 	ErrorCodeHeadlessNotEnabled    ErrorCode = "headless_not_enabled"
 	ErrorCodeFeatureNotImplemented ErrorCode = "feature_not_implemented"
@@ -102,8 +106,8 @@ const (
 
 type Opt func(*CrawlerError)
 
-// A struct, which holds information about any error
-// scraper might potentially produce.
+// CrawlerError is custom business error which holds information about any error
+// that Scraper or Executor might potentially produce.
 type CrawlerError struct {
 	Type           ErrorType      `json:"error_type"`
 	Code           ErrorCode      `json:"code"`
@@ -116,19 +120,7 @@ type CrawlerError struct {
 	Inner          []error        `json:"-"`
 }
 
-func (e *CrawlerError) ToMap() map[string]any {
-	result := make(map[string]any)
-	result["error_type"] = e.Type
-	result["code"] = e.Code
-	result["reason"] = e.Reason
-	result["context"] = e.DebugInfo
-	result["error_repr"] = e.ErrorRepr
-	result["headless_needed"] = e.HeadlessNeeded
-	result["retryable"] = e.Retryable
-	return result
-}
-
-// Implement the [error] interface.
+// Error returns a string representation of the error.
 func (e *CrawlerError) Error() string {
 	s := fmt.Sprintf(
 		"crawler error, type: %q",
@@ -155,12 +147,12 @@ func (e *CrawlerError) Error() string {
 	return s
 }
 
-// Implement the [error] interface.
+// Unwrap returns the list of errors that caused this error.
 func (e *CrawlerError) Unwrap() []error {
 	return e.Inner
 }
 
-// Constructor of the CrawlerError type.
+// New is constructor of the CrawlerError type.
 //
 // It is recommended that you use one of the already
 // defined constructors for your specific scenario,

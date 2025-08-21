@@ -11,7 +11,7 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-// Configures the global logger.
+// Init configures the global zap logger.
 func Init(
 	cfg *config.LogConfig,
 ) {
