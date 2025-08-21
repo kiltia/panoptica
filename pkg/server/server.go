@@ -25,7 +25,6 @@ func Serve(
 	cfg *config.Config,
 	register func(*fizz.Fizz),
 ) {
-	registerCommonHandlers(f, cfg, ctx)
 	register(f)
 
 	// create new server
@@ -74,7 +73,6 @@ type MessageMetadata struct {
 func registerCommonHandlers(
 	f *fizz.Fizz,
 	cfg *config.Config,
-	ctx context.Context,
 ) {
 	if cfg.Server.EnablePprof {
 		pprofGrp := f.Engine().Group("")
@@ -86,18 +84,6 @@ func registerCommonHandlers(
 
 	grp := f.Group("", "", "")
 	{
-		grp.GET(
-			"/log",
-			[]fizz.OperationOption{
-				fizz.Summary("Change the log level"),
-				fizz.Description(
-					"Temporarily set the log level to the given value",
-				),
-			},
-			// NOTE(evgenymng): What a mess, why does it need the global context...
-			// Can't we just use gin's context, which is already available?
-			tonic.Handler(handlers.LogHandler(cfg, ctx), 200),
-		)
 		grp.GET(
 			"/ping",
 			[]fizz.OperationOption{

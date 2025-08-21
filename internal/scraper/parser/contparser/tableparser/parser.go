@@ -9,7 +9,7 @@ import (
 
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 	ft "crawler/pkg/util/functools"
 
 	"go.opentelemetry.io/otel"
@@ -52,7 +52,7 @@ func (tp *TableParser) Parse(
 	content io.ReadCloser,
 	classNames []string,
 	unwrapLinks bool,
-) (data []models.ParsedTable, err error) {
+) (data []scraper.ParsedTable, err error) {
 	tracer := otel.Tracer("scraper.parser")
 	_, span := tracer.Start(ctx, "TableParser.Parse",
 		trace.WithAttributes(
@@ -61,7 +61,7 @@ func (tp *TableParser) Parse(
 		),
 	)
 	defer span.End()
-	data = []models.ParsedTable{}
+	data = []scraper.ParsedTable{}
 
 	// try to parse page's content
 	doc, err := html.Parse(content)
@@ -103,7 +103,7 @@ func (tp *TableParser) parseTable(
 	table *html.Node,
 	unwrapLinks bool,
 ) (
-	parsed models.ParsedTable,
+	parsed scraper.ParsedTable,
 	err error,
 ) {
 	tracer := otel.Tracer("scraper.parser")
@@ -152,7 +152,7 @@ func (tp *TableParser) parseTable(
 	}
 
 	// serialize the table to HTML string
-	parsed.TableHtml, err = htmlutil.NodeToHtml(table)
+	parsed.TableHTML, err = htmlutil.NodeToHtml(table)
 	if err != nil {
 		span.RecordError(err)
 	}

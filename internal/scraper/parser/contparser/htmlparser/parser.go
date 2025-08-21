@@ -8,7 +8,7 @@ import (
 
 	htmlutil "crawler/internal/scraper/parser/utils/html"
 
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
 	ft "crawler/pkg/util/functools"
 
@@ -39,7 +39,7 @@ func (hp *HtmlParser) Parse(
 	baseUrl string,
 	parseMarkdown bool,
 	parseEmails bool,
-) (data models.HtmlData, err error) {
+) (data scraper.HTMLData, err error) {
 	tracer := otel.Tracer("scraper.parser")
 	_, span := tracer.Start(ctx, "HtmlParser.Parse",
 		trace.WithAttributes(
@@ -88,7 +88,7 @@ func (hp *HtmlParser) Parse(
 	facebookProps := hp.extractOpenGraphMetadata(ctx, doc)
 	twitterProps := hp.extractTwitterCardMetadata(ctx, doc)
 
-	data = models.HtmlData{
+	data = scraper.HTMLData{
 		Title:              metadata.title,
 		Description:        metadata.description,
 		Keywords:           metadata.keywords,
@@ -104,7 +104,7 @@ func (hp *HtmlParser) Parse(
 			func(w error) string { return w.Error() },
 		),
 		Emails:       emails,
-		PageHtml:     rawHtml,
+		PageHTML:     rawHtml,
 		PageMarkdown: pageMarkdown,
 	}
 	return
@@ -324,12 +324,12 @@ func (hp *HtmlParser) extractContent(
 func (hp *HtmlParser) extractSocialLinks(
 	ctx context.Context,
 	strUrls []string,
-) models.SocialLinks {
+) scraper.SocialLinks {
 	tracer := otel.Tracer("scraper.parser")
 	_, span := tracer.Start(ctx, "HtmlParser.extractSocialLinks")
 	defer span.End()
 
-	links := models.SocialLinks{
+	links := scraper.SocialLinks{
 		Instagram: instagramUrlFilter(strUrls),
 		LinkedIn:  linkedUrlFilter(strUrls),
 		Facebook:  facebookUrlFilter(strUrls),
@@ -372,7 +372,7 @@ func (hp *HtmlParser) extractSocialLinks(
 func (hp *HtmlParser) extractOpenGraphMetadata(
 	ctx context.Context,
 	doc *html.Node,
-) models.FacebookProperties {
+) scraper.FacebookProperties {
 	tracer := otel.Tracer("scraper.parser")
 	_, span := tracer.Start(ctx, "HtmlParser.extractOpenGraphMetadata")
 	defer span.End()
@@ -391,7 +391,7 @@ func (hp *HtmlParser) extractOpenGraphMetadata(
 		attribute.Bool("has_og_description", ogDescription != nil),
 	)
 
-	return models.FacebookProperties{
+	return scraper.FacebookProperties{
 		Title:       ogTitle,
 		Description: ogDescription,
 	}
@@ -400,7 +400,7 @@ func (hp *HtmlParser) extractOpenGraphMetadata(
 func (hp *HtmlParser) extractTwitterCardMetadata(
 	ctx context.Context,
 	doc *html.Node,
-) models.TwitterProperties {
+) scraper.TwitterProperties {
 	tracer := otel.Tracer("scraper.parser")
 	_, span := tracer.Start(ctx, "HtmlParser.extractTwitterCardMetadata")
 	defer span.End()
@@ -420,7 +420,7 @@ func (hp *HtmlParser) extractTwitterCardMetadata(
 		attribute.Bool("has_twitter_description", twitterDescription != nil),
 	)
 
-	return models.TwitterProperties{
+	return scraper.TwitterProperties{
 		Title:       twitterTitle,
 		Description: twitterDescription,
 	}

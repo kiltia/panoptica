@@ -12,7 +12,7 @@ import (
 	"net/url"
 	"time"
 
-	"crawler/internal/cache"
+	"crawler/pkg/cache"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"crawler/internal/scraper/config"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
@@ -18,7 +18,7 @@ import (
 
 type ClickhouseClient struct {
 	conn         driver.Conn
-	queue        chan models.Metadata
+	queue        chan scraper.Metadata
 	canCloseConn chan bool
 	cfg          *config.MetadataConfig
 }
@@ -57,7 +57,7 @@ func NewClient(
 	client = &ClickhouseClient{
 		conn: conn,
 		queue: make(
-			chan models.Metadata,
+			chan scraper.Metadata,
 			cfg.BatchSize,
 		),
 		canCloseConn: make(chan bool, 1),
@@ -70,7 +70,7 @@ func NewClient(
 
 func (mc *ClickhouseClient) Push(
 	ctx context.Context,
-	rec models.Metadata,
+	rec scraper.Metadata,
 ) {
 	select {
 	case <-ctx.Done():
@@ -87,7 +87,7 @@ func (mc *ClickhouseClient) QueueMonitor(ctx context.Context) {
 	zap.S().Debug("Watching over the metadata queue")
 
 	nextUnload := time.Now().Add(mc.cfg.UnloadTimeout)
-	var buffer []models.Metadata
+	var buffer []scraper.Metadata
 Loop:
 	for {
 		select {
@@ -131,7 +131,7 @@ func (mc *ClickhouseClient) Close() {
 
 func (mc *ClickhouseClient) unloadBatch(
 	ctx context.Context,
-	batch []models.Metadata,
+	batch []scraper.Metadata,
 ) {
 	zap.S().Info("Unloading metadata batch to the database")
 

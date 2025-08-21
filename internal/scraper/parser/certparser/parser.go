@@ -1,3 +1,4 @@
+// Package certparser contains logic related to parsing certificates.
 package certparser
 
 import (
@@ -5,7 +6,7 @@ import (
 	"crypto/x509"
 	"encoding/asn1"
 
-	"crawler/pkg/models"
+	"crawler/pkg/cert"
 
 	"go.opentelemetry.io/otel"
 )
@@ -51,24 +52,24 @@ func New() *CertificateParser {
 
 func (cparser *CertificateParser) ParseCertificate(
 	ctx context.Context,
-	cert *x509.Certificate,
-) models.CertificateInfo {
+	certificate *x509.Certificate,
+) cert.CertificateInfo {
 	tracer := otel.Tracer("scraper.parser")
 	_, span := tracer.Start(ctx, "certParser.ParseCertificate")
 	defer span.End()
 
-	altNameDns, altNameOthers := cparser.parseSan(
-		cert.Extensions,
+	altNameDNS, altNameOthers := cparser.parseSan(
+		certificate.Extensions,
 	)
 
-	return models.CertificateInfo{
+	return cert.CertificateInfo{
 		// NOTE(sokunkov): The serial number is returned in decimal instead of hexadecimal in python version
-		SerialNumber: cert.SerialNumber.String(),
+		SerialNumber: certificate.SerialNumber.String(),
 		// NOTE(sokunkov): The date format does not match the python version. Is this critical?
-		NotBefore:    cert.NotBefore.String(),
-		NotAfter:     cert.NotAfter.String(),
-		Subject:      *cparser.parseSubject(cert.Subject),
-		AltNameDns:   altNameDns,
+		NotBefore:    certificate.NotBefore.String(),
+		NotAfter:     certificate.NotAfter.String(),
+		Subject:      *cparser.parseSubject(certificate.Subject),
+		AltNameDNS:   altNameDNS,
 		AltNameOther: altNameOthers,
 	}
 }

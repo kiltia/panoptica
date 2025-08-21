@@ -1,3 +1,7 @@
+// Package urlparse contains extended version of url.Parse that meets our needs.
+//
+// You can find more about differences between url.Parse and this package
+// in parse_test.go
 package urlparse
 
 import (

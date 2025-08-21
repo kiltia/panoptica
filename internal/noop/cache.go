@@ -6,7 +6,7 @@ package noop
 import (
 	"net/url"
 
-	"crawler/internal/cache"
+	"crawler/pkg/cache"
 )
 
 type NoopPageCache struct{}

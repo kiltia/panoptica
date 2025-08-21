@@ -6,10 +6,9 @@ import (
 	"net/url"
 	"strings"
 
-	"crawler/internal/scraper"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 	"crawler/pkg/urls/urlparse"
 
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
@@ -19,16 +18,16 @@ func fetchData(
 	ctx context.Context,
 	opts scraper.FetchOptions,
 ) (
-	data models.FetcherResult,
+	data scraper.FetcherResult,
 	triedOptions []string,
 	err error,
 ) {
-	parsedURL, err := urlparse.Parse(opts.Url)
+	parsedURL, err := urlparse.Parse(opts.URL)
 	if err != nil {
 		return data, triedOptions, err
 	}
 
-	urlOptions, err := getUrlOptions(parsedURL)
+	urlOptions, err := getURLOptions(parsedURL)
 	if err != nil {
 		return data, triedOptions, err
 	}
@@ -47,7 +46,7 @@ func fetchData(
 
 // Tries different variants of an [origUrl]:
 // different schemas, w/ and w/o "www" prefix.
-func getUrlOptions(parsedURL *url.URL) (
+func getURLOptions(parsedURL *url.URL) (
 	urlsToTry []url.URL,
 	err error,
 ) {

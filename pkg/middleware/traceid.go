@@ -5,20 +5,20 @@ import (
 	"github.com/google/uuid"
 )
 
-func TraceIdMiddleware(traceIdHeaders []string) gin.HandlerFunc {
+func TraceIDMiddleware(traceIDHeaders []string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		traceId := ""
-		for _, header := range traceIdHeaders {
-			traceId = c.Request.Header.Get(header)
-			if traceId != "" {
+		traceID := ""
+		for _, header := range traceIDHeaders {
+			traceID = c.Request.Header.Get(header)
+			if traceID != "" {
 				break
 			}
 		}
-		if traceId == "" {
-			newTraceId, _ := uuid.NewRandom()
-			traceId = newTraceId.String()
+		if traceID == "" {
+			newTraceID, _ := uuid.NewRandom()
+			traceID = newTraceID.String()
 		}
-		c.Set("trace_id", traceId)
+		c.Set("trace_id", traceID)
 		c.Next()
 	}
 }

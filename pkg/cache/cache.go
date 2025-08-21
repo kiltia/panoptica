@@ -1,3 +1,6 @@
+// Package cache structure and methods related to cache logic.
+//
+// Its component may be a part of public API.
 package cache
 
 import (
@@ -6,6 +9,7 @@ import (
 	"time"
 )
 
+// CacheEntry is a structure that represents a generic cache query result.
 type CacheEntry[T any] struct {
 	ID           string    `json:"cache_key"     bson:"_id,omitempty"`
 	LastModified time.Time `json:"last_modified" bson:"last_modified,omitempty"`
@@ -16,6 +20,8 @@ type CacheEntry[T any] struct {
 	IsFromCache bool `json:"is_from_cache" bson:"-"`
 }
 
+// CachedWebpage is a structure that represents a cached webpage and is used
+// as generic parameter for CacheEntry.
 type CachedWebpage struct {
 	URL            string      `bson:"url,omitempty"`
 	Content        []byte      `bson:"content,omitempty"`
@@ -31,6 +37,8 @@ type CachedWebpage struct {
 	Encoding       string      `bson:"encoding,omitempty"`
 }
 
+// CachedRobots is a structure that represents a cached robots.txt and is used
+// as generic parameter for CacheEntry.
 type CachedRobots struct {
 	URL     *url.URL `bson:"url,omitempty"`
 	Content string   `bson:"content,omitempty"`

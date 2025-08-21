@@ -8,10 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"crawler/internal/scraper"
 	"crawler/internal/scraper/state"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
 
 	"github.com/gin-gonic/gin"
@@ -23,8 +22,8 @@ import (
 
 func GetParse(
 	c *gin.Context,
-	in *models.ScrapeRequest,
-) (*models.ScrapeResponse, error) {
+	in *scraper.ScrapeRequest,
+) (*scraper.ScrapeResponse, error) {
 	ctx := c.Request.Context()
 	context.AfterFunc(ctx, func() {
 		otelzap.Ctx(c).Debug("Request context is done")
@@ -47,17 +46,17 @@ func GetParse(
 		}
 	}()
 
-	out := &models.ScrapeResponse{}
+	out := &scraper.ScrapeResponse{}
 	defer func() {
 		c.Set("resp", out)
 	}()
 	out.AddRequestData(in)
 
 	opts := scraper.FetchOptions{
-		Url:             in.URL,
+		URL:             in.URL,
 		Strat:           in.HeadlessStrategy,
 		ForceRefresh:    in.ForceRefresh,
-		UrlParser:       in.Parser,
+		URLParser:       in.Parser,
 		SkipRobotsCheck: in.SkipRobotsCheck,
 	}
 	data, triedOptions, err := fetchData(ctx, opts)
@@ -89,8 +88,8 @@ func GetParse(
 	out.AddParsedData(&parsed)
 
 	// NOTE(evgenymng): This is hilarious...
-	if cloudflareRegex.MatchString(out.Parsed.FullText) ||
-		(strings.Contains(out.Parsed.Header, "Sorry you have been blocked") && strings.Contains(out.Parsed.Header, "Cloudflare")) {
+	if cloudflareRegex.MatchString(out.HTMLData.FullText) ||
+		(strings.Contains(out.HTMLData.Header, "Sorry you have been blocked") && strings.Contains(out.HTMLData.Header, "Cloudflare")) {
 		otelzap.Ctx(ctx).Debug("Cloudflare ban detected")
 		err := errors.New(
 			errors.ErrorTypeContent,
@@ -106,12 +105,12 @@ func GetParse(
 
 func GetParseV2(
 	c *gin.Context,
-	in *models.ScrapeRequestV2,
-) ([]*models.ScrapeResponse, error) {
+	in *scraper.ScrapeRequestV2,
+) ([]*scraper.ScrapeResponse, error) {
 	wg := sync.WaitGroup{}
 
 	type Result struct {
-		out *models.ScrapeResponse
+		out *scraper.ScrapeResponse
 		err error
 	}
 
@@ -120,7 +119,7 @@ func GetParseV2(
 		wg.Add(1)
 		go func(url urls.RawURL) {
 			defer wg.Done()
-			out, err := GetParse(c, &models.ScrapeRequest{
+			out, err := GetParse(c, &scraper.ScrapeRequest{
 				URL: url,
 			})
 			outs <- &Result{out, err}
@@ -132,7 +131,7 @@ func GetParseV2(
 		close(outs)
 	}()
 
-	var responses []*models.ScrapeResponse
+	var responses []*scraper.ScrapeResponse
 	for r := range outs {
 		if r.err != nil {
 			return responses, r.err
@@ -149,16 +148,16 @@ var cloudflareRegex = regexp.MustCompile(
 
 func parseData(
 	ctx context.Context,
-	data models.FetcherResult,
-	parser models.ContentParserType,
+	data scraper.FetcherResult,
+	parser scraper.ContentParserType,
 	parseMarkdown bool,
 	parseEmails bool,
-) (parsed models.ParserResult, err error) {
+) (parsed scraper.ParserResult, err error) {
 	tracer := otel.Tracer("scraper.handlers")
 	_, span := tracer.Start(ctx, "parseData",
 		trace.WithAttributes(
 			attribute.String("parser_type", string(parser)),
-			attribute.String("url", data.URL),
+			attribute.String("url", data.FinalURL),
 		),
 	)
 	defer span.End()

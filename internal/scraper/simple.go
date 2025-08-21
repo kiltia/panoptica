@@ -12,13 +12,13 @@ import (
 	"slices"
 	"time"
 
-	"crawler/internal/cache"
 	"crawler/internal/mongodb"
 	"crawler/internal/scraper/config"
+	"crawler/pkg/cache"
 	"crawler/pkg/errors"
 	"crawler/pkg/headers"
-	"crawler/pkg/models"
 	"crawler/pkg/robots"
+	"crawler/pkg/scraper"
 
 	"crawler/pkg/urls"
 	"crawler/pkg/util"
@@ -103,12 +103,12 @@ func (f *SimpleFetcher) Close() {
 func (f *SimpleFetcher) scrape(
 	ctx context.Context,
 	url *url.URL,
-	opts FetchOptions,
+	opts scraper.FetchOptions,
 	debugInfo map[string]any,
 	tracer trace.Tracer,
-) (models.FetcherResult, error) {
-	var data models.FetcherResult
-	checker := robots.NewRobotsTxtChecker(
+) (scraper.FetcherResult, error) {
+	var data scraper.FetcherResult
+	checker := robots.New(
 		opts.SkipRobotsCheck,
 		f.enableCache,
 		f.robotsCache,
@@ -174,7 +174,7 @@ func (f *SimpleFetcher) scrape(
 		return data, err
 	}
 
-	data = models.FetcherResultFromResponse(resp)
+	data = scraper.FetcherResultFromResponse(resp)
 
 	content, encoding, err := f.parseResponseBody(ctx, resp)
 	if err != nil {
@@ -188,7 +188,7 @@ func (f *SimpleFetcher) scrape(
 
 func (f *SimpleFetcher) handleHTTPResponse(
 	ctx context.Context,
-	data models.FetcherResult,
+	data scraper.FetcherResult,
 	currentURL *url.URL,
 	debugInfo map[string]any,
 ) (*url.URL, error) {
@@ -235,7 +235,7 @@ func (f *SimpleFetcher) handleHTTPResponse(
 
 func (f *SimpleFetcher) writeToCache(
 	ctx context.Context,
-	data models.FetcherResult,
+	data scraper.FetcherResult,
 	url *url.URL,
 ) error {
 	tracer := otel.Tracer("scraper.fetcher")
@@ -268,9 +268,9 @@ func (f *SimpleFetcher) writeToCache(
 func (f *SimpleFetcher) followRedirect(
 	ctx context.Context,
 	currentURL *url.URL,
-	opts FetchOptions,
+	opts scraper.FetchOptions,
 	debugInfo map[string]any,
-) (models.FetcherResult, *url.URL, error) {
+) (scraper.FetcherResult, *url.URL, error) {
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "SimpleFetcher.followRedirect",
 		trace.WithAttributes(
@@ -282,9 +282,9 @@ func (f *SimpleFetcher) followRedirect(
 	defer span.End()
 	debugInfo["url"] = currentURL.String()
 
-	var scraped models.FetcherResult
+	var scraped scraper.FetcherResult
 	if cached, ok := f.checkCache(ctx, currentURL, opts); ok {
-		scraped = models.FetcherResultFromCached(cached)
+		scraped = scraper.FetcherResultFromCached(cached)
 	} else {
 		var err error
 		scraped, err = f.scrape(ctx, currentURL, opts, debugInfo, tracer)
@@ -313,18 +313,18 @@ func (f *SimpleFetcher) followRedirect(
 	return scraped, nextURL, nil
 }
 
-// Navigate to the specified URL, follow redirects,
+// Do navigates to the specified URL, follow redirects,
 // and get page's content, response status code, or error, if any.
 func (f *SimpleFetcher) Do(
 	ctx context.Context,
 	originalURL *url.URL,
-	opts FetchOptions,
+	opts scraper.FetchOptions,
 ) (
-	models.FetcherResult,
+	scraper.FetcherResult,
 	error,
 ) {
 	type opResult struct {
-		result models.FetcherResult
+		result scraper.FetcherResult
 		err    error
 	}
 	var err error
@@ -351,7 +351,7 @@ func (f *SimpleFetcher) Do(
 	resultCh := make(chan opResult)
 
 	go func(url url.URL) {
-		var data models.FetcherResult
+		var data scraper.FetcherResult
 		currentURL := url
 		defer func() {
 			if err != nil {
@@ -359,7 +359,7 @@ func (f *SimpleFetcher) Do(
 			}
 			span.SetAttributes(
 				// attribute.Int("status_code", int(*data.StatusCode)),
-				attribute.String("final_url", data.URL),
+				attribute.String("final_url", data.FinalURL),
 				attribute.Bool("cache_hit", data.Cache != nil),
 			)
 			span.End()
@@ -392,7 +392,7 @@ func (f *SimpleFetcher) Do(
 
 	select {
 	case <-ctx.Done():
-		return models.FetcherResult{}, errors.New(
+		return scraper.FetcherResult{}, errors.New(
 			errors.ErrorTypeNetwork,
 			"Simple fetcher timed out",
 			errors.WithErrorCode(errors.ErrorCodeSimpleTimeout),
@@ -451,7 +451,7 @@ func (f *SimpleFetcher) handleError(
 		return errors.New(
 			errors.ErrorTypeNetwork,
 			"DNS resolution",
-			errors.WithErrorCode(errors.ErrorCodeDnsNotFound),
+			errors.WithErrorCode(errors.ErrorCodeDNSNotFound),
 			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
 		)
@@ -523,7 +523,7 @@ func (f *SimpleFetcher) handleError(
 func (f *SimpleFetcher) checkCache(
 	ctx context.Context,
 	url *url.URL,
-	opts FetchOptions,
+	opts scraper.FetchOptions,
 ) (*cache.CacheEntry[cache.CachedWebpage], bool) {
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "SimpleFetcher.checkCache",

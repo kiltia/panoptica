@@ -26,6 +26,7 @@ type ServerConfig struct {
 	RequestQueueSize    int    `env:"REQUEST_QUEUE_SIZE, default=10"`
 	MaxParallelRequests int    `env:"MAX_PARALLEL_REQUESTS, default=100"`
 }
+
 type RedisConfig struct {
 	Host              string        `env:"SERVICE_HOST, default=127.0.0.1"`
 	Port              string        `env:"SERVICE_PORT, default=6379"`

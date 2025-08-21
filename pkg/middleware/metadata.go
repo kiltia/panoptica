@@ -5,7 +5,7 @@ import (
 	"context"
 
 	"crawler/internal/clickhouse"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 	"crawler/pkg/urls/urlparse"
 
 	"github.com/gin-gonic/gin"
@@ -13,14 +13,14 @@ import (
 )
 
 type MetadataProvider interface {
-	Push(c context.Context, rec models.Metadata)
+	Push(c context.Context, rec scraper.Metadata)
 	Close()
 }
 
 type NoopMetadataProvider struct{}
 
-func (d *NoopMetadataProvider) Push(c context.Context, rec models.Metadata) {}
-func (d *NoopMetadataProvider) Close()                                      {}
+func (d *NoopMetadataProvider) Push(c context.Context, rec scraper.Metadata) {}
+func (d *NoopMetadataProvider) Close()                                       {}
 
 var (
 	_ MetadataProvider = (*clickhouse.ClickhouseClient)(nil)
@@ -35,10 +35,10 @@ func MetadataMiddleware(provider MetadataProvider) gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		if resp, ok := resp.(*models.ScrapeResponse); ok {
+		if resp, ok := resp.(*scraper.ScrapeResponse); ok {
 			if !resp.Cache.IsFromCache {
 				saveURLMetadata(c, resp, provider)
-				if _, err := urlparse.Parse(resp.OriginalUrl); err == nil {
+				if _, err := urlparse.Parse(resp.OriginalURL); err == nil {
 					saveDomainMetadata(c, resp, provider)
 				}
 
@@ -49,19 +49,19 @@ func MetadataMiddleware(provider MetadataProvider) gin.HandlerFunc {
 
 func saveURLMetadata(
 	c *gin.Context,
-	resp *models.ScrapeResponse,
+	resp *scraper.ScrapeResponse,
 	provider MetadataProvider,
 ) {
 	tracer := otel.Tracer("middleware")
 	_, span := tracer.Start(c.Request.Context(), "saveURLMetadata")
 	defer span.End()
 
-	provider.Push(c, resp.ToUrlMetadata())
+	provider.Push(c, resp.ToURLMetadata())
 }
 
 func saveDomainMetadata(
 	c *gin.Context,
-	resp *models.ScrapeResponse,
+	resp *scraper.ScrapeResponse,
 	provider MetadataProvider,
 ) {
 	tracer := otel.Tracer("middleware")

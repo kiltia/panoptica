@@ -1,7 +1,7 @@
-package models
+package scraper
 
 import (
-	"crawler/internal/cache"
+	"crawler/pkg/cache"
 	"crawler/pkg/errors"
 )
 
@@ -15,10 +15,10 @@ type TableRequest struct {
 }
 
 type TableResponse struct {
-	OriginalUrl      string                                `json:"original_url"`
+	OriginalURL      string                                `json:"original_url"`
 	Request          TableRequest                          `json:"request"`
 	Cache            cache.CacheEntry[cache.CachedWebpage] `json:"cache"`
-	FinalUrl         string                                `json:"final_url"`
+	FinalURL         string                                `json:"final_url"`
 	RedirectChain    []string                              `json:"redirect_chain"`
 	Status           *int16                                `json:"status"`
 	ResponseSize     *int64                                `json:"response_size"`
@@ -30,14 +30,14 @@ type TableResponse struct {
 	RequestUserAgent string                                `json:"request_user_agent"`
 	Parsed           []ParsedTable                         `json:"parsed"`
 	Error            *errors.CrawlerError                  `json:"error"`
-	TriedUrlOptions  []string                              `json:"tried_url_options"`
+	TriedURLOptions  []string                              `json:"tried_url_options"`
 }
 
 func (resp *TableResponse) AddRequestData(
 	request *TableRequest,
 ) {
 	resp.Request = *request
-	resp.OriginalUrl = request.URL
+	resp.OriginalURL = request.URL
 }
 
 func (resp *TableResponse) AddParsedData(
@@ -50,8 +50,8 @@ func (resp *TableResponse) AddFetchedData(
 	opts []string,
 	data *FetcherResult,
 ) {
-	resp.TriedUrlOptions = opts
-	resp.FinalUrl = data.URL
+	resp.TriedURLOptions = opts
+	resp.FinalURL = data.FinalURL
 	resp.RedirectChain = data.Redirects
 	resp.Status = data.StatusCode
 	resp.HeadlessUsed = data.HeadlessUsed
@@ -74,10 +74,14 @@ func (resp *TableResponse) AddFetchedData(
 	}
 }
 
-// Table data that was parsed from the page.
+// ParsedTable represents a table that was parsed from the page.
 type ParsedTable struct {
 	Headers    []string            `json:"headers"`
 	Rows       []map[string]string `json:"rows"`
 	ClassNames []string            `json:"class_names"`
-	TableHtml  string              `json:"table_html"`
+	TableHTML  string              `json:"table_html"`
+}
+
+type TableParseData struct {
+	ParsedTables []ParsedTable
 }

@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"reflect"
 
-	"crawler/internal/cache"
+	"crawler/pkg/cache"
 	"crawler/pkg/config"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
 
 	"github.com/gin-gonic/gin"
 	"github.com/loopfz/gadgeto/tonic"
@@ -34,7 +34,7 @@ func ErrorHook(c *gin.Context, e error) (int, any) {
 		if !present {
 			status = http.StatusInternalServerError
 		}
-		return status, models.ExecutorResponse{
+		return status, executor.ExecutorResponse{
 			Error: cerr,
 		}
 	}
@@ -85,18 +85,6 @@ func overrides(gen *openapi.Generator) {
 	); err != nil {
 		zap.S().Fatal(
 			"Failed to override type name for CacheEntry[CachedWebpage]",
-			zap.Error(err),
-		)
-	}
-	if err := gen.OverrideDataType(reflect.TypeOf(&models.LogLevelInput{}), "string", "string"); err != nil {
-		zap.S().Fatal(
-			"Failed to override data type for LogLevelInput",
-			zap.Error(err),
-		)
-	}
-	if err := gen.OverrideDataType(reflect.TypeOf(&models.DurationInput{}), "string", "string"); err != nil {
-		zap.S().Fatal(
-			"Failed to override data type for DurationInput",
 			zap.Error(err),
 		)
 	}

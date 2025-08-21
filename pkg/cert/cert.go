@@ -1,16 +1,17 @@
-package models
+// Package cert contains the models for the certificates.
+package cert
 
-// SSL certificate information.
+// CertificateInfo contains SSL certificate information.
 type CertificateInfo struct {
 	SerialNumber string             `json:"serial_number"`
 	NotBefore    string             `json:"not_before"`
 	NotAfter     string             `json:"not_after"`
 	Subject      CertificateSubject `json:"subject"`
-	AltNameDns   []string           `json:"alt_name_dns"`
+	AltNameDNS   []string           `json:"alt_name_dns"`
 	AltNameOther [][]string         `json:"alt_name_other"`
 }
 
-// SSL certificate subject.
+// CertificateSubject contains SSL certificate subject information.
 type CertificateSubject struct {
 	// NOTE(sokunkov): About field duplicated: It seems to me that this is an inherently
 	// bad decision: just making an array of values, without taking into account the name of the parameters

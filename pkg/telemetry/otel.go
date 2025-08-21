@@ -22,7 +22,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// [InitOTel] initializes telemetry providers for traces, metrics and logs,
+// InitOTel initializes telemetry providers for traces, metrics and logs,
 // and sets them as global providers available anywhere in the code.
 func InitOTel(
 	ctx context.Context,
