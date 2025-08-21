@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/url"
 
+	"crawler/internal/cache"
 	"crawler/internal/mongodb"
 	"crawler/internal/noop"
-	"crawler/pkg/models"
 	"crawler/pkg/robots"
 )
 
@@ -14,10 +14,10 @@ type PageCache interface {
 	GetWebpage(
 		url *url.URL,
 		pageType string,
-	) (*models.CacheEntry[models.CachedWebpage], error)
+	) (*cache.CacheEntry[cache.CachedWebpage], error)
 	UpsertWebpage(
 		url *url.URL,
-		data models.CachedWebpage,
+		data cache.CachedWebpage,
 	) error
 }
 
@@ -27,8 +27,8 @@ var (
 )
 
 type RobotsCache interface {
-	UpsertRobots(data models.CachedRobots) error
-	GetRobots(url *url.URL) (*models.CacheEntry[models.CachedRobots], error)
+	UpsertRobots(data cache.CachedRobots) error
+	GetRobots(url *url.URL) (*cache.CacheEntry[cache.CachedRobots], error)
 }
 
 var _ RobotsCache = (*mongodb.MongoRepo)(nil)

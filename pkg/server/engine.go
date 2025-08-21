@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"reflect"
 
+	"crawler/internal/cache"
 	"crawler/pkg/config"
 	"crawler/pkg/errors"
 	"crawler/pkg/models"
@@ -79,7 +80,7 @@ func overrides(gen *openapi.Generator) {
 	// not being able to generate a valid type name for the generic type
 	// (it stuffs it with \[ and \] and breaks the OpenAPI spec).
 	if err := gen.OverrideTypeName(
-		reflect.TypeOf(&models.CacheEntry[models.CachedWebpage]{}),
+		reflect.TypeOf(&cache.CacheEntry[cache.CachedWebpage]{}),
 		"ModelsCacheEntry_ModelsCachedWebpage",
 	); err != nil {
 		zap.S().Fatal(

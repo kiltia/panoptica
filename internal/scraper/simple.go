@@ -12,6 +12,7 @@ import (
 	"slices"
 	"time"
 
+	"crawler/internal/cache"
 	"crawler/internal/mongodb"
 	"crawler/internal/scraper/config"
 	"crawler/pkg/errors"
@@ -523,7 +524,7 @@ func (f *SimpleFetcher) checkCache(
 	ctx context.Context,
 	url *url.URL,
 	opts FetchOptions,
-) (*models.CacheEntry[models.CachedWebpage], bool) {
+) (*cache.CacheEntry[cache.CachedWebpage], bool) {
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "SimpleFetcher.checkCache",
 		trace.WithAttributes(

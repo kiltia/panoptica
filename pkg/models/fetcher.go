@@ -3,13 +3,15 @@ package models
 import (
 	"net/http"
 
+	"crawler/internal/cache"
+
 	"resty.dev/v3"
 )
 
 // Represents data that has been gathered as a result
 // of the fetching process.
 type FetcherResult struct {
-	Cache          *CacheEntry[CachedWebpage]
+	Cache          *cache.CacheEntry[cache.CachedWebpage]
 	Content        *string `validate:"required"`
 	StatusCode     *int16  `validate:"required"`
 	Certificate    []byte
@@ -29,12 +31,12 @@ func (fd *FetcherResult) CanBeParsed() bool {
 }
 
 func FetcherResultFromCached(
-	cacheEntry *CacheEntry[CachedWebpage],
+	cacheEntry *cache.CacheEntry[cache.CachedWebpage],
 ) FetcherResult {
 	data := cacheEntry.Data
 	c := string(data.Content)
 	return FetcherResult{
-		URL:            data.Url,
+		URL:            data.URL,
 		Content:        &c,
 		StatusCode:     data.StatusCode,
 		Certificate:    data.Certificate,
@@ -78,10 +80,10 @@ func FetcherResultFromResponse(
 	}
 }
 
-func (fd FetcherResult) ToCached() CachedWebpage {
+func (fd FetcherResult) ToCached() cache.CachedWebpage {
 	c := []byte(*fd.Content)
-	return CachedWebpage{
-		Url:            fd.URL,
+	return cache.CachedWebpage{
+		URL:            fd.URL,
 		Content:        c,
 		StatusCode:     fd.StatusCode,
 		Certificate:    fd.Certificate,
