@@ -26,6 +26,7 @@ func Serve(
 	register func(*fizz.Fizz),
 ) {
 	register(f)
+	registerCommonHandlers(f, cfg)
 
 	// create new server
 	srv := &http.Server{
