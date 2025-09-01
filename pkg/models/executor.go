@@ -1,13 +1,12 @@
 package models
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"net/url"
 	"reflect"
 	"slices"
-
-	"github.com/goccy/go-json"
 
 	"crawler/pkg/urls"
 
