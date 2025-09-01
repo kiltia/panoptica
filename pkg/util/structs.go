@@ -1,6 +1,6 @@
 package util
 
-import "github.com/goccy/go-json"
+import "encoding/json"
 
 type JSONString string
 

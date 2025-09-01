@@ -1,9 +1,8 @@
 package tokenizers
 
 import (
+	"encoding/json"
 	"fmt"
-
-	"github.com/goccy/go-json"
 )
 
 type Tokenizer interface {
