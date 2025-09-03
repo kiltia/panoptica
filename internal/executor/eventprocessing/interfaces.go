@@ -4,41 +4,14 @@ package eventprocessing
 import (
 	"context"
 	"sync"
-	"time"
 
-	"crawler/internal/executor/config"
-	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
 	"crawler/internal/executor/taskexecutor"
 	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
 
 	"github.com/google/uuid"
-	"resty.dev/v3"
 )
-
-// WorkerConfig contains configuration for EventProcessor workers
-type WorkerConfig struct {
-	IncomingRequestWorkers int
-	MaxParallelRequests    int
-	ScraperResponseWorkers int
-	TaskParallelism        int
-	EventProvider          config.EventProviderType
-}
-
-// TaskExecutorConfig contains configuration needed for task execution
-type TaskExecutorConfig struct {
-	SimpleAddress   string
-	HeadlessAddress string
-	RequestTimeout  time.Duration
-	UrlsHardLimit   int
-}
-
-// EventProcessorConfig combines all configuration needed by EventProcessor
-type EventProcessorConfig struct {
-	Worker       WorkerConfig
-	TaskExecutor TaskExecutorConfig
-}
 
 type StorageProvider interface {
 	// This function saves state of Scraper response. It's used later
@@ -187,59 +160,4 @@ type TaskExecutor interface {
 		r messaging.ScraperRequestEvent,
 		body scraper.ScrapeRequest,
 	) ([]byte, error)
-}
-
-type EventProcessor struct {
-	state         RequestStateProvider
-	pubsub        PubSubProvider
-	storage       StorageProvider
-	eventProvider EventProvider
-	taskExecutor  TaskExecutor
-	httpClient    *resty.Client
-	llmProcessor  *llm.GeminiProcessor
-	config        EventProcessorConfig
-}
-
-func NewEventProcessor(
-	stateProvider RequestStateProvider,
-	eventProvider EventProvider,
-	pubsubProvider PubSubProvider,
-	storageProvider StorageProvider,
-	taskExecutor TaskExecutor,
-	httpClient *resty.Client,
-	llmProcessor *llm.GeminiProcessor,
-	config EventProcessorConfig,
-) *EventProcessor {
-	return &EventProcessor{
-		state:         stateProvider,
-		eventProvider: eventProvider,
-		pubsub:        pubsubProvider,
-		storage:       storageProvider,
-		taskExecutor:  taskExecutor,
-		httpClient:    httpClient,
-		llmProcessor:  llmProcessor,
-		config:        config,
-	}
-}
-
-// CreateEventProcessorConfig creates EventProcessorConfig from full config
-func CreateEventProcessorConfig(
-	execCfg *config.ExecutorConfig,
-	runtimeCfg config.RuntimeConfig,
-) EventProcessorConfig {
-	return EventProcessorConfig{
-		Worker: WorkerConfig{
-			IncomingRequestWorkers: runtimeCfg.IncomingRequestWorkers,
-			MaxParallelRequests:    runtimeCfg.MaxParallelRequests,
-			ScraperResponseWorkers: runtimeCfg.ScraperResponseWorkers,
-			TaskParallelism:        runtimeCfg.TaskParallelism,
-			EventProvider:          runtimeCfg.EventProvider,
-		},
-		TaskExecutor: TaskExecutorConfig{
-			SimpleAddress:   execCfg.GetSimpleAddress(),
-			HeadlessAddress: execCfg.GetHeadlessAddress(),
-			RequestTimeout:  execCfg.RequestTimeout,
-			UrlsHardLimit:   execCfg.UrlsHardLimit,
-		},
-	}
 }
