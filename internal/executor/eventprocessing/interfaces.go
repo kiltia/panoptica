@@ -70,6 +70,13 @@ type LockBackend interface {
 	) error
 }
 
+type HeartbeatBackend interface {
+	Heartbeat(
+		ctx context.Context,
+		key string,
+	) error
+}
+
 type RequestTracker interface {
 	// AddActiveRequest adds a request to the active requests list.
 	AddActiveRequest(
@@ -88,7 +95,7 @@ type RequestStateProvider interface {
 	// by the same provider, but it can be separated in the future.
 	LockBackend
 	RequestTracker
-	taskexecutor.HeartbeatBackend
+	HeartbeatBackend
 
 	GetNextRequest(
 		ctx context.Context,
@@ -174,7 +181,7 @@ type LLMProvider interface {
 
 type TaskExecutor interface {
 	PerformRequest(
-		heartbeat taskexecutor.HeartbeatBackend,
+		state RequestStateProvider,
 		ctx context.Context,
 		r messaging.ScraperRequestEvent,
 		body models.ScrapeRequest,
