@@ -21,7 +21,6 @@ import (
 	"github.com/loopfz/gadgeto/tonic"
 	"github.com/wI2L/fizz"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
-	_ "go.uber.org/automaxprocs"
 	"go.uber.org/zap"
 )
 
