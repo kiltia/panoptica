@@ -15,7 +15,7 @@ import (
 type FetcherResult struct {
 	Cache          *cache.CacheEntry[cache.CachedWebpage] `json:"cache"`
 	Content        *string                                `json:"-"                  validate:"required"`
-	StatusCode     *int16                                 `json:"status"             validate:"required"`
+	StatusCode     int16                                  `json:"status"             validate:"required"`
 	Certificate    []byte                                 `json:"-"`
 	Redirects      []string                               `json:"redirect_chain"     validate:"required"`
 	FinalURL       string                                 `json:"final_url"          validate:"required"`
@@ -29,7 +29,7 @@ type FetcherResult struct {
 }
 
 func (fd *FetcherResult) CanBeParsed() bool {
-	return fd.StatusCode != nil && *fd.StatusCode != 0
+	return fd.StatusCode != 0
 }
 
 func FetcherResultFromCached(
@@ -70,7 +70,7 @@ func FetcherResultFromResponse(
 
 	return FetcherResult{
 		Headers:        resp.Header(),
-		StatusCode:     &status,
+		StatusCode:     status,
 		FinalURL:       resp.Request.URL,
 		ResponseSize:   &size,
 		ResponseTime:   &time,

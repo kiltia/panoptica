@@ -55,7 +55,7 @@ type HeadlessFetcher struct {
 func NewHeadlessScraper(
 	ctx context.Context,
 	cfg *config.HeadlessConfig,
-	cclient PageCache,
+	pageCache PageCache,
 ) (*HeadlessFetcher, error) {
 	// define options for the allocator
 	opts := append(
@@ -114,6 +114,7 @@ func NewHeadlessScraper(
 		allocCancel: allocCancel,
 		brCtx:       brCtx,
 		brCancel:    brCancel,
+		pageCache:   pageCache,
 		headers:     headers.HeadlessClientHeaders(),
 		swapBarrier: swapBarrier,
 	}, nil
@@ -126,13 +127,14 @@ type RequestLifecycle struct {
 	LF   *network.EventLoadingFinished
 }
 
+type RequestKey = network.RequestID
+
 func newHeadlessRequestState() *HeadlessRequestState {
 	return &HeadlessRequestState{
-		requests:  make(map[string]RequestLifecycle),
-		redirects: make([]string, 0),
+		redirects: []RequestLifecycle{},
 		CertBytes: make([]byte, 0),
 		Content:   "",
-		currentId: "",
+		mainID:    "",
 	}
 }
 
@@ -141,51 +143,71 @@ func newHeadlessRequestState() *HeadlessRequestState {
 // Note that it is not thread-safe and shouldn't be used in concurrent
 // context.
 type HeadlessRequestState struct {
-	requests  map[string]RequestLifecycle
-	redirects []string
+	redirects []RequestLifecycle
 	CertBytes []byte
 	Content   string
-	currentId string
+	mainID    RequestKey
 }
 
 func (rs *HeadlessRequestState) checkRedirect(ev *fetch.EventRequestPaused) {
-	if rs.currentId == "" || rs.currentId == string(ev.RedirectedRequestID) {
-		rs.redirects = append(rs.redirects, string(ev.NetworkID))
-		rs.currentId = string(ev.NetworkID)
-	}
+	// if rs.currentID == "" || ev.RedirectedRequestID == fetch.RequestID(rs.currentID) {
+	// 	zap.S().Debugw("Got redirect", "request_id", ev.NetworkID)
+	// 	rs.redirects = append(rs.redirects, ev.RequestID)
+	// 	rs.currentID = ev.RequestID
+	// }
 }
 
 func (rs *HeadlessRequestState) Add(ev any) {
 	switch e := ev.(type) {
 	case *fetch.EventRequestPaused:
-		rl := rs.requests[string(e.NetworkID)]
-		rl.RP = ev.(*fetch.EventRequestPaused)
-		rs.requests[string(e.NetworkID)] = rl
+		if e.NetworkID != rs.mainID {
+			break
+		}
+		zap.S().Debugw("Got RP event", "url", e.Request.URL, "request_id", e.NetworkID)
+		rs.redirects[len(rs.redirects)-1].RP = e
 		rs.checkRedirect(e)
 	case *network.EventResponseReceived:
-		rl := rs.requests[string(e.RequestID)]
-		rl.RR = ev.(*network.EventResponseReceived)
-		rs.requests[string(e.RequestID)] = rl
+		if e.RequestID != rs.mainID {
+			break
+		}
+		zap.S().Debugw("Got RR event", "url", e.Response.URL, "request_id", e.RequestID)
+		rs.redirects[len(rs.redirects)-1].RR = e
 	case *network.EventLoadingFinished:
-		rl := rs.requests[string(e.RequestID)]
-		rl.LF = ev.(*network.EventLoadingFinished)
-		rs.requests[string(e.RequestID)] = rl
+		if e.RequestID != rs.mainID {
+			break
+		}
+		rs.redirects[len(rs.redirects)-1].LF = e
 	case *network.EventRequestWillBeSent:
-		rl := rs.requests[string(e.RequestID)]
-		rl.RWBS = ev.(*network.EventRequestWillBeSent)
-		rs.requests[string(e.RequestID)] = rl
+		if rs.mainID == "" {
+			rs.mainID = e.RequestID
+		}
+		if e.RequestID != rs.mainID {
+			break
+		}
+		zap.S().Debugw("Got RWBS event", "url", e.Request.URL)
+
+		rs.redirects = append(rs.redirects, RequestLifecycle{})
+		rs.redirects[len(rs.redirects)-1].RWBS = e
 	}
 }
 
 func (rs *HeadlessRequestState) GetFetchResult() scraper.FetcherResult {
-	redirectUrls := make([]string, len(rs.redirects))
+	zap.S().Debug("Collecting fetch result")
+	zap.S().Debugf("Got %v redirects in total", len(rs.redirects))
+	redirects := make([]string, len(rs.redirects))
 	for i, redirect := range rs.redirects {
-		redirectUrls[i] = rs.requests[redirect].RP.Request.URL
+		redirects[i] = redirect.RP.Request.URL
 	}
 
-	// Context not available here, using regular zap
-	zap.S().Debug(rs.currentId)
-	lastRequest := rs.requests[rs.currentId]
+	lastRequest := rs.redirects[len(rs.redirects)-1]
+
+	if lastRequest.RR == nil {
+		panic("empty rr")
+	}
+
+	if lastRequest.RR.Response == nil {
+		panic("empty response")
+	}
 
 	responseHeaders := lastRequest.RR.Response.Headers
 	respHeaders := http.Header{}
@@ -208,8 +230,8 @@ func (rs *HeadlessRequestState) GetFetchResult() scraper.FetcherResult {
 	status := int16(lastRequest.RR.Response.Status)
 
 	return scraper.FetcherResult{
-		StatusCode:     &status,
-		Redirects:      redirectUrls,
+		StatusCode:     status,
+		Redirects:      redirects,
 		FinalURL:       lastRequest.RP.Request.URL,
 		ResponseSize:   &size,
 		ResponseTime:   &time,
@@ -274,7 +296,7 @@ func (f *HeadlessFetcher) Do(
 			span.RecordError(err)
 		}
 		span.SetAttributes(
-			attribute.Int("status_code", int(*data.StatusCode)),
+			attribute.Int("status_code", int(data.StatusCode)),
 			attribute.String("final_url", data.FinalURL),
 			attribute.Bool("cache_hit", data.Cache != nil),
 		)
@@ -465,7 +487,7 @@ func (f *HeadlessFetcher) headlessNavigate(
 		otelzap.S().
 			Ctx(ctx).
 			Debugw("Error occured while running headless", "error", err)
-		return scraper.FetcherResult{}, f.handleError(err, map[string]any{})
+		return scraper.FetcherResult{}, f.handleError(err)
 	}
 
 	return state.GetFetchResult(), nil
@@ -473,18 +495,18 @@ func (f *HeadlessFetcher) headlessNavigate(
 
 func navigateAction(
 	ctx context.Context,
-	requestUrl string,
+	requestURL string,
 ) func(context.Context) error {
 	return func(actionCtx context.Context) error {
 		tracer := otel.Tracer("scraper.fetcher")
 		_, span := tracer.Start(ctx, "HeadlessFetcher.navigate",
 			trace.WithAttributes(
-				attribute.String("url", requestUrl),
+				attribute.String("url", requestURL),
 			),
 		)
 		defer span.End()
 
-		err := chromedp.Navigate(requestUrl).Do(actionCtx)
+		err := chromedp.Navigate(requestURL).Do(actionCtx)
 		if err != nil {
 			span.RecordError(err)
 			otelzap.S().
@@ -605,7 +627,6 @@ func extractDOMAction(
 // and returns the original error.
 func (f *HeadlessFetcher) handleError(
 	err error,
-	debugInfo map[string]any,
 ) *errors.CrawlerError {
 	if cerr, ok := err.(*errors.CrawlerError); ok {
 		return cerr
@@ -616,7 +637,6 @@ func (f *HeadlessFetcher) handleError(
 			errors.ErrorTypeNetwork,
 			"Headless request is timed out",
 			errors.WithErrorCode(errors.ErrorCodeHeadlessTimeout),
-			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
 		)
 	}
@@ -629,7 +649,6 @@ func (f *HeadlessFetcher) handleError(
 			errors.ErrorTypeNetwork,
 			"DNS resolution failed",
 			errors.WithErrorCode(errors.ErrorCodeDNSNotFound),
-			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
 		)
 	} else if strings.Contains(strErr, "net::ERR_CERT") {
@@ -637,7 +656,6 @@ func (f *HeadlessFetcher) handleError(
 			errors.ErrorTypeNetwork,
 			"Something is wrong with the SSL certificate",
 			errors.WithErrorCode(errors.ErrorCodeCertificateError),
-			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
 		)
 	} else if strings.Contains(strErr, "net:ERR_BLOCKED_BY_CLIENT") {
@@ -645,7 +663,13 @@ func (f *HeadlessFetcher) handleError(
 			errors.ErrorTypeNetwork,
 			"Request blocked by client",
 			errors.WithErrorCode(errors.ErrorCodeBlockedByClient),
-			errors.WithDebugInfo(debugInfo),
+			errors.WithInner(err),
+		)
+	} else if strings.Contains(strErr, "net::ERR_CONNECTION_REFUSED") {
+		return errors.New(
+			errors.ErrorTypeNetwork,
+			"Connection refused",
+			errors.WithErrorCode(errors.ErrorCodeNetOpFailed),
 			errors.WithInner(err),
 		)
 	} else {
@@ -656,7 +680,6 @@ func (f *HeadlessFetcher) handleError(
 		return errors.New(
 			errors.ErrorTypeUnexpected,
 			err.Error(),
-			errors.WithDebugInfo(debugInfo),
 			errors.WithInner(err),
 		)
 	}

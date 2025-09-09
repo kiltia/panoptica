@@ -25,7 +25,7 @@ type CacheEntry[T any] struct {
 type CachedWebpage struct {
 	URL            string      `bson:"url,omitempty"`
 	Content        []byte      `bson:"content,omitempty"`
-	StatusCode     *int16      `bson:"status_code,omitempty"`
+	StatusCode     int16       `bson:"status_code,omitempty"`
 	Certificate    []byte      `bson:"certificate,omitempty"`
 	Redirects      []string    `bson:"redirects,omitempty"`
 	ResponseSize   *int64      `bson:"response_size,omitempty"`

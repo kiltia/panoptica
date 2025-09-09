@@ -18,7 +18,7 @@ type Metadata interface {
 type URLMetadata struct {
 	OriginalURL     string           `json:"original_url"`
 	FinalURL        string           `json:"final_url"`
-	Status          *int16           `json:"status"`
+	Status          int16            `json:"status"`
 	ResponseSize    *int64           `json:"response_size"`
 	ResponseTime    *float64         `json:"response_time"`
 	ErrorReason     string           `json:"error_reason"`

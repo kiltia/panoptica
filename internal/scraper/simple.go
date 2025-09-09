@@ -192,13 +192,12 @@ func (f *SimpleFetcher) handleHTTPResponse(
 	currentURL *url.URL,
 	debugInfo map[string]any,
 ) (*url.URL, error) {
-	statusCode := *data.StatusCode
-	var err error
+	statusCode := data.StatusCode
 	switch {
 	case statusCode >= 400:
 		return nil, errors.New(
 			errors.ErrorTypeBadStatusCode,
-			fmt.Sprintf("HTTP error status code: %d", *data.StatusCode),
+			fmt.Sprintf("HTTP error status code: %d", data.StatusCode),
 			errors.WithErrorCode(errors.ErrorCodeBadStatus),
 			errors.WithDebugInfo(debugInfo),
 		)
@@ -208,7 +207,11 @@ func (f *SimpleFetcher) handleHTTPResponse(
 			return currentURL, nil
 		}
 
-		currentURL, err = urls.ParseRawURL(location)
+		nextURL, err := urls.ParseRawURL(location)
+		otelzap.S().
+			Ctx(ctx).
+			Debugw("Got redirect", "from", currentURL, "to", nextURL)
+		currentURL = nextURL
 		if err != nil {
 			return nil, fmt.Errorf(
 				"error retrieving redirect location from headers after GET: %w",
@@ -228,7 +231,6 @@ func (f *SimpleFetcher) handleHTTPResponse(
 			return currentURL, err
 		}
 
-		otelzap.Ctx(ctx).Debug("Got redirect")
 	}
 	return currentURL, nil
 }
@@ -270,6 +272,7 @@ func (f *SimpleFetcher) followRedirect(
 	currentURL *url.URL,
 	opts scraper.FetchOptions,
 	debugInfo map[string]any,
+	redirects []string,
 ) (scraper.FetcherResult, *url.URL, error) {
 	tracer := otel.Tracer("scraper.fetcher")
 	ctx, span := tracer.Start(ctx, "SimpleFetcher.followRedirect",
@@ -291,7 +294,7 @@ func (f *SimpleFetcher) followRedirect(
 		if err != nil {
 			return scraped, nil, f.handleError(err, debugInfo)
 		}
-		scraped.Redirects = append(scraped.Redirects, currentURL.String())
+		scraped.Redirects = append(redirects, currentURL.String())
 		scraped.UserAgent = headers.SimpleUserAgent
 		scraped.RequestHeaders = f.httpClient.Header()
 		_ = f.writeToCache(ctx, scraped, currentURL)
@@ -370,6 +373,7 @@ func (f *SimpleFetcher) Do(
 				&currentURL,
 				opts,
 				debugInfo,
+				data.Redirects,
 			)
 			data = scraped
 			if err != nil {
