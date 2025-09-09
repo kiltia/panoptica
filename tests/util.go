@@ -10,7 +10,9 @@ func readBodyToMap(rc io.ReadCloser) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rc.Close()
+	defer func() {
+		_ = rc.Close()
+	}()
 
 	var result map[string]any
 	if err := json.Unmarshal(body, &result); err != nil {

@@ -47,7 +47,7 @@ func TestSimple(t *testing.T) {
 	ctx := context.Background()
 	net, _ := network.New(ctx)
 	host, _ := initFakeServer(t, net)
-	initScraper(t, net, host)
+	_, _ = initScraper(t, net, host)
 	p, _ := initExecutor(t, net, host)
 
 	resp, err := sendRequest(t, p, map[string]string{
@@ -61,7 +61,7 @@ func TestHeadless(t *testing.T) {
 	ctx := context.Background()
 	net, _ := network.New(ctx)
 	host, _ := initFakeServer(t, net)
-	initScraper(t, net, host)
+	_, _ = initScraper(t, net, host)
 	p, _ := initExecutor(t, net, host)
 
 	resp, err := sendRequest(t, p, map[string]string{

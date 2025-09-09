@@ -12,45 +12,45 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
-func initRedis(t *testing.T, net *testcontainers.DockerNetwork) {
-	ctx := context.Background()
-	req := testcontainers.ContainerRequest{
-		Image:        "redis:latest",
-		ExposedPorts: []string{"6379/tcp"},
-		WaitingFor:   wait.ForLog("Ready to accept connections"),
-		Name:         "orb-redis",
-		Networks:     []string{net.Name},
-	}
-	redisC, err := testcontainers.GenericContainer(
-		ctx,
-		testcontainers.GenericContainerRequest{
-			ContainerRequest: req,
-			Started:          true,
-		},
-	)
-	testcontainers.CleanupContainer(t, redisC)
-	require.NoError(t, err)
-}
+// func initRedis(t *testing.T, net *testcontainers.DockerNetwork) {
+// 	ctx := context.Background()
+// 	req := testcontainers.ContainerRequest{
+// 		Image:        "redis:latest",
+// 		ExposedPorts: []string{"6379/tcp"},
+// 		WaitingFor:   wait.ForLog("Ready to accept connections"),
+// 		Name:         "orb-redis",
+// 		Networks:     []string{net.Name},
+// 	}
+// 	redisC, err := testcontainers.GenericContainer(
+// 		ctx,
+// 		testcontainers.GenericContainerRequest{
+// 			ContainerRequest: req,
+// 			Started:          true,
+// 		},
+// 	)
+// 	testcontainers.CleanupContainer(t, redisC)
+// 	require.NoError(t, err)
+// }
 
-func initMongo(t *testing.T, net *testcontainers.DockerNetwork) {
-	ctx := context.Background()
-	req := testcontainers.ContainerRequest{
-		Image:        "mongo:latest",
-		ExposedPorts: []string{"27017/tcp"},
-		WaitingFor:   wait.ForLog("Waiting for connections"),
-		Name:         "orb-mongo",
-		Networks:     []string{net.Name},
-	}
-	mongoC, err := testcontainers.GenericContainer(
-		ctx,
-		testcontainers.GenericContainerRequest{
-			ContainerRequest: req,
-			Started:          true,
-		},
-	)
-	testcontainers.CleanupContainer(t, mongoC)
-	require.NoError(t, err)
-}
+// func initMongo(t *testing.T, net *testcontainers.DockerNetwork) {
+// 	ctx := context.Background()
+// 	req := testcontainers.ContainerRequest{
+// 		Image:        "mongo:latest",
+// 		ExposedPorts: []string{"27017/tcp"},
+// 		WaitingFor:   wait.ForLog("Waiting for connections"),
+// 		Name:         "orb-mongo",
+// 		Networks:     []string{net.Name},
+// 	}
+// 	mongoC, err := testcontainers.GenericContainer(
+// 		ctx,
+// 		testcontainers.GenericContainerRequest{
+// 			ContainerRequest: req,
+// 			Started:          true,
+// 		},
+// 	)
+// 	testcontainers.CleanupContainer(t, mongoC)
+// 	require.NoError(t, err)
+// }
 
 func initScraper(
 	t *testing.T,
