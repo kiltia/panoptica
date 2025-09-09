@@ -165,7 +165,7 @@ type TableParseData struct {
 type FetcherResult struct {
 	Cache          *cache.CacheEntry[cache.CachedWebpage]
 	Content        *string `validate:"required"`
-	StatusCode     *int16  `validate:"required"`
+	StatusCode     int16   `validate:"required"`
 	Certificate    []byte
 	Redirects      []string    `validate:"required"`
 	URL            string      `validate:"required"`
@@ -179,7 +179,7 @@ type FetcherResult struct {
 }
 
 func (fd *FetcherResult) CanBeParsed() bool {
-	return fd.StatusCode != nil && *fd.StatusCode != 0
+	return fd.StatusCode != 0
 }
 
 func FetcherResultFromCached(
@@ -220,7 +220,7 @@ func FetcherResultFromResponse(
 
 	return FetcherResult{
 		Headers:        resp.Header(),
-		StatusCode:     &status,
+		StatusCode:     status,
 		URL:            resp.Request.URL,
 		ResponseSize:   &size,
 		ResponseTime:   &time,

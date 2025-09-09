@@ -24,8 +24,8 @@ var defaultRetryableByCode = map[ErrorCode]bool{
 }
 
 var earlyStopByCode = map[ErrorCode]bool{
-	ErrorCodeDNSNotFound:  true,
-	ErrorCodeNetOpFailed:  true,
+	ErrorCodeDNSNotFound:  false,
+	ErrorCodeNetOpFailed:  false,
 	ErrorCodeAddressError: true,
 	ErrorCodeNone:         true,
 }
