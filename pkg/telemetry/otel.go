@@ -50,7 +50,7 @@ func InitOTel(
 
 	if !cfg.Enabled {
 		// everything will be no-op
-		return
+		return shutdown, err
 	}
 
 	// set up tracer provider
@@ -58,7 +58,7 @@ func InitOTel(
 	shutdownFuncs = append(shutdownFuncs, tp.Shutdown)
 	if err != nil {
 		handleErr(err)
-		return
+		return shutdown, err
 	}
 	otel.SetTracerProvider(tp)
 	zap.S().Debug("TracerProvider is initialized")
@@ -68,7 +68,7 @@ func InitOTel(
 	shutdownFuncs = append(shutdownFuncs, mp.Shutdown)
 	if err != nil {
 		handleErr(err)
-		return
+		return shutdown, err
 	}
 	otel.SetMeterProvider(mp)
 	zap.S().Debug("MeterProvider is initialized")
@@ -78,12 +78,12 @@ func InitOTel(
 	shutdownFuncs = append(shutdownFuncs, lp.Shutdown)
 	if err != nil {
 		handleErr(err)
-		return
+		return shutdown, err
 	}
 	global.SetLoggerProvider(lp)
 	zap.S().Debug("LoggerProvider is initialized")
 
-	return
+	return shutdown, err
 }
 
 func newTracerProvider(

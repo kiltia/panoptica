@@ -55,13 +55,13 @@ func (hp *HtmlParser) Parse(
 
 	doc, err := hp.parseHTMLDocument(ctx, content)
 	if err != nil {
-		return
+		return data, err
 	}
 
 	parsedUrls, warnings := hp.extractURLs(ctx, doc, baseUrl)
 	rawHtml, err := htmlutil.NodeToHtml(doc)
 	if err != nil {
-		return
+		return data, err
 	}
 
 	var emails []string
@@ -73,7 +73,7 @@ func (hp *HtmlParser) Parse(
 	if parseMarkdown {
 		pageMarkdown, err = hp.convertToMarkdown(ctx, rawHtml, baseUrl)
 		if err != nil {
-			return
+			return data, err
 		}
 	}
 
@@ -107,7 +107,7 @@ func (hp *HtmlParser) Parse(
 		PageHTML:     rawHtml,
 		PageMarkdown: pageMarkdown,
 	}
-	return
+	return data, err
 }
 
 func (hp *HtmlParser) extractURLs(
