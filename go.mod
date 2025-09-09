@@ -179,7 +179,7 @@ require (
 	gopkg.in/alecthomas/kingpin.v2 v2.2.6 // indirect
 	gopkg.in/fsnotify.v1 v1.4.7 // indirect
 	gopkg.in/tomb.v1 v1.0.0-20141024135613-dd632973f1e7 // indirect
-	mvdan.cc/gofumpt v0.8.0 // indirect
+	mvdan.cc/gofumpt v0.9.1 // indirect
 	sigs.k8s.io/yaml v1.6.0 // indirect
 )
 
@@ -196,62 +196,6 @@ require (
 )
 
 tool (
-	crawler/cmd/executor
-	crawler/cmd/executor/handlers
-	crawler/cmd/scraper
-	crawler/cmd/scraper/handlers
-	crawler/internal/clickhouse
-	crawler/internal/discoverer
-	crawler/internal/discoverer/embedders
-	crawler/internal/discoverer/embedders/names
-	crawler/internal/discoverer/embedders/tfidf
-	crawler/internal/discoverer/logreg
-	crawler/internal/discoverer/tokenizers
-	crawler/internal/executor
-	crawler/internal/executor/config
-	crawler/internal/executor/eventprocessing
-	crawler/internal/executor/eventprovider
-	crawler/internal/executor/llm
-	crawler/internal/executor/messaging
-	crawler/internal/executor/pubsub
-	crawler/internal/executor/state
-	crawler/internal/executor/storage
-	crawler/internal/executor/taskexecutor
-	crawler/internal/mongodb
-	crawler/internal/noop
-	crawler/internal/scraper
-	crawler/internal/scraper/config
-	crawler/internal/scraper/parser
-	crawler/internal/scraper/parser/certparser
-	crawler/internal/scraper/parser/contparser/htmlparser
-	crawler/internal/scraper/parser/contparser/tableparser
-	crawler/internal/scraper/parser/utils/html
-	crawler/internal/scraper/server
-	crawler/internal/scraper/state
-	crawler/pkg/cache
-	crawler/pkg/cert
-	crawler/pkg/collections
-	crawler/pkg/config
-	crawler/pkg/errors
-	crawler/pkg/executor
-	crawler/pkg/executor/debug
-	crawler/pkg/headers
-	crawler/pkg/launch
-	crawler/pkg/log
-	crawler/pkg/messaging/kafka
-	crawler/pkg/middleware
-	crawler/pkg/robots
-	crawler/pkg/scraper
-	crawler/pkg/server
-	crawler/pkg/server/handlers
-	crawler/pkg/telemetry
-	crawler/pkg/urls
-	crawler/pkg/urls/filter
-	crawler/pkg/urls/urlparse
-	crawler/pkg/util
-	crawler/pkg/util/channels
-	crawler/pkg/util/functools
-	crawler/tests
 	github.com/a8m/envsubst/cmd/envsubst
 	github.com/fatih/gomodifytags
 	github.com/segmentio/golines
