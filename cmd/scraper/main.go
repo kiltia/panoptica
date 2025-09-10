@@ -44,25 +44,21 @@ func main() {
 			zap.S().Fatalw("initializing OpenTelemetry", zap.Error(err))
 		}
 
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-ctx.Done()
 			if err := otelShutdown(context.Background()); err != nil {
 				zap.S().Errorw("OpenTelemetry clenup failed", zap.Error(err))
 			}
-		}()
+		})
 
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			err := ss.OnStartup(ctx, &cfg)
 			if err != nil {
 				zap.S().Fatalw("startup application", "error", err)
 			}
 			server.Serve(ctx, f, &sharedCfg, registerHandlers(&sharedCfg, &cfg))
 			ss.OnShutdown()
-		}()
+		})
 		zap.S().Info("Application started")
 	})
 }
