@@ -294,7 +294,8 @@ func (f *SimpleFetcher) followRedirect(
 		if err != nil {
 			return scraped, nil, f.handleError(err, debugInfo)
 		}
-		scraped.Redirects = append(redirects, currentURL.String())
+
+		scraped.Redirects = append(redirects, urls.Normalize(currentURL).String())
 		scraped.UserAgent = headers.SimpleUserAgent
 		scraped.RequestHeaders = f.httpClient.Header()
 		_ = f.writeToCache(ctx, scraped, currentURL)

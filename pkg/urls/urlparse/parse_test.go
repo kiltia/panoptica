@@ -3,40 +3,9 @@ package urlparse
 import (
 	"net/url"
 	"testing"
-)
 
-func compareURL(t *testing.T, got, want *url.URL) {
-	if got.Scheme != want.Scheme {
-		t.Errorf("Scheme = %v, want %v", got.Scheme, want.Scheme)
-	}
-	if got.Host != want.Host {
-		t.Errorf("Host = %v, want %v", got.Host, want.Host)
-	}
-	if got.Path != want.Path {
-		t.Errorf("Path = %v, want %v", got.Path, want.Path)
-	}
-	if got.RawQuery != want.RawQuery {
-		t.Errorf("RawQuery = %v, want %v", got.RawQuery, want.RawQuery)
-	}
-	if got.Fragment != want.Fragment {
-		t.Errorf("Fragment = %v, want %v", got.Fragment, want.Fragment)
-	}
-	if got.Opaque != want.Opaque {
-		t.Errorf("Opaque = %v, want %v", got.Opaque, want.Opaque)
-	}
-	if got.User == nil && want.User != nil ||
-		got.User != nil && want.User == nil {
-		t.Errorf("User = %v, want %v", got.User, want.User)
-	} else if got.User != nil && want.User != nil && *got.User != *want.User {
-		t.Errorf("User = %v, want %v", got.User, want.User)
-	}
-	if got.ForceQuery != want.ForceQuery {
-		t.Errorf("ForceQuery = %v, want %v", got.ForceQuery, want.ForceQuery)
-	}
-	if got.RawPath != want.RawPath {
-		t.Errorf("RawPath = %v, want %v", got.RawPath, want.RawPath)
-	}
-}
+	"github.com/stretchr/testify/assert"
+)
 
 func TestParse(t *testing.T) {
 	t.Parallel()
@@ -181,7 +150,7 @@ func TestParse(t *testing.T) {
 			}
 			if !tt.wantErr {
 				if *got != *tt.want {
-					compareURL(t, got, tt.want)
+					assert.Equal(t, tt.want, got)
 				}
 			}
 		})
