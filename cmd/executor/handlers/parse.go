@@ -8,6 +8,7 @@ import (
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
 	"crawler/pkg/executor"
+	"crawler/pkg/scraper"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -16,14 +17,19 @@ import (
 
 func GetSingleRequest(
 	channels *ep.ChannelState,
-) func(*gin.Context, *executor.ExecutorRequest) (*executor.ExecutorResponse, error) {
-	return func(c *gin.Context, in *executor.ExecutorRequest) (*executor.ExecutorResponse, error) {
+) func(*gin.Context, *executor.ExecutorRequest) (*scraper.ScrapeResponse, error) {
+	return func(c *gin.Context, in *executor.ExecutorRequest) (*scraper.ScrapeResponse, error) {
 		ctx := c.Request.Context()
 		otelzap.Ctx(ctx).Debug("Handling new parse request")
 
 		in.ExecutionMode = executor.StrategySingle
 
-		return submitAndWait(channels, c, in)
+		r, err := submitAndWait(channels, c, in)
+		if err != nil {
+			return nil, err
+		}
+
+		return &r.Responses[0], nil
 	}
 }
 

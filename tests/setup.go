@@ -3,6 +3,7 @@ package tests
 import (
 	"context"
 	"fmt"
+	"maps"
 	"testing"
 
 	"github.com/docker/docker/api/types/container"
@@ -12,51 +13,62 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
-// func initRedis(t *testing.T, net *testcontainers.DockerNetwork) {
-// 	ctx := context.Background()
-// 	req := testcontainers.ContainerRequest{
-// 		Image:        "redis:latest",
-// 		ExposedPorts: []string{"6379/tcp"},
-// 		WaitingFor:   wait.ForLog("Ready to accept connections"),
-// 		Name:         "orb-redis",
-// 		Networks:     []string{net.Name},
-// 	}
-// 	redisC, err := testcontainers.GenericContainer(
-// 		ctx,
-// 		testcontainers.GenericContainerRequest{
-// 			ContainerRequest: req,
-// 			Started:          true,
-// 		},
-// 	)
-// 	testcontainers.CleanupContainer(t, redisC)
-// 	require.NoError(t, err)
-// }
+func initRedis(t *testing.T, net *testcontainers.DockerNetwork) {
+	ctx := context.Background()
+	req := testcontainers.ContainerRequest{
+		Image:        "redis:latest",
+		ExposedPorts: []string{"6379/tcp"},
+		WaitingFor:   wait.ForLog("Ready to accept connections"),
+		Name:         "orb-redis",
+		Networks:     []string{net.Name},
+	}
+	redisC, err := testcontainers.GenericContainer(
+		ctx,
+		testcontainers.GenericContainerRequest{
+			ContainerRequest: req,
+			Started:          true,
+		},
+	)
+	testcontainers.CleanupContainer(t, redisC)
+	require.NoError(t, err)
+}
 
-// func initMongo(t *testing.T, net *testcontainers.DockerNetwork) {
-// 	ctx := context.Background()
-// 	req := testcontainers.ContainerRequest{
-// 		Image:        "mongo:latest",
-// 		ExposedPorts: []string{"27017/tcp"},
-// 		WaitingFor:   wait.ForLog("Waiting for connections"),
-// 		Name:         "orb-mongo",
-// 		Networks:     []string{net.Name},
-// 	}
-// 	mongoC, err := testcontainers.GenericContainer(
-// 		ctx,
-// 		testcontainers.GenericContainerRequest{
-// 			ContainerRequest: req,
-// 			Started:          true,
-// 		},
-// 	)
-// 	testcontainers.CleanupContainer(t, mongoC)
-// 	require.NoError(t, err)
-// }
+func initMongo(t *testing.T, net *testcontainers.DockerNetwork) {
+	ctx := context.Background()
+	req := testcontainers.ContainerRequest{
+		Image:        "mongo:latest",
+		ExposedPorts: []string{"27017/tcp"},
+		WaitingFor:   wait.ForLog("Waiting for connections"),
+		Name:         "orb-mongo",
+		Networks:     []string{net.Name},
+	}
+	mongoC, err := testcontainers.GenericContainer(
+		ctx,
+		testcontainers.GenericContainerRequest{
+			ContainerRequest: req,
+			Started:          true,
+		},
+	)
+	testcontainers.CleanupContainer(t, mongoC)
+	require.NoError(t, err)
+}
 
 func initScraper(
 	t *testing.T,
 	net *testcontainers.DockerNetwork,
 	routerIP string,
+	env ...string,
 ) (nat.Port, error) {
+	defaultEnv := map[string]string{
+		"ENABLE_CACHE": "false",
+	}
+
+	if overrideEnv, err := varToEnv(env...); err != nil {
+		return "", err
+	} else {
+		maps.Copy(defaultEnv, overrideEnv)
+	}
+
 	ctx := context.Background()
 	req := testcontainers.ContainerRequest{
 		FromDockerfile: testcontainers.FromDockerfile{
@@ -68,9 +80,7 @@ func initScraper(
 		Entrypoint:   []string{"/app/scraper"},
 		Networks:     []string{net.Name},
 		Name:         "orb-scraper",
-		Env: map[string]string{
-			"ENABLE_CACHE": "false",
-		},
+		Env:          defaultEnv,
 		HostConfigModifier: func(cfg *container.HostConfig) {
 			cfg.ExtraHosts = []string{
 				fmt.Sprintf("apple.com:%s", routerIP),
@@ -125,8 +135,23 @@ func initFakeServer(
 func initExecutor(
 	t *testing.T,
 	net *testcontainers.DockerNetwork,
-	routerIp string,
+	routerIP string,
+	env ...string,
 ) (nat.Port, error) {
+	defaultEnv := map[string]string{
+		"RUNTIME_ENABLE_LLM":                    "0",
+		"CRAWLER_SCRAPER_SIMPLE_SERVICE_HOST":   "orb-scraper",
+		"CRAWLER_SCRAPER_SIMPLE_SERVICE_PORT":   "80",
+		"CRAWLER_SCRAPER_HEADLESS_SERVICE_HOST": "orb-scraper",
+		"CRAWLER_SCRAPER_HEADLESS_SERVICE_PORT": "80",
+	}
+
+	if overrideEnv, err := varToEnv(env...); err != nil {
+		return "", err
+	} else {
+		maps.Copy(defaultEnv, overrideEnv)
+	}
+
 	ctx := context.Background()
 	req := testcontainers.ContainerRequest{
 		FromDockerfile: testcontainers.FromDockerfile{
@@ -138,15 +163,9 @@ func initExecutor(
 		WaitingFor:   wait.ForLog("Started scraper"),
 		Entrypoint:   []string{"/app/executor"},
 		Name:         "orb-executor",
-		Env: map[string]string{
-			"RUNTIME_ENABLE_LLM":                    "0",
-			"CRAWLER_SCRAPER_SIMPLE_SERVICE_HOST":   "orb-scraper",
-			"CRAWLER_SCRAPER_SIMPLE_SERVICE_PORT":   "80",
-			"CRAWLER_SCRAPER_HEADLESS_SERVICE_HOST": "orb-scraper",
-			"CRAWLER_SCRAPER_HEADLESS_SERVICE_PORT": "80",
-		},
+		Env:          defaultEnv,
 		HostConfigModifier: func(cfg *container.HostConfig) {
-			cfg.ExtraHosts = []string{fmt.Sprintf("www.apple.com:%s", routerIp)}
+			cfg.ExtraHosts = []string{fmt.Sprintf("www.apple.com:%s", routerIP)}
 		},
 	}
 	executorC, err := testcontainers.GenericContainer(
