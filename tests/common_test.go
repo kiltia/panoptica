@@ -11,6 +11,7 @@ import (
 
 	"github.com/docker/go-connections/nat"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go/network"
 )
 
@@ -25,7 +26,7 @@ func TestSimple(t *testing.T) {
 		resp, err := sendRequest(t, p, map[string]string{
 			"url": "www.apple.com",
 		})
-		assert.NoError(t, err)
+		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
 	}
 }
@@ -42,14 +43,15 @@ func TestHeadless(t *testing.T) {
 			"url":              "apple.com",
 			"headless_browser": "true",
 		})
-		assert.NoError(t, err)
+		require.NoError(t, err)
 
-		r, _ := readBodyToMap(resp.Body)
+		r, err := readBodyToMap(resp.Body)
+		require.NoError(t, err)
 
 		keys := slices.Collect(maps.Keys(r))
 
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
-		assert.Contains(
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		require.Contains(
 			t,
 			r,
 			"headless_used",
@@ -70,17 +72,11 @@ func TestScraperResponseStruct(t *testing.T) {
 		resp, err := sendRequest(t, p, map[string]string{
 			"url": "apple.com",
 		})
-		if err != nil {
-			t.Fatal(err.Error())
-		}
-		if resp.StatusCode != http.StatusOK {
-			t.Fatalf("expected 200, got %d", resp.StatusCode)
-		}
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
 
 		m, err := readBodyToMap(resp.Body)
-		if err != nil {
-			t.Fatalf("got an error on writing body to map")
-		}
+		require.NoError(t, err)
 
 		// Check status
 		assert.Contains(t, m, "status", "No status in response")
@@ -179,17 +175,17 @@ func TestPageCache(t *testing.T) {
 	_, err := sendRequest(t, sp, map[string]string{
 		"url": "apple.com",
 	})
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	for _, p := range []nat.Port{sp, ep} {
 		resp, err := sendRequest(t, p, map[string]string{
 			"url": "apple.com",
 		})
 		assert.NoError(t, err)
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
 
 		m, err := readBodyToMap(resp.Body)
-		assert.NoError(t, err)
+		require.NoError(t, err)
 
 		assert.Equal(
 			t,
@@ -197,5 +193,41 @@ func TestPageCache(t *testing.T) {
 			m["cache"].(map[string]any)["is_from_cache"],
 			"Expected response from cache",
 		)
+	}
+}
+
+func TestRedirects(t *testing.T) {
+	ctx := context.Background()
+	net, _ := network.New(ctx)
+	host, _ := initFakeServer(t, net)
+	sp, _ := initScraper(t, net, host)
+	ep, _ := initExecutor(t, net, host)
+	expectedChain := []any{
+		"http://apple.com/",
+		"http://aboba.com/",
+		"http://www.apple.com/",
+	}
+
+	for _, p := range []nat.Port{sp, ep} {
+		for _, mode := range []string{"false", "true", "smart"} {
+			resp, err := sendRequest(t, p, map[string]string{
+				"url":              "apple.com",
+				"headless_browser": mode,
+			})
+			require.NoError(t, err)
+			require.Equal(t, http.StatusOK, resp.StatusCode)
+			m, err := readBodyToMap(resp.Body)
+			require.NoError(t, err)
+
+			require.Contains(t, m, "redirect_chain")
+
+			assert.Equal(
+				t,
+				expectedChain,
+				m["redirect_chain"],
+				"Wrong redirect chain for %s API",
+				mode,
+			)
+		}
 	}
 }

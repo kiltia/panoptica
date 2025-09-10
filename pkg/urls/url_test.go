@@ -256,3 +256,25 @@ func TestJoinURLs(t *testing.T) {
 		})
 	}
 }
+
+func TestStringify(t *testing.T) {
+	tt := []struct {
+		name string
+		u    *url.URL
+	}{
+		{
+			name: "Simple",
+			u: &url.URL{
+				Host:   "apple.com",
+				Scheme: "http",
+				Path:   "/",
+			},
+		},
+	}
+
+	for _, c := range tt {
+		t.Run(c.name, func(ttt *testing.T) {
+			t.Log(c.u.String())
+		})
+	}
+}
