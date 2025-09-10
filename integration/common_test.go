@@ -257,5 +257,4 @@ func TestMirror(t *testing.T) {
 	}
 
 	assert.Equal(t, responses[0], responses[1])
-
 }

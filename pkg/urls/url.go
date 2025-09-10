@@ -68,3 +68,11 @@ func ParseRawURL(rawURL string) (*url.URL, error) {
 		return nil, errors.New("unexpected input scheme")
 	}
 }
+
+func Normalize(url *url.URL) *url.URL {
+	newURL := *url
+	if newURL.Path == "" {
+		newURL.Path = "/"
+	}
+	return &newURL
+}
