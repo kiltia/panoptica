@@ -13,7 +13,10 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
-func initRedis(t *testing.T, net *testcontainers.DockerNetwork) {
+func initRedis(
+	t *testing.T,
+	net *testcontainers.DockerNetwork,
+) (nat.Port, error) {
 	ctx := context.Background()
 	req := testcontainers.ContainerRequest{
 		Image:        "redis:latest",
@@ -31,6 +34,8 @@ func initRedis(t *testing.T, net *testcontainers.DockerNetwork) {
 	)
 	testcontainers.CleanupContainer(t, redisC)
 	require.NoError(t, err)
+
+	return redisC.MappedPort(ctx, "6379")
 }
 
 func initMongo(t *testing.T, net *testcontainers.DockerNetwork) {

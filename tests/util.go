@@ -3,7 +3,14 @@ package tests
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"net/http"
+	"net/url"
+	"testing"
+	"time"
+
+	"github.com/docker/go-connections/nat"
 )
 
 func readBodyToMap(rc io.ReadCloser) (map[string]any, error) {
@@ -39,4 +46,31 @@ func varToEnv(args ...string) (map[string]string, error) {
 	}
 
 	return m, nil
+}
+
+func sendRequest(
+	t *testing.T,
+	hostPort nat.Port,
+	args map[string]string,
+) (*http.Response, error) {
+	client := http.Client{Timeout: 30 * time.Second}
+
+	u := url.URL{
+		Scheme: "http",
+		Host:   fmt.Sprintf("127.0.0.1:%s", hostPort.Port()),
+		Path:   "/parse",
+	}
+
+	q := u.Query()
+
+	for k, v := range args {
+		q.Set(k, v)
+	}
+	u.RawQuery = q.Encode()
+
+	t.Log("Sending query", u.String())
+
+	r, _ := http.NewRequest("GET", u.String(), nil)
+
+	return client.Do(r)
 }
