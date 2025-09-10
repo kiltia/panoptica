@@ -11,6 +11,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go/network"
 )
 
@@ -77,11 +78,7 @@ func TestPolite(t *testing.T) {
 	time.Sleep(5 * time.Second)
 
 	active, err := db.SMembers(context.TODO(), "crawling:active").Result()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	time.Sleep(20 * time.Second)
+	require.NoError(t, err)
 
 	c1 := 0
 	c2 := 0

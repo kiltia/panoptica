@@ -62,6 +62,9 @@ func Parse(input string) (*url.URL, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer func() {
+		parsedURL.Path = "/"
+	}()
 
 	if parsedURL.Scheme != "" {
 		return parseAbs(parsedURL)
