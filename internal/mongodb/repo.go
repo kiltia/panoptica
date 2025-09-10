@@ -34,6 +34,7 @@ func NewRepository(
 		ctx:            mongoCtx,
 		cancel:         mongoCancel,
 		cfg:            cfg,
+		collection:     collection,
 	}, nil
 }
 

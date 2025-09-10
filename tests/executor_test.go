@@ -32,12 +32,12 @@ func TestPolite(t *testing.T) {
 	)
 
 	urls := []string{
-		"http://apple.com",
+		"apple.com",
 		"apple.com/legal",
 		"http://apple.com/legal",
 		"http://apple.com/contacts",
-		"http://google.com",
-		"http://ibm.com",
+		"google.com",
+		"ibm.com",
 	}
 
 	inputCh := make(chan string)

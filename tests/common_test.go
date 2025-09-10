@@ -153,3 +153,49 @@ func TestValidationError(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	}
 }
+
+func TestPageCache(t *testing.T) {
+	ctx := context.Background()
+	net, _ := network.New(ctx)
+	host, _ := initFakeServer(t, net)
+	initMongo(t, net)
+	sp, _ := initScraper(
+		t,
+		net,
+		host,
+		"ENABLE_CACHE",
+		"true",
+		"MONGO_SERVICE_HOST",
+		"orb-mongo",
+		"MONGO_USERNAME",
+		"root",
+		"MONGO_PASSWORD",
+		"example",
+		"MONGO_DATABASE",
+		"crawler_cache",
+	)
+	ep, _ := initExecutor(t, net, host)
+
+	_, err := sendRequest(t, sp, map[string]string{
+		"url": "apple.com",
+	})
+	assert.NoError(t, err)
+
+	for _, p := range []nat.Port{sp, ep} {
+		resp, err := sendRequest(t, p, map[string]string{
+			"url": "apple.com",
+		})
+		assert.NoError(t, err)
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+
+		m, err := readBodyToMap(resp.Body)
+		assert.NoError(t, err)
+
+		assert.Equal(
+			t,
+			true,
+			m["cache"].(map[string]any)["is_from_cache"],
+			"Expected response from cache",
+		)
+	}
+}

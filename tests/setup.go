@@ -46,6 +46,10 @@ func initMongo(t *testing.T, net *testcontainers.DockerNetwork) {
 		WaitingFor:   wait.ForLog("Waiting for connections"),
 		Name:         "orb-mongo",
 		Networks:     []string{net.Name},
+		Env: map[string]string{
+			"MONGO_INITDB_ROOT_USERNAME": "root",
+			"MONGO_INITDB_ROOT_PASSWORD": "example",
+		},
 	}
 	mongoC, err := testcontainers.GenericContainer(
 		ctx,
@@ -91,6 +95,8 @@ func initScraper(
 				fmt.Sprintf("apple.com:%s", routerIP),
 				fmt.Sprintf("aboba.com:%s", routerIP),
 				fmt.Sprintf("www.apple.com:%s", routerIP),
+				fmt.Sprintf("ibm.com:%s", routerIP),
+				fmt.Sprintf("google.com:%s", routerIP),
 			}
 		},
 	}
