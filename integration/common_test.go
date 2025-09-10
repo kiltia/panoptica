@@ -231,3 +231,31 @@ func TestRedirects(t *testing.T) {
 		}
 	}
 }
+
+func TestMirror(t *testing.T) {
+	ctx := context.Background()
+	net, _ := network.New(ctx)
+	host, _ := initFakeServer(t, net)
+	sp, _ := initScraper(t, net, host)
+	ep, _ := initExecutor(t, net, host)
+
+	responses := []any{}
+
+	for _, p := range []nat.Port{sp, ep} {
+		resp, err := sendRequest(t, p, map[string]string{
+			"url": "apple.com",
+		})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		m, err := readBodyToMap(resp.Body)
+		require.NoError(t, err)
+
+		delete(m, "response_size")
+		delete(m, "response_time")
+
+		responses = append(responses, m)
+	}
+
+	assert.Equal(t, responses[0], responses[1])
+
+}
