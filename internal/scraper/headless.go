@@ -461,12 +461,10 @@ func (f *HeadlessFetcher) headlessNavigate(
 		state.Add(ev)
 		switch e := ev.(type) {
 		case *fetch.EventRequestPaused:
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				otelzap.Ctx(ctx).Debug("OutgoingRequestHandler event handled")
 				outgoingRequestHandler(ctx, tabCtx, e)
-			}()
+			})
 		}
 	})
 
