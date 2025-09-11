@@ -1,8 +1,10 @@
 package htmlparser
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"slices"
 	"testing"
 
 	"golang.org/x/net/html"
@@ -20,7 +22,7 @@ func TestExtractUrls(t *testing.T) {
 		{
 			"Alivetech get links",
 			"alivetech.html",
-			"https:://dsc.alivetech.org",
+			"https://dsc.alivetech.org",
 			22,
 			0,
 		},
@@ -54,7 +56,8 @@ func TestExtractUrls(t *testing.T) {
 					err,
 				)
 			}
-			urls, warnings := parser.ExtractUrls(
+			urls, warnings := parser.extractURLs(
+				context.Background(),
 				doc,
 				testCase.baseLink,
 			)
@@ -121,7 +124,7 @@ func TextExtractEmails(t *testing.T) {
 				)
 			}
 
-			foundEmails := parser.extractEmails(doc)
+			foundEmails := parser.extractEmails(context.Background(), doc)
 			if len(foundEmails) != len(testCase.expectedEmails) {
 				t.Errorf(
 					"The number of emails does not match. Got: %d, expected: %d.",
@@ -130,13 +133,7 @@ func TextExtractEmails(t *testing.T) {
 				)
 			}
 			for _, expectedEmail := range testCase.expectedEmails {
-				found := false
-				for _, foundEmail := range foundEmails {
-					if expectedEmail == foundEmail {
-						found = true
-						break
-					}
-				}
+				found := slices.Contains(foundEmails, expectedEmail)
 				if !found {
 					t.Errorf(
 						"Expected email %s doesn't found in html",

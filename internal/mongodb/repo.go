@@ -1,0 +1,47 @@
+// Package mongodb contains logic related to MongoDB. Currently, it is used
+// for caching
+package mongodb
+
+import (
+	"context"
+	"time"
+
+	"crawler/internal/scraper/config"
+
+	"go.mongodb.org/mongo-driver/mongo"
+)
+
+type MongoRepo struct {
+	client         *mongo.Client
+	requestTimeout time.Duration
+	ctx            context.Context
+	cancel         context.CancelFunc
+	cfg            *config.MongoConfig
+	collection     Collection
+}
+
+func NewRepository(
+	ctx context.Context,
+	client *mongo.Client,
+	collection Collection,
+	cfg *config.MongoConfig,
+) (*MongoRepo, error) {
+	mongoCtx, mongoCancel := context.WithCancel(ctx)
+
+	return &MongoRepo{
+		client:         client,
+		requestTimeout: 10 * time.Second,
+		ctx:            mongoCtx,
+		cancel:         mongoCancel,
+		cfg:            cfg,
+		collection:     collection,
+	}, nil
+}
+
+func (mc *MongoRepo) Close() error {
+	if err := mc.client.Disconnect(mc.ctx); err != nil {
+		return err
+	}
+	mc.cancel()
+	return nil
+}

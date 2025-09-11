@@ -6,9 +6,10 @@ import (
 	"net/http"
 	"reflect"
 
+	"crawler/pkg/cache"
 	"crawler/pkg/config"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
 
 	"github.com/gin-gonic/gin"
 	"github.com/loopfz/gadgeto/tonic"
@@ -21,8 +22,8 @@ func ErrorHook(c *gin.Context, e error) (int, any) {
 	zap.S().Error(e)
 	var be tonic.BindError
 	if stderrors.As(e, &be) {
-		return http.StatusBadRequest, models.ExecutorResponse{
-			Error: errors.New(
+		return http.StatusBadRequest, map[string]any{
+			"error": errors.New(
 				errors.ErrorTypeBadRequest,
 				e.Error(),
 				errors.WithErrorCode(errors.ErrorCodeValidationError),
@@ -33,13 +34,13 @@ func ErrorHook(c *gin.Context, e error) (int, any) {
 		if !present {
 			status = http.StatusInternalServerError
 		}
-		return status, models.ExecutorResponse{
+		return status, executor.ExecutorResponse{
 			Error: cerr,
 		}
 	}
 	// return as 500 by default
-	return http.StatusInternalServerError, models.ExecutorResponse{
-		Error: errors.New(errors.ErrorTypeUnexpected, e.Error()),
+	return http.StatusInternalServerError, map[string]any{
+		"error": errors.New(errors.ErrorTypeUnexpected, e.Error()),
 	}
 }
 
@@ -79,23 +80,11 @@ func overrides(gen *openapi.Generator) {
 	// not being able to generate a valid type name for the generic type
 	// (it stuffs it with \[ and \] and breaks the OpenAPI spec).
 	if err := gen.OverrideTypeName(
-		reflect.TypeOf(&models.CacheEntry[models.CachedWebpage]{}),
+		reflect.TypeOf(&cache.CacheEntry[cache.CachedWebpage]{}),
 		"ModelsCacheEntry_ModelsCachedWebpage",
 	); err != nil {
 		zap.S().Fatal(
 			"Failed to override type name for CacheEntry[CachedWebpage]",
-			zap.Error(err),
-		)
-	}
-	if err := gen.OverrideDataType(reflect.TypeOf(&models.LogLevelInput{}), "string", "string"); err != nil {
-		zap.S().Fatal(
-			"Failed to override data type for LogLevelInput",
-			zap.Error(err),
-		)
-	}
-	if err := gen.OverrideDataType(reflect.TypeOf(&models.DurationInput{}), "string", "string"); err != nil {
-		zap.S().Fatal(
-			"Failed to override data type for DurationInput",
 			zap.Error(err),
 		)
 	}
