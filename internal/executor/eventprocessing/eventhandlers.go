@@ -8,23 +8,63 @@ import (
 	"crawler/internal/executor/messaging"
 	"crawler/internal/executor/state"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
+	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
 
 	"github.com/google/uuid"
 	"github.com/temoto/robotstxt"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
+	"resty.dev/v3"
 )
+
+func (ep *EventProcessor) handlePubsubMessage(
+	ctx context.Context,
+	msg []byte,
+	requestID uuid.UUID,
+) (*scraper.ScrapeResponse, error) {
+	resp := scraper.ScrapeResponse{}
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Got message from pubsub", "message", string(msg))
+
+	if err := json.Unmarshal(msg, &resp); err != nil {
+		return nil, errors.New(
+			errors.ErrorTypeUnexpected,
+			"unmarshalling message",
+			errors.WithInner(err),
+		)
+	}
+
+	if resp.Error != nil {
+		return &resp, resp.Error
+	}
+
+	body, err := ep.storage.GetResponse(ctx, requestID)
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Got response from storage provider", "body_size", len(body))
+	if err != nil {
+		return nil, errors.New(
+			errors.ErrorTypeComponent,
+			"getting response",
+			errors.WithErrorCode(errors.ErrorCodeStorageError),
+		)
+	}
+	otelzap.Ctx(ctx).Debug("Handler got response from storage provider")
+
+	return scraper.ParseResponse(body)
+}
 
 func (ep *EventProcessor) handleScraperResponse(
 	ctx context.Context,
 	event messaging.ScraperResponseEvent,
 ) error {
-	logger := zap.S().With(
-		"request_id", event.RequestID.String(),
-		"domain", event.Domain,
-	)
-	logger.Debug("Handling crawler response")
+	otelzap.Ctx(ctx).Debug("Handling crawler response")
 
 	err := ep.state.ClearRequestData(ctx, event.Domain, event.RequestID)
 	if err != nil {
@@ -47,8 +87,8 @@ func (ep *EventProcessor) handleScraperResponse(
 	}
 
 	if requestID != uuid.Nil {
-		logger.Debug("Extracted next request ID")
-		if err := ep.eventProvider.Fire(logger,
+		otelzap.Ctx(ctx).Debug("Extracted next request ID")
+		if err := ep.eventProvider.Fire(ctx,
 			messaging.ScraperRequestEvent{
 				RequestID: requestID,
 				Domain:    event.Domain,
@@ -69,13 +109,7 @@ func (ep *EventProcessor) handleScraperRequest(
 	ctx context.Context,
 	event messaging.ScraperRequestEvent,
 ) error {
-	logger := zap.S().With(
-		"request_id", event.RequestID.String(),
-		"domain", event.Domain,
-	)
-	logger.Debug(
-		"Handling crawler request",
-	)
+	otelzap.Ctx(ctx).Debug("Handling crawler request")
 
 	var err error
 	defer func() {
@@ -93,13 +127,13 @@ func (ep *EventProcessor) handleScraperRequest(
 			state.RedisResponsePostfix,
 		)
 		if err := ep.pubsub.Notify(ctx, key, string(jsonPayload)); err != nil {
-			logger.Errorw("notifying pubsub", "error", err)
+			otelzap.S().Ctx(ctx).Errorw("notifying pubsub", "error", err)
 		} else {
-			logger.Debug("Sent notification for incoming request handler")
+			otelzap.Ctx(ctx).Debug("Sent notification for incoming request handler")
 		}
 	}()
 
-	var body models.ScrapeRequest
+	var body scraper.ScrapeRequest
 
 	rawBody, err := ep.state.GetRequestBody(ctx, event.RequestID)
 	if err != nil {
@@ -110,9 +144,10 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 		return err
 	} else {
-		zap.S().Debugw("Request body is retrieved", "body_size", len(rawBody),
-			"request_id", event.RequestID.String(),
-			"domain", event.Domain)
+		otelzap.S().Ctx(ctx).Debugw(
+			"Request body is retrieved",
+			"body_size", len(rawBody),
+		)
 	}
 
 	if err = json.Unmarshal(rawBody, &body); err != nil {
@@ -139,17 +174,31 @@ func (ep *EventProcessor) handleScraperRequest(
 	}
 	defer func() {
 		if err := ep.state.DeleteActiveRequest(ctx, body.URL); err != nil {
-			zap.S().Error("deleting active request from state", "error", err)
+			otelzap.S().
+				Ctx(ctx).
+				Errorw("deleting active request from state", "error", err)
 		}
 	}()
 
-	var rawResponse []byte
-	rawResponse, err = ep.taskExecutor.PerformRequest(
-		ep.state,
-		ctx,
-		event,
-		body,
-	)
+	rawResponse, err := func() ([]byte, error) {
+		defer func() {
+			err := ep.state.ReleaseLock(
+				ctx,
+				event.Domain,
+				event.RequestID,
+			)
+			if err != nil {
+				zap.S().Error("releasing lock", "error", err)
+			}
+		}()
+
+		return ep.taskExecutor.PerformRequest(
+			ep.state,
+			ctx,
+			event,
+			body,
+		)
+	}()
 	if err != nil {
 		err = errors.New(
 			errors.ErrorTypeComponent,
@@ -169,11 +218,11 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 		return err
 	} else {
-		logger.Debug("Response is saved")
+		otelzap.S().Ctx(ctx).Debugw("Response is saved")
 	}
 
 	if err = ep.eventProvider.Fire(
-		logger,
+		ctx,
 		messaging.ScraperResponseEvent{
 			RequestID: event.RequestID,
 			Domain:    event.Domain,
@@ -194,55 +243,45 @@ func (ep *EventProcessor) handleScraperRequest(
 func (ep *EventProcessor) handleIncomingRequest(
 	ctx context.Context,
 	event messaging.IncomingRequestEvent,
-	logger *zap.SugaredLogger,
 	handlerFunc ExecutionHandler,
-) models.ExecutorResponse {
-	var err error
-	logger.Debugw(
-		"Handling incoming request",
+) executor.ExecutorResponse {
+	tracer := otel.Tracer("executor.eventprocessing")
+	ctx, span := tracer.Start(ctx, "EventProcessor.handleIncomingRequest",
+		trace.WithAttributes(
+			attribute.String("request_id", event.RequestID.String()),
+			attribute.String("domain", event.Domain),
+		),
 	)
+	defer span.End()
+
+	var err error
+	otelzap.Ctx(ctx).Debug("Handling incoming request")
 
 	baseRequest := event.Request.GetBaseRequest()
-	validateErr := urls.ValidateURL(baseRequest.URL)
-	if validateErr != nil {
-		return models.ExecutorResponse{
-			Responses: []models.ScrapeResponse{
-				{
-					Error: errors.New(
-						errors.ErrorTypeBadRequest,
-						fmt.Sprintf("validating URL: %s", validateErr.Error()),
-						errors.WithErrorCode(errors.ErrorCodeInvalidUrl),
-						errors.WithInner(validateErr),
-					),
-				},
-			},
-		}
-	}
 	baseRequest.ParsedURL, err = urls.ParseRawURL(baseRequest.URL)
 	if err != nil {
-		return models.ExecutorResponse{Error: err}
+		return executor.ExecutorResponse{Error: err}
 	}
 
 	event.Domain = urls.ExtractDomain(*baseRequest.ParsedURL)
 
 	serialized, err := json.Marshal(event.Request)
 	if err != nil {
-		return models.ExecutorResponse{Error: err}
+		return executor.ExecutorResponse{Error: err}
 	}
 
 	if err := ep.state.SaveRequestBody(
 		ctx, event.RequestID, serialized, event.Domain,
 	); err != nil {
-		return models.ExecutorResponse{Error: err}
+		return executor.ExecutorResponse{Error: err}
 	} else {
-		logger.Debugw("Request body is saved", "body_size", len(serialized))
+		otelzap.S().Ctx(ctx).Debugw("Request body is saved", "body_size", len(serialized))
 	}
 
-	robots := ep.fetchRobotsTxt(event.Request, logger)
+	robots := fetchRobotsTxt(ep.httpClient, ctx, event.Request)
 
 	return handlerFunc(
 		ep,
-		logger,
 		ctx,
 		ep.config,
 		event,
@@ -250,9 +289,11 @@ func (ep *EventProcessor) handleIncomingRequest(
 	)
 }
 
-func (ep *EventProcessor) fetchRobotsTxt(
-	request models.Request,
-	logger *zap.SugaredLogger,
+// Deprecated: RobotsTxtChecker from pkg/robots/checker.go should be used instead
+func fetchRobotsTxt(
+	httpClient *resty.Client,
+	ctx context.Context,
+	request executor.Request,
 ) *robotstxt.RobotsData {
 	if request.ShouldSkipRobotsCheck() {
 		return &robotstxt.RobotsData{}
@@ -264,7 +305,7 @@ func (ep *EventProcessor) fetchRobotsTxt(
 
 	// Try https first, then http as fallback
 	for _, robotsURL := range request.GetRobotsTxtURLs() {
-		r, reqErr := ep.httpClient.R().Get(robotsURL)
+		r, reqErr := httpClient.R().Get(robotsURL)
 		if reqErr != nil {
 			continue
 		}
@@ -275,13 +316,13 @@ func (ep *EventProcessor) fetchRobotsTxt(
 	}
 
 	if err != nil {
-		logger.Debugw("getting robots.txt", "error", err)
+		otelzap.S().Ctx(ctx).Debugw("getting robots.txt", "error", err)
 		return &robotstxt.RobotsData{}
 	}
 
 	robots, err := robotstxt.FromStatusAndBytes(status, resp)
 	if err != nil {
-		logger.Debugw("parsing robots.txt", "error", err)
+		otelzap.S().Ctx(ctx).Debugw("parsing robots.txt", "error", err)
 		return &robotstxt.RobotsData{}
 	}
 

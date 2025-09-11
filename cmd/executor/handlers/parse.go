@@ -1,3 +1,4 @@
+// Package handlers provides handler function for the Executor service.
 package handlers
 
 import (
@@ -6,32 +7,42 @@ import (
 	ep "crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
+	"crawler/pkg/scraper"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"go.uber.org/zap"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 func GetSingleRequest(
 	channels *ep.ChannelState,
-) func(*gin.Context, *models.ExecutorRequest) (*models.ExecutorResponse, error) {
-	return func(c *gin.Context, in *models.ExecutorRequest) (*models.ExecutorResponse, error) {
-		zap.S().Debug("Handling new parse request")
+) func(*gin.Context, *executor.ExecutorRequest) (*scraper.ScrapeResponse, error) {
+	return func(c *gin.Context, in *executor.ExecutorRequest) (*scraper.ScrapeResponse, error) {
+		ctx := c.Request.Context()
+		otelzap.Ctx(ctx).Debug("Handling new parse request")
 
-		in.ExecutionMode = models.StrategySingle
+		in.ExecutionMode = executor.StrategySingle
 
-		return submitAndWait(channels, c, in)
+		r, err := submitAndWait(channels, c, in)
+		if err != nil {
+			return nil, err
+		}
+
+		return &r.Responses[0], nil
 	}
 }
 
 func GetWebVerificationRequest(
 	channels *ep.ChannelState,
-) func(*gin.Context, *models.WebVerificationRequest) (*models.ExecutorResponse, error) {
-	return func(c *gin.Context, in *models.WebVerificationRequest) (*models.ExecutorResponse, error) {
-		zap.S().Debugw("Handling new WV parse request", "request", in)
+) func(*gin.Context, *executor.WebVerificationRequest) (*executor.ExecutorResponse, error) {
+	return func(c *gin.Context, in *executor.WebVerificationRequest) (*executor.ExecutorResponse, error) {
+		ctx := c.Request.Context()
+		otelzap.S().
+			Ctx(ctx).
+			Debugw("Handling new WV parse request", "request", in)
 
-		in.ExecutionMode = models.StrategyWV
+		in.ExecutionMode = executor.StrategyWV
 
 		return submitAndWait(channels, c, in)
 	}
@@ -39,9 +50,10 @@ func GetWebVerificationRequest(
 
 func PostLLMRequest(
 	channels *ep.ChannelState,
-) func(*gin.Context, *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
-	return func(c *gin.Context, in *models.LLMExecutorRequest) (*models.ExecutorResponse, error) {
-		zap.S().Debug("Handling new parse request")
+) func(*gin.Context, *executor.LLMExecutorRequest) (*executor.ExecutorResponse, error) {
+	return func(c *gin.Context, in *executor.LLMExecutorRequest) (*executor.ExecutorResponse, error) {
+		ctx := c.Request.Context()
+		otelzap.Ctx(ctx).Debug("Handling new parse request")
 
 		// NOTE(nrydanov): Manually extract query parameters that tonic can't handle properly
 		if maxUsefulUrlsStr := c.Query("max_useful_urls"); maxUsefulUrlsStr != "" {
@@ -76,7 +88,7 @@ func PostLLMRequest(
 			}
 		}
 
-		in.ExecutionMode = models.StrategyLLM
+		in.ExecutionMode = executor.StrategyLLM
 
 		return submitAndWait(channels, c, in)
 	}
@@ -85,22 +97,27 @@ func PostLLMRequest(
 func submitAndWait(
 	channels *ep.ChannelState,
 	c *gin.Context,
-	request models.Request,
-) (*models.ExecutorResponse, error) {
-	handlerCh := make(chan models.ExecutorResponse)
+	request executor.Request,
+) (*executor.ExecutorResponse, error) {
+	ctx := c.Request.Context()
+	handlerCh := make(chan executor.ExecutorResponse)
+
+	baseRequest := request.GetBaseRequest()
+	if request.GetBaseRequest().Polite {
+		baseRequest.EnableCrawlDelay = true
+		baseRequest.EnableDomainLock = true
+		baseRequest.SkipRobotsCheck = false
+	}
 
 	channels.IncomingRequests <- messaging.IncomingRequestEvent{
 		Request:    request,
 		CallbackCh: handlerCh,
 		RequestID:  uuid.New(),
 	}
-	zap.S().Debug("Request via HTTP is sent to channel")
+	otelzap.Ctx(ctx).Debug("Request via HTTP is sent to channel")
 
 	select {
 	case r := <-handlerCh:
-		if r.Error != nil {
-			return nil, r.Error
-		}
 		return &r, nil
 	case <-c.Done():
 		return nil, errors.New(

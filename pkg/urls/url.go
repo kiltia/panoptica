@@ -1,8 +1,10 @@
 package urls
 
 import (
+	"errors"
 	"net/url"
-	"strings"
+
+	"crawler/pkg/urls/urlparse"
 )
 
 type ShortURLInfo struct {
@@ -13,29 +15,25 @@ type ShortURLInfo struct {
 type RawURL = string
 
 type ScrapedURL struct {
-	Original   string        `json:"original"`
-	URL        string        `json:"url"`
-	Type       string        `json:"type"`
-	TagName    string        `json:"tag_name"`
-	AnchorText *string       `json:"anchor_text"`
-	Attributes AttributeInfo `json:"attributes"`
-	PathText   string        `json:"-"`
+	Original    string        `json:"original"`
+	ResolvedURL string        `json:"url"`
+	Type        string        `json:"type"`
+	TagName     string        `json:"tag_name"`
+	AnchorText  *string       `json:"anchor_text"`
+	Attributes  AttributeInfo `json:"attributes"`
+	PathText    string        `json:"-"`
 }
 
-func (cu ScrapedURL) FinalURL() RawURL {
-	if cu.URL == "" {
-		return cu.Original
-	} else {
-		return cu.URL
-	}
-}
-
-func (cu ScrapedURL) AsDiscovererInput() (string, string) {
+func (cu ScrapedURL) AsDiscovererInput() (string, string, error) {
 	anchorText := ""
 	if cu.AnchorText != nil {
 		anchorText = *cu.AnchorText
 	}
-	return anchorText, getPathText(cu.URL)
+	pathText, err := getPathText(cu.ResolvedURL)
+	if err != nil {
+		return "", "", err
+	}
+	return anchorText, pathText, nil
 }
 
 func (cu ScrapedURL) AsShortURLInput() ShortURLInfo {
@@ -43,7 +41,7 @@ func (cu ScrapedURL) AsShortURLInput() ShortURLInfo {
 	if cu.AnchorText != nil {
 		anchorText = *cu.AnchorText
 	}
-	return ShortURLInfo{URL: cu.FinalURL(), AnchorText: anchorText}
+	return ShortURLInfo{URL: cu.ResolvedURL, AnchorText: anchorText}
 }
 
 type AttributeInfo struct {
@@ -55,16 +53,26 @@ type AttributeInfo struct {
 	Sizes    *string `json:"sizes"`
 }
 
-func ParseRawURL(rawURL string) (output *url.URL, err error) {
-	rawURL = strings.Split(rawURL, "#")[0]
-	output, err = url.ParseRequestURI(rawURL)
-	if err != nil || output.Host == "" {
-		output, err = url.ParseRequestURI("https://" + rawURL)
-		if err != nil {
-			return
-		}
-		output.Scheme = ""
+func ParseRawURL(rawURL string) (*url.URL, error) {
+	url, err := urlparse.Parse(rawURL)
+	if err != nil {
+		return nil, err
 	}
 
-	return
+	switch url.Scheme {
+	case "http", "https":
+		return url, nil
+	case "":
+		return url, nil
+	default:
+		return nil, errors.New("unexpected input scheme")
+	}
+}
+
+func Normalize(url *url.URL) *url.URL {
+	newURL := *url
+	if newURL.Path == "" {
+		newURL.Path = "/"
+	}
+	return &newURL
 }

@@ -13,17 +13,19 @@ import (
 	ep "crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
+	"crawler/internal/executor/taskexecutor"
 	pubconfig "crawler/pkg/config"
 	"crawler/pkg/launch"
 	pkglog "crawler/pkg/log"
 	"crawler/pkg/middleware"
 	"crawler/pkg/server"
+	"crawler/pkg/telemetry"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	"github.com/loopfz/gadgeto/tonic"
 	"github.com/wI2L/fizz"
-	_ "go.uber.org/automaxprocs"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	"go.uber.org/zap"
 )
 
@@ -43,6 +45,18 @@ func main() {
 		Infow("Starting the Executor service", "release", os.Getenv("RELEASE"))
 
 	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
+		otelShutdown, err := telemetry.InitOTel(ctx, &sharedCfg.OTel)
+		if err != nil {
+			zap.S().Fatalw("initializing OpenTelemetry", zap.Error(err))
+		}
+
+		wg.Go(func() {
+			<-ctx.Done()
+			if err := otelShutdown(context.Background()); err != nil {
+				zap.S().Errorw("OpenTelemetry cleanup failed", zap.Error(err))
+			}
+		})
+
 		// NOTE(nrydanov): Container can panic later if some of the clients
 		// can't be initialized. Maybe we need to reconsider this behaviour.
 		clients := executor.NewClientContainer(&cfg)
@@ -91,14 +105,12 @@ func main() {
 		}
 
 		// Clean up pubsub when context is cancelled
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-ctx.Done()
 			if err := pubsubProvider.Close(); err != nil {
 				zap.S().Errorw("closing pubsub provider", "error", err)
 			}
-		}()
+		})
 
 		llmProcessor := llm.NewGeminiProcessor(
 			clients.GetGemini(),
@@ -110,7 +122,7 @@ func main() {
 			initEventProvider(ctx, &cfg, channels),
 			initPubSubProvider(ctx, &cfg, clients),
 			storageProvider,
-			ep.NewRestyExecutor(
+			taskexecutor.NewRestyExecutor(
 				clients.GetResty(),
 				&cfg.Executor,
 				&cfg.Redis,
@@ -126,16 +138,14 @@ func main() {
 
 		f := server.NewFizzEngine(&sharedCfg.Server)
 
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			server.Serve(
 				ctx,
 				f,
 				&sharedCfg,
 				registerHandlers(&sharedCfg, &channels),
 			)
-		}()
+		})
 		zap.S().Info("Application started")
 	})
 }
@@ -145,6 +155,7 @@ func registerHandlers(
 	channels *ep.ChannelState,
 ) func(*fizz.Fizz) {
 	mws := []gin.HandlerFunc{
+		otelgin.Middleware(sharedCfg.OTel.ServiceName),
 		gzip.Gzip(gzip.DefaultCompression),
 		middleware.ServerLimitMiddleware(&sharedCfg.Server),
 	}

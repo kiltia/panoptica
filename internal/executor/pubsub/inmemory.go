@@ -7,7 +7,7 @@ import (
 
 	"crawler/pkg/collections"
 
-	"go.uber.org/zap"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 type InMemoryPubSub struct {
@@ -55,19 +55,18 @@ func (r *InMemoryPubSub) Listen() error {
 // You should always close context after required actions are made otherwise
 // gourutine will be leaked.
 func (r *InMemoryPubSub) Subscribe(
-	logger *zap.SugaredLogger,
 	ctx context.Context,
 	channel string,
 	handler func(message []byte),
 ) error {
 	ch := r.startListening(channel)
-	zap.S().
+	otelzap.S().Ctx(ctx).
 		Debugw("Started listening for a new Redis pubsub channel", "channel", channel)
 	go func() {
 		defer func() {
 			err := r.stopListening(channel)
 			if err != nil {
-				zap.S().Errorw(
+				otelzap.S().Ctx(ctx).Errorw(
 					"Error while stopping listening for a new Redis pubsub channel",
 					"error", err,
 				)
@@ -78,9 +77,9 @@ func (r *InMemoryPubSub) Subscribe(
 			case <-ctx.Done():
 				return
 			case message, opened := <-ch:
-				zap.S().Debug("Got message from event channel")
+				otelzap.L().Ctx(ctx).Debug("Got message from event channel")
 				if !opened {
-					zap.S().Debug("Redis pubsub channel is closed")
+					otelzap.L().Ctx(ctx).Debug("Redis pubsub channel is closed")
 					return
 				}
 				handler([]byte(message))

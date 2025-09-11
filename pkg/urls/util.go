@@ -5,10 +5,15 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"crawler/pkg/urls/urlparse"
 )
 
-func getPathText(finalURL string) string {
-	parsedURL, _ := ParseRawURL(finalURL)
+func getPathText(finalURL string) (string, error) {
+	parsedURL, err := ParseRawURL(finalURL)
+	if err != nil {
+		return "", err
+	}
 	urlString := fmt.Sprintf(
 		"%s %s %s",
 		parsedURL.Path,
@@ -24,5 +29,26 @@ func getPathText(finalURL string) string {
 
 	urlString = strings.TrimSpace(urlString)
 
-	return urlString
+	return urlString, nil
+}
+
+func JoinURLs(rawBaseURL string, rawRelURL string) (string, error) {
+	baseURL, err := ParseRawURL(rawBaseURL)
+	if err != nil {
+		return "", fmt.Errorf(
+			"URL parse error, url: %q, url type: Base: %w",
+			rawBaseURL,
+			err,
+		)
+	}
+	parsedURL, err := urlparse.Parse(rawRelURL)
+	if err != nil {
+		return "", fmt.Errorf(
+			"URL parse error, url: %q, url type: Parsed: %w",
+			rawRelURL,
+			err,
+		)
+	}
+	resolvedURL := baseURL.ResolveReference(parsedURL).String()
+	return resolvedURL, nil
 }

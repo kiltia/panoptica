@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"crawler/cmd/scraper/handlers"
+	"crawler/internal/clickhouse"
 	"crawler/internal/scraper/config"
 	ss "crawler/internal/scraper/server"
 	pubconfig "crawler/pkg/config"
@@ -13,12 +14,13 @@ import (
 	pkglog "crawler/pkg/log"
 	"crawler/pkg/middleware"
 	"crawler/pkg/server"
+	"crawler/pkg/telemetry"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	"github.com/loopfz/gadgeto/tonic"
 	"github.com/wI2L/fizz"
-	_ "go.uber.org/automaxprocs"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	"go.uber.org/zap"
 )
 
@@ -37,27 +39,54 @@ func main() {
 	f := server.NewFizzEngine(&sharedCfg.Server)
 
 	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		otelShutdown, err := telemetry.InitOTel(ctx, &sharedCfg.OTel)
+		if err != nil {
+			zap.S().Fatalw("initializing OpenTelemetry", zap.Error(err))
+		}
+
+		wg.Go(func() {
+			<-ctx.Done()
+			if err := otelShutdown(context.Background()); err != nil {
+				zap.S().Errorw("OpenTelemetry clenup failed", zap.Error(err))
+			}
+		})
+
+		wg.Go(func() {
 			err := ss.OnStartup(ctx, &cfg)
 			if err != nil {
 				zap.S().Fatalw("startup application", "error", err)
 			}
-			server.Serve(ctx, f, &sharedCfg, registerHandlers(&sharedCfg))
+			server.Serve(ctx, f, &sharedCfg, registerHandlers(&sharedCfg, &cfg))
 			ss.OnShutdown()
-		}()
+		})
 		zap.S().Info("Application started")
 	})
 }
 
 func registerHandlers(
 	sharedCfg *pubconfig.Config,
+	cfg *config.Config,
 ) func(*fizz.Fizz) {
+	var metadataProvider middleware.MetadataProvider
+	switch cfg.Metadata.Output {
+	case config.MetadataOutputClickhouse:
+		var err error
+		metadataProvider, err = clickhouse.NewClient(
+			context.Background(),
+			&cfg.Metadata,
+		)
+		if err != nil {
+			log.Fatalf("initializing ClickHouse client: %v", err)
+		}
+	case config.MetadataOutputLogs:
+		metadataProvider = &middleware.NoopMetadataProvider{}
+	}
 	return func(f *fizz.Fizz) {
 		mw := []gin.HandlerFunc{
-			gzip.Gzip(gzip.DefaultCompression),
+			otelgin.Middleware(sharedCfg.OTel.ServiceName),
 			middleware.ServerLimitMiddleware(&sharedCfg.Server),
+			gzip.Gzip(gzip.DefaultCompression),
+			middleware.MetadataMiddleware(metadataProvider),
 		}
 
 		// register handlers

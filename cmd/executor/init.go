@@ -13,7 +13,6 @@ import (
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
 	"github.com/joho/godotenv"
-	_ "go.uber.org/automaxprocs"
 	"go.uber.org/zap"
 )
 

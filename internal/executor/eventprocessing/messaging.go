@@ -6,12 +6,13 @@ import (
 
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
 	"crawler/pkg/urls"
 	"crawler/pkg/util/channels"
 
 	"github.com/google/uuid"
-	"go.uber.org/zap"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+	"go.opentelemetry.io/otel"
 )
 
 type ChannelState struct {
@@ -28,17 +29,21 @@ type ChannelState struct {
 // 4. Pending requests will be processed when the domain lock is released
 func (ep *EventProcessor) scheduleScraperRequest(
 	ctx context.Context,
-	logger *zap.SugaredLogger,
 	requestEvent messaging.ScraperRequestEvent,
 	domainLock bool,
 ) error {
-	logger.Debug("Scheduling scraper request")
+	tracer := otel.Tracer("executor.handlers")
+	ctx, span := tracer.Start(ctx, "scheduleScraperRequest")
+	defer span.End()
+
+	otelzap.Ctx(ctx).Debug("Scheduling scraper request")
 	locked, err := ep.state.TryLockDomain(
 		ctx,
 		requestEvent.Domain,
 		requestEvent.RequestID,
 	)
 	if err != nil {
+		span.RecordError(err)
 		return errors.New(
 			errors.ErrorTypeComponent,
 			"locking domain",
@@ -47,7 +52,7 @@ func (ep *EventProcessor) scheduleScraperRequest(
 		)
 	}
 	if locked || !domainLock {
-		if err := ep.eventProvider.Fire(logger, requestEvent); err != nil {
+		if err := ep.eventProvider.Fire(ctx, requestEvent); err != nil {
 			return errors.New(
 				errors.ErrorTypeComponent,
 				"firing crawler request",
@@ -78,17 +83,17 @@ func (ep *EventProcessor) scheduleScraperRequest(
 func (ep *EventProcessor) createResponseStream(
 	ctx context.Context,
 	urls []urls.ScrapedURL,
-	r models.MapReduceRequest,
+	r executor.MapReduceRequest,
 	domain string,
-) (<-chan models.ExecutorResponse, error) {
-	chs := make([]chan models.ExecutorResponse, len(urls))
+) (<-chan executor.ExecutorResponse, error) {
+	chs := make([]chan executor.ExecutorResponse, len(urls))
 	for i := range chs {
-		chs[i] = make(chan models.ExecutorResponse)
+		chs[i] = make(chan executor.ExecutorResponse)
 	}
 
 	for i, url := range urls {
 		newRequest := r.ConvertToSingleRequest()
-		newRequest.URL = url.FinalURL()
+		newRequest.URL = url.ResolvedURL
 		newUUID := uuid.New()
 		// TODO(nrydanov): Do there smth better
 		serializedBody, err := json.Marshal(newRequest)
@@ -109,7 +114,7 @@ func (ep *EventProcessor) createResponseStream(
 			)
 		}
 
-		if err := ep.eventProvider.Fire(zap.S(),
+		if err := ep.eventProvider.Fire(ctx,
 			messaging.IncomingRequestEvent{
 				RequestID:  newUUID,
 				Request:    &newRequest,

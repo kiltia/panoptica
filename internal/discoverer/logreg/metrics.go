@@ -5,7 +5,7 @@ import "slices"
 func ConfusionMatrix(yTrue []int, yPred []int) [][]int {
 	numClasses := max(slices.Max(yTrue), slices.Max(yPred)) + 1
 	confusionMatrix := make([][]int, numClasses)
-	for i := 0; i < numClasses; i++ {
+	for i := range numClasses {
 		confusionMatrix[i] = make([]int, numClasses)
 	}
 	for i := range yTrue {

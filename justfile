@@ -1,7 +1,7 @@
 # Sanity checks
 
 host := '127.0.0.1'
-port := '8012'
+port := '8080'
 url := 'apple.com'
 force_refresh := 'true'
 headless_browser := 'false'
@@ -54,9 +54,9 @@ delay-test:
 # Linters & Formatters
 
 format:
-    go tool goimports -l -w cmd internal pkg tests
-    go tool gofumpt -l -w cmd internal pkg tests
-    go tool golines -w -m 80 cmd internal pkg tests
+    go tool goimports -l -w cmd internal pkg integration
+    go tool gofumpt -l -w cmd internal pkg integration
+    go tool golines -w -m 80 cmd internal pkg integration
 
 check-format:
     go tool goimports -d cmd internal pkg
@@ -72,6 +72,9 @@ pre-commit: format
 
 test:
     go test ./cmd/... ./internal/... ./pkg/... -v
+
+integration-test:
+    go test ./integration/... -v
 
 # Hooks
 

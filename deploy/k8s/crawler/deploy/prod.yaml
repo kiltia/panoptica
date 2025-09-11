@@ -29,6 +29,11 @@ spec:
         imagePullPolicy: ${PULL_POLICY}
         command: ["${COMMAND}"]
         args: ${ARGS}
+        env:
+        - name: OTEL_HOST
+          valueFrom:
+            fieldRef:
+              fieldPath: status.hostIP
         envFrom:
         - secretRef:
             name: mongodb-auth

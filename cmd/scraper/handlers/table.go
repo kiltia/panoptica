@@ -1,39 +1,39 @@
 package handlers
 
 import (
-	"io"
-	"strings"
+	"context"
 
-	"crawler/internal/scraper/fetcher"
 	"crawler/internal/scraper/state"
-	"crawler/pkg/models"
+	"crawler/pkg/scraper"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 func GetTable(
 	c *gin.Context,
-	in *models.TableRequest,
-) (*models.TableResponse, error) {
-	out := &models.TableResponse{}
+	in *scraper.TableRequest,
+) (*scraper.TableResponse, error) {
+	ctx := c.Request.Context()
+	out := &scraper.TableResponse{}
 	out.AddRequestData(in)
 
-	opts := fetcher.FetchOptions{
-		Url:             in.URL,
+	opts := scraper.FetchOptions{
+		URL:             in.URL,
 		Strat:           in.HeadlessStrategy,
 		ForceRefresh:    in.ForceRefresh,
 		SkipRobotsCheck: in.SkipRobotsCheck,
 	}
-	data, triedOptions, err := fetchData(c, opts)
+	data, triedOptions, err := fetchData(ctx, opts)
 	out.AddFetchedData(triedOptions, &data)
 	if err != nil {
 		return out, err
 	}
 
-	zap.S().Debug("Website data fetching successful")
+	otelzap.Ctx(ctx).Debug("Website data fetching successful")
 
 	parsed, err := parseTableData(
+		ctx,
 		data,
 		in.ClassNames,
 		in.UnwrapLinks,
@@ -41,19 +41,21 @@ func GetTable(
 	if err != nil {
 		return out, err
 	}
-	zap.S().Debug("Website data parsing successful")
+	otelzap.Ctx(ctx).Debug("Website data parsing successful")
 
 	out.AddParsedData(parsed.ParsedTables)
 	return out, nil
 }
 
 func parseTableData(
-	data models.FetcherResult,
+	ctx context.Context,
+	data scraper.FetcherResult,
 	classNames []string,
 	unwrapLinks bool,
-) (parsed models.TableParseData, err error) {
-	parsed, err = state.AppState.Parser.ParseTables(
-		io.NopCloser(strings.NewReader(data.Content)),
+) (parsed scraper.TableParseData, err error) {
+	parsed, err = state.AppState.Scraper.ParseTables(
+		ctx,
+		data,
 		classNames,
 		unwrapLinks,
 	)

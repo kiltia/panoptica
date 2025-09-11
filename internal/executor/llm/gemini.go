@@ -11,10 +11,13 @@ import (
 	"time"
 
 	"crawler/pkg/errors"
-	"crawler/pkg/models"
+	"crawler/pkg/executor"
 	"crawler/pkg/urls"
 
-	"go.uber.org/zap"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/genai"
 )
 
@@ -60,18 +63,29 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	generateConfig json.RawMessage,
 	candidates []urls.ScrapedURL,
 ) ([]urls.ScrapedURL, string, error) {
-	zap.S().Debugw("Started extracting useful URLs")
+	tracer := otel.Tracer("executor.llm")
+	ctx, span := tracer.Start(ctx, "ExtractUsefulUrls",
+		trace.WithAttributes(
+			attribute.String("model", model),
+			attribute.Int("candidate_count", len(candidates)),
+		),
+	)
+	defer span.End()
+
+	otelzap.Ctx(ctx).Debug("Started extracting useful URLs")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
-		zap.S().
-			Errorw("Error while parsing prompt into Go template", "err", err)
+		span.RecordError(err)
+		otelzap.S().Ctx(ctx).
+			Errorw("Error while parsing prompt into Go template", "error", err)
 		return nil, "", err
 	}
 
 	parsedConfig, err := gp.deserializeConfig(generateConfig)
 	if err != nil {
-		zap.S().
-			Errorw("Error while deserializing schema to genai.Schema", "err", err)
+		span.RecordError(err)
+		otelzap.S().Ctx(ctx).
+			Errorw("Error while deserializing schema to genai.Schema", "error", err)
 		return nil, "", errors.New(
 			errors.ErrorTypeBadRequest,
 			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
@@ -86,12 +100,12 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	short := make(map[string][]string)
 
 	for _, u := range candidates {
-		_, ok := short[u.FinalURL()]
+		_, ok := short[u.ResolvedURL]
 		if !ok {
-			short[u.FinalURL()] = []string{}
+			short[u.ResolvedURL] = []string{}
 		}
 		if u.AnchorText != nil {
-			short[u.FinalURL()] = append(short[u.FinalURL()], *u.AnchorText)
+			short[u.ResolvedURL] = append(short[u.ResolvedURL], *u.AnchorText)
 		}
 	}
 
@@ -111,7 +125,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 
 	processed := result.String()
 
-	zap.S().Debugw("Processed template", "processed", processed)
+	otelzap.S().Ctx(ctx).Debugw("Processed template", "processed", processed)
 
 	ctx, cancel := context.WithTimeout(ctx, gp.timeout)
 	defer cancel()
@@ -137,7 +151,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	var response []string
 	// TODO(nrydanov): Handle this situation better
 	if err = json.Unmarshal(text, &response); err != nil {
-		zap.S().Warnw(
+		otelzap.S().Ctx(ctx).Warnw(
 			"Error while unmarshalling response, no URLs will be returned",
 			"error", err,
 		)
@@ -151,7 +165,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 
 	var resultUrls []urls.ScrapedURL
 	for _, cand := range candidates {
-		if slices.Contains(response, cand.FinalURL()) {
+		if slices.Contains(response, cand.ResolvedURL) {
 			resultUrls = append(resultUrls, cand)
 		}
 	}
@@ -165,19 +179,30 @@ func (gp *GeminiProcessor) Process(
 	model string,
 	generateConfig json.RawMessage,
 	content string,
-) (models.LLMResponse, string, error) {
-	zap.S().Debugw("Started processing page using Gemini processor")
+) (executor.LLMResponse, string, error) {
+	tracer := otel.Tracer("executor.llm")
+	ctx, span := tracer.Start(ctx, "Process",
+		trace.WithAttributes(
+			attribute.String("model", model),
+			attribute.Int("content_length", len(content)),
+		),
+	)
+	defer span.End()
+
+	otelzap.Ctx(ctx).Debug("Started processing page using Gemini processor")
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
-		zap.S().
-			Errorw("Error while parsing prompt into Go template", "err", err)
-		return models.LLMResponse{}, "", err
+		span.RecordError(err)
+		otelzap.S().Ctx(ctx).
+			Errorw("Error while parsing prompt into Go template", "error", err)
+		return executor.LLMResponse{}, "", err
 	}
 
 	parsedConfig, err := gp.deserializeConfig(generateConfig)
 	if err != nil {
-		zap.S().
-			Errorw("Error while deserializing schema to genai.Schema", "err", err)
+		span.RecordError(err)
+		otelzap.S().Ctx(ctx).
+			Errorw("Error while deserializing schema to genai.Schema", "error", err)
 		return nil, "", errors.New(
 			errors.ErrorTypeBadRequest,
 			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
@@ -191,7 +216,7 @@ func (gp *GeminiProcessor) Process(
 
 	var result bytes.Buffer
 	if err = tmpl.Execute(&result, data{Content: string(content)}); err != nil {
-		return models.LLMResponse{}, "", fmt.Errorf(
+		return executor.LLMResponse{}, "", fmt.Errorf(
 			"error while executing template: %w",
 			err,
 		)
@@ -208,9 +233,9 @@ func (gp *GeminiProcessor) Process(
 		parsedConfig,
 	)
 	if err != nil {
-		zap.S().
-			Errorw("Error while generating content using Gemini", "err", err)
-		return models.LLMResponse{}, processed, err
+		otelzap.S().Ctx(ctx).
+			Errorw("Error while generating content using Gemini", "error", err)
+		return executor.LLMResponse{}, processed, err
 	}
 
 	var text []byte
@@ -218,7 +243,7 @@ func (gp *GeminiProcessor) Process(
 		text = append(text, parts.Text...)
 	}
 	if json.Valid(text) {
-		return models.LLMResponse(text), processed, nil
+		return executor.LLMResponse(text), processed, nil
 	} else {
 		return text, processed, errors.New(
 			errors.ErrorTypeComponent,

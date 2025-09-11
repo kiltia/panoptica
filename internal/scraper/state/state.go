@@ -1,15 +1,14 @@
 package state
 
 import (
-	"crawler/internal/cache"
-	"crawler/internal/scraper/clickhouse"
-	"crawler/internal/scraper/fetcher"
-	"crawler/internal/scraper/parser"
+	"crawler/internal/scraper"
+	"crawler/pkg/middleware"
+
+	"go.mongodb.org/mongo-driver/mongo"
 )
 
 var AppState struct {
-	MongoClient      *cache.MongoClient
-	ClickHouseClient *clickhouse.MetadataClient
-	Fetcher          *fetcher.Fetcher
-	Parser           *parser.Parser
+	MongoClient      *mongo.Client
+	ClickHouseClient middleware.MetadataProvider
+	Scraper          *scraper.Scraper
 }
