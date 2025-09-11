@@ -12,6 +12,7 @@ import (
 	"crawler/internal/scraper/parser"
 	"crawler/pkg/cache"
 	"crawler/pkg/cert"
+	"crawler/pkg/dnscache"
 	"crawler/pkg/scraper"
 
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
@@ -49,6 +50,7 @@ func NewScraper(
 	robotsCache RobotsCache,
 	headlessCache PageCache,
 	parser *parser.Parser,
+	dnsCache dnscache.DNSCache,
 ) (*Scraper, error) {
 	var err error
 	f := Scraper{cfg: cfg}
