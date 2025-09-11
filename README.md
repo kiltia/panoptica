@@ -35,7 +35,7 @@
 
 ### Prerequisites
 
-- Install [Go](https://golang.org/doc/install) (version 1.24 or higher recommended)
+- Install [Go](https://golang.org/doc/install)
 - Make sure you have [just](https://github.com/casey/just) installed for running project commands
 
 - (Optional) Local K8s — only required if you want to test the service in an environment close to production. For most local development and testing, Kubernetes is not needed.
