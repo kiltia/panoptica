@@ -11,7 +11,9 @@ import (
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/parser"
 	"crawler/internal/scraper/state"
+	"crawler/pkg/dnscache"
 
+	"github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.mongodb.org/mongo-driver/mongo/readpref"
@@ -106,6 +108,26 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 		headlessCache = noop.NewNoopPageCache()
 		robotsCache = noop.NewNoopRobotsCache()
 	}
+
+	redisClient := redis.NewClient(&redis.Options{
+		Addr: cfg.Redis.GetAddr(),
+	})
+
+	var dnsCache dnscache.DNSCache
+	zap.S().Infow("Initializing DNS cache", "type", cfg.DNSCache)
+	switch cfg.DNSCache {
+	case dnscache.DNSCacheNameInMemory:
+		inmemory := dnscache.NewInMemoryCache()
+		inmemory.Logger = zap.S()
+		dnsCache = inmemory
+	case dnscache.DNSCacheNameRedis:
+		redisCache := dnscache.NewRedisCache(redisClient)
+		redisCache.Logger = zap.S()
+		dnsCache = redisCache
+	case dnscache.DNSCacheNameNoop:
+		dnsCache = &dnscache.NoopCache{}
+	}
+	zap.S().Debug("Initializing Fetcher")
 	state.AppState.Scraper, err = scraper.NewScraper(
 		ctx,
 		cfg,
@@ -113,6 +135,7 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 		robotsCache,
 		headlessCache,
 		parser.New(),
+		dnsCache,
 	)
 	if err != nil {
 		return err
