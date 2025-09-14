@@ -62,10 +62,7 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 		var err error
 		state.AppState.MongoClient, err = initMongoClient(ctx, &cfg.Mongo)
 		if err != nil {
-			zap.S().Debug(
-				"Error in the MongoDB client initialization",
-			)
-			return err
+			return fmt.Errorf("initializing mongodb: %w", err)
 		}
 		zap.S().Info("MongoDB client initialized")
 	}
@@ -83,7 +80,7 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 			&cfg.Mongo,
 		)
 		if err != nil {
-			return err
+			return fmt.Errorf("creating simple cache: %w", err)
 		}
 		headlessCache, err = mongodb.NewRepository(
 			ctx,
@@ -92,7 +89,7 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 			&cfg.Mongo,
 		)
 		if err != nil {
-			return err
+			return fmt.Errorf("creating headless cache: %w", err)
 		}
 		robotsCache, err = mongodb.NewRepository(
 			ctx,
@@ -101,7 +98,7 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 			&cfg.Mongo,
 		)
 		if err != nil {
-			return err
+			return fmt.Errorf("creating robots cache: %w", err)
 		}
 	} else {
 		simpleCache = noop.NewNoopPageCache()
@@ -138,12 +135,9 @@ func OnStartup(ctx context.Context, cfg *config.Config) error {
 		dnsCache,
 	)
 	if err != nil {
-		return err
+		return fmt.Errorf("initializing scraper: %w", err)
 	}
-	zap.S().Info("Fetcher initialized")
-
-	zap.S().Info("Initializing Parser")
-	zap.S().Info("Parser initialized")
+	zap.S().Info("Scraper initialized")
 
 	zap.S().Info("Application state initialized")
 	return nil
