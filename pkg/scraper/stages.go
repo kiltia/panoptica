@@ -68,7 +68,6 @@ func FetcherResultFromResponse(
 	status := int16(resp.StatusCode())
 	size := resp.Size()
 	time := resp.Duration().Seconds()
-	content := resp.String()
 	content, encoding, err := util.ToUtf8(resp.Header(), resp.Bytes())
 
 	return FetcherResult{
