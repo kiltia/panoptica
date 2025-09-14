@@ -21,7 +21,6 @@ import (
 	"crawler/pkg/scraper"
 
 	"crawler/pkg/urls"
-	"crawler/pkg/util"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
@@ -174,16 +173,7 @@ func (f *SimpleFetcher) scrape(
 		return data, err
 	}
 
-	data = scraper.FetcherResultFromResponse(resp)
-
-	content, encoding, err := f.parseResponseBody(ctx, resp)
-	if err != nil {
-		otelzap.Ctx(ctx).Debug("Error while parsing website body")
-		return data, err
-	}
-	data.Content, data.Encoding = &content, encoding
-
-	return data, nil
+	return scraper.FetcherResultFromResponse(resp)
 }
 
 func (f *SimpleFetcher) handleHTTPResponse(
@@ -367,6 +357,7 @@ func (f *SimpleFetcher) Do(
 				attribute.Bool("cache_hit", data.Cache != nil),
 			)
 			span.End()
+			close(resultCh)
 		}()
 		for range f.cfg.MaxRedirects {
 			scraped, nextURL, err := f.followRedirect(
@@ -406,30 +397,6 @@ func (f *SimpleFetcher) Do(
 	case result := <-resultCh:
 		return result.result, result.err
 	}
-}
-
-func (f *SimpleFetcher) parseResponseBody(
-	ctx context.Context,
-	resp *resty.Response,
-) (string, string, error) {
-	tracer := otel.Tracer("scraper.fetcher")
-	_, span := tracer.Start(ctx, "SimpleFetcher.parseResponseBody",
-		trace.WithAttributes(
-			attribute.Int("body_size", len(resp.Bytes())),
-		),
-	)
-	defer span.End()
-
-	content, encoding, err := util.ToUtf8(resp.Header(), resp.Bytes())
-	if err != nil {
-		span.RecordError(err)
-	} else {
-		span.SetAttributes(
-			attribute.String("encoding", encoding),
-			attribute.Int("content_length", len(content)),
-		)
-	}
-	return content, encoding, err
 }
 
 // This function tries to convert generic [error] to

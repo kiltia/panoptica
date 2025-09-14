@@ -6,6 +6,7 @@ import (
 	"crawler/pkg/cache"
 	"crawler/pkg/cert"
 	"crawler/pkg/urls"
+	"crawler/pkg/util"
 
 	"resty.dev/v3"
 )
@@ -56,8 +57,9 @@ func FetcherResultFromCached(
 
 func FetcherResultFromResponse(
 	resp *resty.Response,
-) FetcherResult {
+) (FetcherResult, error) {
 	var certData []byte
+	var err error
 	if resp.RawResponse.TLS != nil &&
 		len(resp.RawResponse.TLS.PeerCertificates) > 0 {
 		certData = resp.RawResponse.TLS.PeerCertificates[0].Raw
@@ -67,6 +69,7 @@ func FetcherResultFromResponse(
 	size := resp.Size()
 	time := resp.Duration().Seconds()
 	content := resp.String()
+	content, encoding, err := util.ToUtf8(resp.Header(), resp.Bytes())
 
 	return FetcherResult{
 		Headers:        resp.Header(),
@@ -76,10 +79,10 @@ func FetcherResultFromResponse(
 		ResponseTime:   &time,
 		Content:        &content,
 		Certificate:    certData,
+		Encoding:       encoding,
 		RequestHeaders: resp.Request.Header,
-		Encoding:       resp.Header().Get("Content-Encoding"),
 		UserAgent:      resp.Header().Get("User-Agent"),
-	}
+	}, err
 }
 
 func (fd FetcherResult) ToCached() cache.CachedWebpage {
