@@ -208,16 +208,16 @@ func (f *SimpleFetcher) handleHTTPResponse(
 		}
 
 		nextURL, err := urls.ParseRawURL(location)
-		otelzap.S().
-			Ctx(ctx).
-			Debugw("Got redirect", "from", currentURL, "to", nextURL)
-		currentURL = nextURL
 		if err != nil {
 			return nil, fmt.Errorf(
 				"error retrieving redirect location from headers after GET: %w",
 				err,
 			)
 		}
+		otelzap.S().
+			Ctx(ctx).
+			Debugw("Got redirect", "from", currentURL, "to", nextURL)
+		currentURL = nextURL
 
 		if slices.Contains(redirectBlacklist, currentURL.Host) {
 			err = errors.New(
