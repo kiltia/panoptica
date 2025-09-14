@@ -64,6 +64,7 @@ func NewScraper(
 	); err != nil {
 		return nil, err
 	}
+	f.parser = parser
 
 	if cfg.EnableHeadless {
 		headless, err := NewHeadlessScraper(ctx, &cfg.Headless, headlessCache)
@@ -71,7 +72,7 @@ func NewScraper(
 			return nil, err
 		}
 		go headless.Healthcheck(ctx)
-		f.headless, f.parser = headless, parser
+		f.headless = headless
 	}
 	return &f, nil
 }
