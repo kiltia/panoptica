@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"crawler/internal/scraper/state"
-	"crawler/pkg/errors"
 	"crawler/pkg/scraper"
 	"crawler/pkg/urls/urlparse"
 
@@ -36,8 +35,6 @@ func fetchData(
 		triedOptions = append(triedOptions, tryURL.String())
 		data, err = state.AppState.Scraper.Fetch(ctx, &tryURL, opts)
 		if err == nil {
-			break
-		} else if cerr, ok := err.(*errors.CrawlerError); ok && cerr.EarlyStop {
 			break
 		}
 	}

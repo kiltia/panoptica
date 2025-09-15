@@ -23,13 +23,6 @@ var defaultRetryableByCode = map[ErrorCode]bool{
 	ErrorCodeStatusTooManyRequests: true,
 }
 
-var earlyStopByCode = map[ErrorCode]bool{
-	ErrorCodeDNSNotFound:  false,
-	ErrorCodeNetOpFailed:  false,
-	ErrorCodeAddressError: true,
-	ErrorCodeNone:         true,
-}
-
 // Default headless needed mapping based on error codes
 var defaultHeadlessNeededByCodes = map[ErrorCode]bool{
 	ErrorCodeCloudflareBan:   true,
@@ -116,7 +109,6 @@ type CrawlerError struct {
 	ErrorRepr      string         `json:"error_repr"`
 	HeadlessNeeded bool           `json:"headless_needed"`
 	Retryable      bool           `json:"retryable"`
-	EarlyStop      bool           `json:"early_stop"`
 	Inner          []error        `json:"-"`
 }
 
@@ -168,9 +160,6 @@ func New(errorType ErrorType, reason string, opts ...Opt) *CrawlerError {
 		o(ce)
 	}
 
-	if earlyStop, exists := earlyStopByCode[ce.Code]; exists {
-		ce.EarlyStop = earlyStop
-	}
 	// Apply default retryable setting based on error type
 	if retryable, exists := defaultRetryableByCode[ce.Code]; exists {
 		ce.Retryable = retryable
@@ -206,12 +195,6 @@ func WithDebugInfo(debugInfo map[string]any) Opt {
 func WithRetryable() Opt {
 	return func(e *CrawlerError) {
 		e.Retryable = true
-	}
-}
-
-func WithEarlyStop() Opt {
-	return func(e *CrawlerError) {
-		e.EarlyStop = true
 	}
 }
 
