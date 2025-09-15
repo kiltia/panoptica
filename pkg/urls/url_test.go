@@ -3,6 +3,8 @@ package urls
 import (
 	"net/url"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestIsUseful(t *testing.T) {
@@ -275,6 +277,131 @@ func TestStringify(t *testing.T) {
 	for _, c := range tt {
 		t.Run(c.name, func(ttt *testing.T) {
 			t.Log(c.u.String())
+		})
+	}
+}
+
+func TestURLOptions(t *testing.T) {
+	tt := []struct {
+		name     string
+		u        *url.URL
+		expected []url.URL
+		err      error
+	}{
+		{
+			name: "Only domain",
+			u: &url.URL{
+				Host: "apple.com",
+				Path: "/",
+			},
+			expected: []url.URL{
+				{
+					Host:   "apple.com",
+					Scheme: "https",
+					Path:   "/",
+				},
+				{
+					Host:   "www.apple.com",
+					Scheme: "https",
+					Path:   "/",
+				},
+				{
+					Host:   "apple.com",
+					Scheme: "http",
+					Path:   "/",
+				},
+				{
+					Host:   "www.apple.com",
+					Scheme: "http",
+					Path:   "/",
+				},
+			},
+			err: nil,
+		},
+		{
+			name: "Domain with http",
+			u: &url.URL{
+				Host:   "apple.com",
+				Scheme: "http",
+				Path:   "/",
+			},
+			expected: []url.URL{
+				{
+					Host:   "apple.com",
+					Scheme: "http",
+					Path:   "/",
+				},
+				{
+					Host:   "www.apple.com",
+					Scheme: "http",
+					Path:   "/",
+				},
+			},
+			err: nil,
+		},
+		{
+			name: "Domain with https",
+			u: &url.URL{
+				Host:   "apple.com",
+				Scheme: "https",
+				Path:   "/",
+			},
+			expected: []url.URL{
+				{
+					Host:   "apple.com",
+					Scheme: "https",
+					Path:   "/",
+				},
+				{
+					Host:   "www.apple.com",
+					Scheme: "https",
+					Path:   "/",
+				},
+			},
+			err: nil,
+		},
+		{
+			name: "Domain with www",
+			u: &url.URL{
+				Host: "www.apple.com",
+				Path: "/",
+			},
+			expected: []url.URL{
+				{
+					Host:   "www.apple.com",
+					Scheme: "https",
+					Path:   "/",
+				},
+				{
+					Host:   "www.apple.com",
+					Scheme: "http",
+					Path:   "/",
+				},
+			},
+			err: nil,
+		},
+		{
+			name: "All",
+			u: &url.URL{
+				Host:   "www.apple.com",
+				Scheme: "http",
+				Path:   "/",
+			},
+			expected: []url.URL{
+				{
+					Host:   "www.apple.com",
+					Scheme: "http",
+					Path:   "/",
+				},
+			},
+			err: nil,
+		},
+	}
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := GetURLOptions(tc.u)
+			assert.Equal(t, tc.err, err)
+			assert.Equal(t, tc.expected, got)
 		})
 	}
 }
