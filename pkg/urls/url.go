@@ -3,6 +3,7 @@ package urls
 import (
 	"errors"
 	"net/url"
+	"strings"
 
 	"crawler/pkg/urls/urlparse"
 )
@@ -75,4 +76,39 @@ func Normalize(url *url.URL) *url.URL {
 		newURL.Path = "/"
 	}
 	return &newURL
+}
+
+// GetURLOptions tries different variants of an [u]:
+// different schemas, w/ and w/o "www" prefix.
+func GetURLOptions(u *url.URL) (
+	urlsToTry []url.URL,
+	err error,
+) {
+	host := u.Host
+
+	var schemes []string
+	if u.Scheme == "" {
+		schemes = []string{"https", "http"}
+	} else {
+		schemes = []string{u.Scheme}
+	}
+
+	var hostPrefixes []string
+	if after, trimmed := strings.CutPrefix(host, "www."); trimmed {
+		host = after
+		hostPrefixes = []string{"www."}
+	} else {
+		hostPrefixes = []string{"", "www."}
+	}
+
+	var urlOptions []url.URL
+	for _, scheme := range schemes {
+		for _, hostPrefix := range hostPrefixes {
+			u.Scheme = scheme
+			u.Host = hostPrefix + host
+			urlOptions = append(urlOptions, *u)
+		}
+	}
+
+	return urlOptions, nil
 }

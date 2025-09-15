@@ -3,11 +3,10 @@ package handlers
 
 import (
 	"context"
-	"net/url"
-	"strings"
 
 	"crawler/internal/scraper/state"
 	"crawler/pkg/scraper"
+	"crawler/pkg/urls"
 	"crawler/pkg/urls/urlparse"
 
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
@@ -26,7 +25,7 @@ func fetchData(
 		return data, triedOptions, err
 	}
 
-	urlOptions, err := getURLOptions(parsedURL)
+	urlOptions, err := urls.GetURLOptions(parsedURL)
 	if err != nil {
 		return data, triedOptions, err
 	}
@@ -39,39 +38,4 @@ func fetchData(
 		}
 	}
 	return data, triedOptions, err
-}
-
-// Tries different variants of an [origUrl]:
-// different schemas, w/ and w/o "www" prefix.
-func getURLOptions(parsedURL *url.URL) (
-	urlsToTry []url.URL,
-	err error,
-) {
-	host := parsedURL.Host
-
-	var schemes []string
-	if parsedURL.Scheme == "" {
-		schemes = []string{"https", "http"}
-	} else {
-		schemes = []string{parsedURL.Scheme}
-	}
-
-	var hostPrefixes []string
-	if after, trimmed := strings.CutPrefix(host, "www."); trimmed {
-		host = after
-		hostPrefixes = []string{"www."}
-	} else {
-		hostPrefixes = []string{"", "www."}
-	}
-
-	var urlOptions []url.URL
-	for _, scheme := range schemes {
-		for _, hostPrefix := range hostPrefixes {
-			parsedURL.Scheme = scheme
-			parsedURL.Host = hostPrefix + host
-			urlOptions = append(urlOptions, *parsedURL)
-		}
-	}
-
-	return urlOptions, nil
 }
