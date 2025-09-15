@@ -292,19 +292,8 @@ func (f *SimpleFetcher) followRedirect(
 	}
 
 	nextURL, err := f.handleHTTPResponse(ctx, scraped, currentURL, debugInfo)
-	if err != nil {
-		return scraped, nil, err
-	}
 
-	if err := f.validate.Struct(scraped); err != nil {
-		return scraped, nextURL, errors.New(
-			errors.ErrorTypeUnexpected,
-			"validating struct",
-			errors.WithInner(err),
-		)
-	}
-
-	return scraped, nextURL, nil
+	return scraped, nextURL, err
 }
 
 // Do navigates to the specified URL, follow redirects,

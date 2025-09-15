@@ -15,18 +15,18 @@ import (
 // of the fetching process.
 type FetcherResult struct {
 	Cache          *cache.CacheEntry[cache.CachedWebpage] `json:"cache"`
-	Content        *string                                `json:"-"                  validate:"required"`
-	StatusCode     int16                                  `json:"status"             validate:"required"`
+	Content        *string                                `json:"-"                  `
+	StatusCode     int16                                  `json:"status"             `
 	Certificate    []byte                                 `json:"-"`
-	Redirects      []string                               `json:"redirect_chain"     validate:"required"`
-	FinalURL       string                                 `json:"final_url"          validate:"required"`
-	ResponseSize   *int64                                 `json:"response_size"      validate:"required"`
-	ResponseTime   *float64                               `json:"response_time"      validate:"required"`
-	Headers        http.Header                            `json:"-"                  validate:"required"`
+	Redirects      []string                               `json:"redirect_chain"     `
+	FinalURL       string                                 `json:"final_url"          `
+	ResponseSize   *int64                                 `json:"response_size"`
+	ResponseTime   *float64                               `json:"response_time"`
+	Headers        http.Header                            `json:"-"                  `
 	HeadlessUsed   bool                                   `json:"headless_used"`
-	RequestHeaders http.Header                            `json:"-"                  validate:"required"`
-	Encoding       string                                 `json:"encoding"           validate:"required"`
-	UserAgent      string                                 `json:"request_user_agent" validate:"required"`
+	RequestHeaders http.Header                            `json:"-"                  `
+	Encoding       string                                 `json:"encoding"           `
+	UserAgent      string                                 `json:"request_user_agent" `
 }
 
 func (fd *FetcherResult) CanBeParsed() bool {
