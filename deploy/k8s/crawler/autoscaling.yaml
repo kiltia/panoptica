@@ -10,8 +10,8 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: crawler-${DEPLOY_POSTFIX}
-  minReplicas: 5
-  maxReplicas: 30
+  minReplicas: ${MIN_REPLICAS}
+  maxReplicas: ${MAX_REPLICAS}
   metrics:
   - type: Resource
     resource:
