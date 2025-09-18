@@ -15,18 +15,18 @@ import (
 // of the fetching process.
 type FetcherResult struct {
 	Cache          *cache.CacheEntry[cache.CachedWebpage] `json:"cache"`
-	Content        *string                                `json:"-"                  `
-	StatusCode     int16                                  `json:"status"             `
+	Content        *string                                `json:"-"`
+	StatusCode     int16                                  `json:"status"`
 	Certificate    []byte                                 `json:"-"`
-	Redirects      []string                               `json:"redirect_chain"     `
-	FinalURL       string                                 `json:"final_url"          `
-	ResponseSize   *int64                                 `json:"response_size"`
+	Redirects      []string                               `json:"redirect_chain"`
+	FinalURL       string                                 `json:"final_url"`
+	ResponseSize   *int64                                 `json:"response_size,string"`
 	ResponseTime   *float64                               `json:"response_time"`
-	Headers        http.Header                            `json:"-"                  `
+	Headers        http.Header                            `json:"-"`
 	HeadlessUsed   bool                                   `json:"headless_used"`
-	RequestHeaders http.Header                            `json:"-"                  `
-	Encoding       string                                 `json:"encoding"           `
-	UserAgent      string                                 `json:"request_user_agent" `
+	RequestHeaders http.Header                            `json:"-"`
+	Encoding       string                                 `json:"encoding"`
+	UserAgent      string                                 `json:"request_user_agent"`
 }
 
 func (fd *FetcherResult) CanBeParsed() bool {
@@ -104,7 +104,7 @@ func (fd FetcherResult) ToCached() cache.CachedWebpage {
 
 // ParserResult represents parsing stage result.
 type ParserResult struct {
-	HTMLData        HTMLData              `json:"parsed"`
+	HtmlData        HTMLData              `json:"parsed"`
 	CertificateInfo *cert.CertificateInfo `json:"certificate"`
 }
 
@@ -148,9 +148,8 @@ type SocialLinks struct {
 
 type FetchOptions struct {
 	URL                   string
-	Strat                 HeadlessStrategy
+	Strat                 ScrapingMode
 	HeadlessRandomPercent int
 	ForceRefresh          bool
 	SkipRobotsCheck       bool
-	URLParser             ContentParserType
 }

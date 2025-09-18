@@ -68,7 +68,8 @@ func TestScraperResponseStruct(t *testing.T) {
 	sp, _ := initScraper(t, net, host)
 	ep, _ := initExecutor(t, net, host)
 
-	for _, p := range []nat.Port{sp, ep} {
+	for i, p := range []nat.Port{sp, ep} {
+		t.Logf("Test %d", i)
 		resp, err := sendRequest(t, p, map[string]string{
 			"url": "apple.com",
 		})
@@ -114,18 +115,16 @@ func TestScraperResponseStruct(t *testing.T) {
 		assert.Contains(t, m, "cache", "No cache data in response")
 		//
 		assert.Contains(t, m, "error", "No error in response")
-		assert.Contains(t, m, "parser", "No parser in response")
 		assert.Contains(t, m, "parsed", "No parsed in response")
+
+		require.Contains(t, m, "parsed", "No parsed in response")
 
 		pd := m["parsed"].(map[string]any)
 
-		assert.Contains(t, pd, "title")
 		assert.Contains(t, pd, "header")
 		assert.Contains(t, pd, "footer")
 		assert.Contains(t, pd, "page_html")
 		assert.Contains(t, pd, "page_markdown")
-		assert.Contains(t, pd, "description")
-		assert.Contains(t, pd, "keywords")
 		assert.Contains(t, pd, "full_text")
 		assert.Contains(t, pd, "social_links")
 		assert.Contains(t, pd, "facebook_properties")

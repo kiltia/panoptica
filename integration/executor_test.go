@@ -194,8 +194,6 @@ func TestRude(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	time.Sleep(20 * time.Second)
-
 	c1 := 0
 	c2 := 0
 	for _, url := range active {

@@ -3,6 +3,7 @@ package scraper
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -86,7 +87,7 @@ func (f *Scraper) Fetch(
 	ctx, span := tracer.Start(ctx, "Fetcher.Fetch",
 		trace.WithAttributes(
 			attribute.String("url", url.String()),
-			attribute.String("strategy", string(opts.Strat)),
+			attribute.String("strategy", fmt.Sprint(opts.Strat)),
 			attribute.Bool("force_refresh", opts.ForceRefresh),
 			attribute.Bool("skip_robots_check", opts.SkipRobotsCheck),
 		),
@@ -103,13 +104,13 @@ func (f *Scraper) Fetch(
 	}()
 
 	switch opts.Strat {
-	case scraper.HeadlessStrategyTrue:
+	case scraper.HeadlessMode:
 		data, err = f.headless.Do(ctx, url, opts)
-	case scraper.HeadlessStrategyFalse:
+	case scraper.SimpleMode:
 		data, err = f.simple.Do(ctx, url, opts)
 	default:
-		otelzap.Ctx(ctx).
-			Warn("Unknown headless strategy, fallback to simple strategy")
+		otelzap.S().Ctx(ctx).
+			Warnf("Unknown headless strategy, fallback to simple strategy: %s", opts.Strat)
 		data, err = f.simple.Do(ctx, url, opts)
 	}
 	return data, err
@@ -118,7 +119,6 @@ func (f *Scraper) Fetch(
 func (s *Scraper) Parse(
 	ctx context.Context,
 	data scraper.FetcherResult,
-	parser scraper.ContentParserType,
 	parseMarkdown bool,
 	parseEmails bool,
 ) (parsed scraper.ParserResult, err error) {
@@ -127,7 +127,6 @@ func (s *Scraper) Parse(
 		io.NopCloser(strings.NewReader(*data.Content)),
 		data.Certificate,
 		data.FinalURL,
-		parser,
 		parseMarkdown,
 		parseEmails,
 	)

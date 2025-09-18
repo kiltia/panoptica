@@ -3,39 +3,58 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 
-	"crawler/internal/scraper/state"
+	scraperv1 "crawler/gen/protos/scraper/v1"
+	"crawler/pkg/cert"
+	"crawler/pkg/errors"
 	"crawler/pkg/scraper"
-	"crawler/pkg/urls"
-	"crawler/pkg/urls/urlparse"
 
-	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+	"connectrpc.com/connect"
+	"github.com/jinzhu/copier"
 )
 
-func fetchData(
+type ScraperServer struct{}
+
+func (s *ScraperServer) Parse(
 	ctx context.Context,
-	opts scraper.FetchOptions,
-) (
-	data scraper.FetcherResult,
-	triedOptions []string,
-	err error,
-) {
-	parsedURL, err := urlparse.Parse(opts.URL)
-	if err != nil {
-		return data, triedOptions, err
+	r *connect.Request[scraperv1.ScrapeRequest],
+) (*connect.Response[scraperv1.ScrapeResponse], error) {
+	var in scraper.ScrapeRequest
+	if err := copier.Copy(&in, r.Msg); err != nil {
+		return nil, fmt.Errorf("copying request: %w", err)
 	}
 
-	urlOptions, err := urls.GetURLOptions(parsedURL)
-	if err != nil {
-		return data, triedOptions, err
-	}
-	otelzap.S().Ctx(ctx).Debugw("URL variants", "variants", urlOptions)
-	for _, tryURL := range urlOptions {
-		triedOptions = append(triedOptions, tryURL.String())
-		data, err = state.AppState.Scraper.Fetch(ctx, &tryURL, opts)
-		if err == nil {
-			break
+	if r.Msg.Mode == nil {
+		if r.Msg.HeadlessBrowser == nil {
+			in.Mode = scraper.SimpleMode
+		} else {
+			in.Mode = scraper.ScrapingMode(*r.Msg.HeadlessBrowser)
 		}
 	}
-	return data, triedOptions, err
+
+	result, err := PerformScraping(ctx, &in)
+	if err != nil {
+		return nil, err
+	}
+
+	// NOTE(nrydanov): This is temporary solution to avoid breaking changes.
+	// Should be removed after discussions with the team.
+	if result.CertificateInfo == nil {
+		result.CertificateInfo = &cert.CertificateInfo{}
+	}
+	if result.Error == nil {
+		result.Error = &errors.CrawlerError{}
+	}
+
+	result.Request = in
+
+	var resp scraperv1.ScrapeResponse
+	if err := copier.Copy(&resp, result); err != nil {
+		return nil, fmt.Errorf("copying response: %w", err)
+	} else {
+		return &connect.Response[scraperv1.ScrapeResponse]{
+			Msg: &resp,
+		}, nil
+	}
 }

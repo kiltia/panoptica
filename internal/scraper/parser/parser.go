@@ -36,7 +36,6 @@ func (p *Parser) FullParse(
 	content io.ReadCloser,
 	certRaw []byte,
 	url string,
-	cparser scraper.ContentParserType,
 	parseMarkdown bool,
 	parseEmails bool,
 ) (scraper.ParserResult, error) {
@@ -44,35 +43,26 @@ func (p *Parser) FullParse(
 	ctx, span := tracer.Start(ctx, "Parser.FullParse",
 		trace.WithAttributes(
 			attribute.String("url", url),
-			attribute.String("parser_type", string(cparser)),
 			attribute.Bool("has_certificate", len(certRaw) > 0),
 		),
 	)
 	defer span.End()
 
-	var data scraper.HTMLData
-	var err error
 	otelzap.Ctx(ctx).Debug("Performing full website parsing")
 
-	switch cparser {
-	case scraper.ContentParserHTML:
-		data, err = p.htmlParser.Parse(
-			ctx,
-			content,
-			url,
-			parseMarkdown,
-			parseEmails,
-		)
-		// NOTE(evgenymng): possibly more parsers here
-	default:
-		// Error will be logged in error hook
-	}
+	data, err := p.htmlParser.Parse(
+		ctx,
+		content,
+		url,
+		parseMarkdown,
+		parseEmails,
+	)
 	if err != nil {
 		span.RecordError(err)
 		return scraper.ParserResult{}, err
 	}
 
-	resp := scraper.ParserResult{HTMLData: data}
+	resp := scraper.ParserResult{HtmlData: data}
 	if len(certRaw) != 0 {
 		cert, err := x509.ParseCertificate(certRaw)
 		if err != nil {

@@ -171,7 +171,7 @@ func initExecutor(
 		},
 		ExposedPorts: []string{"80/tcp"},
 		Networks:     []string{net.Name},
-		WaitingFor:   wait.ForLog("Started scraper"),
+		WaitingFor:   wait.ForLog("Server is running"),
 		Entrypoint:   []string{"/app/executor"},
 		Name:         "orb-executor",
 		Env:          defaultEnv,
