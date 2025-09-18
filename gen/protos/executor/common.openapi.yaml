@@ -1,0 +1,114 @@
+openapi: 3.1.0
+info:
+  title: executor
+paths: {}
+components:
+  schemas:
+    executor.GroupingStrategy:
+      type: string
+      title: GroupingStrategy
+      enum:
+        - GROUP_BY_PAGE
+        - GROUP_BY_LENGTH
+    executor.ExecutionResult:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/executor.TaskResult'
+          title: results
+        reduced:
+          title: reduced_result
+          $ref: '#/components/schemas/executor.TaskResult'
+      title: ExecutionResult
+      additionalProperties: false
+    executor.LLMExecutionOptions:
+      type: object
+      properties:
+        url_selection_options:
+          title: url_selection_options
+          $ref: '#/components/schemas/executor.TaskOptions'
+        page_processing_options:
+          title: page_processing_options
+          $ref: '#/components/schemas/executor.TaskOptions'
+        result_processing_options:
+          title: result_processing_options
+          $ref: '#/components/schemas/executor.TaskOptions'
+        model:
+          type: string
+          title: model
+        grouping_strategy:
+          title: grouping_strategy
+          $ref: '#/components/schemas/executor.GroupingStrategy'
+        chunk_size:
+          type: integer
+          title: chunk_size
+          format: int32
+      title: LLMExecutionOptions
+      additionalProperties: false
+    executor.TaskOptions:
+      type: object
+      properties:
+        prompt:
+          type: string
+          title: prompt
+        options:
+          title: options
+          $ref: '#/components/schemas/google.protobuf.Any'
+      title: TaskOptions
+      additionalProperties: false
+    executor.TaskResult:
+      type: object
+      properties:
+        source_url:
+          type: string
+          title: source_url
+        original_url:
+          type: string
+          title: original_url
+        result:
+          title: result
+          $ref: '#/components/schemas/google.protobuf.Any'
+        error:
+          title: error
+          $ref: '#/components/schemas/scraper.CrawlerError'
+      title: TaskResult
+      additionalProperties: false
+    google.protobuf.Any:
+      type: object
+      properties:
+        type:
+          type: string
+        value:
+          type: string
+          format: binary
+        debug:
+          type: object
+          additionalProperties: true
+      additionalProperties: true
+      description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
+    scraper.CrawlerError:
+      type: object
+      properties:
+        type:
+          type: string
+          title: type
+        code:
+          type: string
+          title: code
+        reason:
+          type: string
+          title: reason
+        error_repr:
+          type: string
+          title: error_repr
+        headless_needed:
+          type: boolean
+          title: headless_needed
+        retryable:
+          type: boolean
+          title: retryable
+      title: CrawlerError
+      additionalProperties: false
+security: []

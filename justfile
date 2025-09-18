@@ -2,19 +2,19 @@
 
 host := '127.0.0.1'
 port := '8080'
-url := 'apple.com'
+url := 'piedmontreit.com'
 force_refresh := 'true'
 headless_browser := 'false'
 polite := 'false'
 
 
+proto:
+    buf generate . --path protos
+
+
 single-test:
-    http GET {{host}}:{{port}}/parse \
-        api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
-        url=='{{url}}' \
-        headless_browser=={{headless_browser}} \
-        force_refresh=={{force_refresh}} \
-        polite=={{polite}}
+    http GET "http://{{host}}:{{port}}/parse" \
+    url=='{{url}}' \
 
 wv-test:
     http GET {{host}}:{{port}}/parse-wv \

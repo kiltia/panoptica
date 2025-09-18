@@ -70,7 +70,10 @@ func sendRequest(
 
 	t.Log("Sending query", u.String())
 
-	r, _ := http.NewRequest("GET", u.String(), nil)
+	r, err := http.NewRequest("GET", u.String(), nil)
+	if err != nil {
+		return nil, fmt.Errorf("sending response: %w", err)
+	}
 
 	return client.Do(r)
 }

@@ -4,36 +4,61 @@ import (
 	"fmt"
 	"reflect"
 
-	"crawler/pkg/urls"
-
+	"github.com/goccy/go-json"
 	"resty.dev/v3"
 )
 
-type HeadlessStrategy string
+type ScrapingMode int
 
 const (
-	HeadlessStrategyFalse HeadlessStrategy = "false"
-	HeadlessStrategyTrue  HeadlessStrategy = "true"
-	HeadlessStrategySmart HeadlessStrategy = "smart"
+	Unspecified ScrapingMode = iota
+	SimpleMode
+	HeadlessMode
+	SmartMode
 )
 
-type ContentParserType string
+// NOTE(nrydanov): this is a workaround for the period we do not use protobuf
+// directly.
+func (s *ScrapingMode) UnmarshalJSON(data []byte) error {
+	// Сначала пробуем как число
+	var value int
+	if err := json.Unmarshal(data, &value); err == nil {
+		*s = ScrapingMode(value)
+		return nil
+	}
 
-const (
-	ContentParserHTML ContentParserType = "html"
-)
+	// Если не число, пробуем как строку
+	var str string
+	if err := json.Unmarshal(data, &str); err != nil {
+		return fmt.Errorf("cannot unmarshal %s into ScrapingMode", string(data))
+	}
+
+	// Простой mapping для protobuf строк
+	switch str {
+	case "MODE_UNSPECIFIED":
+		*s = Unspecified
+	case "MODE_SIMPLE":
+		*s = SimpleMode
+	case "MODE_HEADLESS":
+		*s = HeadlessMode
+	case "MODE_SMART":
+		*s = SmartMode
+	default:
+		return fmt.Errorf("unknown scraping mode: %s", str)
+	}
+	return nil
+}
 
 type ScrapeRequest struct {
-	URL              string            `query:"url"               json:"url"                        validate:"required"`
-	Fields           []string          `query:"field"             json:"fields,omitempty"                                                       description:"Don't return full response, only listed fields"`
-	Parser           ContentParserType `query:"parser"            json:"parser"                     validate:"omitempty,oneof=html"             description:"Parser type"                                                       enums:"html"             default:"html"`
-	Tag              string            `query:"-"                 json:"tag"                                                                    description:"For the backwards compatibility with the Contact Extractor"`
-	HeadlessStrategy HeadlessStrategy  `query:"headless_browser"  json:"headless_browser"           validate:"omitempty,oneof=false true smart" description:"Headless browser mode"                                             enums:"false,true,smart" default:"false"`
-	SkipRobotsCheck  bool              `query:"skip_robots_check" json:"skip_robots_check,omitzero"                                             description:"Force skip robots.txt check"`
-	ForceRefresh     bool              `query:"force_refresh"     json:"force_refresh"                                                          description:"Force refresh cached data"`
-	DebugSleep       int               `query:"debug_sleep"       json:"debug_sleep"                                                            description:"Sleep for a given amount of seconds before returning the response"`
-	ParseMarkdown    bool              `query:"parse_markdown"    json:"parse_markdown"                                                         description:"Parse markdown"`
-	ParseEmails      bool              `query:"parse_emails"      json:"parse_emails"                                                           description:"Parse emails"`
+	URL             string   `query:"url"               json:"url"`
+	Fields          []string `query:"field"             json:"fields"`
+	Tag             string
+	Mode            ScrapingMode `query:"headless_mode"     json:"headless_mode"`
+	SkipRobotsCheck bool         `query:"skip_robots_check" json:"skip_robots_check"`
+	ForceRefresh    bool         `query:"force_refresh"     json:"force_refresh"`
+	ParseMarkdown   bool         `query:"parse_markdown"    json:"parse_markdown"`
+	ParseEmails     bool         `query:"parse_emails"      json:"parse_emails"`
+	DebugSleep      int          `query:"debug_sleep"       json:"debug_sleep"`
 }
 
 func (r ScrapeRequest) AsRestyRequest(
@@ -73,15 +98,4 @@ func (r ScrapeRequest) AsRestyRequest(
 	}
 
 	return *request, nil
-}
-
-type ScrapeRequestV2 struct {
-	URLs             []urls.RawURL     `query:"urls"              json:"urls"                       validate:"required"`
-	Fields           []string          `query:"field"             json:"fields,omitempty"                                                       description:"Don't return full response, only listed fields"`
-	Parser           ContentParserType `query:"parser"            json:"parser,omitzero"            validate:"omitempty,oneof=html"             description:"Parser type"                                                       enums:"html"             default:"html"`
-	Tag              string            `query:"-"                 json:"tag,omitzero"                                                           description:"For the backwards compatibility with the Contact Extractor"`
-	HeadlessStrategy HeadlessStrategy  `query:"headless_browser"  json:"headless_browser,omitzero"  validate:"omitempty,oneof=false true smart" description:"Headless browser mode"                                             enums:"false,true,smart" default:"false"`
-	SkipRobotsCheck  bool              `query:"skip_robots_check" json:"skip_robots_check,omitzero"                                             description:"Force skip robots.txt check"`
-	ForceRefresh     bool              `query:"force_refresh"     json:"force_refresh,omitzero"                                                 description:"Force refresh cached data"`
-	DebugSleep       int               `query:"debug_sleep"       json:"debug_sleep,omitzero"                                                   description:"Sleep for a given amount of seconds before returning the response"`
 }

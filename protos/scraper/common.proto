@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+package scraper;
+
+option go_package = "crawler/gen/protos/scraper";
+
+import "google/protobuf/timestamp.proto";
+import "gnostic/openapi/v3/annotations.proto";
+
+enum ScrapingMode {
+  MODE_UNSPECIFIED = 0;
+  MODE_SIMPLE = 1;
+  MODE_HEADLESS = 2;
+  MODE_SMART = 3;
+}
+
+enum HeadlessBrowser {
+  unspecified = 0;
+  false = 1;
+  true = 2;
+  smart = 3;
+}
+
+message ScrapedURL {
+  string original = 1 [json_name = "original"];
+  string resolved = 2 [json_name = "resolved"];
+  string type = 3 [json_name = "type"];
+  string tag_name = 4 [json_name = "tag_name"];
+  optional string anchor_text = 5 [json_name = "anchor_text"];
+  // todo: add attributes
+  string path_text = 6 [json_name = "path_text"];
+}
+
+message SocialLinks {
+  repeated string facebook = 1 [json_name = "facebook"];
+  repeated string twitter = 2 [json_name = "twitter"];
+  repeated string instagram = 3 [json_name = "instagram"];
+  repeated string youtube = 4 [json_name = "youtube"];
+  repeated string linkedin = 5 [json_name = "linkedin"];
+  repeated string pinterest = 6 [json_name = "pinterest"];
+  repeated string tiktok = 7 [json_name = "tiktok"];
+}
+
+message Properties {
+  optional string title = 1 [json_name = "title"];
+  optional string description = 2 [json_name = "description"];
+}
+
+
+message HtmlData {
+  optional string title = 1 [json_name = "title"];
+  string header = 2 [json_name = "header"];
+  string footer = 3 [json_name = "footer"];
+  repeated ScrapedURL urls = 4 [json_name = "urls"];
+  optional string keywords = 5 [json_name = "keywords"];
+  SocialLinks social_links = 6 [json_name = "social_links"];
+  Properties facebook_properties = 7 [json_name = "facebook_properties"];
+  Properties twitter_properties = 8 [json_name = "twitter_properties"];
+  repeated string emails = 9 [json_name = "emails"];
+  optional string description = 10 [json_name = "description"];
+  string page_html = 11 [json_name = "page_html"];
+  string page_markdown = 12 [json_name = "page_markdown"];
+  string full_text = 13 [json_name = "full_text"];
+  repeated string warnings = 14 [json_name = "warnings"];
+}
+
+message CertificateSubject {
+  optional string common_name = 1 [json_name = "common_name"];
+  optional string serial_number = 2 [json_name = "serial_number"];
+  optional string locality_name = 3 [json_name = "locality_name"];
+  optional string state_or_province_name = 4 [json_name = "state_or_province_name"];
+  optional string organization_name = 5 [json_name = "organization_name"];
+  optional string organization_unit_name = 6 [json_name = "organization_unit_name"];
+  optional string name = 7 [json_name = "name"];
+  optional string surname = 8 [json_name = "surname"];
+  optional string given_name = 9 [json_name = "given_name"];
+  optional string initials = 10 [json_name = "initials"];
+  optional string generation_qualifier = 11 [json_name = "generation_qualifier"];
+  optional string title = 12 [json_name = "title"];
+  optional string country_name = 13 [json_name = "country_name"];
+  optional string pseudonym = 14 [json_name = "pseudonym"];
+  optional string domain_component = 15 [json_name = "domain_component"];
+  optional string email_address = 16 [json_name = "email_address"];
+  optional string business_category = 17 [json_name = "business_category"];
+  optional string jurisdiction_country_name = 18 [json_name = "jurisdiction_country_name"];
+  optional string jurisdiction_state_or_province_name = 19 [json_name = "jurisdiction_state_or_province_name"];
+  optional string organizational_unit_name = 20 [json_name = "organizational_unit_name"]; // Note: This appears duplicated in the original struct
+  optional string street_address = 21 [json_name = "street_address"];
+  optional string postal_code = 22 [json_name = "postal_code"];
+  // repeated OtherEntry other = 23 [json_name = "other"]; // Representing [][]string as repeated message for key-value pairs if needed; adjust if simple repeated string is intended
+  repeated string duplicated = 24 [json_name = "duplicated"];
+}
+
+message CertificateInfo {
+  string serial_number = 1 [json_name = "serial_number"];
+  string not_before = 2 [json_name = "not_before"];
+  string not_after = 3 [json_name = "not_after"];
+  CertificateSubject subject = 4 [json_name = "subject"];
+  repeated string alt_name_dns = 5 [json_name = "alt_name_dns"];
+  // todo: add alt_name_other = 5;
+}
+
+message CrawlerError {
+  string type = 1 [json_name = "type"];
+  string code = 2 [json_name = "code"];
+  string reason = 3 [json_name = "reason"];
+  string error_repr = 4 [json_name = "error_repr"];
+  bool headless_needed = 5 [json_name = "headless_needed"];
+  bool retryable = 6 [json_name = "retryable"];
+}
+
+message CacheInfo {
+  string id = 1 [json_name = "cache_key"];
+  google.protobuf.Timestamp last_modified = 2 [json_name = "last_modified"];
+  bool is_from_cache = 3 [json_name = "is_from_cache"];
+}

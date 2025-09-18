@@ -88,13 +88,12 @@ func singleHandler(
 		s.RedisResponsePostfix,
 	), func(msg []byte) {
 		defer close(middlewareCh)
-		resp, err := ep.handlePubsubMessage(ctx, msg, ev.RequestID)
-		if err != nil {
+		if resp, err := ep.handlePubsubMessage(ctx, msg, ev.RequestID); err != nil {
 			middlewareCh <- executor.ExecutorResponse{Error: err}
-		}
-
-		middlewareCh <- executor.ExecutorResponse{
-			Responses: []scraper.ScrapeResponse{*resp},
+		} else {
+			middlewareCh <- executor.ExecutorResponse{
+				Responses: []scraper.ScrapeResponse{*resp},
+			}
 		}
 	}); err != nil {
 		return executor.ExecutorResponse{Error: errors.New(
@@ -179,7 +178,7 @@ func webVerificationHandler(
 		Depth:            request.Depth,
 		StableURLs:       request.StableURLs,
 		URLHardLimit:     cfg.TaskExecutor.UrlsHardLimit,
-		HeadlessStrategy: request.HeadlessStrategy,
+		HeadlessStrategy: request.Mode,
 		Request:          request,
 		EnableDebug:      request.Debug,
 	}
@@ -237,7 +236,7 @@ func llmHandler(
 		Depth:            request.Depth,
 		StableURLs:       request.StableURLs,
 		URLHardLimit:     cfg.TaskExecutor.UrlsHardLimit,
-		HeadlessStrategy: request.HeadlessStrategy,
+		HeadlessStrategy: request.Mode,
 		Request:          request,
 		EnableDebug:      request.Debug,
 	}
@@ -373,7 +372,7 @@ func llmProcessingStep(
 			func(r scraper.ScrapeResponse) chunk {
 				return chunk{
 					FinalURL:  r.FinalURL,
-					ChunkData: r.HTMLData.FullText,
+					ChunkData: r.HtmlData.FullText,
 				}
 			},
 		)
@@ -425,7 +424,7 @@ func createTextChunks(
 	go func() {
 		defer close(out)
 		for _, r := range responses {
-			text := r.HTMLData.FullText
+			text := r.HtmlData.FullText
 			if len(text) == 0 {
 				continue
 			}

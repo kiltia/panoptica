@@ -57,7 +57,7 @@ func (e RestyExecutor) sendRequest(
 		WithContext(ctx)
 	response, err := request.Get(requestURL)
 	zap.S().
-		Debugw("Got response for request through Resty executor", "status", response.StatusCode(), "url", requestURL)
+		Debugw("Got response for request through Resty executor", "status", response.StatusCode(), "url", response.Request.URL)
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +128,7 @@ func (e RestyExecutor) testHeadless(
 			return false, err
 		}
 		headlessNeeded, err = e.discoverer.IsHeadlessNeeded(
-			response.HTMLData.Urls,
+			response.HtmlData.Urls,
 			parsedUrl,
 		)
 		if err != nil {
@@ -163,18 +163,18 @@ func (e RestyExecutor) PerformRequest(
 		return nil, err
 	}
 
-	strategy := body.HeadlessStrategy
+	strategy := body.Mode
 
 	var headlessNeeded bool
 
 	switch strategy {
-	case scraper.HeadlessStrategyFalse:
+	case scraper.SimpleMode:
 		headlessNeeded = false
 
-	case scraper.HeadlessStrategyTrue:
+	case scraper.HeadlessMode:
 		headlessNeeded = true
 
-	case scraper.HeadlessStrategySmart:
+	case scraper.SmartMode:
 		<-time.After(r.SimpleWait * time.Second)
 		headlessNeeded, err = e.testHeadless(ctx, request)
 		if err != nil {

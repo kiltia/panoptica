@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package executor;
+
+option go_package = "crawler/gen/protos/executor";
+
+import "google/protobuf/timestamp.proto";
+import "gnostic/openapi/v3/annotations.proto";
+import "protos/scraper/common.proto";
+import "protos/scraper/v1/scrape.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/any.proto";
+
+message TaskResult {
+  string source_url = 1 [json_name = "source_url"];
+  string original_url = 2 [json_name = "original_url"];
+  google.protobuf.Any result = 3 [json_name = "result"];
+  scraper.CrawlerError error = 4 [json_name = "error"];
+}
+
+message ExecutionResult {
+  repeated TaskResult results = 1 [json_name = "results"];
+  TaskResult reduced_result = 2 [json_name = "reduced"];
+}
+
+message TaskOptions {
+  string prompt = 1 [json_name = "prompt"];
+  google.protobuf.Any options = 2 [json_name = "options"];
+}
+
+enum GroupingStrategy {
+  GROUP_BY_PAGE = 0;
+  GROUP_BY_LENGTH = 1;
+}
+
+message LLMExecutionOptions {
+  TaskOptions url_selection_options = 1 [json_name = "url_selection_options"];
+  TaskOptions page_processing_options = 2 [json_name = "page_processing_options"];
+  TaskOptions result_processing_options = 3 [json_name = "result_processing_options"];
+  string model = 4 [json_name = "model"];
+  GroupingStrategy grouping_strategy = 5 [json_name = "grouping_strategy"];
+  int32 chunk_size = 6 [json_name = "chunk_size"];
+}

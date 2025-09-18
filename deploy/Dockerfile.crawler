@@ -10,6 +10,7 @@ RUN go mod download -x && go mod verify
 COPY cmd cmd
 COPY internal internal
 COPY pkg pkg
+COPY gen gen
 RUN mkdir ./bin && go build -v -o ./bin ./...
 
 FROM chromedp/headless-shell:stable AS final

@@ -1,0 +1,1187 @@
+openapi: 3.1.0
+info:
+  title: Orb Scraper Executor
+  contact:
+    name: Nikita Rydanov
+    url: https://github.com/nrydanov
+  version: v1
+servers:
+  - url: http://127.0.0.1:8012
+    description: Local development server
+  - url: http://10.2.0.105:80
+    description: Production server
+paths:
+  /parse:
+    get:
+      tags:
+        - executor.v1.ExecutorService
+      summary: Parse
+      description: This method is used to scrape a single URL
+      operationId: executor.v1.ExecutorService.Parse
+      parameters:
+        - name: url
+          in: query
+          description: |-
+            Specifies which URL will be scrape. Note that Web Scraper will try
+             to resolve this URL using all available options.
+
+             *Details*
+
+             Web Scraper uses following URL form:
+             - scheme://www_prefix.domain/path
+
+             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+          schema:
+            type: string
+            title: url
+            minLength: 1
+            description: |-
+              Specifies which URL will be scrape. Note that Web Scraper will try
+               to resolve this URL using all available options.
+
+               *Details*
+
+               Web Scraper uses following URL form:
+               - scheme://www_prefix.domain/path
+
+               If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+               If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+        - name: tag
+          in: query
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+          schema:
+            type: string
+            title: tag
+            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+        - name: headless_mode
+          in: query
+          description: |-
+            Mode overview:
+             - *simple*: uses only HTTP GET request
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          schema:
+            title: mode
+            description: |-
+              Mode overview:
+               - *simple*: uses only HTTP GET request
+               - *headless*: use headless browser to render page
+               - *smart*: use headless browser only when it's really needed
+
+               *Details*
+
+               Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+               Orb Web Scraper includes headless browser to solve this problem.
+               However, headless browser consumes a lot of resource and much slower in general,
+               so there's also smart mode, which is expected to use headless browser only when it's really needed.
+            $ref: '#/components/schemas/scraper.ScrapingMode'
+        - name: skip_robots_check
+          in: query
+          description: Scraper skips robots.txt check if specified
+          schema:
+            type: boolean
+            title: skip_robots_check
+            description: Scraper skips robots.txt check if specified
+        - name: force_refresh
+          in: query
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          schema:
+            type: boolean
+            title: force_refresh
+            description: If cache is enabled, this flag will force scraper to ignore cache
+        - name: parse_markdown
+          in: query
+          description: If true, Scraper will return HTML converted to Markdown
+          schema:
+            type: boolean
+            title: parse_markdown
+            description: If true, Scraper will return HTML converted to Markdown
+        - name: parse_emails
+          in: query
+          description: If true, Scraper will parse and return emails
+          schema:
+            type: boolean
+            title: parse_emails
+            description: If true, Scraper will parse and return emails
+        - name: debug_sleep
+          in: query
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          schema:
+            type: integer
+            title: debug_sleep
+            format: int32
+            description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+        - name: polite
+          in: query
+          schema:
+            type: boolean
+            title: polite
+        - name: enable_crawl_delay
+          in: query
+          schema:
+            type: boolean
+            title: enable_crawl_delay
+        - name: enable_domain_lock
+          in: query
+          schema:
+            type: boolean
+            title: enable_domain_lock
+        - name: debug
+          in: query
+          schema:
+            type: boolean
+            title: debug
+        - name: headless_browser
+          in: query
+          schema:
+            title: headless_browser
+            deprecated: true
+            $ref: '#/components/schemas/scraper.HeadlessBrowser'
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/scraper.v1.ScrapeResponse'
+  /executor.v1.ExecutorService/ScrapeWV:
+    post:
+      tags:
+        - executor.v1.ExecutorService
+      summary: ScrapeWV
+      operationId: executor.v1.ExecutorService.ScrapeWV
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/executor.v1.WebVerifierRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/executor.v1.MapReduceResponse'
+  /executor.v1.ExecutorService/ScrapeLLM:
+    post:
+      tags:
+        - executor.v1.ExecutorService
+      summary: ScrapeLLM
+      operationId: executor.v1.ExecutorService.ScrapeLLM
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+        - name: Connect-Timeout-Ms
+          in: header
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/executor.v1.LLMRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/executor.v1.LLMResponse'
+components:
+  schemas:
+    executor.GroupingStrategy:
+      type: string
+      title: GroupingStrategy
+      enum:
+        - GROUP_BY_PAGE
+        - GROUP_BY_LENGTH
+    scraper.HeadlessBrowser:
+      type: string
+      title: HeadlessBrowser
+      enum:
+        - unspecified
+        - "false"
+        - "true"
+        - smart
+    scraper.ScrapingMode:
+      type: string
+      title: ScrapingMode
+      enum:
+        - MODE_UNSPECIFIED
+        - MODE_SIMPLE
+        - MODE_HEADLESS
+        - MODE_SMART
+    executor.LLMExecutionOptions:
+      type: object
+      properties:
+        url_selection_options:
+          title: url_selection_options
+          $ref: '#/components/schemas/executor.TaskOptions'
+        page_processing_options:
+          title: page_processing_options
+          $ref: '#/components/schemas/executor.TaskOptions'
+        result_processing_options:
+          title: result_processing_options
+          $ref: '#/components/schemas/executor.TaskOptions'
+        model:
+          type: string
+          title: model
+        grouping_strategy:
+          title: grouping_strategy
+          $ref: '#/components/schemas/executor.GroupingStrategy'
+        chunk_size:
+          type: integer
+          title: chunk_size
+          format: int32
+      title: LLMExecutionOptions
+      additionalProperties: false
+    executor.TaskOptions:
+      type: object
+      properties:
+        prompt:
+          type: string
+          title: prompt
+        options:
+          title: options
+          $ref: '#/components/schemas/google.protobuf.Any'
+      title: TaskOptions
+      additionalProperties: false
+    executor.v1.ExecutorRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          title: url
+          minLength: 1
+          description: |-
+            Specifies which URL will be scrape. Note that Web Scraper will try
+             to resolve this URL using all available options.
+
+             *Details*
+
+             Web Scraper uses following URL form:
+             - scheme://www_prefix.domain/path
+
+             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+        tag:
+          type: string
+          title: tag
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+          nullable: true
+        headless_mode:
+          title: mode
+          description: |-
+            Mode overview:
+             - *simple*: uses only HTTP GET request
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          nullable: true
+          $ref: '#/components/schemas/scraper.ScrapingMode'
+        skip_robots_check:
+          type: boolean
+          title: skip_robots_check
+          description: Scraper skips robots.txt check if specified
+          nullable: true
+        force_refresh:
+          type: boolean
+          title: force_refresh
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          nullable: true
+        parse_markdown:
+          type: boolean
+          title: parse_markdown
+          description: If true, Scraper will return HTML converted to Markdown
+          nullable: true
+        parse_emails:
+          type: boolean
+          title: parse_emails
+          description: If true, Scraper will parse and return emails
+          nullable: true
+        debug_sleep:
+          type: integer
+          title: debug_sleep
+          format: int32
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          nullable: true
+        polite:
+          type: boolean
+          title: polite
+          nullable: true
+        enable_crawl_delay:
+          type: boolean
+          title: enable_crawl_delay
+          nullable: true
+        enable_domain_lock:
+          type: boolean
+          title: enable_domain_lock
+          nullable: true
+        debug:
+          type: boolean
+          title: debug
+          nullable: true
+        headless_browser:
+          title: headless_browser
+          nullable: true
+          deprecated: true
+          $ref: '#/components/schemas/scraper.HeadlessBrowser'
+      title: ExecutorRequest
+      additionalProperties: false
+    executor.v1.LLMRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          title: url
+          minLength: 1
+          description: |-
+            Specifies which URL will be scrape. Note that Web Scraper will try
+             to resolve this URL using all available options.
+
+             *Details*
+
+             Web Scraper uses following URL form:
+             - scheme://www_prefix.domain/path
+
+             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+        tag:
+          type: string
+          title: tag
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+        headless_used:
+          title: mode
+          description: |-
+            Mode overview:
+             - *simple*: uses only HTTP GET request
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          $ref: '#/components/schemas/scraper.ScrapingMode'
+        skip_robots_check:
+          type: boolean
+          title: skip_robots_check
+          description: Scraper skips robots.txt check if specified
+          nullable: true
+        force_refresh:
+          type: boolean
+          title: force_refresh
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          nullable: true
+        parse_markdown:
+          type: boolean
+          title: parse_markdown
+          description: If true, Scraper will return HTML converted to Markdown
+          nullable: true
+        parse_emails:
+          type: boolean
+          title: parse_emails
+          description: If true, Scraper will parse and return emails
+          nullable: true
+        debug_sleep:
+          type: integer
+          title: debug_sleep
+          format: int32
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          nullable: true
+        max_useful_urls:
+          type: integer
+          title: max_useful_urls
+          format: int32
+        depth:
+          type: integer
+          title: depth
+          format: int32
+        options:
+          title: options
+          $ref: '#/components/schemas/executor.LLMExecutionOptions'
+        polite:
+          type: boolean
+          title: polite
+          nullable: true
+        enable_crawl_delay:
+          type: boolean
+          title: enable_crawl_delay
+          nullable: true
+        enable_domain_lock:
+          type: boolean
+          title: enable_domain_lock
+          nullable: true
+        debug:
+          type: boolean
+          title: debug
+          nullable: true
+      title: LLMRequest
+      additionalProperties: false
+    executor.v1.LLMResponse:
+      type: object
+      properties:
+        responses:
+          type: array
+          items:
+            $ref: '#/components/schemas/scraper.v1.ScrapeResponse'
+          title: responses
+        error:
+          title: error
+          $ref: '#/components/schemas/scraper.CrawlerError'
+        debug_info:
+          title: debug_info
+          $ref: '#/components/schemas/google.protobuf.Any'
+      title: LLMResponse
+      additionalProperties: false
+    executor.v1.MapReduceResponse:
+      type: object
+      properties:
+        responses:
+          type: array
+          items:
+            $ref: '#/components/schemas/scraper.v1.ScrapeResponse'
+          title: responses
+        error:
+          title: error
+          $ref: '#/components/schemas/scraper.CrawlerError'
+      title: MapReduceResponse
+      additionalProperties: false
+    executor.v1.WebVerifierRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          title: url
+          minLength: 1
+          description: |-
+            Specifies which URL will be scrape. Note that Web Scraper will try
+             to resolve this URL using all available options.
+
+             *Details*
+
+             Web Scraper uses following URL form:
+             - scheme://www_prefix.domain/path
+
+             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+        tag:
+          type: string
+          title: tag
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+        headless_mode:
+          title: mode
+          description: |-
+            Mode overview:
+             - *simple*: uses only HTTP GET request
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          $ref: '#/components/schemas/scraper.ScrapingMode'
+        skip_robots_check:
+          type: boolean
+          title: skip_robots_check
+          description: Scraper skips robots.txt check if specified
+          nullable: true
+        force_refresh:
+          type: boolean
+          title: force_refresh
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          nullable: true
+        parse_markdown:
+          type: boolean
+          title: parse_markdown
+          description: If true, Scraper will return HTML converted to Markdown
+          nullable: true
+        parse_emails:
+          type: boolean
+          title: parse_emails
+          description: If true, Scraper will parse and return emails
+          nullable: true
+        debug_sleep:
+          type: integer
+          title: debug_sleep
+          format: int32
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          nullable: true
+        max_useful_urls:
+          type: integer
+          title: max_useful_urls
+          format: int32
+        depth:
+          type: integer
+          title: depth
+          format: int32
+        polite:
+          type: boolean
+          title: polite
+          nullable: true
+        enable_crawl_delay:
+          type: boolean
+          title: enable_crawl_delay
+          nullable: true
+        enable_domain_lock:
+          type: boolean
+          title: enable_domain_lock
+          nullable: true
+        debug:
+          type: boolean
+          title: debug
+          nullable: true
+      title: WebVerifierRequest
+      additionalProperties: false
+    google.protobuf.Any:
+      type: object
+      properties:
+        type:
+          type: string
+        value:
+          type: string
+          format: binary
+        debug:
+          type: object
+          additionalProperties: true
+      additionalProperties: true
+      description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
+    google.protobuf.Timestamp:
+      type: string
+      examples:
+        - 1s
+        - 1.000340012s
+      format: date-time
+      description: |-
+        A Timestamp represents a point in time independent of any time zone or local
+         calendar, encoded as a count of seconds and fractions of seconds at
+         nanosecond resolution. The count is relative to an epoch at UTC midnight on
+         January 1, 1970, in the proleptic Gregorian calendar which extends the
+         Gregorian calendar backwards to year one.
+
+         All minutes are 60 seconds long. Leap seconds are "smeared" so that no leap
+         second table is needed for interpretation, using a [24-hour linear
+         smear](https://developers.google.com/time/smear).
+
+         The range is from 0001-01-01T00:00:00Z to 9999-12-31T23:59:59.999999999Z. By
+         restricting to that range, we ensure that we can convert to and from [RFC
+         3339](https://www.ietf.org/rfc/rfc3339.txt) date strings.
+
+         # Examples
+
+         Example 1: Compute Timestamp from POSIX `time()`.
+
+             Timestamp timestamp;
+             timestamp.set_seconds(time(NULL));
+             timestamp.set_nanos(0);
+
+         Example 2: Compute Timestamp from POSIX `gettimeofday()`.
+
+             struct timeval tv;
+             gettimeofday(&tv, NULL);
+
+             Timestamp timestamp;
+             timestamp.set_seconds(tv.tv_sec);
+             timestamp.set_nanos(tv.tv_usec * 1000);
+
+         Example 3: Compute Timestamp from Win32 `GetSystemTimeAsFileTime()`.
+
+             FILETIME ft;
+             GetSystemTimeAsFileTime(&ft);
+             UINT64 ticks = (((UINT64)ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
+
+             // A Windows tick is 100 nanoseconds. Windows epoch 1601-01-01T00:00:00Z
+             // is 11644473600 seconds before Unix epoch 1970-01-01T00:00:00Z.
+             Timestamp timestamp;
+             timestamp.set_seconds((INT64) ((ticks / 10000000) - 11644473600LL));
+             timestamp.set_nanos((INT32) ((ticks % 10000000) * 100));
+
+         Example 4: Compute Timestamp from Java `System.currentTimeMillis()`.
+
+             long millis = System.currentTimeMillis();
+
+             Timestamp timestamp = Timestamp.newBuilder().setSeconds(millis / 1000)
+                 .setNanos((int) ((millis % 1000) * 1000000)).build();
+
+         Example 5: Compute Timestamp from Java `Instant.now()`.
+
+             Instant now = Instant.now();
+
+             Timestamp timestamp =
+                 Timestamp.newBuilder().setSeconds(now.getEpochSecond())
+                     .setNanos(now.getNano()).build();
+
+         Example 6: Compute Timestamp from current time in Python.
+
+             timestamp = Timestamp()
+             timestamp.GetCurrentTime()
+
+         # JSON Mapping
+
+         In JSON format, the Timestamp type is encoded as a string in the
+         [RFC 3339](https://www.ietf.org/rfc/rfc3339.txt) format. That is, the
+         format is "{year}-{month}-{day}T{hour}:{min}:{sec}[.{frac_sec}]Z"
+         where {year} is always expressed using four digits while {month}, {day},
+         {hour}, {min}, and {sec} are zero-padded to two digits each. The fractional
+         seconds, which can go up to 9 digits (i.e. up to 1 nanosecond resolution),
+         are optional. The "Z" suffix indicates the timezone ("UTC"); the timezone
+         is required. A proto3 JSON serializer should always use UTC (as indicated by
+         "Z") when printing the Timestamp type and a proto3 JSON parser should be
+         able to accept both UTC and other timezones (as indicated by an offset).
+
+         For example, "2017-01-15T01:30:15.01Z" encodes 15.01 seconds past
+         01:30 UTC on January 15, 2017.
+
+         In JavaScript, one can convert a Date object to this format using the
+         standard
+         [toISOString()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString)
+         method. In Python, a standard `datetime.datetime` object can be converted
+         to this format using
+         [`strftime`](https://docs.python.org/2/library/time.html#time.strftime) with
+         the time format spec '%Y-%m-%dT%H:%M:%S.%fZ'. Likewise, in Java, one can use
+         the Joda Time's [`ISODateTimeFormat.dateTime()`](
+         http://joda-time.sourceforge.net/apidocs/org/joda/time/format/ISODateTimeFormat.html#dateTime()
+         ) to obtain a formatter capable of generating timestamps in this format.
+    scraper.CacheInfo:
+      type: object
+      properties:
+        cache_key:
+          type: string
+          title: id
+        last_modified:
+          title: last_modified
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        is_from_cache:
+          type: boolean
+          title: is_from_cache
+      title: CacheInfo
+      additionalProperties: false
+    scraper.CertificateInfo:
+      type: object
+      properties:
+        serial_number:
+          type: string
+          title: serial_number
+        not_before:
+          type: string
+          title: not_before
+        not_after:
+          type: string
+          title: not_after
+        subject:
+          title: subject
+          $ref: '#/components/schemas/scraper.CertificateSubject'
+        alt_name_dns:
+          type: array
+          items:
+            type: string
+          title: alt_name_dns
+          description: 'todo: add alt_name_other = 5;'
+      title: CertificateInfo
+      additionalProperties: false
+    scraper.CertificateSubject:
+      type: object
+      properties:
+        common_name:
+          type: string
+          title: common_name
+          nullable: true
+        serial_number:
+          type: string
+          title: serial_number
+          nullable: true
+        locality_name:
+          type: string
+          title: locality_name
+          nullable: true
+        state_or_province_name:
+          type: string
+          title: state_or_province_name
+          nullable: true
+        organization_name:
+          type: string
+          title: organization_name
+          nullable: true
+        organization_unit_name:
+          type: string
+          title: organization_unit_name
+          nullable: true
+        name:
+          type: string
+          title: name
+          nullable: true
+        surname:
+          type: string
+          title: surname
+          nullable: true
+        given_name:
+          type: string
+          title: given_name
+          nullable: true
+        initials:
+          type: string
+          title: initials
+          nullable: true
+        generation_qualifier:
+          type: string
+          title: generation_qualifier
+          nullable: true
+        title:
+          type: string
+          title: title
+          nullable: true
+        country_name:
+          type: string
+          title: country_name
+          nullable: true
+        pseudonym:
+          type: string
+          title: pseudonym
+          nullable: true
+        domain_component:
+          type: string
+          title: domain_component
+          nullable: true
+        email_address:
+          type: string
+          title: email_address
+          nullable: true
+        business_category:
+          type: string
+          title: business_category
+          nullable: true
+        jurisdiction_country_name:
+          type: string
+          title: jurisdiction_country_name
+          nullable: true
+        jurisdiction_state_or_province_name:
+          type: string
+          title: jurisdiction_state_or_province_name
+          nullable: true
+        organizational_unit_name:
+          type: string
+          title: organizational_unit_name
+          description: 'Note: This appears duplicated in the original struct'
+          nullable: true
+        street_address:
+          type: string
+          title: street_address
+          nullable: true
+        postal_code:
+          type: string
+          title: postal_code
+          nullable: true
+        duplicated:
+          type: array
+          items:
+            type: string
+          title: duplicated
+          description: repeated OtherEntry other = 23 [json_name = "other"]; // Representing [][]string as repeated message for key-value pairs if needed; adjust if simple repeated string is intended
+      title: CertificateSubject
+      additionalProperties: false
+    scraper.CrawlerError:
+      type: object
+      properties:
+        type:
+          type: string
+          title: type
+        code:
+          type: string
+          title: code
+        reason:
+          type: string
+          title: reason
+        error_repr:
+          type: string
+          title: error_repr
+        headless_needed:
+          type: boolean
+          title: headless_needed
+        retryable:
+          type: boolean
+          title: retryable
+      title: CrawlerError
+      additionalProperties: false
+    scraper.HtmlData:
+      type: object
+      properties:
+        title:
+          type: string
+          title: title
+          nullable: true
+        header:
+          type: string
+          title: header
+        footer:
+          type: string
+          title: footer
+        urls:
+          type: array
+          items:
+            $ref: '#/components/schemas/scraper.ScrapedURL'
+          title: urls
+        keywords:
+          type: string
+          title: keywords
+          nullable: true
+        social_links:
+          title: social_links
+          $ref: '#/components/schemas/scraper.SocialLinks'
+        facebook_properties:
+          title: facebook_properties
+          $ref: '#/components/schemas/scraper.Properties'
+        twitter_properties:
+          title: twitter_properties
+          $ref: '#/components/schemas/scraper.Properties'
+        emails:
+          type: array
+          items:
+            type: string
+          title: emails
+        description:
+          type: string
+          title: description
+          nullable: true
+        page_html:
+          type: string
+          title: page_html
+        page_markdown:
+          type: string
+          title: page_markdown
+        full_text:
+          type: string
+          title: full_text
+        warnings:
+          type: array
+          items:
+            type: string
+          title: warnings
+      title: HtmlData
+      additionalProperties: false
+    scraper.Properties:
+      type: object
+      properties:
+        title:
+          type: string
+          title: title
+          nullable: true
+        description:
+          type: string
+          title: description
+          nullable: true
+      title: Properties
+      additionalProperties: false
+    scraper.ScrapedURL:
+      type: object
+      properties:
+        original:
+          type: string
+          title: original
+        resolved:
+          type: string
+          title: resolved
+        type:
+          type: string
+          title: type
+        tag_name:
+          type: string
+          title: tag_name
+        anchor_text:
+          type: string
+          title: anchor_text
+          nullable: true
+        path_text:
+          type: string
+          title: path_text
+          description: 'todo: add attributes'
+      title: ScrapedURL
+      additionalProperties: false
+    scraper.SocialLinks:
+      type: object
+      properties:
+        facebook:
+          type: array
+          items:
+            type: string
+          title: facebook
+        twitter:
+          type: array
+          items:
+            type: string
+          title: twitter
+        instagram:
+          type: array
+          items:
+            type: string
+          title: instagram
+        youtube:
+          type: array
+          items:
+            type: string
+          title: youtube
+        linkedin:
+          type: array
+          items:
+            type: string
+          title: linkedin
+        pinterest:
+          type: array
+          items:
+            type: string
+          title: pinterest
+        tiktok:
+          type: array
+          items:
+            type: string
+          title: tiktok
+      title: SocialLinks
+      additionalProperties: false
+    scraper.v1.ScrapeRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          title: url
+          minLength: 1
+          description: |-
+            Specifies which URL will be scrape. Note that Web Scraper will try
+             to resolve this URL using all available options.
+
+             *Details*
+
+             Web Scraper uses following URL form:
+             - scheme://www_prefix.domain/path
+
+             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+        tag:
+          type: string
+          title: tag
+          description: Only for backward compatibility with the Contact Extractor
+          nullable: true
+          deprecated: true
+        headless_browser:
+          title: headless_browser
+          description: Alias for headless_mode. For backward compatibility only.
+          nullable: true
+          deprecated: true
+          $ref: '#/components/schemas/scraper.HeadlessBrowser'
+        skip_robots_check:
+          type: boolean
+          title: skip_robots_check
+          description: Scraper skips robots.txt check if specified
+          nullable: true
+        force_refresh:
+          type: boolean
+          title: force_refresh
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          nullable: true
+        parse_markdown:
+          type: boolean
+          title: parse_markdown
+          description: If true, Scraper will return HTML converted to Markdown
+          nullable: true
+        parse_emails:
+          type: boolean
+          title: parse_emails
+          description: If true, Scraper will parse and return emails
+          nullable: true
+        debug_sleep:
+          type: integer
+          title: debug_sleep
+          format: int32
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          nullable: true
+        headless_mode:
+          title: mode
+          description: |-
+            Mode overview:
+             - *simple*: uses only HTTP GET request
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          nullable: true
+          $ref: '#/components/schemas/scraper.ScrapingMode'
+      title: ScrapeRequest
+      additionalProperties: false
+      description: Main request message
+    scraper.v1.ScrapeResponse:
+      type: object
+      properties:
+        original_url:
+          type: string
+          title: original_url
+        final_url:
+          type: string
+          title: final_url
+        status:
+          type: integer
+          title: status_code
+          format: int32
+        error:
+          title: error
+          $ref: '#/components/schemas/scraper.CrawlerError'
+        cache:
+          title: cache
+          $ref: '#/components/schemas/scraper.CacheInfo'
+        redirect_chain:
+          type: array
+          items:
+            type: string
+          title: redirects
+        tried_url_options:
+          type: array
+          items:
+            type: string
+          title: tried_url_options
+        certificate:
+          title: certificate_info
+          nullable: true
+          $ref: '#/components/schemas/scraper.CertificateInfo'
+        headless_used:
+          type: boolean
+          title: headless_used
+        encoding:
+          type: string
+          title: encoding
+        request_user_agent:
+          type: string
+          title: user_agent
+        request:
+          title: request
+          $ref: '#/components/schemas/scraper.v1.ScrapeRequest'
+        response_size:
+          type:
+            - integer
+            - string
+          title: response_size
+          format: int64
+        response_time:
+          type: number
+          title: response_time
+          format: double
+        parsed:
+          title: html_data
+          $ref: '#/components/schemas/scraper.HtmlData'
+      title: ScrapeResponse
+      additionalProperties: false
+    connect-protocol-version:
+      type: number
+      title: Connect-Protocol-Version
+      enum:
+        - 1
+      description: Define the version of the Connect protocol
+      const: 1
+    connect-timeout-header:
+      type: number
+      title: Connect-Timeout-Ms
+      description: Define the timeout, in ms
+    connect.error:
+      type: object
+      properties:
+        code:
+          type: string
+          examples:
+            - not_found
+          enum:
+            - canceled
+            - unknown
+            - invalid_argument
+            - deadline_exceeded
+            - not_found
+            - already_exists
+            - permission_denied
+            - resource_exhausted
+            - failed_precondition
+            - aborted
+            - out_of_range
+            - unimplemented
+            - internal
+            - unavailable
+            - data_loss
+            - unauthenticated
+          description: The status code, which should be an enum value of [google.rpc.Code][google.rpc.Code].
+        message:
+          type: string
+          description: A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client.
+        detail:
+          $ref: '#/components/schemas/google.protobuf.Any'
+      title: Connect Error
+      additionalProperties: true
+      description: 'Error type returned by Connect: https://connectrpc.com/docs/go/errors/#http-representation'
+security: []
+tags:
+  - name: executor.v1.ExecutorService
+externalDocs:
+  description: Documentation on GitHub
+  url: https://github.com/kiltia/crawler/blob/main/README.md

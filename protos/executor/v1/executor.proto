@@ -1,0 +1,211 @@
+syntax = "proto3";
+
+package executor.v1;
+
+option go_package = "crawler/gen/protos/executor/v1";
+
+import "google/protobuf/timestamp.proto";
+import "gnostic/openapi/v3/annotations.proto";
+import "protos/scraper/common.proto";
+import "protos/scraper/v1/scrape.proto";
+import "protos/executor/common.proto";
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/any.proto";
+
+option (gnostic.openapi.v3.document) = {
+  info: {
+    title: "Orb Scraper Executor"
+    version: "v1"
+    contact: {
+      name: "Nikita Rydanov"
+      url: "https://github.com/nrydanov"
+    }
+  }
+  external_docs: {
+    description: "Documentation on GitHub"
+    url: "https://github.com/kiltia/crawler/blob/main/README.md"
+  }
+  servers: [
+    {
+      url: "http://127.0.0.1:8012"
+      description: "Local development server"
+    },
+    {
+      url: "http://10.2.0.105:80"
+      description: "Production server"
+    }
+  ]
+};
+
+
+service ExecutorService {
+  // This method is used to scrape a single URL
+  rpc Parse(ExecutorRequest) returns (scraper.v1.ScrapeResponse) {
+    option (google.api.http) = {
+      get: "/parse"
+    };
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc ScrapeWV(WebVerifierRequest) returns (MapReduceResponse);
+  rpc ScrapeLLM(LLMRequest) returns (LLMResponse);
+}
+
+
+message ExecutorRequest {
+  // Specifies which URL will be scrape. Note that Web Scraper will try
+  // to resolve this URL using all available options.
+  //
+  // *Details*
+  //
+  // Web Scraper uses following URL form:
+  // - scheme://www_prefix.domain/path
+  //
+  // If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+  //
+  // If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+  //
+  string url = 1 [(buf.validate.field).string.min_len = 1, json_name = "url"];
+  // Deprecated: only for backward compatibility with the Contact Extractor
+  optional string tag = 3 [json_name = "tag"];
+  // Mode overview:
+  // - *simple*: uses only HTTP GET request
+  // - *headless*: use headless browser to render page
+  // - *smart*: use headless browser only when it's really needed
+  //
+  // *Details*
+  //
+  // Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+  //
+  // Orb Web Scraper includes headless browser to solve this problem.
+  // However, headless browser consumes a lot of resource and much slower in general,
+  // so there's also smart mode, which is expected to use headless browser only when it's really needed.
+  optional scraper.ScrapingMode mode = 4 [json_name = "headless_mode"];
+  // Scraper skips robots.txt check if specified
+  optional bool skip_robots_check = 5 [json_name = "skip_robots_check"];
+  // If cache is enabled, this flag will force scraper to ignore cache
+  optional bool force_refresh = 6 [json_name = "force_refresh"];
+  // If true, Scraper will return HTML converted to Markdown
+  optional bool parse_markdown = 7 [json_name = "parse_markdown"];
+  // If true, Scraper will parse and return emails
+  optional bool parse_emails = 8 [json_name = "parse_emails"];
+  // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+  optional int32 debug_sleep = 9 [json_name = "debug_sleep"];
+
+  optional bool polite = 12 [json_name = "polite"];
+  optional bool enable_crawl_delay = 13 [json_name = "enable_crawl_delay"];
+  optional bool enable_domain_lock = 14 [json_name = "enable_domain_lock"];
+  optional bool debug = 15 [json_name = "debug"];
+  optional scraper.HeadlessBrowser headless_browser = 16 [json_name = "headless_browser", deprecated = true];
+}
+
+
+message WebVerifierRequest {
+  // Specifies which URL will be scrape. Note that Web Scraper will try
+  // to resolve this URL using all available options.
+  //
+  // *Details*
+  //
+  // Web Scraper uses following URL form:
+  // - scheme://www_prefix.domain/path
+  //
+  // If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+  //
+  // If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+  //
+  string url = 1 [(buf.validate.field).string.min_len = 1, json_name = "url"];
+  // Deprecated: only for backward compatibility with the Contact Extractor
+  string tag = 3 [json_name = "tag"];
+  // Mode overview:
+  // - *simple*: uses only HTTP GET request
+  // - *headless*: use headless browser to render page
+  // - *smart*: use headless browser only when it's really needed
+  //
+  // *Details*
+  //
+  // Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+  //
+  // Orb Web Scraper includes headless browser to solve this problem.
+  // However, headless browser consumes a lot of resource and much slower in general,
+  // so there's also smart mode, which is expected to use headless browser only when it's really needed.
+  scraper.ScrapingMode mode = 4 [json_name = "headless_mode"];
+  // Scraper skips robots.txt check if specified
+  optional bool skip_robots_check = 5 [json_name = "skip_robots_check"];
+  // If cache is enabled, this flag will force scraper to ignore cache
+  optional bool force_refresh = 6 [json_name = "force_refresh"];
+  // If true, Scraper will return HTML converted to Markdown
+  optional bool parse_markdown = 7 [json_name = "parse_markdown"];
+  // If true, Scraper will parse and return emails
+  optional bool parse_emails = 8 [json_name = "parse_emails"];
+  // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+  optional int32 debug_sleep = 9 [json_name = "debug_sleep"];
+
+  int32 max_useful_urls = 10 [json_name = "max_useful_urls"];
+  int32 depth = 11 [json_name = "depth"];
+  optional bool polite = 12 [json_name = "polite"];
+  optional bool enable_crawl_delay = 13 [json_name = "enable_crawl_delay"];
+  optional bool enable_domain_lock = 14 [json_name = "enable_domain_lock"];
+  optional bool debug = 15 [json_name = "debug"];
+}
+
+message LLMRequest {
+  // Specifies which URL will be scrape. Note that Web Scraper will try
+  // to resolve this URL using all available options.
+  //
+  // *Details*
+  //
+  // Web Scraper uses following URL form:
+  // - scheme://www_prefix.domain/path
+  //
+  // If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+  //
+  // If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+  //
+  string url = 1 [(buf.validate.field).string.min_len = 1, json_name = "url"];
+  // Deprecated: only for backward compatibility with the Contact Extractor
+  string tag = 3 [json_name = "tag"];
+  // Mode overview:
+  // - *simple*: uses only HTTP GET request
+  // - *headless*: use headless browser to render page
+  // - *smart*: use headless browser only when it's really needed
+  //
+  // *Details*
+  //
+  // Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+  //
+  // Orb Web Scraper includes headless browser to solve this problem.
+  // However, headless browser consumes a lot of resource and much slower in general,
+  // so there's also smart mode, which is expected to use headless browser only when it's really needed.
+  scraper.ScrapingMode mode = 4 [json_name = "headless_used"];
+  // Scraper skips robots.txt check if specified
+  optional bool skip_robots_check = 5 [json_name = "skip_robots_check"];
+  // If cache is enabled, this flag will force scraper to ignore cache
+  optional bool force_refresh = 6 [json_name = "force_refresh"];
+  // If true, Scraper will return HTML converted to Markdown
+  optional bool parse_markdown = 7 [json_name = "parse_markdown"];
+  // If true, Scraper will parse and return emails
+  optional bool parse_emails = 8 [json_name = "parse_emails"];
+  // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+  optional int32 debug_sleep = 9 [json_name = "debug_sleep"];
+
+  int32 max_useful_urls = 10 [json_name = "max_useful_urls"];
+  int32 depth = 11 [json_name = "depth"];
+  executor.LLMExecutionOptions options = 12 [json_name = "options"];
+
+
+  optional bool polite = 13 [json_name = "polite"];
+  optional bool enable_crawl_delay = 14 [json_name = "enable_crawl_delay"];
+  optional bool enable_domain_lock = 15 [json_name = "enable_domain_lock"];
+  optional bool debug = 16 [json_name = "debug"];
+}
+
+message MapReduceResponse {
+  repeated scraper.v1.ScrapeResponse responses = 1;
+  scraper.CrawlerError error = 2;
+}
+
+message LLMResponse {
+  repeated scraper.v1.ScrapeResponse responses = 1 [json_name = "responses"];
+  scraper.CrawlerError error = 2 [json_name = "error"];
+  google.protobuf.Any debug_info = 3 [json_name = "debug_info"];
+}

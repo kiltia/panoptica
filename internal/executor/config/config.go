@@ -61,7 +61,7 @@ type RuntimeConfig struct {
 	PubSubProvider         PubSubProviderType  `env:"PUBSUB_PROVIDER, default=inmemory"`
 	StateProvider          StateProviderType   `env:"STATE_PROVIDER, default=inmemory"`
 	StorageProvider        StorageProviderType `env:"STORAGE_PROVIDER, default=inmemory"`
-	EnableLLM              bool                `env:"ENABLE_LLM, default=true"`
+	EnableLLM              bool                `env:"ENABLE_LLM, default=false"`
 	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=300s"`
 	TaskParallelism        int                 `env:"EXECUTOR_TASK_PARALLELISM, default=8"`
 }

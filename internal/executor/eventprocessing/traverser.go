@@ -47,7 +47,7 @@ type TraversalConfig struct {
 	Depth            int
 	StableURLs       bool // Whether to apply stable sorting for deterministic results
 	URLHardLimit     int
-	HeadlessStrategy scraper.HeadlessStrategy
+	HeadlessStrategy scraper.ScrapingMode
 	Request          executor.MapReduceRequest
 	EnableDebug      bool
 }
@@ -354,7 +354,7 @@ func (pt *PageTraverser) processRequests(
 		}
 
 		// Extract URLs for next iteration
-		for _, u := range r.HTMLData.Urls {
+		for _, u := range r.HtmlData.Urls {
 			nextFoundURLs[u.ResolvedURL] = u
 		}
 	}
