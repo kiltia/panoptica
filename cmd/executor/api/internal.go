@@ -69,10 +69,14 @@ func submitAndWait(
 	handlerCh := make(chan executor.ExecutorResponse)
 
 	baseRequest := request.GetBaseRequest()
-	if request.GetBaseRequest().Polite {
+	if baseRequest.Polite {
 		baseRequest.EnableCrawlDelay = true
 		baseRequest.EnableDomainLock = true
 		baseRequest.SkipRobotsCheck = false
+	}
+
+	if baseRequest.Mode == scraper.Unspecified {
+		baseRequest.Mode = scraper.SimpleMode
 	}
 
 	channels.IncomingRequests <- messaging.IncomingRequestEvent{

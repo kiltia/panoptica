@@ -100,12 +100,12 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	short := make(map[string][]string)
 
 	for _, u := range candidates {
-		_, ok := short[u.ResolvedURL]
+		_, ok := short[u.Resolved]
 		if !ok {
-			short[u.ResolvedURL] = []string{}
+			short[u.Resolved] = []string{}
 		}
 		if u.AnchorText != nil {
-			short[u.ResolvedURL] = append(short[u.ResolvedURL], *u.AnchorText)
+			short[u.Resolved] = append(short[u.Resolved], *u.AnchorText)
 		}
 	}
 
@@ -165,7 +165,7 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 
 	var resultUrls []urls.ScrapedURL
 	for _, cand := range candidates {
-		if slices.Contains(response, cand.ResolvedURL) {
+		if slices.Contains(response, cand.Resolved) {
 			resultUrls = append(resultUrls, cand)
 		}
 	}

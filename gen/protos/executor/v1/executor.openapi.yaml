@@ -502,6 +502,9 @@ components:
         error:
           title: error
           $ref: '#/components/schemas/scraper.CrawlerError'
+        debug_info:
+          title: debug_info
+          $ref: '#/components/schemas/google.protobuf.Any'
       title: MapReduceResponse
       additionalProperties: false
     executor.v1.WebVerifierRequest:

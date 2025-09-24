@@ -566,6 +566,7 @@ type MapReduceResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Responses     []*v1.ScrapeResponse   `protobuf:"bytes,1,rep,name=responses,proto3" json:"responses,omitempty"`
 	Error         *scraper.CrawlerError  `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	DebugInfo     *anypb.Any             `protobuf:"bytes,3,opt,name=debug_info,proto3" json:"debug_info,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -610,6 +611,13 @@ func (x *MapReduceResponse) GetResponses() []*v1.ScrapeResponse {
 func (x *MapReduceResponse) GetError() *scraper.CrawlerError {
 	if x != nil {
 		return x.Error
+	}
+	return nil
+}
+
+func (x *MapReduceResponse) GetDebugInfo() *anypb.Any {
+	if x != nil {
+		return x.DebugInfo
 	}
 	return nil
 }
@@ -757,10 +765,13 @@ const file_protos_executor_v1_executor_proto_rawDesc = "" +
 	"\a_politeB\x15\n" +
 	"\x13_enable_crawl_delayB\x15\n" +
 	"\x13_enable_domain_lockB\b\n" +
-	"\x06_debug\"z\n" +
+	"\x06_debug\"\xb0\x01\n" +
 	"\x11MapReduceResponse\x128\n" +
 	"\tresponses\x18\x01 \x03(\v2\x1a.scraper.v1.ScrapeResponseR\tresponses\x12+\n" +
-	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\"\xaa\x01\n" +
+	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x124\n" +
+	"\n" +
+	"debug_info\x18\x03 \x01(\v2\x14.google.protobuf.AnyR\n" +
+	"debug_info\"\xaa\x01\n" +
 	"\vLLMResponse\x128\n" +
 	"\tresponses\x18\x01 \x03(\v2\x1a.scraper.v1.ScrapeResponseR\tresponses\x12+\n" +
 	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x124\n" +
@@ -812,20 +823,21 @@ var file_protos_executor_v1_executor_proto_depIdxs = []int32{
 	7,  // 4: executor.v1.LLMRequest.options:type_name -> executor.LLMExecutionOptions
 	8,  // 5: executor.v1.MapReduceResponse.responses:type_name -> scraper.v1.ScrapeResponse
 	9,  // 6: executor.v1.MapReduceResponse.error:type_name -> scraper.CrawlerError
-	8,  // 7: executor.v1.LLMResponse.responses:type_name -> scraper.v1.ScrapeResponse
-	9,  // 8: executor.v1.LLMResponse.error:type_name -> scraper.CrawlerError
-	10, // 9: executor.v1.LLMResponse.debug_info:type_name -> google.protobuf.Any
-	0,  // 10: executor.v1.ExecutorService.Parse:input_type -> executor.v1.ExecutorRequest
-	1,  // 11: executor.v1.ExecutorService.ScrapeWV:input_type -> executor.v1.WebVerifierRequest
-	2,  // 12: executor.v1.ExecutorService.ScrapeLLM:input_type -> executor.v1.LLMRequest
-	8,  // 13: executor.v1.ExecutorService.Parse:output_type -> scraper.v1.ScrapeResponse
-	3,  // 14: executor.v1.ExecutorService.ScrapeWV:output_type -> executor.v1.MapReduceResponse
-	4,  // 15: executor.v1.ExecutorService.ScrapeLLM:output_type -> executor.v1.LLMResponse
-	13, // [13:16] is the sub-list for method output_type
-	10, // [10:13] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	10, // 7: executor.v1.MapReduceResponse.debug_info:type_name -> google.protobuf.Any
+	8,  // 8: executor.v1.LLMResponse.responses:type_name -> scraper.v1.ScrapeResponse
+	9,  // 9: executor.v1.LLMResponse.error:type_name -> scraper.CrawlerError
+	10, // 10: executor.v1.LLMResponse.debug_info:type_name -> google.protobuf.Any
+	0,  // 11: executor.v1.ExecutorService.Parse:input_type -> executor.v1.ExecutorRequest
+	1,  // 12: executor.v1.ExecutorService.ScrapeWV:input_type -> executor.v1.WebVerifierRequest
+	2,  // 13: executor.v1.ExecutorService.ScrapeLLM:input_type -> executor.v1.LLMRequest
+	8,  // 14: executor.v1.ExecutorService.Parse:output_type -> scraper.v1.ScrapeResponse
+	3,  // 15: executor.v1.ExecutorService.ScrapeWV:output_type -> executor.v1.MapReduceResponse
+	4,  // 16: executor.v1.ExecutorService.ScrapeLLM:output_type -> executor.v1.LLMResponse
+	14, // [14:17] is the sub-list for method output_type
+	11, // [11:14] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_protos_executor_v1_executor_proto_init() }

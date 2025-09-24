@@ -140,7 +140,7 @@ func getWindows(s string, minSize int, maxSize int) map[string]struct{} {
 }
 
 func IsPriorityLink(url ScrapedURL) bool {
-	parsedURL, err := ParseRawURL(strings.ToLower(url.ResolvedURL))
+	parsedURL, err := ParseRawURL(strings.ToLower(url.Resolved))
 	if err != nil {
 		return false
 	}
@@ -184,10 +184,10 @@ func GetPriorityLinks(urls []ScrapedURL, n int) []ScrapedURL {
 	)
 
 	slices.SortFunc(lowPriority, func(a, b ScrapedURL) int {
-		return len([]rune(a.ResolvedURL)) - len([]rune(b.ResolvedURL))
+		return len([]rune(a.Resolved)) - len([]rune(b.Resolved))
 	})
 	slices.SortFunc(highPriority, func(a, b ScrapedURL) int {
-		return len([]rune(a.ResolvedURL)) - len([]rune(b.ResolvedURL))
+		return len([]rune(a.Resolved)) - len([]rune(b.Resolved))
 	})
 
 	highPriority = highPriority[:min(n, len(highPriority))]

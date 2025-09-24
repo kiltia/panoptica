@@ -71,7 +71,7 @@ pre-commit: format
 # Tests
 
 test:
-    go test ./cmd/... ./internal/... ./pkg/... -v
+    go test ./cmd/... ./internal/... ./pkg/... -v -cover
 
 integration-test:
     go test ./integration/... -v

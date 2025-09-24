@@ -15,6 +15,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/jinzhu/copier"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 type ExecutorServer struct {
@@ -33,17 +34,17 @@ func (s *ExecutorServer) ScrapeWV(
 ) (*connect.Response[executorv1.MapReduceResponse], error) {
 	var in executor.WebVerificationRequest
 
-	if err := copier.Copy(&in, r.Msg); err != nil {
+	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying request: %w", err)
 	}
-	in.ExecutionMode = executor.StrategyWV
+	otelzap.S().Debugw("GetWebVerificationRequest", "request", in)
 
 	result, err := GetWebVerificationRequest(ctx, &in, s.channels)
 	if err != nil {
 		return nil, err
 	}
 	var out executorv1.MapReduceResponse
-	if err := copier.Copy(&out, result); err != nil {
+	if err := copier.CopyWithOption(&out, *result, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
 	}
 	return &connect.Response[executorv1.MapReduceResponse]{
@@ -56,7 +57,7 @@ func (s *ExecutorServer) ScrapeLLM(
 	r *connect.Request[executorv1.LLMRequest],
 ) (*connect.Response[executorv1.LLMResponse], error) {
 	var in executor.LLMExecutorRequest
-	if err := copier.Copy(&in, r.Msg); err != nil {
+	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying request: %w", err)
 	}
 
@@ -65,7 +66,7 @@ func (s *ExecutorServer) ScrapeLLM(
 		return nil, err
 	}
 	var out executorv1.LLMResponse
-	if err := copier.Copy(&out, result); err != nil {
+	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
 	}
 	return &connect.Response[executorv1.LLMResponse]{
@@ -78,13 +79,13 @@ func (s *ExecutorServer) Parse(
 	r *connect.Request[executorv1.ExecutorRequest],
 ) (*connect.Response[scraperv1.ScrapeResponse], error) {
 	var in executor.ExecutorRequest
-	if err := copier.Copy(&in, r.Msg); err != nil {
+	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying request: %w", err)
 	}
 
 	if r.Msg.Mode == nil {
 		if r.Msg.HeadlessBrowser == nil {
-			in.Mode = scraper.SimpleMode
+			in.Mode = scraper.Unspecified
 		} else {
 			in.Mode = scraper.ScrapingMode(*r.Msg.HeadlessBrowser)
 		}
@@ -103,7 +104,7 @@ func (s *ExecutorServer) Parse(
 	}
 
 	var out scraperv1.ScrapeResponse
-	if err := copier.Copy(&out, result); err != nil {
+	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
 	}
 

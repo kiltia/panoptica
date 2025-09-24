@@ -14,6 +14,7 @@ import (
 	"crawler/pkg/headers"
 	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
+	urlfilter "crawler/pkg/urls/filter"
 	"crawler/pkg/util/channels"
 	"crawler/pkg/util/functools"
 
@@ -170,9 +171,7 @@ func webVerificationHandler(
 	)
 	otelzap.Ctx(ctx).Debug("Handling web verification request")
 
-	strategy := NewWebVerificationStrategy(request.MaxUsefulUrls)
-	traverser := NewPageTraverser(ep, robots, strategy)
-
+	strat := NewWebVerificationStrategy(request.MaxUsefulUrls)
 	config := TraversalConfig{
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
@@ -182,6 +181,16 @@ func webVerificationHandler(
 		Request:          request,
 		EnableDebug:      request.Debug,
 	}
+	debugCollector := urlfilter.NewDebugCollector(
+		config.EnableDebug,
+		config.Depth,
+	)
+	filter := urlfilter.NewBaseScraperFilter(
+		*robots,
+		config.HeadlessStrategy,
+		debugCollector,
+	)
+	traverser := NewPageTraverser(ep, config, robots, &debugCollector, &filter, strat)
 
 	result := traverser.TraversePages(ctx, config)
 
@@ -227,10 +236,6 @@ func llmHandler(
 			Error: err,
 		}
 	}
-
-	strategy := NewLLMStrategy(ep.llmProcessor, request, request.MaxUsefulUrls)
-	traverser := NewPageTraverser(ep, robots, strategy)
-
 	config := TraversalConfig{
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
@@ -240,36 +245,54 @@ func llmHandler(
 		Request:          request,
 		EnableDebug:      request.Debug,
 	}
+	debugCollector := urlfilter.NewDebugCollector(
+		config.EnableDebug,
+		config.Depth,
+	)
+	filter := urlfilter.NewBaseScraperFilter(
+		*robots,
+		config.HeadlessStrategy,
+		debugCollector,
+	)
 
-	traversalResult := traverser.TraversePages(ctx, config)
-	if traversalResult.Error != nil {
-		span.RecordError(traversalResult.Error)
+	strat := NewLLMStrategy(
+		ep.llmProcessor,
+		request,
+		request.MaxUsefulUrls,
+		&debugCollector,
+		&filter,
+	)
+	traverser := NewPageTraverser(ep, config, robots, &debugCollector, &filter, strat)
+
+	result := traverser.TraversePages(ctx, config)
+	if result.Error != nil {
+		span.RecordError(result.Error)
 		return executor.ExecutorResponse{
-			Responses: convertTraversedPages(traversalResult.TraversedPages),
-			Error:     traversalResult.Error,
-			DebugInfo: traversalResult.DebugSteps,
+			Responses: convertTraversedPages(result.TraversedPages),
+			Error:     result.Error,
+			DebugInfo: result.DebugSteps,
 		}
 	}
 	span.SetAttributes(
 		attribute.Int(
 			"traversed_pages_count",
-			len(traversalResult.TraversedPages),
+			len(result.TraversedPages),
 		),
 	)
 
-	traversedPages := traversalResult.TraversedPages
-	steps := traversalResult.DebugSteps
+	traversedPages := result.TraversedPages
+	steps := result.DebugSteps
 
 	otelzap.S().Ctx(ctx).Debugw(
 		"Selecting between the following URLs",
 		"urls", slices.Collect(maps.Keys(traversedPages)),
 	)
 
-	successPageURLs := make([]string, 0)
+	successURLs := make([]string, 0)
 	for u, r := range traversedPages {
 		if r.Error == nil {
 			if r.FinalURL != "" {
-				successPageURLs = append(successPageURLs, u)
+				successURLs = append(successURLs, u)
 			} else {
 				otelzap.S().Ctx(ctx).Warnw("Final URL is empty for response with empty error so it will be skipped")
 			}
@@ -281,8 +304,8 @@ func llmHandler(
 		request.URLSelectionOptions.Prompt,
 		request.Model,
 		request.URLSelectionOptions.Config,
-		functools.Map(successPageURLs, func(u string) urls.ScrapedURL {
-			return urls.ScrapedURL{ResolvedURL: u}
+		functools.Map(successURLs, func(u string) urls.ScrapedURL {
+			return urls.ScrapedURL{Resolved: u}
 		}),
 	)
 	otelzap.S().
@@ -306,7 +329,7 @@ func llmHandler(
 
 	selected := make([]scraper.ScrapeResponse, 0)
 	for _, url := range selectedUrls {
-		selected = append(selected, traversedPages[url.ResolvedURL])
+		selected = append(selected, traversedPages[url.Resolved])
 	}
 
 	chunkResults, globalResult, err := llmProcessingStep(

@@ -29,16 +29,18 @@ type URLSelectionStrategy interface {
 		depth int,
 		filteredURLs []urls.ScrapedURL,
 		traversedPages TraversedPages,
-		debugCollector urlfilter.DebugCollector,
-		filter *urlfilter.BaseScraperFilter,
 	) ([]urls.ScrapedURL, error)
 }
 
 // PageTraverser handles the common logic of traversing pages with different URL selection strategies
 type PageTraverser struct {
-	eventProcessor    *EventProcessor
-	robots            *robotstxt.RobotsData
-	selectionStrategy URLSelectionStrategy
+	eventProcessor *EventProcessor
+	robots         *robotstxt.RobotsData
+	config         TraversalConfig
+	strat          URLSelectionStrategy
+
+	debug  *urlfilter.DebugCollector
+	filter *urlfilter.BaseScraperFilter
 }
 
 // TraversalConfig contains configuration for page traversal
@@ -61,13 +63,20 @@ type TraversalResult struct {
 
 func NewPageTraverser(
 	ep *EventProcessor,
+	config TraversalConfig,
 	robots *robotstxt.RobotsData,
-	strategy URLSelectionStrategy,
+	debugCollector *urlfilter.DebugCollector,
+	filter *urlfilter.BaseScraperFilter,
+	strat URLSelectionStrategy,
 ) *PageTraverser {
+
 	return &PageTraverser{
-		eventProcessor:    ep,
-		robots:            robots,
-		selectionStrategy: strategy,
+		eventProcessor: ep,
+		robots:         robots,
+		config:         config,
+		debug:          debugCollector,
+		filter:         filter,
+		strat:          strat,
 	}
 }
 
@@ -92,41 +101,36 @@ func (pt *PageTraverser) TraversePages(
 	// Initialize traversal state
 	startingURL := config.Request.GetBaseRequest().URL
 	foundURLs := map[urls.RawURL]urls.ScrapedURL{
-		startingURL: {ResolvedURL: startingURL, Original: startingURL},
+		startingURL: {Resolved: startingURL, Original: startingURL},
 	}
 
-	debugCollector := urlfilter.NewDebugCollector(
-		config.EnableDebug,
-		config.Depth,
-	)
 	traversedPages := make(TraversedPages)
-	filter := urlfilter.NewBaseScraperFilter(
-		*pt.robots,
-		config.HeadlessStrategy,
-		debugCollector,
-	)
 
 	// Main traversal loop
 	for d := range config.Depth {
-		result := pt.processDepthLevel(
+		result := pt.startIteration(
 			ctx,
 			d,
 			foundURLs,
 			traversedPages,
-			debugCollector,
-			&filter,
-			config,
+		)
+		otelzap.S().Ctx(ctx).Debugw(
+			"Iteration result",
+			"depth",
+			d,
+			"url_count",
+			len(result.NextURLs),
 		)
 
 		if result.Error != nil {
 			return TraversalResult{
 				TraversedPages: traversedPages,
-				DebugSteps:     debugCollector.GetSteps(),
+				DebugSteps:     pt.debug.GetSteps(),
 				Error:          result.Error,
 			}
 		}
 
-		foundURLs = result.NextFoundURLs
+		foundURLs = result.NextURLs
 
 		// Break if no more URLs to process
 		if len(foundURLs) == 0 {
@@ -136,30 +140,27 @@ func (pt *PageTraverser) TraversePages(
 
 	return TraversalResult{
 		TraversedPages: traversedPages,
-		DebugSteps:     debugCollector.GetSteps(),
+		DebugSteps:     pt.debug.GetSteps(),
 	}
 }
 
-type depthProcessingResult struct {
-	NextFoundURLs map[urls.RawURL]urls.ScrapedURL
-	Error         error
+type stageResult struct {
+	NextURLs map[urls.RawURL]urls.ScrapedURL
+	Error    error
 }
 
-func (pt *PageTraverser) processDepthLevel(
+func (pt *PageTraverser) startIteration(
 	ctx context.Context,
 	depth int,
 	foundURLs map[urls.RawURL]urls.ScrapedURL,
 	traversedPages TraversedPages,
-	debugCollector urlfilter.DebugCollector,
-	filter *urlfilter.BaseScraperFilter,
-	config TraversalConfig,
-) depthProcessingResult {
+) stageResult {
 	var err error
 	foundSlice := slices.Collect(maps.Keys(foundURLs))
 	availableURLs := slices.Collect(maps.Values(foundURLs))
 	// Preprocess URLs before strategy selection
-	availableURLs = pt.preprocess(availableURLs, config.StableURLs)
-	debugCollector.Add(
+	availableURLs = pt.preprocess(availableURLs, pt.config.StableURLs)
+	pt.debug.Add(
 		depth,
 		debug.KeyAvailable,
 		slices.Collect(maps.Values(foundURLs))...)
@@ -170,51 +171,80 @@ func (pt *PageTraverser) processDepthLevel(
 		"n_responses", len(traversedPages),
 	)
 
-	filter.Add(foundSlice)
-	filteredURLs, err := pt.applyBaseFiltering(
+	pt.filter.Add(foundSlice)
+	otelzap.S().Ctx(ctx).Debugw(
+		"Applying filtering before URL selection",
+		"depth",
+		depth,
+		"url_count",
+		len(availableURLs),
+	)
+	filteredURLs, err := pt.passOrFilter(
 		depth,
 		availableURLs,
 		traversedPages,
-		filter,
 	)
-	debugCollector.Add(depth, debug.KeyPrefiltered, filteredURLs...)
+	pt.debug.Add(depth, debug.KeyPrefiltered, filteredURLs...)
 	if err != nil {
-		return depthProcessingResult{Error: err}
+		return stageResult{Error: err}
 	}
 
+	otelzap.S().Ctx(ctx).Debugw(
+		"Selecting useful URLs",
+		"depth",
+		depth,
+		"url_count",
+		len(filteredURLs),
+	)
 	// Apply URL selection strategy
-	selectedURLs, err := pt.selectionStrategy.SelectURLs(
+	selectedURLs, err := pt.strat.SelectURLs(
 		ctx,
 		depth,
 		filteredURLs,
 		traversedPages,
-		debugCollector,
-		filter,
+	)
+	otelzap.S().Ctx(ctx).Debugw(
+		"Postprocessing URLs",
+		"depth",
+		depth,
+		"url_count",
+		len(selectedURLs),
 	)
 	// Postprocess URLs after strategy selection
 	selectedURLs = pt.postprocess(
 		selectedURLs,
-		config.StableURLs,
-		config.URLHardLimit,
 	)
-	debugCollector.Add(depth, debug.KeySuggested, selectedURLs...)
+	pt.debug.Add(depth, debug.KeySuggested, selectedURLs...)
 	if err != nil {
-		return depthProcessingResult{Error: err}
+		return stageResult{Error: err}
 	}
-	selectedURLs, err = pt.applyBaseFiltering(
+	otelzap.S().Ctx(ctx).Debugw(
+		"Applying base filter after selection",
+		"depth",
+		depth,
+		"url_count",
+		len(selectedURLs),
+	)
+	selectedURLs, err = pt.passOrFilter(
 		depth,
 		selectedURLs,
 		traversedPages,
-		filter,
+	)
+	otelzap.S().Ctx(ctx).Debugw(
+		"Selected URLs for next iteration",
+		"depth",
+		depth,
+		"url_count",
+		len(selectedURLs),
 	)
 	if err != nil {
-		return depthProcessingResult{Error: err}
+		return stageResult{Error: err}
 	}
-	debugCollector.Add(depth, debug.KeySelected, selectedURLs...)
+	pt.debug.Add(depth, debug.KeySelected, selectedURLs...)
 
 	if len(selectedURLs) == 0 {
-		return depthProcessingResult{
-			NextFoundURLs: map[urls.RawURL]urls.ScrapedURL{},
+		return stageResult{
+			NextURLs: map[urls.RawURL]urls.ScrapedURL{},
 		}
 	}
 
@@ -222,26 +252,22 @@ func (pt *PageTraverser) processDepthLevel(
 		"Selected URLs for scraping",
 		"count",
 		len(selectedURLs),
-		"urls",
-		selectedURLs,
 	)
 
+	otelzap.S().Ctx(ctx).Debugw("Processing requests", "depth", depth)
 	// Emit requests and process responses
 	return pt.processRequests(
 		ctx,
 		depth,
 		selectedURLs,
 		traversedPages,
-		filter,
-		config,
 	)
 }
 
-func (pt *PageTraverser) applyBaseFiltering(
+func (pt *PageTraverser) passOrFilter(
 	depth int,
 	URLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-	filter *urlfilter.BaseScraperFilter,
 ) ([]urls.ScrapedURL, error) {
 	var filteredURLs []urls.ScrapedURL
 
@@ -251,7 +277,7 @@ func (pt *PageTraverser) applyBaseFiltering(
 	} else {
 		// Apply base filtering for subsequent levels
 		var err error
-		filteredURLs, err = filter.Filter(
+		filteredURLs, err = pt.filter.Filter(
 			depth,
 			URLs,
 			traversedPages,
@@ -275,7 +301,7 @@ func (pt *PageTraverser) preprocess(
 	// Apply stable sorting before strategy selection for deterministic results
 	if stableURLs {
 		slices.SortFunc(urlsList, func(a, b urls.ScrapedURL) int {
-			return strings.Compare(a.ResolvedURL, b.ResolvedURL)
+			return strings.Compare(a.Resolved, b.Resolved)
 		})
 	}
 
@@ -284,19 +310,17 @@ func (pt *PageTraverser) preprocess(
 
 func (pt *PageTraverser) postprocess(
 	urlsList []urls.ScrapedURL,
-	stableURLs bool,
-	hardLimit int,
 ) []urls.ScrapedURL {
 	// Apply stable sorting after strategy selection if needed
-	if stableURLs {
+	if pt.config.StableURLs {
 		slices.SortFunc(urlsList, func(a, b urls.ScrapedURL) int {
-			return strings.Compare(a.ResolvedURL, b.ResolvedURL)
+			return strings.Compare(a.Resolved, b.Resolved)
 		})
 	}
 
 	// Apply hard limit (safety limit that overrides everything)
-	if len(urlsList) > hardLimit {
-		urlsList = urlsList[:hardLimit]
+	if len(urlsList) > pt.config.URLHardLimit {
+		urlsList = urlsList[:pt.config.URLHardLimit]
 	}
 
 	return urlsList
@@ -307,29 +331,27 @@ func (pt *PageTraverser) processRequests(
 	depth int,
 	selectedURLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-	filter *urlfilter.BaseScraperFilter,
-	config TraversalConfig,
-) depthProcessingResult {
-	scraped, err := pt.eventProcessor.createResponseStream(
+) stageResult {
+	responses, err := pt.eventProcessor.createResponseStream(
 		ctx,
 		selectedURLs,
-		config.Request,
-		config.Domain,
+		pt.config.Request,
+		pt.config.Domain,
 	)
 	if err != nil {
-		return depthProcessingResult{Error: err}
+		return stageResult{Error: err}
 	}
 
 	// Process responses
-	nextFoundURLs := map[urls.RawURL]urls.ScrapedURL{}
+	nextURLs := map[urls.RawURL]urls.ScrapedURL{}
 
-	for resp := range scraped {
+	for resp := range responses {
 		if resp.Error != nil {
-			return depthProcessingResult{Error: resp.Error}
+			return stageResult{Error: resp.Error}
 		}
 
 		if len(resp.Responses) == 0 {
-			return depthProcessingResult{
+			return stageResult{
 				Error: errors.New(
 					errors.ErrorTypeUnexpected,
 					"no responses from scraper with empty error",
@@ -341,8 +363,8 @@ func (pt *PageTraverser) processRequests(
 
 		// Handle first depth specially
 		if depth == 0 {
-			if err := pt.handleMainPage(r, filter); err != nil {
-				return depthProcessingResult{Error: err}
+			if err := pt.handleMainPage(r.FinalURL); err != nil {
+				return stageResult{Error: err}
 			}
 			r.MainPage = true
 		}
@@ -355,28 +377,28 @@ func (pt *PageTraverser) processRequests(
 
 		// Extract URLs for next iteration
 		for _, u := range r.HtmlData.Urls {
-			nextFoundURLs[u.ResolvedURL] = u
+			nextURLs[u.Resolved] = u
 		}
 	}
 
 	otelzap.Ctx(ctx).
-		Debug(fmt.Sprintf("Processed %d responses", len(traversedPages)))
+		Debug(fmt.Sprintf(
+			"Processed %d responses, collected %d new URLs",
+			len(traversedPages),
+			len(nextURLs),
+		))
 
-	return depthProcessingResult{
-		NextFoundURLs: nextFoundURLs,
-		Error:         nil,
+	return stageResult{
+		NextURLs: nextURLs,
+		Error:    nil,
 	}
 }
 
 func (pt *PageTraverser) handleMainPage(
-	response scraper.ScrapeResponse,
-	filter *urlfilter.BaseScraperFilter,
+	finalURL string,
 ) error {
-	if response.Error != nil {
-		return nil // Allow main page errors to be handled by caller
-	}
 
-	mainPage, parseErr := urls.ParseRawURL(response.FinalURL)
+	mainPage, parseErr := urls.ParseRawURL(finalURL)
 	if parseErr != nil {
 		return errors.New(
 			errors.ErrorTypeUnexpected,
@@ -385,7 +407,7 @@ func (pt *PageTraverser) handleMainPage(
 		)
 	}
 
-	filter.SetMainPageURL(mainPage)
+	pt.filter.SetMainPageURL(mainPage)
 	return nil
 }
 
@@ -405,8 +427,6 @@ func (wv *WebVerificationStrategy) SelectURLs(
 	depth int,
 	filteredURLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-	debugCollector urlfilter.DebugCollector,
-	filter *urlfilter.BaseScraperFilter,
 ) ([]urls.ScrapedURL, error) {
 	if depth == 0 {
 		return filteredURLs, nil
@@ -418,20 +438,26 @@ func (wv *WebVerificationStrategy) SelectURLs(
 
 // LLMStrategy implements URLSelectionStrategy for LLM-based selection
 type LLMStrategy struct {
-	llmProcessor  LLMProcessor
-	request       *executor.LLMExecutorRequest
-	maxUsefulUrls int
+	llmProcessor   LLMProcessor
+	request        *executor.LLMExecutorRequest
+	maxUsefulUrls  int
+	debugCollector *urlfilter.DebugCollector
+	filter         *urlfilter.BaseScraperFilter
 }
 
 func NewLLMStrategy(
 	llmProcessor LLMProcessor,
 	request *executor.LLMExecutorRequest,
 	maxUsefulUrls int,
+	debugCollector *urlfilter.DebugCollector,
+	filter *urlfilter.BaseScraperFilter,
 ) *LLMStrategy {
 	return &LLMStrategy{
-		llmProcessor:  llmProcessor,
-		request:       request,
-		maxUsefulUrls: maxUsefulUrls,
+		llmProcessor:   llmProcessor,
+		request:        request,
+		maxUsefulUrls:  maxUsefulUrls,
+		debugCollector: debugCollector,
+		filter:         filter,
 	}
 }
 
@@ -440,8 +466,6 @@ func (llm *LLMStrategy) SelectURLs(
 	depth int,
 	filteredURLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-	debugCollector urlfilter.DebugCollector,
-	filter *urlfilter.BaseScraperFilter,
 ) ([]urls.ScrapedURL, error) {
 	if depth == 0 {
 		return filteredURLs, nil
@@ -463,11 +487,11 @@ func (llm *LLMStrategy) SelectURLs(
 		return nil, err
 	}
 
-	debugCollector.AddLLMData(depth, prompt)
-	debugCollector.Add(depth, debug.KeySelected, selectedURLs...)
+	llm.debugCollector.AddLLMData(depth, prompt)
+	llm.debugCollector.Add(depth, debug.KeySelected, selectedURLs...)
 
 	// Apply post-LLM filtering to ensure LLM didn't add unexpected URLs
-	selectedURLs, err = filter.Filter(
+	selectedURLs, err = llm.filter.Filter(
 		depth,
 		selectedURLs,
 		traversedPages,

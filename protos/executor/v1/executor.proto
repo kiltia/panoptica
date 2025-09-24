@@ -202,6 +202,7 @@ message LLMRequest {
 message MapReduceResponse {
   repeated scraper.v1.ScrapeResponse responses = 1;
   scraper.CrawlerError error = 2;
+  google.protobuf.Any debug_info = 3 [json_name = "debug_info"];
 }
 
 message LLMResponse {
