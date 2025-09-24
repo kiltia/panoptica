@@ -64,7 +64,7 @@ func docHandler(version string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		html := fmt.Sprintf(docsTemplate, version)
 		w.Header().Set("Content-Type", "text/html")
-		w.Write([]byte(html))
+		_, _ = w.Write([]byte(html))
 	}
 }
 
