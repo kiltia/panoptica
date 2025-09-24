@@ -54,7 +54,7 @@ func isSubdomainOfDomain(domain url.URL, sub url.URL) bool {
 
 func IsUseful(cu ScrapedURL, hostURL url.URL) bool {
 	hostURL.Fragment = ""
-	finalURL, err := ParseRawURL(cu.ResolvedURL)
+	finalURL, err := ParseRawURL(cu.Resolved)
 	if err != nil {
 		return false
 	}
@@ -65,5 +65,5 @@ func IsUseful(cu ScrapedURL, hostURL url.URL) bool {
 		isSubdomainOfDomain(hostURL, *finalURL) &&
 		cu.TagName == "a" && cu.AnchorText != nil &&
 		cu.Type == "href" && finalURL.Fragment == "" &&
-		extOk && cu.ResolvedURL != hostURL.String()
+		extOk && cu.Resolved != hostURL.String()
 }

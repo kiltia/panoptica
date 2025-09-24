@@ -27,7 +27,7 @@ func (s *ScraperServer) Parse(
 
 	if r.Msg.Mode == nil {
 		if r.Msg.HeadlessBrowser == nil {
-			in.Mode = scraper.SimpleMode
+			in.Mode = scraper.Unspecified
 		} else {
 			in.Mode = scraper.ScrapingMode(*r.Msg.HeadlessBrowser)
 		}

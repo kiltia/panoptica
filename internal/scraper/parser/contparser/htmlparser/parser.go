@@ -78,7 +78,7 @@ func (hp *HtmlParser) Parse(
 	}
 
 	strUrls := ft.Map(parsedUrls, func(cu urls.ScrapedURL) string {
-		return cu.ResolvedURL
+		return cu.Resolved
 	})
 
 	// Extract all metadata
@@ -156,7 +156,7 @@ func (hp *HtmlParser) extractURLs(
 					}
 					url := urls.ScrapedURL{
 						Original:    originalURL,
-						ResolvedURL: resolvedURL,
+						Resolved: resolvedURL,
 						Type:        pattern,
 						TagName:     n.Data,
 						AnchorText:  anchorText,

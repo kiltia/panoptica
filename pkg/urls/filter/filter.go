@@ -2,7 +2,6 @@
 package urlfilter
 
 import (
-	"errors"
 	"fmt"
 	"net/url"
 
@@ -14,6 +13,7 @@ import (
 
 	"github.com/bits-and-blooms/bloom/v3"
 	"github.com/temoto/robotstxt"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 type TraversedPages = map[urls.RawURL]scraper.ScrapeResponse
@@ -61,44 +61,49 @@ func (f *BaseScraperFilter) Filter(
 	traversedPages TraversedPages,
 ) ([]urls.ScrapedURL, error) {
 	filterFuncs := []FilterFunc{
-		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
-			ok := urls.IsUseful(scraped, *mainPage)
+		func(mainPage *url.URL, u urls.ScrapedURL) bool {
+			ok := urls.IsUseful(u, *mainPage)
 			if !ok {
-				f.debugCollector.Add(depth, debug.KeyUseless, scraped)
+				otelzap.S().Debugw("URL is useless", "url", u.Resolved)
+				f.debugCollector.Add(depth, debug.KeyUseless, u)
 			}
 			return ok
 		},
-		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
+		func(mainPage *url.URL, u urls.ScrapedURL) bool {
 			robotsOk, err := checkRobotsTxt(
 				f.robots,
-				scraped.ResolvedURL,
+				u.Resolved,
 				f.strategy,
 			)
 			ok := robotsOk && err == nil
 			if !ok {
-				f.debugCollector.Add(depth, debug.KeyRobots, scraped)
+				otelzap.S().Debugw("URL is robot", "url", u.Resolved, "err", err)
+				f.debugCollector.Add(depth, debug.KeyRobots, u)
 			}
 			return ok
 		},
-		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
-			_, exists := traversedPages[scraped.ResolvedURL]
+		func(mainPage *url.URL, u urls.ScrapedURL) bool {
+			_, exists := traversedPages[u.Resolved]
 			if exists {
-				f.debugCollector.Add(depth, debug.KeyTraversed, scraped)
+				otelzap.S().Debugw("URL is traversed", "url", u.Resolved)
+				f.debugCollector.Add(depth, debug.KeyTraversed, u)
 			}
 			return !exists
 		},
-		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
-			_, err := urls.ParseRawURL(scraped.ResolvedURL)
-			ok := err == nil && scraped.ResolvedURL != ""
+		func(mainPage *url.URL, u urls.ScrapedURL) bool {
+			_, err := urls.ParseRawURL(u.Resolved)
+			ok := err == nil && u.Resolved != ""
 			if !ok {
-				f.debugCollector.Add(depth, debug.KeyNotParsed, scraped)
+				otelzap.S().Debugw("Unable to parse", "url", u.Resolved)
+				f.debugCollector.Add(depth, debug.KeyNotParsed, u)
 			}
 			return ok
 		},
-		func(mainPage *url.URL, scraped urls.ScrapedURL) bool {
-			present := f.bloomFilter.Test([]byte(scraped.ResolvedURL))
+		func(mainPage *url.URL, u urls.ScrapedURL) bool {
+			present := f.bloomFilter.Test([]byte(u.Resolved))
 			if !present {
-				f.debugCollector.Add(depth, debug.KeyHallucinated, scraped)
+				otelzap.S().Debugw("URL is hallucinated", "url", u.Resolved)
+				f.debugCollector.Add(depth, debug.KeyHallucinated, u)
 			}
 			return present
 		},
@@ -149,6 +154,6 @@ func checkRobotsTxt(
 	case scraper.SimpleMode:
 		return simpleAllowed, nil
 	default:
-		return false, errors.New("unexpected headless strategy")
+		panic(fmt.Errorf("unexpected headless strategy: %d", headlessStrategy))
 	}
 }
