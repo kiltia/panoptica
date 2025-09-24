@@ -15,6 +15,7 @@ import (
 	pubconfig "crawler/pkg/config"
 	"crawler/pkg/launch"
 	pkglog "crawler/pkg/log"
+	"crawler/pkg/openapi"
 	"crawler/pkg/telemetry"
 
 	"connectrpc.com/connect"
@@ -29,44 +30,6 @@ import (
 
 	"go.uber.org/zap"
 )
-
-var docsTemplate = `
-<!doctype html>
-<html>
-  <head>
-    <title>Scalar API Reference</title>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1" />
-  </head>
-
-  <body>
-    <div id="app"></div>
-
-    <!-- Load the Script -->
-    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
-
-    <!-- Initialize the Scalar API Reference -->
-    <script>
-      Scalar.createApiReference('#app', {
-        // The URL of the OpenAPI/Swagger document
-        url: '/%s/openapi.yaml',
-        // Avoid CORS issues
-        proxyUrl: 'https://proxy.scalar.com',
-      })
-    </script>
-  </body>
-</html>
-	`
-
-func docHandler(version string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		html := fmt.Sprintf(docsTemplate, version)
-		w.Header().Set("Content-Type", "text/html")
-		_, _ = w.Write([]byte(html))
-	}
-}
 
 func main() {
 	var sharedCfg pubconfig.Config
@@ -137,7 +100,7 @@ func main() {
 				},
 			)
 
-			mux.HandleFunc("/v1/docs", docHandler("v1"))
+			mux.HandleFunc("/v1/docs", openapi.ScalarHandler("/v1/openapi.yaml"))
 
 			httpHandler := cors.Handler(h2c.NewHandler(mux, &http2.Server{}))
 
