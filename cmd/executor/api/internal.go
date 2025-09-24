@@ -32,8 +32,6 @@ func GetSingleRequest(
 		return nil, r.Error
 	}
 
-	otelzap.S().Debugf("Got response from scraper: %+v", r)
-
 	return &r.Responses[0], nil
 }
 
