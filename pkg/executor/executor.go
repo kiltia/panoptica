@@ -61,14 +61,14 @@ var (
 
 type ExecutorRequest struct {
 	scraper.ScrapeRequest
-	ExecutionMode    ExecutionMode
-	EnableCrawlDelay bool
-	EnableDomainLock bool
-	Polite           bool
-	Debug            bool
+	ExecutionMode    ExecutionMode `copier:"-"`
+	EnableCrawlDelay bool          `copier:"must,nopanic"`
+	EnableDomainLock bool          `copier:"must,nopanic"`
+	Polite           bool          `copier:"must,nopanic"`
+	Debug            bool          `copier:"must,nopanic"`
 
 	// Computed fields
-	ParsedURL *url.URL `json:"-"`
+	ParsedURL *url.URL `json:"-" copier:"-"`
 }
 
 func (r ExecutorRequest) GetRobotsTxtURL() string {

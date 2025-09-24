@@ -4,11 +4,11 @@ type BaseMapReduceRequest struct {
 	ExecutorRequest
 
 	// Selects max number of URs will be scraped from domain
-	MaxUsefulUrls int `query:"max_useful_urls"`
+	MaxUsefulUrls int `query:"max_useful_urls" copier:"must,nopanic"`
 
 	// Controls number of iterations of the scraping process
-	Depth      int  `query:"depth"`
-	StableURLs bool `query:"stable_urls"`
+	Depth      int  `query:"depth" copier:"must,nopanic"`
+	StableURLs bool `query:"stable_urls" copier:"must,nopanic"`
 }
 
 type WebVerificationRequest = BaseMapReduceRequest
