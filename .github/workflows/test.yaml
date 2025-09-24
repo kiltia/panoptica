@@ -17,6 +17,7 @@ jobs:
       - name: Run tests
         run: go test ./cmd/... ./internal/...  ./pkg/... -v
   integration-test:
+    timeout-minutes: 30 # Sets a 30-minute timeout for each test
     runs-on: ubuntu-latest
     name: Integration tests
     services:
