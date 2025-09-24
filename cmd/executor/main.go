@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"sync"
 
-	"crawler/cmd/executor/handlers"
+	"crawler/cmd/executor/api"
 	"crawler/gen/protos/executor/v1/v1connect"
 	"crawler/internal/discoverer"
 	"crawler/internal/executor"
@@ -54,7 +54,7 @@ func main() {
 	pkglog.Init(&sharedCfg.Log)
 	cors := cors.New(cors.Options{
 		AllowedOrigins: []string{"*"},
-		AllowedMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedMethods: []string{"GET", "POST"},
 		AllowedHeaders: []string{"*"},
 	})
 
@@ -144,7 +144,7 @@ func main() {
 				}
 			})
 			mux := http.NewServeMux()
-			serv := handlers.NewExecutorServer(&channels)
+			serv := api.NewExecutorServer(&channels)
 
 			opt := connectproto.WithJSON(
 				protojson.MarshalOptions{EmitDefaultValues: true},

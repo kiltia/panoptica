@@ -1,5 +1,5 @@
 // Package handlers provides handler function for the Scraper service.
-package handlers
+package api
 
 import (
 	"context"
@@ -33,7 +33,7 @@ func (s *ScraperServer) Parse(
 		}
 	}
 
-	result, err := PerformScraping(ctx, &in)
+	result, err := ScrapePage(ctx, &in)
 	if err != nil {
 		return nil, err
 	}

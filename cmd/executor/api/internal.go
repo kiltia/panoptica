@@ -1,5 +1,5 @@
-// Package handlers provides handler function for the Executor service.
-package handlers
+// Package api provides handler function for the Executor service.
+package api
 
 import (
 	"context"
