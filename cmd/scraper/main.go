@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"sync"
 
-	"crawler/cmd/scraper/handlers"
+	"crawler/cmd/scraper/api"
 	"crawler/gen/protos/scraper/v1/v1connect"
 	"crawler/internal/scraper/config"
 	ss "crawler/internal/scraper/server"
@@ -69,7 +69,7 @@ func main() {
 				zap.S().Fatalw("startup application", "error", err)
 			}
 			mux := http.NewServeMux()
-			serv := &handlers.ScraperServer{}
+			serv := &api.ScraperServer{}
 
 			opt := connectproto.WithJSON(
 				protojson.MarshalOptions{EmitDefaultValues: true},

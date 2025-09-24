@@ -1,4 +1,4 @@
-package handlers
+package api
 
 import (
 	"context"
@@ -77,7 +77,7 @@ func fetchData(
 	return data, triedOptions, err
 }
 
-func PerformScraping(
+func ScrapePage(
 	ctx context.Context,
 	in *scraper.ScrapeRequest,
 ) (*scraper.ScrapeResponse, error) {
