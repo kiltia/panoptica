@@ -33,7 +33,9 @@ func (s *ExecutorServer) ScrapeWV(
 ) (*connect.Response[executorv1.MapReduceResponse], error) {
 	var in executor.WebVerificationRequest
 
-	copier.Copy(&in, r.Msg)
+	if err := copier.Copy(&in, r.Msg); err != nil {
+		return nil, fmt.Errorf("copying request: %w", err)
+	}
 	in.ExecutionMode = executor.StrategyWV
 
 	result, err := GetWebVerificationRequest(ctx, &in, s.channels)
@@ -41,7 +43,9 @@ func (s *ExecutorServer) ScrapeWV(
 		return nil, err
 	}
 	var out executorv1.MapReduceResponse
-	copier.Copy(&out, result)
+	if err := copier.Copy(&out, result); err != nil {
+		return nil, fmt.Errorf("copying response: %w", err)
+	}
 	return &connect.Response[executorv1.MapReduceResponse]{
 		Msg: &out,
 	}, nil
@@ -52,14 +56,18 @@ func (s *ExecutorServer) ScrapeLLM(
 	r *connect.Request[executorv1.LLMRequest],
 ) (*connect.Response[executorv1.LLMResponse], error) {
 	var in executor.LLMExecutorRequest
-	copier.Copy(&in, r.Msg)
+	if err := copier.Copy(&in, r.Msg); err != nil {
+		return nil, fmt.Errorf("copying request: %w", err)
+	}
 
 	result, err := PostLLMRequest(ctx, &in, s.channels)
 	if err != nil {
 		return nil, err
 	}
 	var out executorv1.LLMResponse
-	copier.Copy(&out, result)
+	if err := copier.Copy(&out, result); err != nil {
+		return nil, fmt.Errorf("copying response: %w", err)
+	}
 	return &connect.Response[executorv1.LLMResponse]{
 		Msg: &out,
 	}, nil
@@ -70,8 +78,7 @@ func (s *ExecutorServer) Parse(
 	r *connect.Request[executorv1.ExecutorRequest],
 ) (*connect.Response[scraperv1.ScrapeResponse], error) {
 	var in executor.ExecutorRequest
-	err := copier.Copy(&in, r.Msg)
-	if err != nil {
+	if err := copier.Copy(&in, r.Msg); err != nil {
 		return nil, fmt.Errorf("copying request: %w", err)
 	}
 
@@ -96,11 +103,11 @@ func (s *ExecutorServer) Parse(
 	}
 
 	var out scraperv1.ScrapeResponse
-	if err = copier.Copy(&out, result); err != nil {
+	if err := copier.Copy(&out, result); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
-	} else {
-		return &connect.Response[scraperv1.ScrapeResponse]{
-			Msg: &out,
-		}, nil
 	}
+
+	return &connect.Response[scraperv1.ScrapeResponse]{
+		Msg: &out,
+	}, nil
 }
