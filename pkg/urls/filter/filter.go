@@ -77,7 +77,8 @@ func (f *BaseScraperFilter) Filter(
 			)
 			ok := robotsOk && err == nil
 			if !ok {
-				otelzap.S().Debugw("URL is robot", "url", u.Resolved, "err", err)
+				otelzap.S().
+					Debugw("URL is robot", "url", u.Resolved, "err", err)
 				f.debugCollector.Add(depth, debug.KeyRobots, u)
 			}
 			return ok

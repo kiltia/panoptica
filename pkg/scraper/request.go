@@ -50,15 +50,15 @@ func (s *ScrapingMode) UnmarshalJSON(data []byte) error {
 }
 
 type ScrapeRequest struct {
-	URL             string       `query:"url"               json:"url" copier:"must,nopanic"`
-	Fields          []string     `query:"field"             json:"fields" copier:"must,nopanic"`
-	Tag             string       `query:"tag"               json:"tag" copier:"must,nopanic"`
-	Mode            ScrapingMode `query:"headless_mode"     json:"headless_mode" copier:"must,nopanic"`
+	URL             string       `query:"url"               json:"url"               copier:"must,nopanic"`
+	Fields          []string     `query:"field"             json:"fields"            copier:"must,nopanic"`
+	Tag             string       `query:"tag"               json:"tag"               copier:"must,nopanic"`
+	Mode            ScrapingMode `query:"headless_mode"     json:"headless_mode"     copier:"must,nopanic"`
 	SkipRobotsCheck bool         `query:"skip_robots_check" json:"skip_robots_check" copier:"must,nopanic"`
-	ForceRefresh    bool         `query:"force_refresh"     json:"force_refresh" copier:"must,nopanic"`
-	ParseMarkdown   bool         `query:"parse_markdown"    json:"parse_markdown" copier:"must,nopanic"`
-	ParseEmails     bool         `query:"parse_emails"      json:"parse_emails" copier:"must,nopanic"`
-	DebugSleep      int          `query:"debug_sleep"       json:"debug_sleep" copier:"must,nopanic"`
+	ForceRefresh    bool         `query:"force_refresh"     json:"force_refresh"     copier:"must,nopanic"`
+	ParseMarkdown   bool         `query:"parse_markdown"    json:"parse_markdown"    copier:"must,nopanic"`
+	ParseEmails     bool         `query:"parse_emails"      json:"parse_emails"      copier:"must,nopanic"`
+	DebugSleep      int          `query:"debug_sleep"       json:"debug_sleep"       copier:"must,nopanic"`
 }
 
 func (r ScrapeRequest) AsRestyRequest(
