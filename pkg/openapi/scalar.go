@@ -14,7 +14,8 @@ var docsTemplate = `
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1" />
+	  content="width=device-width, initial-scale=1"
+	<link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
   </head>
 
   <body>
@@ -28,8 +29,7 @@ var docsTemplate = `
       Scalar.createApiReference('#app', {
         // The URL of the OpenAPI/Swagger document
         url: '%s',
-        // Avoid CORS issues
-        proxyUrl: 'https://proxy.scalar.com',
+		favicon: '/static/favicon.svg',
       })
     </script>
   </body>

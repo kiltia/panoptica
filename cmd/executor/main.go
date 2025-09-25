@@ -172,16 +172,7 @@ func main() {
 					)
 				},
 			)
-			mux.HandleFunc(
-				"/v2/openapi.yaml",
-				func(w http.ResponseWriter, r *http.Request) {
-					http.ServeFile(
-						w,
-						r,
-						"gen/protos/executor/v2/executor.openapi.yaml",
-					)
-				},
-			)
+			mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 
 			mux.HandleFunc(
 				"/v1/docs",
