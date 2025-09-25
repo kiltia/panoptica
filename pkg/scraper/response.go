@@ -53,6 +53,9 @@ func (resp *ScrapeResponse) AddFetchedData(
 	resp.TriedURLOptions = opts
 	resp.FetcherResult = *data
 	resp.Cache = data.Cache
+	if resp.Cache != nil {
+		resp.Cache.IsFromCache = true
+	}
 }
 
 func (resp ScrapeResponse) ToURLMetadata() (md URLMetadata) {
