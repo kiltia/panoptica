@@ -46,9 +46,12 @@ const (
 
 // ExecutorServiceClient is a client for the executor.v1.ExecutorService service.
 type ExecutorServiceClient interface {
-	// This method is used to scrape a single URL
+	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Parse(context.Context, *connect.Request[v1.ExecutorRequest]) (*connect.Response[v11.ScrapeResponse], error)
+	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(context.Context, *connect.Request[v1.WebVerifierRequest]) (*connect.Response[v1.MapReduceResponse], error)
+	// This endpoint is experimental extension of the Orb Web Crawler.
+	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(context.Context, *connect.Request[v1.LLMRequest]) (*connect.Response[v1.LLMResponse], error)
 }
 
@@ -74,12 +77,14 @@ func NewExecutorServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+ExecutorServiceScrapeWVProcedure,
 			connect.WithSchema(executorServiceMethods.ByName("ScrapeWV")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 		scrapeLLM: connect.NewClient[v1.LLMRequest, v1.LLMResponse](
 			httpClient,
 			baseURL+ExecutorServiceScrapeLLMProcedure,
 			connect.WithSchema(executorServiceMethods.ByName("ScrapeLLM")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -109,9 +114,12 @@ func (c *executorServiceClient) ScrapeLLM(ctx context.Context, req *connect.Requ
 
 // ExecutorServiceHandler is an implementation of the executor.v1.ExecutorService service.
 type ExecutorServiceHandler interface {
-	// This method is used to scrape a single URL
+	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Parse(context.Context, *connect.Request[v1.ExecutorRequest]) (*connect.Response[v11.ScrapeResponse], error)
+	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(context.Context, *connect.Request[v1.WebVerifierRequest]) (*connect.Response[v1.MapReduceResponse], error)
+	// This endpoint is experimental extension of the Orb Web Crawler.
+	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(context.Context, *connect.Request[v1.LLMRequest]) (*connect.Response[v1.LLMResponse], error)
 }
 
@@ -133,12 +141,14 @@ func NewExecutorServiceHandler(svc ExecutorServiceHandler, opts ...connect.Handl
 		ExecutorServiceScrapeWVProcedure,
 		svc.ScrapeWV,
 		connect.WithSchema(executorServiceMethods.ByName("ScrapeWV")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	executorServiceScrapeLLMHandler := connect.NewUnaryHandler(
 		ExecutorServiceScrapeLLMProcedure,
 		svc.ScrapeLLM,
 		connect.WithSchema(executorServiceMethods.ByName("ScrapeLLM")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/executor.v1.ExecutorService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

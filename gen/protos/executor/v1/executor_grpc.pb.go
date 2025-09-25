@@ -28,10 +28,16 @@ const (
 // ExecutorServiceClient is the client API for ExecutorService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// ExecutorService is a service that orchestrates the Web Scraper requests
+// to achieve the desired result.
 type ExecutorServiceClient interface {
-	// This method is used to scrape a single URL
+	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Parse(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*v1.ScrapeResponse, error)
+	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(ctx context.Context, in *WebVerifierRequest, opts ...grpc.CallOption) (*MapReduceResponse, error)
+	// This endpoint is experimental extension of the Orb Web Crawler.
+	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(ctx context.Context, in *LLMRequest, opts ...grpc.CallOption) (*LLMResponse, error)
 }
 
@@ -76,10 +82,16 @@ func (c *executorServiceClient) ScrapeLLM(ctx context.Context, in *LLMRequest, o
 // ExecutorServiceServer is the server API for ExecutorService service.
 // All implementations should embed UnimplementedExecutorServiceServer
 // for forward compatibility.
+//
+// ExecutorService is a service that orchestrates the Web Scraper requests
+// to achieve the desired result.
 type ExecutorServiceServer interface {
-	// This method is used to scrape a single URL
+	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Parse(context.Context, *ExecutorRequest) (*v1.ScrapeResponse, error)
+	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(context.Context, *WebVerifierRequest) (*MapReduceResponse, error)
+	// This endpoint is experimental extension of the Orb Web Crawler.
+	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(context.Context, *LLMRequest) (*LLMResponse, error)
 }
 

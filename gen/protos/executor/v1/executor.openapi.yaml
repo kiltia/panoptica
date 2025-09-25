@@ -12,8 +12,8 @@ paths:
     get:
       tags:
         - executor.v1.ExecutorService
-      summary: Parse
-      description: This method is used to scrape a single URL
+      summary: Single Request
+      description: This endpoint proxies incoming request to the Web Scraper, collects data and return response.
       operationId: executor.v1.ExecutorService.Parse
       parameters:
         - name: url
@@ -122,28 +122,52 @@ paths:
             description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
         - name: polite
           in: query
+          description: |-
+            This flag is just shortcut for:
+             enable_crawl_delay = true
+             enable_domain_lock = true
+             skip_robots_check = false
+             If some of these also provided, polite flag takes precedence over others.
           schema:
             type: boolean
             title: polite
+            description: |-
+              This flag is just shortcut for:
+               enable_crawl_delay = true
+               enable_domain_lock = true
+               skip_robots_check = false
+               If some of these also provided, polite flag takes precedence over others.
         - name: enable_crawl_delay
           in: query
+          description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
           schema:
             type: boolean
             title: enable_crawl_delay
+            description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
         - name: enable_domain_lock
           in: query
+          description: |-
+            This flag enables domain locking. If enabled, request is counted and, if there's any
+             other active requests for the same domain, it will be blocked until the first request is finished.
           schema:
             type: boolean
             title: enable_domain_lock
+            description: |-
+              This flag enables domain locking. If enabled, request is counted and, if there's any
+               other active requests for the same domain, it will be blocked until the first request is finished.
         - name: debug
           in: query
+          description: This flag collects some debug information about URL selection.
           schema:
             type: boolean
             title: debug
+            description: This flag collects some debug information about URL selection.
         - name: headless_browser
           in: query
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
           schema:
             title: headless_browser
+            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
             deprecated: true
             $ref: '#/components/schemas/scraper.HeadlessBrowser'
       responses:
@@ -159,28 +183,180 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/scraper.v1.ScrapeResponse'
-  /executor.v1.ExecutorService/ScrapeWV:
-    post:
+  /parse-wv:
+    get:
       tags:
         - executor.v1.ExecutorService
-      summary: ScrapeWV
+      summary: Web Verifier Request
+      description: This endpoint collects information from domain following legacy Web Verifier algorithm.
       operationId: executor.v1.ExecutorService.ScrapeWV
       parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
+        - name: url
+          in: query
+          description: |-
+            Specifies which URL will be scrape. Note that Web Scraper will try
+             to resolve this URL using all available options.
+
+             *Details*
+
+             Web Scraper uses following URL form:
+             - scheme://www_prefix.domain/path
+
+             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
           schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
+            type: string
+            title: url
+            minLength: 1
+            description: |-
+              Specifies which URL will be scrape. Note that Web Scraper will try
+               to resolve this URL using all available options.
+
+               *Details*
+
+               Web Scraper uses following URL form:
+               - scheme://www_prefix.domain/path
+
+               If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+               If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+        - name: tag
+          in: query
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
           schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/executor.v1.WebVerifierRequest'
-        required: true
+            type: string
+            title: tag
+            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+        - name: headless_mode
+          in: query
+          description: |-
+            Mode overview:
+             - *simple*: uses only HTTP GET request
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          schema:
+            title: mode
+            description: |-
+              Mode overview:
+               - *simple*: uses only HTTP GET request
+               - *headless*: use headless browser to render page
+               - *smart*: use headless browser only when it's really needed
+
+               *Details*
+
+               Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+               Orb Web Scraper includes headless browser to solve this problem.
+               However, headless browser consumes a lot of resource and much slower in general,
+               so there's also smart mode, which is expected to use headless browser only when it's really needed.
+            $ref: '#/components/schemas/scraper.ScrapingMode'
+        - name: skip_robots_check
+          in: query
+          description: Scraper skips robots.txt check if specified
+          schema:
+            type: boolean
+            title: skip_robots_check
+            description: Scraper skips robots.txt check if specified
+        - name: force_refresh
+          in: query
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          schema:
+            type: boolean
+            title: force_refresh
+            description: If cache is enabled, this flag will force scraper to ignore cache
+        - name: parse_markdown
+          in: query
+          description: If true, Scraper will return HTML converted to Markdown
+          schema:
+            type: boolean
+            title: parse_markdown
+            description: If true, Scraper will return HTML converted to Markdown
+        - name: parse_emails
+          in: query
+          description: If true, Scraper will parse and return emails
+          schema:
+            type: boolean
+            title: parse_emails
+            description: If true, Scraper will parse and return emails
+        - name: debug_sleep
+          in: query
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          schema:
+            type: integer
+            title: debug_sleep
+            format: int32
+            description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+        - name: max_useful_urls
+          in: query
+          description: |-
+            This parameter controls how many URLs is selected within one depth level.
+             IMPORTANT! This behaviour may change in the future.
+          schema:
+            type: integer
+            title: max_useful_urls
+            format: int32
+            description: |-
+              This parameter controls how many URLs is selected within one depth level.
+               IMPORTANT! This behaviour may change in the future.
+        - name: depth
+          in: query
+          description: This parameters controls number of crawling iterations.
+          schema:
+            type: integer
+            title: depth
+            format: int32
+            description: This parameters controls number of crawling iterations.
+        - name: polite
+          in: query
+          description: |-
+            This flag is just shortcut for:
+             enable_crawl_delay = true
+             enable_domain_lock = true
+             skip_robots_check = false
+             If some of these also provided, polite flag takes precedence over others.
+          schema:
+            type: boolean
+            title: polite
+            description: |-
+              This flag is just shortcut for:
+               enable_crawl_delay = true
+               enable_domain_lock = true
+               skip_robots_check = false
+               If some of these also provided, polite flag takes precedence over others.
+        - name: enable_crawl_delay
+          in: query
+          description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+          schema:
+            type: boolean
+            title: enable_crawl_delay
+            description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+        - name: enable_domain_lock
+          in: query
+          description: |-
+            This flag enables domain locking. If enabled, request is counted and, if there's any
+             other active requests for the same domain, it will be blocked until the first request is finished.
+          schema:
+            type: boolean
+            title: enable_domain_lock
+            description: |-
+              This flag enables domain locking. If enabled, request is counted and, if there's any
+               other active requests for the same domain, it will be blocked until the first request is finished.
+        - name: debug
+          in: query
+          description: This flag collects some debug information about URL selection.
+          schema:
+            type: boolean
+            title: debug
+            description: This flag collects some debug information about URL selection.
       responses:
         default:
           description: Error
@@ -194,28 +370,280 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/executor.v1.MapReduceResponse'
-  /executor.v1.ExecutorService/ScrapeLLM:
+  /parse-llm:
     post:
       tags:
         - executor.v1.ExecutorService
-      summary: ScrapeLLM
+      summary: LLM Request
+      description: |-
+        This endpoint is experimental extension of the Orb Web Crawler.
+         It uses LLM for smart URL selection, executing data mining and reducing results.
       operationId: executor.v1.ExecutorService.ScrapeLLM
       parameters:
-        - name: Connect-Protocol-Version
-          in: header
-          required: true
+        - name: url
+          in: query
+          description: |-
+            Specifies which URL will be scrape. Note that Web Scraper will try
+             to resolve this URL using all available options.
+
+             *Details*
+
+             Web Scraper uses following URL form:
+             - scheme://www_prefix.domain/path
+
+             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
           schema:
-            $ref: '#/components/schemas/connect-protocol-version'
-        - name: Connect-Timeout-Ms
-          in: header
+            type: string
+            title: url
+            minLength: 1
+            description: |-
+              Specifies which URL will be scrape. Note that Web Scraper will try
+               to resolve this URL using all available options.
+
+               *Details*
+
+               Web Scraper uses following URL form:
+               - scheme://www_prefix.domain/path
+
+               If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+               If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+        - name: tag
+          in: query
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
           schema:
-            $ref: '#/components/schemas/connect-timeout-header'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/executor.v1.LLMRequest'
-        required: true
+            type: string
+            title: tag
+            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+        - name: headless_used
+          in: query
+          description: |-
+            Mode overview:
+             - *simple*: uses only HTTP GET request
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          schema:
+            title: mode
+            description: |-
+              Mode overview:
+               - *simple*: uses only HTTP GET request
+               - *headless*: use headless browser to render page
+               - *smart*: use headless browser only when it's really needed
+
+               *Details*
+
+               Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+               Orb Web Scraper includes headless browser to solve this problem.
+               However, headless browser consumes a lot of resource and much slower in general,
+               so there's also smart mode, which is expected to use headless browser only when it's really needed.
+            $ref: '#/components/schemas/scraper.ScrapingMode'
+        - name: skip_robots_check
+          in: query
+          description: Scraper skips robots.txt check if specified
+          schema:
+            type: boolean
+            title: skip_robots_check
+            description: Scraper skips robots.txt check if specified
+        - name: force_refresh
+          in: query
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          schema:
+            type: boolean
+            title: force_refresh
+            description: If cache is enabled, this flag will force scraper to ignore cache
+        - name: parse_markdown
+          in: query
+          description: If true, Scraper will return HTML converted to Markdown
+          schema:
+            type: boolean
+            title: parse_markdown
+            description: If true, Scraper will return HTML converted to Markdown
+        - name: parse_emails
+          in: query
+          description: If true, Scraper will parse and return emails
+          schema:
+            type: boolean
+            title: parse_emails
+            description: If true, Scraper will parse and return emails
+        - name: debug_sleep
+          in: query
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          schema:
+            type: integer
+            title: debug_sleep
+            format: int32
+            description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+        - name: max_useful_urls
+          in: query
+          description: |-
+            This parameter controls how many URLs is selected within one depth level.
+             IMPORTANT! This behaviour may change in the future.
+          schema:
+            type: integer
+            title: max_useful_urls
+            format: int32
+            description: |-
+              This parameter controls how many URLs is selected within one depth level.
+               IMPORTANT! This behaviour may change in the future.
+        - name: depth
+          in: query
+          description: This parameters controls number of crawling iterations.
+          schema:
+            type: integer
+            title: depth
+            format: int32
+            description: This parameters controls number of crawling iterations.
+        - name: options.url_selection_options.prompt
+          in: query
+          schema:
+            type: string
+            title: prompt
+        - name: options.url_selection_options.options.typeUrl
+          in: query
+          description: |-
+            A URL/resource name that uniquely identifies the type of the serialized
+             protocol buffer message. This string must contain at least
+             one "/" character. The last segment of the URL's path must represent
+             the fully qualified name of the type (as in
+             `path/google.protobuf.Duration`). The name should be in a canonical form
+             (e.g., leading "." is not accepted).
+
+             In practice, teams usually precompile into the binary all types that they
+             expect it to use in the context of Any. However, for URLs which use the
+             scheme `http`, `https`, or no scheme, one can optionally set up a type
+             server that maps type URLs to message definitions as follows:
+
+             * If no scheme is provided, `https` is assumed.
+             * An HTTP GET on the URL must yield a [google.protobuf.Type][]
+               value in binary format, or produce an error.
+             * Applications are allowed to cache lookup results based on the
+               URL, or have them precompiled into a binary to avoid any
+               lookup. Therefore, binary compatibility needs to be preserved
+               on changes to types. (Use versioned type names to manage
+               breaking changes.)
+
+             Note: this functionality is not currently available in the official
+             protobuf release, and it is not used for type URLs beginning with
+             type.googleapis.com. As of May 2023, there are no widely used type server
+             implementations and no plans to implement one.
+
+             Schemes other than `http`, `https` (or the empty scheme) might be
+             used with implementation specific semantics.
+          schema:
+            type: string
+            title: type_url
+            description: |-
+              A URL/resource name that uniquely identifies the type of the serialized
+               protocol buffer message. This string must contain at least
+               one "/" character. The last segment of the URL's path must represent
+               the fully qualified name of the type (as in
+               `path/google.protobuf.Duration`). The name should be in a canonical form
+               (e.g., leading "." is not accepted).
+
+               In practice, teams usually precompile into the binary all types that they
+               expect it to use in the context of Any. However, for URLs which use the
+               scheme `http`, `https`, or no scheme, one can optionally set up a type
+               server that maps type URLs to message definitions as follows:
+
+               * If no scheme is provided, `https` is assumed.
+               * An HTTP GET on the URL must yield a [google.protobuf.Type][]
+                 value in binary format, or produce an error.
+               * Applications are allowed to cache lookup results based on the
+                 URL, or have them precompiled into a binary to avoid any
+                 lookup. Therefore, binary compatibility needs to be preserved
+                 on changes to types. (Use versioned type names to manage
+                 breaking changes.)
+
+               Note: this functionality is not currently available in the official
+               protobuf release, and it is not used for type URLs beginning with
+               type.googleapis.com. As of May 2023, there are no widely used type server
+               implementations and no plans to implement one.
+
+               Schemes other than `http`, `https` (or the empty scheme) might be
+               used with implementation specific semantics.
+        - name: options.url_selection_options.options.value
+          in: query
+          description: Must be a valid serialized protocol buffer of the above specified type.
+          schema:
+            type: string
+            title: value
+            format: byte
+            description: Must be a valid serialized protocol buffer of the above specified type.
+        - name: options.model
+          in: query
+          description: Model name to use for LLM execution. Should be one of models supported by Gemini/Vertex API.
+          schema:
+            type: string
+            title: model
+            description: Model name to use for LLM execution. Should be one of models supported by Gemini/Vertex API.
+        - name: options.grouping_strategy
+          in: query
+          description: Grouping strategy for results of page processing stage.
+          schema:
+            title: grouping_strategy
+            description: Grouping strategy for results of page processing stage.
+            $ref: '#/components/schemas/executor.GroupingStrategy'
+        - name: options.chunk_size
+          in: query
+          description: Chunk size for results of page processing stage. Ignored until grouping strategy is set to GROUP_BY_LENGTH.
+          schema:
+            type: integer
+            title: chunk_size
+            format: int32
+            description: Chunk size for results of page processing stage. Ignored until grouping strategy is set to GROUP_BY_LENGTH.
+        - name: polite
+          in: query
+          description: |-
+            This flag is just shortcut for:
+             enable_crawl_delay = true
+             enable_domain_lock = true
+             skip_robots_check = false
+             If some of these also provided, polite flag takes precedence over others.
+          schema:
+            type: boolean
+            title: polite
+            description: |-
+              This flag is just shortcut for:
+               enable_crawl_delay = true
+               enable_domain_lock = true
+               skip_robots_check = false
+               If some of these also provided, polite flag takes precedence over others.
+        - name: enable_crawl_delay
+          in: query
+          description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+          schema:
+            type: boolean
+            title: enable_crawl_delay
+            description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+        - name: enable_domain_lock
+          in: query
+          description: |-
+            This flag enables domain locking. If enabled, request is counted and, if there's any
+             other active requests for the same domain, it will be blocked until the first request is finished.
+          schema:
+            type: boolean
+            title: enable_domain_lock
+            description: |-
+              This flag enables domain locking. If enabled, request is counted and, if there's any
+               other active requests for the same domain, it will be blocked until the first request is finished.
+        - name: debug
+          in: query
+          description: This flag collects some debug information about URL selection.
+          schema:
+            type: boolean
+            title: debug
+            description: This flag collects some debug information about URL selection.
       responses:
         default:
           description: Error
@@ -237,6 +665,7 @@ components:
       enum:
         - GROUP_BY_PAGE
         - GROUP_BY_LENGTH
+      description: You can group results by page or limit one task iteration by some length.
     scraper.HeadlessBrowser:
       type: string
       title: HeadlessBrowser
@@ -258,23 +687,30 @@ components:
       properties:
         url_selection_options:
           title: url_selection_options
+          description: Options for URL selection.
           $ref: '#/components/schemas/executor.TaskOptions'
         page_processing_options:
           title: page_processing_options
+          description: Options for single page processing.
           $ref: '#/components/schemas/executor.TaskOptions'
         result_processing_options:
           title: result_processing_options
+          description: Options for reducing results of page processing stage.
           $ref: '#/components/schemas/executor.TaskOptions'
         model:
           type: string
           title: model
+          description: Model name to use for LLM execution. Should be one of models supported by Gemini/Vertex API.
         grouping_strategy:
           title: grouping_strategy
+          description: Grouping strategy for results of page processing stage.
           $ref: '#/components/schemas/executor.GroupingStrategy'
         chunk_size:
           type: integer
           title: chunk_size
           format: int32
+          description: Chunk size for results of page processing stage. Ignored until grouping strategy is set to GROUP_BY_LENGTH.
+          nullable: true
       title: LLMExecutionOptions
       additionalProperties: false
     executor.TaskOptions:
@@ -285,6 +721,11 @@ components:
           title: prompt
         options:
           title: options
+          description: |-
+            These options are just passed as-is to LLM API (currently, Gemini/Vertex API).
+             For example, you can control output structure here.
+             See https://ai.google.dev/api/generate-content#v1beta.GenerationConfig
+             for available options for Gemini/Vertex API.
           $ref: '#/components/schemas/google.protobuf.Any'
       title: TaskOptions
       additionalProperties: false
@@ -358,21 +799,33 @@ components:
         polite:
           type: boolean
           title: polite
+          description: |-
+            This flag is just shortcut for:
+             enable_crawl_delay = true
+             enable_domain_lock = true
+             skip_robots_check = false
+             If some of these also provided, polite flag takes precedence over others.
           nullable: true
         enable_crawl_delay:
           type: boolean
           title: enable_crawl_delay
+          description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
           nullable: true
         enable_domain_lock:
           type: boolean
           title: enable_domain_lock
+          description: |-
+            This flag enables domain locking. If enabled, request is counted and, if there's any
+             other active requests for the same domain, it will be blocked until the first request is finished.
           nullable: true
         debug:
           type: boolean
           title: debug
+          description: This flag collects some debug information about URL selection.
           nullable: true
         headless_browser:
           title: headless_browser
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
           nullable: true
           deprecated: true
           $ref: '#/components/schemas/scraper.HeadlessBrowser'
@@ -447,28 +900,44 @@ components:
           type: integer
           title: max_useful_urls
           format: int32
+          description: |-
+            This parameter controls how many URLs is selected within one depth level.
+             IMPORTANT! This behaviour may change in the future.
         depth:
           type: integer
           title: depth
           format: int32
+          description: This parameters controls number of crawling iterations.
         options:
           title: options
+          description: Options contain additional parameters for LLM execution.
           $ref: '#/components/schemas/executor.LLMExecutionOptions'
         polite:
           type: boolean
           title: polite
+          description: |-
+            This flag is just shortcut for:
+             enable_crawl_delay = true
+             enable_domain_lock = true
+             skip_robots_check = false
+             If some of these also provided, polite flag takes precedence over others.
           nullable: true
         enable_crawl_delay:
           type: boolean
           title: enable_crawl_delay
+          description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
           nullable: true
         enable_domain_lock:
           type: boolean
           title: enable_domain_lock
+          description: |-
+            This flag enables domain locking. If enabled, request is counted and, if there's any
+             other active requests for the same domain, it will be blocked until the first request is finished.
           nullable: true
         debug:
           type: boolean
           title: debug
+          description: This flag collects some debug information about URL selection.
           nullable: true
       title: LLMRequest
       additionalProperties: false
@@ -501,6 +970,7 @@ components:
           $ref: '#/components/schemas/scraper.CrawlerError'
         debug_info:
           title: debug_info
+          description: Debug info structure currently is not guaranteed to be stable, do not rely on it.
           $ref: '#/components/schemas/google.protobuf.Any'
       title: MapReduceResponse
       additionalProperties: false
@@ -573,25 +1043,40 @@ components:
           type: integer
           title: max_useful_urls
           format: int32
+          description: |-
+            This parameter controls how many URLs is selected within one depth level.
+             IMPORTANT! This behaviour may change in the future.
         depth:
           type: integer
           title: depth
           format: int32
+          description: This parameters controls number of crawling iterations.
         polite:
           type: boolean
           title: polite
+          description: |-
+            This flag is just shortcut for:
+             enable_crawl_delay = true
+             enable_domain_lock = true
+             skip_robots_check = false
+             If some of these also provided, polite flag takes precedence over others.
           nullable: true
         enable_crawl_delay:
           type: boolean
           title: enable_crawl_delay
+          description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
           nullable: true
         enable_domain_lock:
           type: boolean
           title: enable_domain_lock
+          description: |-
+            This flag enables domain locking. If enabled, request is counted and, if there's any
+             other active requests for the same domain, it will be blocked until the first request is finished.
           nullable: true
         debug:
           type: boolean
           title: debug
+          description: This flag collects some debug information about URL selection.
           nullable: true
       title: WebVerifierRequest
       additionalProperties: false
@@ -1180,3 +1665,6 @@ components:
 security: []
 tags:
   - name: executor.v1.ExecutorService
+    description: |-
+      ExecutorService is a service that orchestrates the Web Scraper requests
+       to achieve the desired result.

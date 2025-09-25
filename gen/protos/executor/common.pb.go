@@ -27,6 +27,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// You can group results by page or limit one task iteration by some length.
 type GroupingStrategy int32
 
 const (
@@ -73,12 +74,15 @@ func (GroupingStrategy) EnumDescriptor() ([]byte, []int) {
 	return file_protos_executor_common_proto_rawDescGZIP(), []int{0}
 }
 
+// Task result represents input task result for single page.
 type TaskResult struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SourceUrl     string                 `protobuf:"bytes,1,opt,name=source_url,proto3" json:"source_url,omitempty"`
-	OriginalUrl   string                 `protobuf:"bytes,2,opt,name=original_url,proto3" json:"original_url,omitempty"`
-	Result        *anypb.Any             `protobuf:"bytes,3,opt,name=result,proto3" json:"result,omitempty"`
-	Error         *scraper.CrawlerError  `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	SourceUrl   string                 `protobuf:"bytes,1,opt,name=source_url,proto3" json:"source_url,omitempty"`
+	OriginalUrl string                 `protobuf:"bytes,2,opt,name=original_url,proto3" json:"original_url,omitempty"`
+	// Task result structure depends on your generation options.
+	Result *anypb.Any `protobuf:"bytes,3,opt,name=result,proto3" json:"result,omitempty"`
+	// If task failed, this field contains error with more details.
+	Error         *scraper.CrawlerError `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -141,10 +145,13 @@ func (x *TaskResult) GetError() *scraper.CrawlerError {
 	return nil
 }
 
+// Execution result contains available results for all tasks.
 type ExecutionResult struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Results       []*TaskResult          `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
-	ReducedResult *TaskResult            `protobuf:"bytes,2,opt,name=reduced_result,json=reduced,proto3" json:"reduced_result,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Per-page or per-batch results.
+	Results []*TaskResult `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
+	// Reduced result
+	ReducedResult *TaskResult `protobuf:"bytes,2,opt,name=reduced_result,json=reduced,proto3" json:"reduced_result,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -194,9 +201,13 @@ func (x *ExecutionResult) GetReducedResult() *TaskResult {
 }
 
 type TaskOptions struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Prompt        string                 `protobuf:"bytes,1,opt,name=prompt,proto3" json:"prompt,omitempty"`
-	Options       *anypb.Any             `protobuf:"bytes,2,opt,name=options,proto3" json:"options,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Prompt string                 `protobuf:"bytes,1,opt,name=prompt,proto3" json:"prompt,omitempty"`
+	// These options are just passed as-is to LLM API (currently, Gemini/Vertex API).
+	// For example, you can control output structure here.
+	// See https://ai.google.dev/api/generate-content#v1beta.GenerationConfig
+	// for available options for Gemini/Vertex API.
+	Options       *anypb.Any `protobuf:"bytes,2,opt,name=options,proto3" json:"options,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -246,15 +257,21 @@ func (x *TaskOptions) GetOptions() *anypb.Any {
 }
 
 type LLMExecutionOptions struct {
-	state                   protoimpl.MessageState `protogen:"open.v1"`
-	UrlSelectionOptions     *TaskOptions           `protobuf:"bytes,1,opt,name=url_selection_options,proto3" json:"url_selection_options,omitempty"`
-	PageProcessingOptions   *TaskOptions           `protobuf:"bytes,2,opt,name=page_processing_options,proto3" json:"page_processing_options,omitempty"`
-	ResultProcessingOptions *TaskOptions           `protobuf:"bytes,3,opt,name=result_processing_options,proto3" json:"result_processing_options,omitempty"`
-	Model                   string                 `protobuf:"bytes,4,opt,name=model,proto3" json:"model,omitempty"`
-	GroupingStrategy        GroupingStrategy       `protobuf:"varint,5,opt,name=grouping_strategy,proto3,enum=executor.GroupingStrategy" json:"grouping_strategy,omitempty"`
-	ChunkSize               int32                  `protobuf:"varint,6,opt,name=chunk_size,proto3" json:"chunk_size,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Options for URL selection.
+	UrlSelectionOptions *TaskOptions `protobuf:"bytes,1,opt,name=url_selection_options,proto3" json:"url_selection_options,omitempty"`
+	// Options for single page processing.
+	PageProcessingOptions *TaskOptions `protobuf:"bytes,2,opt,name=page_processing_options,proto3" json:"page_processing_options,omitempty"`
+	// Options for reducing results of page processing stage.
+	ResultProcessingOptions *TaskOptions `protobuf:"bytes,3,opt,name=result_processing_options,proto3" json:"result_processing_options,omitempty"`
+	// Model name to use for LLM execution. Should be one of models supported by Gemini/Vertex API.
+	Model string `protobuf:"bytes,4,opt,name=model,proto3" json:"model,omitempty"`
+	// Grouping strategy for results of page processing stage.
+	GroupingStrategy GroupingStrategy `protobuf:"varint,5,opt,name=grouping_strategy,proto3,enum=executor.GroupingStrategy" json:"grouping_strategy,omitempty"`
+	// Chunk size for results of page processing stage. Ignored until grouping strategy is set to GROUP_BY_LENGTH.
+	ChunkSize     *int32 `protobuf:"varint,6,opt,name=chunk_size,proto3,oneof" json:"chunk_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LLMExecutionOptions) Reset() {
@@ -323,8 +340,8 @@ func (x *LLMExecutionOptions) GetGroupingStrategy() GroupingStrategy {
 }
 
 func (x *LLMExecutionOptions) GetChunkSize() int32 {
-	if x != nil {
-		return x.ChunkSize
+	if x != nil && x.ChunkSize != nil {
+		return *x.ChunkSize
 	}
 	return 0
 }
@@ -347,16 +364,17 @@ const file_protos_executor_common_proto_rawDesc = "" +
 	"\x0ereduced_result\x18\x02 \x01(\v2\x14.executor.TaskResultR\areduced\"U\n" +
 	"\vTaskOptions\x12\x16\n" +
 	"\x06prompt\x18\x01 \x01(\tR\x06prompt\x12.\n" +
-	"\aoptions\x18\x02 \x01(\v2\x14.google.protobuf.AnyR\aoptions\"\x88\x03\n" +
+	"\aoptions\x18\x02 \x01(\v2\x14.google.protobuf.AnyR\aoptions\"\x9c\x03\n" +
 	"\x13LLMExecutionOptions\x12K\n" +
 	"\x15url_selection_options\x18\x01 \x01(\v2\x15.executor.TaskOptionsR\x15url_selection_options\x12O\n" +
 	"\x17page_processing_options\x18\x02 \x01(\v2\x15.executor.TaskOptionsR\x17page_processing_options\x12S\n" +
 	"\x19result_processing_options\x18\x03 \x01(\v2\x15.executor.TaskOptionsR\x19result_processing_options\x12\x14\n" +
 	"\x05model\x18\x04 \x01(\tR\x05model\x12H\n" +
-	"\x11grouping_strategy\x18\x05 \x01(\x0e2\x1a.executor.GroupingStrategyR\x11grouping_strategy\x12\x1e\n" +
+	"\x11grouping_strategy\x18\x05 \x01(\x0e2\x1a.executor.GroupingStrategyR\x11grouping_strategy\x12#\n" +
 	"\n" +
-	"chunk_size\x18\x06 \x01(\x05R\n" +
-	"chunk_size*:\n" +
+	"chunk_size\x18\x06 \x01(\x05H\x00R\n" +
+	"chunk_size\x88\x01\x01B\r\n" +
+	"\v_chunk_size*:\n" +
 	"\x10GroupingStrategy\x12\x11\n" +
 	"\rGROUP_BY_PAGE\x10\x00\x12\x13\n" +
 	"\x0fGROUP_BY_LENGTH\x10\x01Bx\n" +
@@ -407,6 +425,7 @@ func file_protos_executor_common_proto_init() {
 	if File_protos_executor_common_proto != nil {
 		return
 	}
+	file_protos_executor_common_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

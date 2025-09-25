@@ -67,11 +67,22 @@ type ExecutorRequest struct {
 	// If true, Scraper will parse and return emails
 	ParseEmails *bool `protobuf:"varint,8,opt,name=parse_emails,proto3,oneof" json:"parse_emails,omitempty"`
 	// Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-	DebugSleep       *int32 `protobuf:"varint,9,opt,name=debug_sleep,proto3,oneof" json:"debug_sleep,omitempty"`
-	Polite           *bool  `protobuf:"varint,12,opt,name=polite,proto3,oneof" json:"polite,omitempty"`
-	EnableCrawlDelay *bool  `protobuf:"varint,13,opt,name=enable_crawl_delay,proto3,oneof" json:"enable_crawl_delay,omitempty"`
-	EnableDomainLock *bool  `protobuf:"varint,14,opt,name=enable_domain_lock,proto3,oneof" json:"enable_domain_lock,omitempty"`
-	Debug            *bool  `protobuf:"varint,15,opt,name=debug,proto3,oneof" json:"debug,omitempty"`
+	DebugSleep *int32 `protobuf:"varint,9,opt,name=debug_sleep,proto3,oneof" json:"debug_sleep,omitempty"`
+	// This flag is just shortcut for:
+	// enable_crawl_delay = true
+	// enable_domain_lock = true
+	// skip_robots_check = false
+	// If some of these also provided, polite flag takes precedence over others.
+	Polite *bool `protobuf:"varint,12,opt,name=polite,proto3,oneof" json:"polite,omitempty"`
+	// Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+	EnableCrawlDelay *bool `protobuf:"varint,13,opt,name=enable_crawl_delay,proto3,oneof" json:"enable_crawl_delay,omitempty"`
+	// This flag enables domain locking. If enabled, request is counted and, if there's any
+	// other active requests for the same domain, it will be blocked until the first request is finished.
+	EnableDomainLock *bool `protobuf:"varint,14,opt,name=enable_domain_lock,proto3,oneof" json:"enable_domain_lock,omitempty"`
+	// This flag collects some debug information about URL selection.
+	Debug *bool `protobuf:"varint,15,opt,name=debug,proto3,oneof" json:"debug,omitempty"`
+	// Deprecated: only for backward compatibility with the Contact Extractor
+	//
 	// Deprecated: Marked as deprecated in protos/executor/v1/executor.proto.
 	HeadlessBrowser *scraper.HeadlessBrowser `protobuf:"varint,16,opt,name=headless_browser,proto3,enum=scraper.HeadlessBrowser,oneof" json:"headless_browser,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -238,15 +249,27 @@ type WebVerifierRequest struct {
 	// If true, Scraper will parse and return emails
 	ParseEmails *bool `protobuf:"varint,8,opt,name=parse_emails,proto3,oneof" json:"parse_emails,omitempty"`
 	// Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-	DebugSleep       *int32 `protobuf:"varint,9,opt,name=debug_sleep,proto3,oneof" json:"debug_sleep,omitempty"`
-	MaxUsefulUrls    int32  `protobuf:"varint,10,opt,name=max_useful_urls,proto3" json:"max_useful_urls,omitempty"`
-	Depth            int32  `protobuf:"varint,11,opt,name=depth,proto3" json:"depth,omitempty"`
-	Polite           *bool  `protobuf:"varint,12,opt,name=polite,proto3,oneof" json:"polite,omitempty"`
-	EnableCrawlDelay *bool  `protobuf:"varint,13,opt,name=enable_crawl_delay,proto3,oneof" json:"enable_crawl_delay,omitempty"`
-	EnableDomainLock *bool  `protobuf:"varint,14,opt,name=enable_domain_lock,proto3,oneof" json:"enable_domain_lock,omitempty"`
-	Debug            *bool  `protobuf:"varint,15,opt,name=debug,proto3,oneof" json:"debug,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	DebugSleep *int32 `protobuf:"varint,9,opt,name=debug_sleep,proto3,oneof" json:"debug_sleep,omitempty"`
+	// This parameter controls how many URLs is selected within one depth level.
+	// IMPORTANT! This behaviour may change in the future.
+	MaxUsefulUrls int32 `protobuf:"varint,10,opt,name=max_useful_urls,proto3" json:"max_useful_urls,omitempty"`
+	// This parameters controls number of crawling iterations.
+	Depth int32 `protobuf:"varint,11,opt,name=depth,proto3" json:"depth,omitempty"`
+	// This flag is just shortcut for:
+	// enable_crawl_delay = true
+	// enable_domain_lock = true
+	// skip_robots_check = false
+	// If some of these also provided, polite flag takes precedence over others.
+	Polite *bool `protobuf:"varint,12,opt,name=polite,proto3,oneof" json:"polite,omitempty"`
+	// Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+	EnableCrawlDelay *bool `protobuf:"varint,13,opt,name=enable_crawl_delay,proto3,oneof" json:"enable_crawl_delay,omitempty"`
+	// This flag enables domain locking. If enabled, request is counted and, if there's any
+	// other active requests for the same domain, it will be blocked until the first request is finished.
+	EnableDomainLock *bool `protobuf:"varint,14,opt,name=enable_domain_lock,proto3,oneof" json:"enable_domain_lock,omitempty"`
+	// This flag collects some debug information about URL selection.
+	Debug         *bool `protobuf:"varint,15,opt,name=debug,proto3,oneof" json:"debug,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *WebVerifierRequest) Reset() {
@@ -415,16 +438,29 @@ type LLMRequest struct {
 	// If true, Scraper will parse and return emails
 	ParseEmails *bool `protobuf:"varint,8,opt,name=parse_emails,proto3,oneof" json:"parse_emails,omitempty"`
 	// Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-	DebugSleep       *int32                        `protobuf:"varint,9,opt,name=debug_sleep,proto3,oneof" json:"debug_sleep,omitempty"`
-	MaxUsefulUrls    int32                         `protobuf:"varint,10,opt,name=max_useful_urls,proto3" json:"max_useful_urls,omitempty"`
-	Depth            int32                         `protobuf:"varint,11,opt,name=depth,proto3" json:"depth,omitempty"`
-	Options          *executor.LLMExecutionOptions `protobuf:"bytes,12,opt,name=options,proto3" json:"options,omitempty"`
-	Polite           *bool                         `protobuf:"varint,13,opt,name=polite,proto3,oneof" json:"polite,omitempty"`
-	EnableCrawlDelay *bool                         `protobuf:"varint,14,opt,name=enable_crawl_delay,proto3,oneof" json:"enable_crawl_delay,omitempty"`
-	EnableDomainLock *bool                         `protobuf:"varint,15,opt,name=enable_domain_lock,proto3,oneof" json:"enable_domain_lock,omitempty"`
-	Debug            *bool                         `protobuf:"varint,16,opt,name=debug,proto3,oneof" json:"debug,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	DebugSleep *int32 `protobuf:"varint,9,opt,name=debug_sleep,proto3,oneof" json:"debug_sleep,omitempty"`
+	// This parameter controls how many URLs is selected within one depth level.
+	// IMPORTANT! This behaviour may change in the future.
+	MaxUsefulUrls int32 `protobuf:"varint,10,opt,name=max_useful_urls,proto3" json:"max_useful_urls,omitempty"`
+	// This parameters controls number of crawling iterations.
+	Depth int32 `protobuf:"varint,11,opt,name=depth,proto3" json:"depth,omitempty"`
+	// Options contain additional parameters for LLM execution.
+	Options *executor.LLMExecutionOptions `protobuf:"bytes,12,opt,name=options,proto3" json:"options,omitempty"`
+	// This flag is just shortcut for:
+	// enable_crawl_delay = true
+	// enable_domain_lock = true
+	// skip_robots_check = false
+	// If some of these also provided, polite flag takes precedence over others.
+	Polite *bool `protobuf:"varint,13,opt,name=polite,proto3,oneof" json:"polite,omitempty"`
+	// Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+	EnableCrawlDelay *bool `protobuf:"varint,14,opt,name=enable_crawl_delay,proto3,oneof" json:"enable_crawl_delay,omitempty"`
+	// This flag enables domain locking. If enabled, request is counted and, if there's any
+	// other active requests for the same domain, it will be blocked until the first request is finished.
+	EnableDomainLock *bool `protobuf:"varint,15,opt,name=enable_domain_lock,proto3,oneof" json:"enable_domain_lock,omitempty"`
+	// This flag collects some debug information about URL selection.
+	Debug         *bool `protobuf:"varint,16,opt,name=debug,proto3,oneof" json:"debug,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LLMRequest) Reset() {
@@ -563,10 +599,11 @@ func (x *LLMRequest) GetDebug() bool {
 }
 
 type MapReduceResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Responses     []*v1.ScrapeResponse   `protobuf:"bytes,1,rep,name=responses,proto3" json:"responses,omitempty"`
-	Error         *scraper.CrawlerError  `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
-	DebugInfo     *anypb.Any             `protobuf:"bytes,3,opt,name=debug_info,proto3" json:"debug_info,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Responses []*v1.ScrapeResponse   `protobuf:"bytes,1,rep,name=responses,proto3" json:"responses,omitempty"`
+	Error     *scraper.CrawlerError  `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	// Debug info structure currently is not guaranteed to be stable, do not rely on it.
+	DebugInfo     *anypb.Any `protobuf:"bytes,3,opt,name=debug_info,proto3" json:"debug_info,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -777,11 +814,12 @@ const file_protos_executor_v1_executor_proto_rawDesc = "" +
 	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x124\n" +
 	"\n" +
 	"debug_info\x18\x03 \x01(\v2\x14.google.protobuf.AnyR\n" +
-	"debug_info2\xf4\x01\n" +
-	"\x0fExecutorService\x12T\n" +
-	"\x05Parse\x12\x1c.executor.v1.ExecutorRequest\x1a\x1a.scraper.v1.ScrapeResponse\"\x11\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x90\x02\x01\x12K\n" +
-	"\bScrapeWV\x12\x1f.executor.v1.WebVerifierRequest\x1a\x1e.executor.v1.MapReduceResponse\x12>\n" +
-	"\tScrapeLLM\x12\x17.executor.v1.LLMRequest\x1a\x18.executor.v1.LLMResponseB\x8a\x02\xbaGz\x12\x1a\n" +
+	"debug_info2\xdd\x02\n" +
+	"\x0fExecutorService\x12g\n" +
+	"\x05Parse\x12\x1c.executor.v1.ExecutorRequest\x1a\x1a.scraper.v1.ScrapeResponse\"$\xbaG\x10\x12\x0eSingle Request\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x90\x02\x01\x12z\n" +
+	"\bScrapeWV\x12\x1f.executor.v1.WebVerifierRequest\x1a\x1e.executor.v1.MapReduceResponse\"-\xbaG\x16\x12\x14Web Verifier Request\x82\xd3\xe4\x93\x02\v\x12\t/parse-wv\x90\x02\x01\x12e\n" +
+	"\tScrapeLLM\x12\x17.executor.v1.LLMRequest\x1a\x18.executor.v1.LLMResponse\"%\xbaG\r\x12\vLLM Request\x82\xd3\xe4\x93\x02\f\"\n" +
+	"/parse-llm\x90\x02\x01B\x8a\x02\xbaGz\x12\x1a\n" +
 	"\x14Orb Scraper Executor2\x02v1\x1a1\n" +
 	"\x15http://127.0.0.1:8012\x12\x18Local development server\x1a)\n" +
 	"\x14http://10.2.0.105:80\x12\x11Production server\n" +

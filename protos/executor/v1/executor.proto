@@ -31,16 +31,40 @@ option (gnostic.openapi.v3.document) = {
 };
 
 
+// ExecutorService is a service that orchestrates the Web Scraper requests
+// to achieve the desired result.
 service ExecutorService {
-  // This method is used to scrape a single URL
+  // This endpoint proxies incoming request to the Web Scraper, collects data and return response.
   rpc Parse(ExecutorRequest) returns (scraper.v1.ScrapeResponse) {
     option (google.api.http) = {
       get: "/parse"
     };
     option idempotency_level = NO_SIDE_EFFECTS;
+    option (gnostic.openapi.v3.operation) = {
+      summary: "Single Request"
+    };
   }
-  rpc ScrapeWV(WebVerifierRequest) returns (MapReduceResponse);
-  rpc ScrapeLLM(LLMRequest) returns (LLMResponse);
+  // This endpoint collects information from domain following legacy Web Verifier algorithm.
+  rpc ScrapeWV(WebVerifierRequest) returns (MapReduceResponse) {
+    option (google.api.http) = {
+      get: "/parse-wv"
+    };
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (gnostic.openapi.v3.operation) = {
+      summary: "Web Verifier Request"
+    };
+  }
+  // This endpoint is experimental extension of the Orb Web Crawler.
+  // It uses LLM for smart URL selection, executing data mining and reducing results.
+  rpc ScrapeLLM(LLMRequest) returns (LLMResponse) {
+    option (google.api.http) = {
+      post: "/parse-llm"
+    };
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (gnostic.openapi.v3.operation) = {
+      summary: "LLM Request"
+    };
+  }
 }
 
 
@@ -84,10 +108,20 @@ message ExecutorRequest {
   // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
   optional int32 debug_sleep = 9 [json_name = "debug_sleep"];
 
+  // This flag is just shortcut for:
+  // enable_crawl_delay = true
+  // enable_domain_lock = true
+  // skip_robots_check = false
+  // If some of these also provided, polite flag takes precedence over others.
   optional bool polite = 12 [json_name = "polite"];
+  // Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
   optional bool enable_crawl_delay = 13 [json_name = "enable_crawl_delay"];
+  // This flag enables domain locking. If enabled, request is counted and, if there's any
+  // other active requests for the same domain, it will be blocked until the first request is finished.
   optional bool enable_domain_lock = 14 [json_name = "enable_domain_lock"];
+  // This flag collects some debug information about URL selection.
   optional bool debug = 15 [json_name = "debug"];
+  // Deprecated: only for backward compatibility with the Contact Extractor
   optional scraper.HeadlessBrowser headless_browser = 16 [json_name = "headless_browser", deprecated = true];
 }
 
@@ -132,11 +166,23 @@ message WebVerifierRequest {
   // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
   optional int32 debug_sleep = 9 [json_name = "debug_sleep"];
 
+  // This parameter controls how many URLs is selected within one depth level.
+  // IMPORTANT! This behaviour may change in the future.
   int32 max_useful_urls = 10 [json_name = "max_useful_urls"];
+  // This parameters controls number of crawling iterations.
   int32 depth = 11 [json_name = "depth"];
+  // This flag is just shortcut for:
+  // enable_crawl_delay = true
+  // enable_domain_lock = true
+  // skip_robots_check = false
+  // If some of these also provided, polite flag takes precedence over others.
   optional bool polite = 12 [json_name = "polite"];
+  // Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
   optional bool enable_crawl_delay = 13 [json_name = "enable_crawl_delay"];
+  // This flag enables domain locking. If enabled, request is counted and, if there's any
+  // other active requests for the same domain, it will be blocked until the first request is finished.
   optional bool enable_domain_lock = 14 [json_name = "enable_domain_lock"];
+  // This flag collects some debug information about URL selection.
   optional bool debug = 15 [json_name = "debug"];
 }
 
@@ -180,20 +226,34 @@ message LLMRequest {
   // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
   optional int32 debug_sleep = 9 [json_name = "debug_sleep"];
 
+  // This parameter controls how many URLs is selected within one depth level.
+  // IMPORTANT! This behaviour may change in the future.
   int32 max_useful_urls = 10 [json_name = "max_useful_urls"];
+  // This parameters controls number of crawling iterations.
   int32 depth = 11 [json_name = "depth"];
+  // Options contain additional parameters for LLM execution.
   executor.LLMExecutionOptions options = 12 [json_name = "options"];
 
 
+  // This flag is just shortcut for:
+  // enable_crawl_delay = true
+  // enable_domain_lock = true
+  // skip_robots_check = false
+  // If some of these also provided, polite flag takes precedence over others.
   optional bool polite = 13 [json_name = "polite"];
+  // Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
   optional bool enable_crawl_delay = 14 [json_name = "enable_crawl_delay"];
+  // This flag enables domain locking. If enabled, request is counted and, if there's any
+  // other active requests for the same domain, it will be blocked until the first request is finished.
   optional bool enable_domain_lock = 15 [json_name = "enable_domain_lock"];
+  // This flag collects some debug information about URL selection.
   optional bool debug = 16 [json_name = "debug"];
 }
 
 message MapReduceResponse {
   repeated scraper.v1.ScrapeResponse responses = 1;
   scraper.CrawlerError error = 2;
+  // Debug info structure currently is not guaranteed to be stable, do not rely on it.
   google.protobuf.Any debug_info = 3 [json_name = "debug_info"];
 }
 

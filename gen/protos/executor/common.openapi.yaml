@@ -10,6 +10,7 @@ components:
       enum:
         - GROUP_BY_PAGE
         - GROUP_BY_LENGTH
+      description: You can group results by page or limit one task iteration by some length.
     executor.ExecutionResult:
       type: object
       properties:
@@ -18,33 +19,43 @@ components:
           items:
             $ref: '#/components/schemas/executor.TaskResult'
           title: results
+          description: Per-page or per-batch results.
         reduced:
           title: reduced_result
+          description: Reduced result
           $ref: '#/components/schemas/executor.TaskResult'
       title: ExecutionResult
       additionalProperties: false
+      description: Execution result contains available results for all tasks.
     executor.LLMExecutionOptions:
       type: object
       properties:
         url_selection_options:
           title: url_selection_options
+          description: Options for URL selection.
           $ref: '#/components/schemas/executor.TaskOptions'
         page_processing_options:
           title: page_processing_options
+          description: Options for single page processing.
           $ref: '#/components/schemas/executor.TaskOptions'
         result_processing_options:
           title: result_processing_options
+          description: Options for reducing results of page processing stage.
           $ref: '#/components/schemas/executor.TaskOptions'
         model:
           type: string
           title: model
+          description: Model name to use for LLM execution. Should be one of models supported by Gemini/Vertex API.
         grouping_strategy:
           title: grouping_strategy
+          description: Grouping strategy for results of page processing stage.
           $ref: '#/components/schemas/executor.GroupingStrategy'
         chunk_size:
           type: integer
           title: chunk_size
           format: int32
+          description: Chunk size for results of page processing stage. Ignored until grouping strategy is set to GROUP_BY_LENGTH.
+          nullable: true
       title: LLMExecutionOptions
       additionalProperties: false
     executor.TaskOptions:
@@ -55,6 +66,11 @@ components:
           title: prompt
         options:
           title: options
+          description: |-
+            These options are just passed as-is to LLM API (currently, Gemini/Vertex API).
+             For example, you can control output structure here.
+             See https://ai.google.dev/api/generate-content#v1beta.GenerationConfig
+             for available options for Gemini/Vertex API.
           $ref: '#/components/schemas/google.protobuf.Any'
       title: TaskOptions
       additionalProperties: false
@@ -69,12 +85,15 @@ components:
           title: original_url
         result:
           title: result
+          description: Task result structure depends on your generation options.
           $ref: '#/components/schemas/google.protobuf.Any'
         error:
           title: error
+          description: If task failed, this field contains error with more details.
           $ref: '#/components/schemas/scraper.CrawlerError'
       title: TaskResult
       additionalProperties: false
+      description: Task result represents input task result for single page.
     google.protobuf.Any:
       type: object
       properties:
