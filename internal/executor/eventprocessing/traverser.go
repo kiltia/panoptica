@@ -98,9 +98,9 @@ func (pt *PageTraverser) TraversePages(
 	defer span.End()
 
 	// Initialize traversal state
-	startingURL := config.Request.GetBaseRequest().URL
+	startURL := config.Request.GetBaseRequest().URL
 	foundURLs := map[urls.RawURL]urls.ScrapedURL{
-		startingURL: {Resolved: startingURL, Original: startingURL},
+		startURL: {Resolved: startURL, Original: startURL},
 	}
 
 	traversedPages := make(TraversedPages)

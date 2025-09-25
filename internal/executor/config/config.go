@@ -94,11 +94,11 @@ type ExecutorConfig struct {
 }
 
 func (c ExecutorConfig) GetSimpleAddress() string {
-	return fmt.Sprintf("http://%s:%s/parse", c.SimpleHost, c.SimplePort)
+	return fmt.Sprintf("http://%s:%s", c.SimpleHost, c.SimplePort)
 }
 
 func (c ExecutorConfig) GetHeadlessAddress() string {
-	return fmt.Sprintf("http://%s:%s/parse", c.HeadlessHost, c.HeadlessPort)
+	return fmt.Sprintf("http://%s:%s", c.HeadlessHost, c.HeadlessPort)
 }
 
 type MongoConfig struct {

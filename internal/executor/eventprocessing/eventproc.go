@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"crawler/internal/discoverer"
 	"crawler/internal/executor/config"
 	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
@@ -46,6 +47,7 @@ type EventProcessor struct {
 	storage       StorageProvider
 	eventProvider EventProvider
 	taskExecutor  TaskExecutor
+	discoverer    *discoverer.Discoverer
 	httpClient    *resty.Client
 	llmProcessor  *llm.GeminiProcessor
 	config        EventProcessorConfig
@@ -57,8 +59,8 @@ func NewEventProcessor(
 	pubsubProvider PubSubProvider,
 	storageProvider StorageProvider,
 	taskExecutor TaskExecutor,
-	httpClient *resty.Client,
 	llmProcessor *llm.GeminiProcessor,
+	discoverer *discoverer.Discoverer,
 	config EventProcessorConfig,
 ) *EventProcessor {
 	return &EventProcessor{
@@ -67,8 +69,8 @@ func NewEventProcessor(
 		pubsub:        pubsubProvider,
 		storage:       storageProvider,
 		taskExecutor:  taskExecutor,
-		httpClient:    httpClient,
 		llmProcessor:  llmProcessor,
+		discoverer:    discoverer,
 		config:        config,
 	}
 }

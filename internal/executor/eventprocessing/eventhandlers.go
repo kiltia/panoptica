@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"crawler/internal/executor/messaging"
 	"crawler/internal/executor/state"
+	"crawler/internal/executor/taskexecutor"
 	"crawler/pkg/errors"
 	"crawler/pkg/executor"
 	"crawler/pkg/scraper"
@@ -19,7 +21,6 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
-	"resty.dev/v3"
 )
 
 func (ep *EventProcessor) handlePubsubMessage(
@@ -103,6 +104,99 @@ func (ep *EventProcessor) handleScraperResponse(
 	}
 
 	return nil
+}
+
+func (ep *EventProcessor) testHeadless(
+	ctx context.Context,
+	request scraper.ScrapeRequest,
+) (bool, error) {
+	headlessNeeded := false
+
+	request.Mode = scraper.SimpleMode
+
+	resp, err := ep.taskExecutor.ExecuteRequest(
+		ctx,
+		ep.config.TaskExecutor.SimpleAddress,
+		request,
+	)
+	if err != nil {
+		return false, err
+	}
+
+	if resp.Error != nil && resp.Error.HeadlessNeeded {
+		zap.S().Debug("Response body requires headless")
+		headlessNeeded = true
+	} else {
+		parsedUrl, err := urls.ParseRawURL(resp.FinalURL)
+		if err != nil {
+			return false, err
+		}
+		headlessNeeded, err = ep.discoverer.IsHeadlessNeeded(
+			resp.HtmlData.Urls,
+			parsedUrl,
+		)
+		if err != nil {
+			return false, err
+		}
+	}
+	return headlessNeeded, nil
+}
+
+func (ep *EventProcessor) PerformRequest(
+	ctx context.Context,
+	r messaging.ScraperRequestEvent,
+	body scraper.ScrapeRequest,
+) (*scraper.ScrapeResponse, error) {
+	execCfg := ep.config
+	requestCtx, cancel := context.WithTimeout(
+		ctx,
+		execCfg.TaskExecutor.RequestTimeout,
+	)
+	defer cancel()
+	domain := r.Domain
+
+	go taskexecutor.StartHeartbeat(
+		requestCtx,
+		1*time.Second,
+		ep.state,
+		domain,
+	)
+
+	var headlessNeeded bool
+
+	switch body.Mode {
+	case scraper.SimpleMode:
+		headlessNeeded = false
+
+	case scraper.HeadlessMode:
+		headlessNeeded = true
+
+	case scraper.SmartMode:
+		var err error
+		headlessNeeded, err = ep.testHeadless(requestCtx, body)
+		if err != nil {
+			return nil, err
+		}
+	default:
+		headlessNeeded = false
+	}
+
+	var waitTime time.Duration
+	var addr string
+	if headlessNeeded {
+		waitTime = r.HeadlessWait
+		addr = execCfg.TaskExecutor.HeadlessAddress
+	} else {
+		waitTime = r.SimpleWait
+		addr = execCfg.TaskExecutor.SimpleAddress
+	}
+
+	<-time.After(waitTime * time.Second)
+	return ep.taskExecutor.ExecuteRequest(
+		requestCtx,
+		addr,
+		body,
+	)
 }
 
 func (ep *EventProcessor) handleScraperRequest(
@@ -192,12 +286,15 @@ func (ep *EventProcessor) handleScraperRequest(
 			}
 		}()
 
-		return ep.taskExecutor.PerformRequest(
-			ep.state,
+		resp, err := ep.PerformRequest(
 			ctx,
 			event,
 			body,
 		)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(resp)
 	}()
 	if err != nil {
 		err = errors.New(
@@ -278,7 +375,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 		otelzap.S().Ctx(ctx).Debugw("Request body is saved", "body_size", len(serialized))
 	}
 
-	robots := fetchRobotsTxt(ep.httpClient, ctx, event.Request)
+	robots := &robotstxt.RobotsData{}
 
 	return handlerFunc(
 		ep,
@@ -287,44 +384,4 @@ func (ep *EventProcessor) handleIncomingRequest(
 		event,
 		robots,
 	)
-}
-
-// Deprecated: RobotsTxtChecker from pkg/robots/checker.go should be used instead
-func fetchRobotsTxt(
-	httpClient *resty.Client,
-	ctx context.Context,
-	request executor.Request,
-) *robotstxt.RobotsData {
-	if request.ShouldSkipRobotsCheck() {
-		return &robotstxt.RobotsData{}
-	}
-
-	var resp []byte
-	var status int
-	var err error
-
-	// Try https first, then http as fallback
-	for _, robotsURL := range request.GetRobotsTxtURLs() {
-		r, reqErr := httpClient.R().Get(robotsURL)
-		if reqErr != nil {
-			continue
-		}
-		resp = r.Bytes()
-		status = r.StatusCode()
-		err = nil
-		break
-	}
-
-	if err != nil {
-		otelzap.S().Ctx(ctx).Debugw("getting robots.txt", "error", err)
-		return &robotstxt.RobotsData{}
-	}
-
-	robots, err := robotstxt.FromStatusAndBytes(status, resp)
-	if err != nil {
-		otelzap.S().Ctx(ctx).Debugw("parsing robots.txt", "error", err)
-		return &robotstxt.RobotsData{}
-	}
-
-	return robots
 }

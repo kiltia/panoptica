@@ -147,10 +147,9 @@ type LLMProvider interface {
 }
 
 type TaskExecutor interface {
-	PerformRequest(
-		state taskexecutor.HeartbeatBackend,
+	ExecuteRequest(
 		ctx context.Context,
-		r messaging.ScraperRequestEvent,
-		body scraper.ScrapeRequest,
-	) ([]byte, error)
+		addr string,
+		request scraper.ScrapeRequest,
+	) (*scraper.ScrapeResponse, error)
 }

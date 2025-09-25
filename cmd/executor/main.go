@@ -124,14 +124,9 @@ func main() {
 				initEventProvider(ctx, &cfg, channels),
 				initPubSubProvider(ctx, &cfg, clients),
 				storageProvider,
-				taskexecutor.NewRestyExecutor(
-					clients.GetResty(),
-					&cfg.Executor,
-					&cfg.Redis,
-					discoverer,
-				),
-				clients.GetResty(),
+				taskexecutor.NewRPCExecutor(&cfg.Executor),
 				llmProcessor,
+				discoverer,
 				ep.CreateEventProcessorConfig(&cfg.Executor, cfg.Runtime),
 			)
 			zap.S().Info("Starting event processor workers")
