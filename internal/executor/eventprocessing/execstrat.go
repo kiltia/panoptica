@@ -190,7 +190,14 @@ func webVerificationHandler(
 		config.HeadlessStrategy,
 		debugCollector,
 	)
-	traverser := NewPageTraverser(ep, config, robots, &debugCollector, &filter, strat)
+	traverser := NewPageTraverser(
+		ep,
+		config,
+		robots,
+		&debugCollector,
+		&filter,
+		strat,
+	)
 
 	result := traverser.TraversePages(ctx, config)
 
@@ -262,7 +269,14 @@ func llmHandler(
 		&debugCollector,
 		&filter,
 	)
-	traverser := NewPageTraverser(ep, config, robots, &debugCollector, &filter, strat)
+	traverser := NewPageTraverser(
+		ep,
+		config,
+		robots,
+		&debugCollector,
+		&filter,
+		strat,
+	)
 
 	result := traverser.TraversePages(ctx, config)
 	if result.Error != nil {

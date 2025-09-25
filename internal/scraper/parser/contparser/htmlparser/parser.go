@@ -155,11 +155,11 @@ func (hp *HtmlParser) extractURLs(
 						anchorText = &defaultAnchorText
 					}
 					url := urls.ScrapedURL{
-						Original:    originalURL,
-						Resolved: resolvedURL,
-						Type:        pattern,
-						TagName:     n.Data,
-						AnchorText:  anchorText,
+						Original:   originalURL,
+						Resolved:   resolvedURL,
+						Type:       pattern,
+						TagName:    n.Data,
+						AnchorText: anchorText,
 						Attributes: urls.AttributeInfo{
 							Rel:      ft.GetOrNil(attrsMap, "rel"),
 							HrefLang: ft.GetOrNil(attrsMap, "hreflang"),

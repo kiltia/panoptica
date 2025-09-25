@@ -7,7 +7,7 @@ type BaseMapReduceRequest struct {
 	MaxUsefulUrls int `query:"max_useful_urls" copier:"must,nopanic"`
 
 	// Controls number of iterations of the scraping process
-	Depth      int  `query:"depth" copier:"must,nopanic"`
+	Depth      int  `query:"depth"       copier:"must,nopanic"`
 	StableURLs bool `query:"stable_urls" copier:"must,nopanic"`
 }
 

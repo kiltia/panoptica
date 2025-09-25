@@ -185,7 +185,10 @@ func main() {
 				},
 			)
 
-			mux.HandleFunc("/v1/docs", openapi.ScalarHandler("/v1/openapi.yaml"))
+			mux.HandleFunc(
+				"/v1/docs",
+				openapi.ScalarHandler("/v1/openapi.yaml"),
+			)
 
 			httpHandler := cors.Handler(h2c.NewHandler(mux, &http2.Server{}))
 

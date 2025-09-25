@@ -69,7 +69,6 @@ func NewPageTraverser(
 	filter *urlfilter.BaseScraperFilter,
 	strat URLSelectionStrategy,
 ) *PageTraverser {
-
 	return &PageTraverser{
 		eventProcessor: ep,
 		robots:         robots,
@@ -397,7 +396,6 @@ func (pt *PageTraverser) processRequests(
 func (pt *PageTraverser) handleMainPage(
 	finalURL string,
 ) error {
-
 	mainPage, parseErr := urls.ParseRawURL(finalURL)
 	if parseErr != nil {
 		return errors.New(
