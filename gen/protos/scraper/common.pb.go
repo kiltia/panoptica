@@ -731,7 +731,7 @@ type CertificateInfo struct {
 	NotBefore     string                 `protobuf:"bytes,2,opt,name=not_before,proto3" json:"not_before,omitempty"`
 	NotAfter      string                 `protobuf:"bytes,3,opt,name=not_after,proto3" json:"not_after,omitempty"`
 	Subject       *CertificateSubject    `protobuf:"bytes,4,opt,name=subject,proto3" json:"subject,omitempty"`
-	AltNameDns    []string               `protobuf:"bytes,5,rep,name=alt_name_dns,proto3" json:"alt_name_dns,omitempty"` // todo: add alt_name_other = 5;
+	AltNameDns    []string               `protobuf:"bytes,5,rep,name=alt_name_dns,proto3" json:"alt_name_dns,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

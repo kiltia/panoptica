@@ -6,8 +6,6 @@ import (
 	"fmt"
 
 	scraperv1 "crawler/gen/protos/scraper/v1"
-	"crawler/pkg/cert"
-	"crawler/pkg/errors"
 	"crawler/pkg/scraper"
 
 	"connectrpc.com/connect"
@@ -25,6 +23,8 @@ func (s *ScraperServer) Parse(
 		return nil, fmt.Errorf("copying request: %w", err)
 	}
 
+	requestCopy := in
+
 	if r.Msg.Mode == nil {
 		if r.Msg.HeadlessBrowser == nil {
 			in.Mode = scraper.Unspecified
@@ -38,16 +38,7 @@ func (s *ScraperServer) Parse(
 		return nil, err
 	}
 
-	// NOTE(nrydanov): This is temporary solution to avoid breaking changes.
-	// Should be removed after discussions with the team.
-	if result.CertificateInfo == nil {
-		result.CertificateInfo = &cert.CertificateInfo{}
-	}
-	if result.Error == nil {
-		result.Error = &errors.CrawlerError{}
-	}
-
-	result.Request = in
+	result.Request = requestCopy
 
 	var resp scraperv1.ScrapeResponse
 	if err := copier.Copy(&resp, result); err != nil {

@@ -8,8 +8,6 @@ import (
 	scraperv1 "crawler/gen/protos/scraper/v1"
 	ep "crawler/internal/executor/eventprocessing"
 
-	"crawler/pkg/cert"
-	"crawler/pkg/errors"
 	"crawler/pkg/executor"
 	"crawler/pkg/scraper"
 
@@ -44,7 +42,7 @@ func (s *ExecutorServer) ScrapeWV(
 		return nil, err
 	}
 	var out executorv1.MapReduceResponse
-	if err := copier.CopyWithOption(&out, *result, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
+	if err := copier.CopyWithOption(&out, *result, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
 	}
 	return &connect.Response[executorv1.MapReduceResponse]{
@@ -66,7 +64,7 @@ func (s *ExecutorServer) ScrapeLLM(
 		return nil, err
 	}
 	var out executorv1.LLMResponse
-	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
+	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
 	}
 	return &connect.Response[executorv1.LLMResponse]{
@@ -83,6 +81,8 @@ func (s *ExecutorServer) Parse(
 		return nil, fmt.Errorf("copying request: %w", err)
 	}
 
+	requestCopy := in.ScrapeRequest
+
 	if r.Msg.Mode == nil {
 		if r.Msg.HeadlessBrowser == nil {
 			in.Mode = scraper.Unspecified
@@ -92,19 +92,13 @@ func (s *ExecutorServer) Parse(
 	}
 
 	result, err := GetSingleRequest(ctx, &in, s.channels)
+	result.Request = requestCopy
 	if err != nil {
 		return nil, err
 	}
 
-	if result.Error == nil {
-		result.Error = &errors.CrawlerError{}
-	}
-	if result.CertificateInfo == nil {
-		result.CertificateInfo = &cert.CertificateInfo{}
-	}
-
 	var out scraperv1.ScrapeResponse
-	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
+	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
 	}
 

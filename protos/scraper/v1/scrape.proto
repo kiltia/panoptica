@@ -51,7 +51,7 @@ message ScrapeResponse {
   scraper.CacheInfo cache = 5 [json_name = "cache"];
   repeated string redirects = 6 [json_name = "redirect_chain"];
   repeated string tried_url_options = 7 [json_name = "tried_url_options"];
-  optional scraper.CertificateInfo certificate_info = 8 [json_name = "certificate"];
+  scraper.CertificateInfo certificate_info = 8 [json_name = "certificate"];
   bool headless_used = 9 [json_name = "headless_used"];
   string encoding = 10 [json_name = "encoding"];
   string user_agent = 11 [json_name = "request_user_agent"];

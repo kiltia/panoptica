@@ -293,7 +293,6 @@ components:
           items:
             type: string
           title: alt_name_dns
-          description: 'todo: add alt_name_other = 5;'
       title: CertificateInfo
       additionalProperties: false
     scraper.CertificateSubject:
@@ -661,7 +660,6 @@ components:
           title: tried_url_options
         certificate:
           title: certificate_info
-          nullable: true
           $ref: '#/components/schemas/scraper.CertificateInfo'
         headless_used:
           type: boolean

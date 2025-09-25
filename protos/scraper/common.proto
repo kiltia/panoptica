@@ -97,7 +97,6 @@ message CertificateInfo {
   string not_after = 3 [json_name = "not_after"];
   CertificateSubject subject = 4 [json_name = "subject"];
   repeated string alt_name_dns = 5 [json_name = "alt_name_dns"];
-  // todo: add alt_name_other = 5;
 }
 
 message CrawlerError {

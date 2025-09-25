@@ -142,7 +142,10 @@ func main() {
 			serv := api.NewExecutorServer(&channels)
 
 			opt := connectproto.WithJSON(
-				protojson.MarshalOptions{EmitDefaultValues: true},
+				protojson.MarshalOptions{
+					EmitDefaultValues: true,
+					EmitUnpopulated:   true,
+				},
 				protojson.UnmarshalOptions{},
 			)
 

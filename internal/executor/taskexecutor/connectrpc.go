@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"crawler/gen/protos/scraper/v1"
+	v1 "crawler/gen/protos/scraper/v1"
 	"crawler/internal/executor/config"
 	"crawler/pkg/scraper"
 

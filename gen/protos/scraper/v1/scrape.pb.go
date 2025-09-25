@@ -34,7 +34,7 @@ type ScrapeResponse struct {
 	Cache           *scraper.CacheInfo       `protobuf:"bytes,5,opt,name=cache,proto3" json:"cache,omitempty"`
 	Redirects       []string                 `protobuf:"bytes,6,rep,name=redirects,json=redirect_chain,proto3" json:"redirects,omitempty"`
 	TriedUrlOptions []string                 `protobuf:"bytes,7,rep,name=tried_url_options,proto3" json:"tried_url_options,omitempty"`
-	CertificateInfo *scraper.CertificateInfo `protobuf:"bytes,8,opt,name=certificate_info,json=certificate,proto3,oneof" json:"certificate_info,omitempty"`
+	CertificateInfo *scraper.CertificateInfo `protobuf:"bytes,8,opt,name=certificate_info,json=certificate,proto3" json:"certificate_info,omitempty"`
 	HeadlessUsed    bool                     `protobuf:"varint,9,opt,name=headless_used,proto3" json:"headless_used,omitempty"`
 	Encoding        string                   `protobuf:"bytes,10,opt,name=encoding,proto3" json:"encoding,omitempty"`
 	UserAgent       string                   `protobuf:"bytes,11,opt,name=user_agent,json=request_user_agent,proto3" json:"user_agent,omitempty"`
@@ -331,7 +331,7 @@ var File_protos_scraper_v1_scrape_proto protoreflect.FileDescriptor
 const file_protos_scraper_v1_scrape_proto_rawDesc = "" +
 	"\n" +
 	"\x1eprotos/scraper/v1/scrape.proto\x12\n" +
-	"scraper.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1bprotos/scraper/common.proto\"\x8b\x05\n" +
+	"scraper.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1bprotos/scraper/common.proto\"\xf1\x04\n" +
 	"\x0eScrapeResponse\x12\"\n" +
 	"\foriginal_url\x18\x01 \x01(\tR\foriginal_url\x12\x1c\n" +
 	"\tfinal_url\x18\x02 \x01(\tR\tfinal_url\x12\x1b\n" +
@@ -339,8 +339,8 @@ const file_protos_scraper_v1_scrape_proto_rawDesc = "" +
 	"\x05error\x18\x04 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x12(\n" +
 	"\x05cache\x18\x05 \x01(\v2\x12.scraper.CacheInfoR\x05cache\x12!\n" +
 	"\tredirects\x18\x06 \x03(\tR\x0eredirect_chain\x12,\n" +
-	"\x11tried_url_options\x18\a \x03(\tR\x11tried_url_options\x12D\n" +
-	"\x10certificate_info\x18\b \x01(\v2\x18.scraper.CertificateInfoH\x00R\vcertificate\x88\x01\x01\x12$\n" +
+	"\x11tried_url_options\x18\a \x03(\tR\x11tried_url_options\x12?\n" +
+	"\x10certificate_info\x18\b \x01(\v2\x18.scraper.CertificateInfoR\vcertificate\x12$\n" +
 	"\rheadless_used\x18\t \x01(\bR\rheadless_used\x12\x1a\n" +
 	"\bencoding\x18\n" +
 	" \x01(\tR\bencoding\x12&\n" +
@@ -349,8 +349,7 @@ const file_protos_scraper_v1_scrape_proto_rawDesc = "" +
 	"\arequest\x18\f \x01(\v2\x19.scraper.v1.ScrapeRequestR\arequest\x12$\n" +
 	"\rresponse_size\x18\r \x01(\x03R\rresponse_size\x12$\n" +
 	"\rresponse_time\x18\x0e \x01(\x01R\rresponse_time\x12,\n" +
-	"\thtml_data\x18\x0f \x01(\v2\x11.scraper.HtmlDataR\x06parsedB\x13\n" +
-	"\x11_certificate_info\"\xaa\x04\n" +
+	"\thtml_data\x18\x0f \x01(\v2\x11.scraper.HtmlDataR\x06parsed\"\xaa\x04\n" +
 	"\rScrapeRequest\x12\x19\n" +
 	"\x03url\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03url\x12\x19\n" +
 	"\x03tag\x18\x03 \x01(\tB\x02\x18\x01H\x00R\x03tag\x88\x01\x01\x12M\n" +
@@ -425,7 +424,6 @@ func file_protos_scraper_v1_scrape_proto_init() {
 	if File_protos_scraper_v1_scrape_proto != nil {
 		return
 	}
-	file_protos_scraper_v1_scrape_proto_msgTypes[0].OneofWrappers = []any{}
 	file_protos_scraper_v1_scrape_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

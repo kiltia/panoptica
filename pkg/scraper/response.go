@@ -13,12 +13,12 @@ type ScrapeResponse struct {
 	FetcherResult
 	ParserResult
 
-	Request         ScrapeRequest                         `json:"request"`
-	Cache           cache.CacheEntry[cache.CachedWebpage] `json:"cache"`
-	OriginalURL     string                                `json:"original_url"`
-	Error           *errors.CrawlerError                  `json:"error"`
-	TriedURLOptions []string                              `json:"tried_url_options"`
-	MainPage        bool                                  `json:"-"`
+	Request         ScrapeRequest                          `json:"request"`
+	Cache           *cache.CacheEntry[cache.CachedWebpage] `json:"cache"`
+	OriginalURL     string                                 `json:"original_url"`
+	Error           *errors.CrawlerError                   `json:"error"`
+	TriedURLOptions []string                               `json:"tried_url_options"`
+	MainPage        bool                                   `json:"-"`
 }
 
 // ParseResponse parses the raw response from the scraper.
@@ -52,10 +52,7 @@ func (resp *ScrapeResponse) AddFetchedData(
 ) {
 	resp.TriedURLOptions = opts
 	resp.FetcherResult = *data
-	if data.Cache != nil {
-		resp.Cache = *data.Cache
-		resp.Cache.IsFromCache = true
-	}
+	resp.Cache = data.Cache
 }
 
 func (resp ScrapeResponse) ToURLMetadata() (md URLMetadata) {

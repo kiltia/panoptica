@@ -72,7 +72,10 @@ func main() {
 			serv := &api.ScraperServer{}
 
 			opt := connectproto.WithJSON(
-				protojson.MarshalOptions{EmitDefaultValues: true},
+				protojson.MarshalOptions{
+					EmitDefaultValues: true,
+					EmitUnpopulated:   true,
+				},
 				protojson.UnmarshalOptions{},
 			)
 
