@@ -15,7 +15,6 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
-	"resty.dev/v3"
 )
 
 // WorkerConfig contains configuration for EventProcessor workers
@@ -48,7 +47,6 @@ type EventProcessor struct {
 	eventProvider EventProvider
 	taskExecutor  TaskExecutor
 	discoverer    *discoverer.Discoverer
-	httpClient    *resty.Client
 	llmProcessor  *llm.GeminiProcessor
 	config        EventProcessorConfig
 }
