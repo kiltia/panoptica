@@ -1,9 +1,6 @@
 openapi: 3.1.0
 info:
   title: Orb Scraper Executor
-  contact:
-    name: Nikita Rydanov
-    url: https://github.com/nrydanov
   version: v1
 servers:
   - url: http://127.0.0.1:8012
@@ -1185,6 +1182,3 @@ components:
 security: []
 tags:
   - name: executor.v1.ExecutorService
-externalDocs:
-  description: Documentation on GitHub
-  url: https://github.com/kiltia/crawler/blob/main/README.md

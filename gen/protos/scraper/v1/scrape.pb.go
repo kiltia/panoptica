@@ -371,14 +371,11 @@ const file_protos_scraper_v1_scrape_proto_rawDesc = "" +
 	"\f_debug_sleepB\a\n" +
 	"\x05_mode2c\n" +
 	"\x0eScraperService\x12Q\n" +
-	"\x05Parse\x12\x19.scraper.v1.ScrapeRequest\x1a\x1a.scraper.v1.ScrapeResponse\"\x11\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x90\x02\x01B\xcf\x06\xbaG\xc6\x05\x12\xd6\x03\n" +
-	"\x0fOrb Web Scraper\x12\x8f\x03**Orb Web Scraper** is a service for collecting and parsing data from websites. It is designed to automate the process of web scraping, extracting information from HTML pages, and supporting various parsing scenarios extracting metadata, links, page content, certificate data and more. \n" +
-	" You can read more about it in [documentation on GitHub](https://github.com/kiltia/crawler/blob/main/README.md).\"-\n" +
-	"\x0eNikita Rydanov\x12\x1bhttps://github.com/nrydanov2\x02v1\x1a1\n" +
+	"\x05Parse\x12\x19.scraper.v1.ScrapeRequest\x1a\x1a.scraper.v1.ScrapeResponse\"\x11\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x90\x02\x01B\xdc\x04\xbaG\xd3\x03\x12\xb5\x02\n" +
+	"\x0fOrb Web Scraper\x12\x9d\x02**Orb Web Scraper** is a service for collecting and parsing data from websites. It is designed to automate the process of web scraping, extracting information from HTML pages, and supporting various parsing scenarios extracting metadata, links, page content, certificate data and more.2\x02v1\x1a1\n" +
 	"\x15http://127.0.0.1:8080\x12\x18Local development server\x1a1\n" +
 	"\x14http://10.2.0.108:80\x12\x19Production simple scraper\x1a3\n" +
-	"\x14http://10.2.0.119:80\x12\x1bProduction headless scraperBP\n" +
-	"\x17Documentation on GitHub\x125https://github.com/kiltia/crawler/blob/main/README.md\n" +
+	"\x14http://10.2.0.119:80\x12\x1bProduction headless scraper\n" +
 	"\x0ecom.scraper.v1B\vScrapeProtoP\x01Z\x1dcrawler/gen/protos/scraper/v1\xa2\x02\x03SXX\xaa\x02\n" +
 	"Scraper.V1\xca\x02\n" +
 	"Scraper\\V1\xe2\x02\x16Scraper\\V1\\GPBMetadata\xea\x02\vScraper::V1b\x06proto3"

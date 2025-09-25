@@ -1,10 +1,7 @@
 openapi: 3.1.0
 info:
   title: Orb Web Scraper
-  description: "**Orb Web Scraper** is a service for collecting and parsing data from websites. It is designed to automate the process of web scraping, extracting information from HTML pages, and supporting various parsing scenarios extracting metadata, links, page content, certificate data and more. \n You can read more about it in [documentation on GitHub](https://github.com/kiltia/crawler/blob/main/README.md)."
-  contact:
-    name: Nikita Rydanov
-    url: https://github.com/nrydanov
+  description: '**Orb Web Scraper** is a service for collecting and parsing data from websites. It is designed to automate the process of web scraping, extracting information from HTML pages, and supporting various parsing scenarios extracting metadata, links, page content, certificate data and more.'
   version: v1
 servers:
   - url: http://127.0.0.1:8080
@@ -753,6 +750,3 @@ components:
 security: []
 tags:
   - name: scraper.v1.ScraperService
-externalDocs:
-  description: Documentation on GitHub
-  url: https://github.com/kiltia/crawler/blob/main/README.md

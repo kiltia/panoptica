@@ -781,12 +781,10 @@ const file_protos_executor_v1_executor_proto_rawDesc = "" +
 	"\x0fExecutorService\x12T\n" +
 	"\x05Parse\x12\x1c.executor.v1.ExecutorRequest\x1a\x1a.scraper.v1.ScrapeResponse\"\x11\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x90\x02\x01\x12K\n" +
 	"\bScrapeWV\x12\x1f.executor.v1.WebVerifierRequest\x1a\x1e.executor.v1.MapReduceResponse\x12>\n" +
-	"\tScrapeLLM\x12\x17.executor.v1.LLMRequest\x1a\x18.executor.v1.LLMResponseB\x8c\x03\xbaG\xfb\x01\x12I\n" +
-	"\x14Orb Scraper Executor\"-\n" +
-	"\x0eNikita Rydanov\x12\x1bhttps://github.com/nrydanov2\x02v1\x1a1\n" +
+	"\tScrapeLLM\x12\x17.executor.v1.LLMRequest\x1a\x18.executor.v1.LLMResponseB\x8a\x02\xbaGz\x12\x1a\n" +
+	"\x14Orb Scraper Executor2\x02v1\x1a1\n" +
 	"\x15http://127.0.0.1:8012\x12\x18Local development server\x1a)\n" +
-	"\x14http://10.2.0.105:80\x12\x11Production serverBP\n" +
-	"\x17Documentation on GitHub\x125https://github.com/kiltia/crawler/blob/main/README.md\n" +
+	"\x14http://10.2.0.105:80\x12\x11Production server\n" +
 	"\x0fcom.executor.v1B\rExecutorProtoP\x01Z\x1ecrawler/gen/protos/executor/v1\xa2\x02\x03EXX\xaa\x02\vExecutor.V1\xca\x02\vExecutor\\V1\xe2\x02\x17Executor\\V1\\GPBMetadata\xea\x02\fExecutor::V1b\x06proto3"
 
 var (
