@@ -53,7 +53,6 @@ type EventProcessor struct {
 	llmProcessor  *llm.GeminiProcessor
 	config        EventProcessorConfig
 
-	incomingRequestSema *semaphore.Weighted
 	scraperRequestSema  *semaphore.Weighted
 	scraperResponseSema *semaphore.Weighted
 }
@@ -79,9 +78,6 @@ func NewEventProcessor(
 		llmProcessor:  llmProcessor,
 		discoverer:    discoverer,
 		config:        config,
-		incomingRequestSema: semaphore.NewWeighted(
-			int64(config.Concurrency.IncomingRequestLimit),
-		),
 		scraperRequestSema: semaphore.NewWeighted(
 			int64(config.Concurrency.ScraperRequestLimit),
 		),

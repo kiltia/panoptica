@@ -52,10 +52,12 @@ const (
 
 // TODO(nrydanov): tune these values based on real calculations
 type RuntimeConfig struct {
-	KafkaConsumerWorkers int                 `env:"KAFKA_CONSUMER_WORKERS, default=1"`
-	IncomingRequestLimit int                 `env:"INCOMING_REQUEST_PARALLELISM, default=1"`
-	ScraperRequestLimit  int                 `env:"MAX_PARALLEL_REQUESTS, default=1000"`
-	ScraperResponseLimit int                 `env:"SCRAPER_RESPONSE_PARALLELISM, default=1"`
+	KafkaConsumerWorkers int `env:"KAFKA_CONSUMER_WORKERS, default=1"`
+	// NOTE(nrydanov): Setting defaults to 1000000 to avoid accident deadlock
+	// It will be fixed in the future
+	IncomingRequestLimit int                 `env:"INCOMING_REQUEST_PARALLELISM, default=1000000"`
+	ScraperRequestLimit  int                 `env:"MAX_PARALLEL_REQUESTS, default=1000000"`
+	ScraperResponseLimit int                 `env:"SCRAPER_RESPONSE_PARALLELISM, default=1000000"`
 	EventProvider        EventProviderType   `env:"EVENT_PROVIDER, default=inmemory"`
 	TaskExecutor         TaskExecutorType    `env:"TASK_EXECUTOR, default=resty"`
 	PubSubProvider       PubSubProviderType  `env:"PUBSUB_PROVIDER, default=inmemory"`

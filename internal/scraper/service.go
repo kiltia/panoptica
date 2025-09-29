@@ -165,6 +165,7 @@ func NewScraperService(
 	}, nil
 }
 
+// ScrapePage completes isngle [scraper.ScrapeRequest]
 func (s *ScraperService) ScrapePage(
 	ctx context.Context,
 	in *scraper.ScrapeRequest,

@@ -351,11 +351,6 @@ func (ep *EventProcessor) handleIncomingRequest(
 	ctx context.Context,
 	event *messaging.IncomingRequestEvent,
 ) error {
-	if err := ep.incomingRequestSema.Acquire(ctx, 1); err != nil {
-		return err
-	}
-	defer ep.incomingRequestSema.Release(1)
-
 	var err error
 	otelzap.Ctx(ctx).Debug("Handling incoming request")
 	var r executor.ExecutorResponse
