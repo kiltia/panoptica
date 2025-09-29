@@ -13,7 +13,7 @@ import (
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
-const EventProviderTimeout = time.Second * 120
+const EventProviderTimeout = time.Second * 5
 
 type BareEventProvider struct {
 	IncomingRequests chan messaging.IncomingRequestEvent
@@ -28,21 +28,21 @@ func (p BareEventProvider) Fire(
 	timeout := time.After(EventProviderTimeout)
 
 	switch e := event.(type) {
-	case messaging.ScraperResponseEvent:
+	case *messaging.ScraperResponseEvent:
 		select {
-		case p.ScraperResponses <- e:
+		case p.ScraperResponses <- *e:
 			return nil
 		case <-timeout:
 		}
-	case messaging.ScraperRequestEvent:
+	case *messaging.ScraperRequestEvent:
 		select {
-		case p.ScraperRequests <- e:
+		case p.ScraperRequests <- *e:
 			return nil
 		case <-timeout:
 		}
-	case messaging.IncomingRequestEvent:
+	case *messaging.IncomingRequestEvent:
 		select {
-		case p.IncomingRequests <- e:
+		case p.IncomingRequests <- *e:
 			return nil
 		case <-timeout:
 		}

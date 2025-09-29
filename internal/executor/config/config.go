@@ -52,18 +52,18 @@ const (
 
 // TODO(nrydanov): tune these values based on real calculations
 type RuntimeConfig struct {
-	KafkaConsumerWorkers   int                 `env:"KAFKA_CONSUMER_WORKERS, default=1"`
-	IncomingRequestWorkers int                 `env:"INCOMING_REQUEST_WORKERS, default=1"`
-	MaxParallelRequests    int                 `env:"MAX_PARALLEL_REQUESTS, default=1000"`
-	ScraperResponseWorkers int                 `env:"SCRAPER_RESPONSE_WORKERS, default=1"`
-	EventProvider          EventProviderType   `env:"EVENT_PROVIDER, default=inmemory"`
-	TaskExecutor           TaskExecutorType    `env:"TASK_EXECUTOR, default=resty"`
-	PubSubProvider         PubSubProviderType  `env:"PUBSUB_PROVIDER, default=inmemory"`
-	StateProvider          StateProviderType   `env:"STATE_PROVIDER, default=inmemory"`
-	StorageProvider        StorageProviderType `env:"STORAGE_PROVIDER, default=inmemory"`
-	EnableLLM              bool                `env:"ENABLE_LLM, default=false"`
-	HandlerTimeout         time.Duration       `env:"HANDLER_TIMEOUT, default=300s"`
-	TaskParallelism        int                 `env:"EXECUTOR_TASK_PARALLELISM, default=8"`
+	KafkaConsumerWorkers int                 `env:"KAFKA_CONSUMER_WORKERS, default=1"`
+	IncomingRequestLimit int                 `env:"INCOMING_REQUEST_PARALLELISM, default=1"`
+	ScraperRequestLimit  int                 `env:"MAX_PARALLEL_REQUESTS, default=1000"`
+	ScraperResponseLimit int                 `env:"SCRAPER_RESPONSE_PARALLELISM, default=1"`
+	EventProvider        EventProviderType   `env:"EVENT_PROVIDER, default=inmemory"`
+	TaskExecutor         TaskExecutorType    `env:"TASK_EXECUTOR, default=resty"`
+	PubSubProvider       PubSubProviderType  `env:"PUBSUB_PROVIDER, default=inmemory"`
+	StateProvider        StateProviderType   `env:"STATE_PROVIDER, default=inmemory"`
+	StorageProvider      StorageProviderType `env:"STORAGE_PROVIDER, default=inmemory"`
+	EnableLLM            bool                `env:"ENABLE_LLM, default=false"`
+	HandlerTimeout       time.Duration       `env:"HANDLER_TIMEOUT, default=300s"`
+	TaskParallelism      int                 `env:"EXECUTOR_TASK_PARALLELISM, default=8"`
 }
 
 type RedisConfig struct {

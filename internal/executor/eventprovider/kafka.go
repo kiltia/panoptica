@@ -45,11 +45,11 @@ func (k KafkaEventProvider) Fire(
 	var eventType messaging.EventType
 
 	switch event.(type) {
-	case messaging.ScraperResponseEvent:
+	case *messaging.ScraperResponseEvent:
 		eventType = messaging.EventTypeScraperResponse
-	case messaging.ScraperRequestEvent:
+	case *messaging.ScraperRequestEvent:
 		eventType = messaging.EventTypeScraperRequest
-	case messaging.IncomingRequestEvent:
+	case *messaging.IncomingRequestEvent:
 		eventType = messaging.EventTypeIncomingRequest
 	}
 

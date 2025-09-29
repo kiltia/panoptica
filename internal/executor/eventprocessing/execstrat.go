@@ -106,8 +106,10 @@ func singleHandler(
 	}
 
 	scraperRequestEvent := messaging.ScraperRequestEvent{
-		RequestID: ev.RequestID,
-		Domain:    ev.Domain,
+		BaseEvent: messaging.BaseEvent{
+			RequestID: ev.RequestID,
+			Domain:    ev.Domain,
+		},
 	}
 
 	if request.EnableCrawlDelay {
@@ -405,7 +407,7 @@ func llmProcessingStep(
 		chunks = channels.Map(
 			ctx,
 			channels.Stream(ctx, responses),
-			cfg.Worker.TaskParallelism,
+			cfg.Concurrency.LLMTaskParallelism,
 			func(r scraper.ScrapeResponse) chunk {
 				return chunk{
 					FinalURL:  r.FinalURL,
@@ -421,7 +423,7 @@ func llmProcessingStep(
 	processed := channels.Map(
 		ctx,
 		chunks,
-		cfg.Worker.TaskParallelism,
+		cfg.Concurrency.LLMTaskParallelism,
 		func(chunk chunk) executor.TaskResult {
 			return processChunk(ctx, ep, request, chunk)
 		},

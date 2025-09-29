@@ -3,19 +3,23 @@ package launch
 
 import (
 	"context"
-	"crawler/pkg/config"
-	"crawler/pkg/telemetry"
 	"os/signal"
 	"sync"
 	"syscall"
 	"time"
+
+	"crawler/pkg/config"
+	"crawler/pkg/telemetry"
 
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.uber.org/zap"
 )
 
-func Launch(sharedCfg *config.Config, f func(context.Context, *sync.WaitGroup)) {
+func Launch(
+	sharedCfg *config.Config,
+	f func(context.Context, *sync.WaitGroup),
+) {
 	ctx, cancel := signal.NotifyContext(
 		context.Background(),
 		syscall.SIGINT,

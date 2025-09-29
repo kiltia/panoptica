@@ -17,9 +17,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/temoto/robotstxt"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
-	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -63,12 +60,16 @@ func (ep *EventProcessor) handlePubsubMessage(
 
 func (ep *EventProcessor) handleScraperResponse(
 	ctx context.Context,
-	event messaging.ScraperResponseEvent,
+	event *messaging.ScraperResponseEvent,
 ) error {
+	if err := ep.scraperResponseSema.Acquire(ctx, 1); err != nil {
+		return err
+	}
+	defer ep.scraperResponseSema.Release(1)
+
 	otelzap.Ctx(ctx).Debug("Handling crawler response")
 
-	err := ep.state.ClearRequestData(ctx, event.Domain, event.RequestID)
-	if err != nil {
+	if err := ep.state.ClearRequestData(ctx, event.Domain, event.RequestID); err != nil {
 		return errors.New(
 			errors.ErrorTypeComponent,
 			"clearing request data",
@@ -90,9 +91,11 @@ func (ep *EventProcessor) handleScraperResponse(
 	if requestID != uuid.Nil {
 		otelzap.Ctx(ctx).Debug("Extracted next request ID")
 		if err := ep.eventProvider.Fire(ctx,
-			messaging.ScraperRequestEvent{
-				RequestID: requestID,
-				Domain:    event.Domain,
+			&messaging.ScraperRequestEvent{
+				BaseEvent: messaging.BaseEvent{
+					RequestID: requestID,
+					Domain:    event.Domain,
+				},
 			},
 		); err != nil {
 			return errors.New(
@@ -201,8 +204,13 @@ func (ep *EventProcessor) PerformRequest(
 
 func (ep *EventProcessor) handleScraperRequest(
 	ctx context.Context,
-	event messaging.ScraperRequestEvent,
+	event *messaging.ScraperRequestEvent,
 ) error {
+	if err := ep.scraperRequestSema.Acquire(ctx, 1); err != nil {
+		return err
+	}
+	defer ep.scraperRequestSema.Release(1)
+
 	otelzap.Ctx(ctx).Debug("Handling crawler request")
 
 	var err error
@@ -288,7 +296,7 @@ func (ep *EventProcessor) handleScraperRequest(
 
 		resp, err := ep.PerformRequest(
 			ctx,
-			event,
+			*event,
 			body,
 		)
 		if err != nil {
@@ -320,9 +328,11 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	if err = ep.eventProvider.Fire(
 		ctx,
-		messaging.ScraperResponseEvent{
-			RequestID: event.RequestID,
-			Domain:    event.Domain,
+		&messaging.ScraperResponseEvent{
+			BaseEvent: messaging.BaseEvent{
+				RequestID: event.RequestID,
+				Domain:    event.Domain,
+			},
 		},
 	); err != nil {
 		err = errors.New(
@@ -339,49 +349,59 @@ func (ep *EventProcessor) handleScraperRequest(
 
 func (ep *EventProcessor) handleIncomingRequest(
 	ctx context.Context,
-	event messaging.IncomingRequestEvent,
-	handlerFunc ExecutionHandler,
-) executor.ExecutorResponse {
-	tracer := otel.Tracer("executor.eventprocessing")
-	ctx, span := tracer.Start(ctx, "EventProcessor.handleIncomingRequest",
-		trace.WithAttributes(
-			attribute.String("request_id", event.RequestID.String()),
-			attribute.String("domain", event.Domain),
-		),
-	)
-	defer span.End()
+	event *messaging.IncomingRequestEvent,
+) error {
+	if err := ep.incomingRequestSema.Acquire(ctx, 1); err != nil {
+		return err
+	}
+	defer ep.incomingRequestSema.Release(1)
 
 	var err error
 	otelzap.Ctx(ctx).Debug("Handling incoming request")
+	var r executor.ExecutorResponse
+	defer func() {
+		event.CallbackCh <- r
+		close(event.CallbackCh)
+	}()
 
 	baseRequest := event.Request.GetBaseRequest()
 	baseRequest.ParsedURL, err = urls.ParseRawURL(baseRequest.URL)
 	if err != nil {
-		return executor.ExecutorResponse{Error: err}
+		r = executor.ExecutorResponse{Error: err}
+		return nil
 	}
 
 	event.Domain = urls.ExtractDomain(*baseRequest.ParsedURL)
 
 	serialized, err := json.Marshal(event.Request)
 	if err != nil {
-		return executor.ExecutorResponse{Error: err}
+		r = executor.ExecutorResponse{Error: err}
+		return nil
 	}
 
 	if err := ep.state.SaveRequestBody(
 		ctx, event.RequestID, serialized, event.Domain,
 	); err != nil {
-		return executor.ExecutorResponse{Error: err}
+		r = executor.ExecutorResponse{Error: err}
+		return nil
 	} else {
 		otelzap.S().Ctx(ctx).Debugw("Request body is saved", "body_size", len(serialized))
 	}
 
 	robots := &robotstxt.RobotsData{}
+	handlerFunc, err := GetHandler(baseRequest.ExecutionMode)
+	if err != nil {
+		r = executor.ExecutorResponse{Error: err}
+		return nil
+	}
 
-	return handlerFunc(
+	r = handlerFunc(
 		ep,
 		ctx,
 		ep.config,
-		event,
+		*event,
 		robots,
 	)
+	otelzap.L().Ctx(ctx).Debug("Request is handled")
+	return nil
 }

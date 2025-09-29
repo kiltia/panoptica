@@ -17,21 +17,31 @@ const (
 	EventTypeScraperResponse EventType = "crawler_response"
 )
 
-type ScraperResponseEvent struct {
+type Event interface {
+	GetBase() *BaseEvent
+}
+
+type BaseEvent struct {
 	RequestID uuid.UUID `json:"request_id"`
 	Domain    string    `json:"domain"`
 }
 
+func (b *BaseEvent) GetBase() *BaseEvent {
+	return b
+}
+
+type ScraperResponseEvent struct {
+	BaseEvent
+}
+
 type IncomingRequestEvent struct {
-	RequestID  uuid.UUID                      `json:"request_id"`
-	Domain     string                         `json:"-"`
+	BaseEvent
 	Request    executor.Request               `json:"request"`
 	CallbackCh chan executor.ExecutorResponse `json:"-"`
 }
 
 type ScraperRequestEvent struct {
-	RequestID    uuid.UUID     `json:"request_id"`
-	Domain       string        `json:"domain"`
+	BaseEvent
 	SimpleWait   time.Duration `json:"simple_wait"`
 	HeadlessWait time.Duration `json:"headless_wait"`
 }
@@ -39,17 +49,5 @@ type ScraperRequestEvent struct {
 func (r *ScraperRequestEvent) AddExternalData(
 	external IncomingRequestEvent,
 ) {
-	*r = ScraperRequestEvent{
-		RequestID: external.RequestID,
-		Domain:    external.Domain,
-	}
+	r.BaseEvent = external.BaseEvent
 }
-
-// Event is a union type for all possible events
-type Event interface {
-	isEvent()
-}
-
-func (ScraperResponseEvent) isEvent() {}
-func (IncomingRequestEvent) isEvent() {}
-func (ScraperRequestEvent) isEvent()  {}

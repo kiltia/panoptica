@@ -2,14 +2,14 @@ package eventprocessing
 
 import (
 	"context"
-	"sync"
 	"time"
 
 	"crawler/internal/discoverer"
 	"crawler/internal/executor/config"
 	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
-	"crawler/pkg/executor"
+
+	"golang.org/x/sync/semaphore"
 
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
@@ -17,13 +17,14 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-// WorkerConfig contains configuration for EventProcessor workers
-type WorkerConfig struct {
-	IncomingRequestWorkers int
-	MaxParallelRequests    int
-	ScraperResponseWorkers int
-	TaskParallelism        int
-	EventProvider          config.EventProviderType
+// ConcurrencyConfig contains configuration for EventProcessor workers
+type ConcurrencyConfig struct {
+	IncomingRequestLimit int
+	ScraperRequestLimit  int
+	ScraperResponseLimit int
+	LLMTaskParallelism   int
+	LLMTaskLimit         int
+	EventProvider        config.EventProviderType
 }
 
 // TaskExecutorConfig contains configuration needed for task execution
@@ -36,7 +37,7 @@ type TaskExecutorConfig struct {
 
 // EventProcessorConfig combines all configuration needed by EventProcessor
 type EventProcessorConfig struct {
-	Worker       WorkerConfig
+	Concurrency  ConcurrencyConfig
 	TaskExecutor TaskExecutorConfig
 }
 
@@ -51,6 +52,10 @@ type EventProcessor struct {
 	discoverer    *discoverer.Discoverer
 	llmProcessor  *llm.GeminiProcessor
 	config        EventProcessorConfig
+
+	incomingRequestSema *semaphore.Weighted
+	scraperRequestSema  *semaphore.Weighted
+	scraperResponseSema *semaphore.Weighted
 }
 
 func NewEventProcessor(
@@ -65,6 +70,7 @@ func NewEventProcessor(
 	config EventProcessorConfig,
 ) *EventProcessor {
 	return &EventProcessor{
+		Channels:      channels,
 		state:         stateProvider,
 		eventProvider: eventProvider,
 		pubsub:        pubsubProvider,
@@ -73,7 +79,15 @@ func NewEventProcessor(
 		llmProcessor:  llmProcessor,
 		discoverer:    discoverer,
 		config:        config,
-		Channels:      channels,
+		incomingRequestSema: semaphore.NewWeighted(
+			int64(config.Concurrency.IncomingRequestLimit),
+		),
+		scraperRequestSema: semaphore.NewWeighted(
+			int64(config.Concurrency.ScraperRequestLimit),
+		),
+		scraperResponseSema: semaphore.NewWeighted(
+			int64(config.Concurrency.ScraperResponseLimit),
+		),
 	}
 }
 
@@ -83,12 +97,12 @@ func CreateEventProcessorConfig(
 	runtimeCfg config.RuntimeConfig,
 ) EventProcessorConfig {
 	return EventProcessorConfig{
-		Worker: WorkerConfig{
-			IncomingRequestWorkers: runtimeCfg.IncomingRequestWorkers,
-			MaxParallelRequests:    runtimeCfg.MaxParallelRequests,
-			ScraperResponseWorkers: runtimeCfg.ScraperResponseWorkers,
-			TaskParallelism:        runtimeCfg.TaskParallelism,
-			EventProvider:          runtimeCfg.EventProvider,
+		Concurrency: ConcurrencyConfig{
+			IncomingRequestLimit: runtimeCfg.IncomingRequestLimit,
+			ScraperRequestLimit:  runtimeCfg.ScraperRequestLimit,
+			ScraperResponseLimit: runtimeCfg.ScraperResponseLimit,
+			LLMTaskParallelism:   runtimeCfg.TaskParallelism,
+			EventProvider:        runtimeCfg.EventProvider,
 		},
 		TaskExecutor: TaskExecutorConfig{
 			SimpleAddress:   execCfg.GetSimpleAddress(),
@@ -99,255 +113,69 @@ func CreateEventProcessorConfig(
 	}
 }
 
-func (ep *EventProcessor) scraperResponseProcessor(
-	ctx context.Context,
-	inputCh <-chan messaging.ScraperResponseEvent,
-) {
-	tracer := otel.Tracer("executor.eventprocessing")
-
+func (ep *EventProcessor) Listen(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
-			otelzap.Ctx(ctx).Debug(
-				"Scraper response processor will be closed",
-			)
 			return
-		case ev, ok := <-inputCh:
-			if !ok {
-				otelzap.Ctx(ctx).Debug(
-					"Scraper response channel is closed, processor is closed",
-				)
-				return
-			}
-
-			ctx, span := tracer.Start(
-				ctx,
-				"ScraperResponseProcessor.handleEvent",
-				trace.WithAttributes(
-					attribute.String("request_id", ev.RequestID.String()),
-					attribute.String("domain", ev.Domain),
-				),
-			)
-
-			otelzap.Ctx(ctx).
-				Debug("Scraper response processor is ready for new event")
-
-			err := ep.handleScraperResponse(
-				ctx,
-				ev,
-			)
-			if err != nil {
-				span.RecordError(err)
-				otelzap.S().Ctx(ctx).Errorw(
-					"handling crawler response",
-					"error", err,
-				)
-			}
-			span.End()
-		}
-	}
-}
-
-func (ep *EventProcessor) scraperRequestProvessor(
-	ctx context.Context,
-	inputCh <-chan messaging.ScraperRequestEvent,
-) {
-	tracer := otel.Tracer("executor.eventprocessing")
-
-	for {
-		select {
-		case <-ctx.Done():
-			otelzap.Ctx(ctx).Debug("Scraper request processor will be closed")
-			return
-		case ev, ok := <-inputCh:
-			if !ok {
-				otelzap.Ctx(ctx).Debug(
-					"Incoming request channel is closed, processor is closed",
-				)
-				return
-			}
-
-			ctx, span := tracer.Start(
-				ctx,
-				"ScraperRequestProcessor.handleEvent",
-				trace.WithAttributes(
-					attribute.String("request_id", ev.RequestID.String()),
-					attribute.String("domain", ev.Domain),
-				),
-			)
-
-			otelzap.Ctx(ctx).
-				Debug("Scraper request processor recieved new event")
-
-			err := ep.handleScraperRequest(
-				ctx,
-				ev,
-			)
-			if err != nil {
-				span.RecordError(err)
-				otelzap.S().Ctx(ctx).Errorw(
-					"handling Scraper request",
-					"error", err,
-				)
-			}
-			span.End()
-		}
-	}
-}
-
-func (ep *EventProcessor) incomingRequestProcessor(
-	ctx context.Context,
-	inputCh <-chan messaging.IncomingRequestEvent,
-) {
-	tracer := otel.Tracer("executor.eventprocessing")
-
-	for {
-		select {
-		case <-ctx.Done():
-			otelzap.Ctx(ctx).Debug("Incoming request processor will be closed")
-			return
-		case ev, ok := <-inputCh:
-			if !ok {
-				return
-			}
-			baseRequest := ev.Request.GetBaseRequest()
-			// NOTE(nrydanov): This is required as handling incoming request
-			// is blocking, so we can reach the limit of processors
-			// This shpuld be fixed using rate limiter + dynamic processor pool
-			go func() {
-				procCtx, span := tracer.Start(
-					ctx,
-					"IncomingRequestProcessor.handleEvent",
-					trace.WithAttributes(
-						attribute.String("request_id", ev.RequestID.String()),
-						attribute.String("url", baseRequest.URL),
-						attribute.String(
-							"execution_mode",
-							string(baseRequest.ExecutionMode),
-						),
-						attribute.String("domain", ev.Domain),
-					),
-				)
-				defer span.End()
-
-				procCtx, cancel := context.WithCancel(procCtx)
-				defer cancel()
-				var r executor.ExecutorResponse
-				defer close(ev.CallbackCh)
-				defer func() {
-					ev.CallbackCh <- r
-				}()
-				handlerFunc, err := GetHandler(baseRequest.ExecutionMode)
-				if err != nil {
-					span.RecordError(err)
-					otelzap.S().Ctx(procCtx).Fatalw(
-						"getting handler",
-						"error", err,
+		default:
+			select {
+			case ev, ok := <-ep.Channels.ScraperRequests:
+				otelzap.Ctx(ctx).Debug("Handling ScraperRequestEvent")
+				if !ok {
+					otelzap.Ctx(ctx).Debug(
+						"Scraper request channel is closed, processor is closed",
 					)
 					return
 				}
-				r = ep.handleIncomingRequest(
-					procCtx,
-					ev,
-					handlerFunc,
-				)
-				if r.Error != nil {
-					span.RecordError(r.Error)
+				go processEvent(ctx, &ev, ep.handleScraperRequest)
+			case ev, ok := <-ep.Channels.ScraperResponses:
+				otelzap.Ctx(ctx).Debug("Handling ScraperResponseEvent")
+				if !ok {
+					otelzap.Ctx(ctx).Debug(
+						"Scraper response channel is closed, processor is closed",
+					)
+					return
 				}
-			}()
+				go processEvent(ctx, &ev, ep.handleScraperResponse)
+			case ev, ok := <-ep.Channels.IncomingRequests:
+				otelzap.Ctx(ctx).Debug("Handling IncomingRequestEvent")
+				if !ok {
+					otelzap.Ctx(ctx).Debug(
+						"Incoming request channel is closed, processor is closed",
+					)
+					return
+				}
+				go processEvent(ctx, &ev, ep.handleIncomingRequest)
+			}
+
 		}
 	}
 }
 
-func (ep *EventProcessor) StartWorkers(
+func processEvent[T messaging.Event](
 	ctx context.Context,
-	wg *sync.WaitGroup,
+	ev T,
+	handler func(context.Context, T) error,
 ) {
-	ep.startMessageRelayWorkers(ctx, wg)
-	ep.startChannelWorkers(ctx, wg)
-}
-
-// startMessageRelayWorkers starts message relay workers that forward messages to Go channels
-func (ep *EventProcessor) startMessageRelayWorkers(
-	ctx context.Context,
-	wg *sync.WaitGroup,
-) {
-	if err := ep.eventProvider.StartMessageRelay(ctx, ep.Channels, wg); err != nil {
-		otelzap.S().
-			Ctx(ctx).
-			Errorw("starting message relay workers", "error", err)
-	}
-}
-
-// startChannelWorkers starts workers for processing events from channels
-func (ep *EventProcessor) startChannelWorkers(
-	ctx context.Context,
-	wg *sync.WaitGroup,
-) {
-	ep.startIncomingRequestWorkers(ctx, wg)
-	ep.startScraperRequestWorkers(ctx, wg)
-	ep.startScraperResponseWorkers(ctx, wg)
-}
-
-// startIncomingRequestWorkers starts workers for incoming request processing
-func (ep *EventProcessor) startIncomingRequestWorkers(
-	ctx context.Context,
-	wg *sync.WaitGroup,
-) {
-	wg.Add(ep.config.Worker.IncomingRequestWorkers)
-	for range ep.config.Worker.IncomingRequestWorkers {
-		go func() {
-			defer func() {
-				wg.Done()
-				otelzap.Ctx(ctx).Debug("Incoming request worker is closed")
-			}()
-			ep.incomingRequestProcessor(ctx, ep.Channels.IncomingRequests)
-		}()
-	}
-	otelzap.S().Ctx(ctx).Infow(
-		"Started incoming request workers",
-		"count", ep.config.Worker.IncomingRequestWorkers,
+	base := ev.GetBase()
+	tracer := otel.Tracer("executor.eventprocessing")
+	ctx, span := tracer.Start(
+		ctx,
+		"ScraperRequestProcessor.handleEvent",
+		trace.WithAttributes(
+			attribute.String("request_id", base.RequestID.String()),
+			attribute.String("domain", base.Domain),
+		),
 	)
-}
+	defer span.End()
 
-// startScraperRequestWorkers starts workers for scraper request processing
-func (ep *EventProcessor) startScraperRequestWorkers(
-	ctx context.Context,
-	wg *sync.WaitGroup,
-) {
-	wg.Add(ep.config.Worker.MaxParallelRequests)
-	for range ep.config.Worker.MaxParallelRequests {
-		go func() {
-			defer func() {
-				wg.Done()
-				otelzap.Ctx(ctx).Debug("Scraper request worker is closed")
-			}()
-			ep.scraperRequestProvessor(ctx, ep.Channels.ScraperRequests)
-		}()
+	err := handler(ctx, ev)
+	if err != nil {
+		span.RecordError(err)
+		otelzap.S().Ctx(ctx).Errorw(
+			"handling event",
+			"error", err,
+		)
 	}
-	otelzap.S().Ctx(ctx).Infow(
-		"Started scraper request workers",
-		"count", ep.config.Worker.MaxParallelRequests,
-	)
-}
-
-// startScraperResponseWorkers starts workers for scraper response processing
-func (ep *EventProcessor) startScraperResponseWorkers(
-	ctx context.Context,
-	wg *sync.WaitGroup,
-) {
-	wg.Add(ep.config.Worker.ScraperResponseWorkers)
-	for range ep.config.Worker.ScraperResponseWorkers {
-		go func() {
-			defer func() {
-				wg.Done()
-				otelzap.Ctx(ctx).Debug("Scraper response worker is closed")
-			}()
-			ep.scraperResponseProcessor(ctx, ep.Channels.ScraperResponses)
-		}()
-	}
-	otelzap.S().Ctx(ctx).Infow(
-		"Started scraper response workers",
-		"count", ep.config.Worker.ScraperResponseWorkers,
-	)
 }

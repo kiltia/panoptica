@@ -2,6 +2,7 @@ package executor
 
 import (
 	"context"
+
 	ep "crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
@@ -86,7 +87,9 @@ func (s *ExecutorService) submitAndWait(
 	s.eventProcessor.Channels.IncomingRequests <- messaging.IncomingRequestEvent{
 		Request:    request,
 		CallbackCh: handlerCh,
-		RequestID:  uuid.New(),
+		BaseEvent: messaging.BaseEvent{
+			RequestID: uuid.New(),
+		},
 	}
 	otelzap.Ctx(c).Debug("Request via HTTP is sent to channel")
 

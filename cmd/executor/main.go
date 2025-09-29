@@ -95,8 +95,9 @@ func initEventProcessor(
 		&channels,
 		ep.CreateEventProcessorConfig(&cfg.Executor, cfg.Runtime),
 	)
+
 	otelzap.L().Ctx(ctx).Info("Starting event processor workers")
-	eventProcessor.StartWorkers(ctx, wg)
+	go eventProcessor.Listen(ctx)
 
 	wg.Go(func() {
 		<-ctx.Done()

@@ -37,11 +37,12 @@ func (ep *EventProcessor) scheduleScraperRequest(
 	defer span.End()
 
 	otelzap.Ctx(ctx).Debug("Scheduling scraper request")
-	locked, err := ep.state.TryLockDomain(
+	acquired, err := ep.state.TryLockDomain(
 		ctx,
 		requestEvent.Domain,
 		requestEvent.RequestID,
 	)
+	otelzap.S().Ctx(ctx).Debugw("Domain lock status", "acquired", acquired)
 	if err != nil {
 		span.RecordError(err)
 		return errors.New(
@@ -51,8 +52,8 @@ func (ep *EventProcessor) scheduleScraperRequest(
 			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 		)
 	}
-	if locked || !domainLock {
-		if err := ep.eventProvider.Fire(ctx, requestEvent); err != nil {
+	if acquired || !domainLock {
+		if err := ep.eventProvider.Fire(ctx, &requestEvent); err != nil {
 			return errors.New(
 				errors.ErrorTypeComponent,
 				"firing crawler request",
@@ -60,6 +61,9 @@ func (ep *EventProcessor) scheduleScraperRequest(
 				errors.WithInner(err),
 			)
 		}
+		otelzap.L().
+			Ctx(ctx).
+			Debug("Request event is fired through event provider")
 	} else {
 		if err := ep.state.AddPendingRequests(ctx, []uuid.UUID{requestEvent.RequestID}, requestEvent.Domain); err != nil {
 			return errors.New(
@@ -69,6 +73,7 @@ func (ep *EventProcessor) scheduleScraperRequest(
 				errors.WithInner(err),
 			)
 		}
+		otelzap.L().Ctx(ctx).Debug("Request is added to pending queue")
 	}
 
 	return nil
@@ -115,8 +120,11 @@ func (ep *EventProcessor) createResponseStream(
 		}
 
 		if err := ep.eventProvider.Fire(ctx,
-			messaging.IncomingRequestEvent{
-				RequestID:  newUUID,
+			&messaging.IncomingRequestEvent{
+				BaseEvent: messaging.BaseEvent{
+					RequestID: newUUID,
+					Domain:    domain,
+				},
 				Request:    &newRequest,
 				CallbackCh: chs[i],
 			}); err != nil {

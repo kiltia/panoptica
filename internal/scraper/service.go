@@ -110,6 +110,9 @@ func NewScraperService(
 			mongodb.CollectionRobots,
 			&cfg.Mongo,
 		)
+		if err != nil {
+			return nil, fmt.Errorf("creating robots cache: %w", err)
+		}
 	} else {
 		simpleCache = noop.NewNoopPageCache()
 		headlessCache = noop.NewNoopPageCache()
