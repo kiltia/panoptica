@@ -3,15 +3,19 @@ package launch
 
 import (
 	"context"
+	"crawler/pkg/config"
+	"crawler/pkg/telemetry"
 	"os/signal"
 	"sync"
 	"syscall"
 	"time"
 
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
+	"go.opentelemetry.io/otel"
 	"go.uber.org/zap"
 )
 
-func Launch(f func(context.Context, *sync.WaitGroup)) {
+func Launch(sharedCfg *config.Config, f func(context.Context, *sync.WaitGroup)) {
 	ctx, cancel := signal.NotifyContext(
 		context.Background(),
 		syscall.SIGINT,
@@ -24,6 +28,25 @@ func Launch(f func(context.Context, *sync.WaitGroup)) {
 	}()
 
 	wg := sync.WaitGroup{}
+	otelShutdown, err := telemetry.InitOTel(ctx, &sharedCfg.OTel)
+	tracer := otel.Tracer("executor.launch")
+	ctx, span := tracer.Start(ctx, "Launch")
+	defer span.End()
+
+	if err != nil {
+		otelzap.S().
+			Ctx(ctx).
+			Fatalw("initializing OpenTelemetry", zap.Error(err))
+	}
+
+	wg.Go(func() {
+		<-ctx.Done()
+		if err := otelShutdown(context.Background()); err != nil {
+			otelzap.S().
+				Ctx(ctx).
+				Errorw("OpenTelemetry cleanup failed", zap.Error(err))
+		}
+	})
 
 	go f(ctx, &wg)
 

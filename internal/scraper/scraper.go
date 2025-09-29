@@ -3,154 +3,23 @@ package scraper
 
 import (
 	"context"
-	"fmt"
-	"io"
 	"net/http"
 	"net/url"
-	"strings"
 
-	"crawler/internal/scraper/config"
-	"crawler/internal/scraper/parser"
 	"crawler/pkg/cache"
 	"crawler/pkg/cert"
-	"crawler/pkg/dnscache"
 	"crawler/pkg/scraper"
 
-	"github.com/uptrace/opentelemetry-go-extra/otelzap"
-	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/trace"
 	"resty.dev/v3"
 )
 
-type PageScraper interface {
+type PageFetcher interface {
 	Do(
 		ctx context.Context,
 		url *url.URL,
 		opts scraper.FetchOptions,
-	) (scraper.FetcherResult, error)
+	) (scraper.FetchResult, error)
 	Close()
-}
-
-// Scraper object the core component of the Web Scraper.
-//
-// Its goal is to perform HTTP requests to remote websites
-// and try to successfully retrieve pages' content.
-type Scraper struct {
-	headless PageScraper
-	simple   PageScraper
-	parser   *parser.Parser
-	cfg      *config.Config
-}
-
-// NewScraper creates [Scraper] instance.
-func NewScraper(
-	ctx context.Context,
-	cfg *config.Config,
-	simpleCache PageCache,
-	robotsCache RobotsCache,
-	headlessCache PageCache,
-	parser *parser.Parser,
-	dnsCache dnscache.DNSCache,
-) (*Scraper, error) {
-	var err error
-	f := Scraper{cfg: cfg}
-
-	if f.simple, err = NewSimpleScraper(
-		ctx,
-		&cfg.Simple,
-		simpleCache,
-		robotsCache,
-		cfg.EnableCache,
-	); err != nil {
-		return nil, err
-	}
-	f.parser = parser
-
-	if cfg.EnableHeadless {
-		headless, err := NewHeadlessScraper(ctx, &cfg.Headless, headlessCache)
-		if err != nil {
-			return nil, err
-		}
-		go headless.Healthcheck(ctx)
-		f.headless = headless
-	}
-	return &f, nil
-}
-
-func (f *Scraper) Fetch(
-	ctx context.Context,
-	url *url.URL,
-	opts scraper.FetchOptions,
-) (data scraper.FetcherResult, err error) {
-	tracer := otel.Tracer("scraper.fetcher")
-	ctx, span := tracer.Start(ctx, "Fetcher.Fetch",
-		trace.WithAttributes(
-			attribute.String("url", url.String()),
-			attribute.String("strategy", fmt.Sprint(opts.Strat)),
-			attribute.Bool("force_refresh", opts.ForceRefresh),
-			attribute.Bool("skip_robots_check", opts.SkipRobotsCheck),
-		),
-	)
-	defer func() {
-		if err != nil {
-			span.RecordError(err)
-		}
-		span.SetAttributes(
-		// attribute.Int("status_code", int(*data.StatusCode)),
-		// attribute.String("final_url", data.Url),
-		)
-		span.End()
-	}()
-
-	switch opts.Strat {
-	case scraper.HeadlessMode:
-		data, err = f.headless.Do(ctx, url, opts)
-	case scraper.SimpleMode:
-		data, err = f.simple.Do(ctx, url, opts)
-	default:
-		otelzap.S().Ctx(ctx).
-			Warnf("Unknown headless strategy, fallback to simple strategy: %s", opts.Strat)
-		data, err = f.simple.Do(ctx, url, opts)
-	}
-	return data, err
-}
-
-func (s *Scraper) Parse(
-	ctx context.Context,
-	data scraper.FetcherResult,
-	parseMarkdown bool,
-	parseEmails bool,
-) (parsed scraper.ParserResult, err error) {
-	return s.parser.FullParse(
-		ctx,
-		io.NopCloser(strings.NewReader(*data.Content)),
-		data.Certificate,
-		data.FinalURL,
-		parseMarkdown,
-		parseEmails,
-	)
-}
-
-func (s *Scraper) ParseTables(
-	ctx context.Context,
-	data scraper.FetcherResult,
-	classNames []string,
-	unwrapLinks bool,
-) (parsed scraper.TableParseData, err error) {
-	return s.parser.ParseTables(
-		ctx,
-		io.NopCloser(strings.NewReader(*data.Content)),
-		classNames,
-		unwrapLinks,
-	)
-}
-
-// Frees all resources, closes remaining connections.
-func (f *Scraper) Close() {
-	if f.cfg.EnableHeadless {
-		f.headless.Close()
-	}
 }
 
 type ParserResult struct {
@@ -164,7 +33,7 @@ type TableParseData struct {
 
 // Represents data that has been gathered as a result
 // of the fetching process.
-type FetcherResult struct {
+type FetchResult struct {
 	Cache          *cache.CacheEntry[cache.CachedWebpage]
 	Content        *string `validate:"required"`
 	StatusCode     int16   `validate:"required"`
@@ -180,16 +49,16 @@ type FetcherResult struct {
 	UserAgent      string      `validate:"required"`
 }
 
-func (fd *FetcherResult) CanBeParsed() bool {
+func (fd *FetchResult) CanBeParsed() bool {
 	return fd.StatusCode != 0
 }
 
-func FetcherResultFromCached(
+func FetchResultFromCache(
 	cacheEntry *cache.CacheEntry[cache.CachedWebpage],
-) FetcherResult {
+) FetchResult {
 	data := cacheEntry.Data
 	c := string(data.Content)
-	return FetcherResult{
+	return FetchResult{
 		URL:            data.URL,
 		Content:        &c,
 		StatusCode:     data.StatusCode,
@@ -206,9 +75,9 @@ func FetcherResultFromCached(
 	}
 }
 
-func FetcherResultFromResponse(
+func FetchResultFromResp(
 	resp *resty.Response,
-) FetcherResult {
+) FetchResult {
 	var certData []byte
 	if resp.RawResponse.TLS != nil &&
 		len(resp.RawResponse.TLS.PeerCertificates) > 0 {
@@ -220,7 +89,7 @@ func FetcherResultFromResponse(
 	time := resp.Duration().Seconds()
 	content := resp.String()
 
-	return FetcherResult{
+	return FetchResult{
 		Headers:        resp.Header(),
 		StatusCode:     status,
 		URL:            resp.Request.URL,
@@ -234,7 +103,7 @@ func FetcherResultFromResponse(
 	}
 }
 
-func (fd FetcherResult) ToCached() cache.CachedWebpage {
+func (fd FetchResult) ToCached() cache.CachedWebpage {
 	c := []byte(*fd.Content)
 	return cache.CachedWebpage{
 		URL:            fd.URL,

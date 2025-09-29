@@ -31,16 +31,14 @@ func New() *Parser {
 	}
 }
 
-func (p *Parser) FullParse(
+func (p *Parser) Parse(
 	ctx context.Context,
 	content io.ReadCloser,
 	certRaw []byte,
 	url string,
-	parseMarkdown bool,
-	parseEmails bool,
 ) (scraper.ParserResult, error) {
 	tracer := otel.Tracer("scraper.parser")
-	ctx, span := tracer.Start(ctx, "Parser.FullParse",
+	ctx, span := tracer.Start(ctx, "Parser.Parse",
 		trace.WithAttributes(
 			attribute.String("url", url),
 			attribute.Bool("has_certificate", len(certRaw) > 0),
@@ -48,14 +46,12 @@ func (p *Parser) FullParse(
 	)
 	defer span.End()
 
-	otelzap.Ctx(ctx).Debug("Performing full website parsing")
+	otelzap.Ctx(ctx).Debug("Performing website parsing")
 
 	data, err := p.htmlParser.Parse(
 		ctx,
 		content,
 		url,
-		parseMarkdown,
-		parseEmails,
 	)
 	if err != nil {
 		span.RecordError(err)
