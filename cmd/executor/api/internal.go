@@ -90,11 +90,14 @@ func submitAndWait(
 	case r := <-handlerCh:
 		return &r, nil
 	case <-c.Done():
-		return nil, errors.New(
+		err := errors.New(
 			errors.ErrorTypeUnexpected,
-			"Handler context has expired, request is timed out",
+			"handler context is done",
 			errors.WithErrorCode(errors.ErrorCodeExecutorTimeout),
-			nil,
+			errors.WithInner(c.Err()),
 		)
+		return &executor.ExecutorResponse{
+			Error: err,
+		}, nil
 	}
 }
