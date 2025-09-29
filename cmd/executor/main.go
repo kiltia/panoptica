@@ -28,13 +28,14 @@ import (
 	"connectrpc.com/validate"
 	"connectrpc.com/vanguard"
 	"github.com/rs/cors"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.akshayshah.org/connectproto"
+	"go.opentelemetry.io/otel"
+	"go.uber.org/zap"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
-
-	"go.uber.org/zap"
 )
 
 func main() {
@@ -46,35 +47,34 @@ func main() {
 	if err := pubconfig.Load(&cfg); err != nil {
 		log.Fatalf("loading service config: %v", err)
 	}
-	interceptor, err := validate.NewInterceptor()
-	if err != nil {
-		log.Fatalf("initializing interceptor: %v", err)
-	}
 
 	pkglog.Init(&sharedCfg.Log)
-	cors := cors.New(cors.Options{
-		AllowedOrigins: []string{"*"},
-		AllowedMethods: []string{"GET", "POST"},
-		AllowedHeaders: []string{"*"},
-	})
 
 	launch.Launch(func(ctx context.Context, wg *sync.WaitGroup) {
 		otelShutdown, err := telemetry.InitOTel(ctx, &sharedCfg.OTel)
+		tracer := otel.Tracer("executor.launch")
+		ctx, span := tracer.Start(ctx, "Launch")
+		defer span.End()
+
 		if err != nil {
-			zap.S().Fatalw("initializing OpenTelemetry", zap.Error(err))
+			otelzap.S().
+				Ctx(ctx).
+				Fatalw("initializing OpenTelemetry", zap.Error(err))
 		}
 
 		wg.Go(func() {
 			<-ctx.Done()
 			if err := otelShutdown(context.Background()); err != nil {
-				zap.S().Errorw("OpenTelemetry clenup failed", zap.Error(err))
+				otelzap.S().
+					Ctx(ctx).
+					Errorw("OpenTelemetry cleanup failed", zap.Error(err))
 			}
 		})
 
 		clients := executor.NewClientContainer(&cfg)
 
 		wg.Go(func() {
-			zap.S().Debug("Initializing discoverer")
+			otelzap.L().Ctx(ctx).Debug("Initializing discoverer")
 			discoverer, err := discoverer.NewFromFile(
 				cfg.Discoverer.PathFeatureExtractorPath,
 				cfg.Discoverer.TextFeatureExtractorPath,
@@ -83,12 +83,12 @@ func main() {
 				cfg.Discoverer.UsefulLinkThreshold,
 			)
 			if err != nil {
-				zap.S().Fatalw(
+				otelzap.S().Ctx(ctx).Fatalw(
 					"initializing discoverer",
-					"error", err,
+					zap.Error(err),
 				)
 			} else {
-				zap.S().Info("Discoverer initialized")
+				otelzap.L().Ctx(ctx).Info("Discoverer initialized")
 			}
 			channels := ep.ChannelState{
 				IncomingRequests: make(
@@ -107,12 +107,10 @@ func main() {
 			pubsubProvider := initPubSubProvider(ctx, &cfg, clients)
 			// NOTE(nrydanov): Underlying goroutine will automatically close on
 			// pubsubProvider.Close() call.
-			err = pubsubProvider.Listen()
-			if err != nil {
-				zap.S().Fatalw(
-					"listening to pubsub",
-					"error", err,
-				)
+			if err := pubsubProvider.Listen(); err != nil {
+				otelzap.S().
+					Ctx(ctx).
+					Fatalw("listening to pubsub", zap.Error(err))
 			}
 			// Clean up pubsub when context is cancelled
 			llmProcessor := llm.NewGeminiProcessor(
@@ -129,17 +127,18 @@ func main() {
 				discoverer,
 				ep.CreateEventProcessorConfig(&cfg.Executor, cfg.Runtime),
 			)
-			zap.S().Info("Starting event processor workers")
+			otelzap.L().Ctx(ctx).Info("Starting event processor workers")
 			eventProcessor.StartWorkers(ctx, channels, wg)
 
 			wg.Go(func() {
 				<-ctx.Done()
 				if err := pubsubProvider.Close(); err != nil {
-					zap.S().Errorw("closing pubsub provider", "error", err)
+					otelzap.S().
+						Ctx(ctx).
+						Errorw("closing pubsub provider", zap.Error(err))
 				}
 			})
-			mux := http.NewServeMux()
-			serv := api.NewExecutorServer(&channels)
+			server := api.NewExecutorServer(&channels)
 
 			opt := connectproto.WithJSON(
 				protojson.MarshalOptions{
@@ -149,8 +148,14 @@ func main() {
 				protojson.UnmarshalOptions{},
 			)
 
+			interceptor, err := validate.NewInterceptor()
+			if err != nil {
+				otelzap.S().
+					Ctx(ctx).
+					Fatalw("initializing interceptor", zap.Error(err))
+			}
 			path, handler := v1connect.NewExecutorServiceHandler(
-				serv,
+				server,
 				connect.WithInterceptors(interceptor),
 				opt,
 			)
@@ -159,8 +164,9 @@ func main() {
 			}
 			transcoder, err := vanguard.NewTranscoder(services)
 			if err != nil {
-				zap.S().Fatalw("starting vanguard", "error", err)
+				otelzap.S().Ctx(ctx).Fatalw("starting vanguard", zap.Error(err))
 			}
+			mux := http.NewServeMux()
 			mux.Handle("/", transcoder)
 			mux.HandleFunc(
 				"/v1/openapi.yaml",
@@ -172,25 +178,36 @@ func main() {
 					)
 				},
 			)
-			mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
+			mux.Handle(
+				"/static/",
+				http.StripPrefix(
+					"/static/",
+					http.FileServer(http.Dir("static")),
+				),
+			)
 
 			mux.HandleFunc(
 				"/v1/docs",
 				openapi.ScalarHandler("/v1/openapi.yaml"),
 			)
 
+			cors := cors.New(cors.Options{
+				AllowedOrigins: []string{"*"},
+				AllowedMethods: []string{"GET", "POST"},
+				AllowedHeaders: []string{"*"},
+			})
 			httpHandler := cors.Handler(h2c.NewHandler(mux, &http2.Server{}))
 
 			if err := http.ListenAndServe(fmt.Sprintf("%s:%d", sharedCfg.Server.Host, sharedCfg.Server.Port), httpHandler); err != nil {
 				if errors.Is(err, http.ErrServerClosed) {
-					zap.S().Infow("Server is closed", "error", err)
+					otelzap.S().Ctx(ctx).Infow("Server is closed")
 					ss.OnShutdown()
 				} else {
-					zap.S().Fatalw("startup application", "error", err)
+					otelzap.S().Ctx(ctx).Fatalw("starting up server", zap.Error(err))
 				}
 			}
 		})
-		zap.S().
+		otelzap.S().Ctx(ctx).
 			Infof("Server is running on %s:%d", sharedCfg.Server.Host, sharedCfg.Server.Port)
 	})
 }
