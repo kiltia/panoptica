@@ -1,4 +1,4 @@
-package api
+package main
 
 import (
 	"context"
@@ -6,38 +6,36 @@ import (
 
 	executorv1 "crawler/gen/protos/executor/v1"
 	scraperv1 "crawler/gen/protos/scraper/v1"
-	ep "crawler/internal/executor/eventprocessing"
 
-	"crawler/pkg/executor"
+	"crawler/internal/executor"
+	pkgexecutor "crawler/pkg/executor"
 	"crawler/pkg/scraper"
 
 	"connectrpc.com/connect"
 	"github.com/jinzhu/copier"
-	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
-type ExecutorServer struct {
-	channels *ep.ChannelState
+type GrpcService struct {
+	service *executor.ExecutorService
 }
 
-func NewExecutorServer(state *ep.ChannelState) *ExecutorServer {
-	return &ExecutorServer{
-		channels: state,
+func NewGrpcService(svc *executor.ExecutorService) *GrpcService {
+	return &GrpcService{
+		service: svc,
 	}
 }
 
-func (s *ExecutorServer) ScrapeWV(
+func (s *GrpcService) ScrapeWV(
 	ctx context.Context,
 	r *connect.Request[executorv1.WebVerifierRequest],
 ) (*connect.Response[executorv1.MapReduceResponse], error) {
-	var in executor.WebVerificationRequest
+	var in pkgexecutor.WebVerificationRequest
 
 	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying request: %w", err)
 	}
-	otelzap.S().Debugw("GetWebVerificationRequest", "request", in)
 
-	result, err := GetWebVerificationRequest(ctx, &in, s.channels)
+	result, err := s.service.GetWebVerificationRequest(ctx, &in)
 	if err != nil {
 		return nil, err
 	}
@@ -50,16 +48,16 @@ func (s *ExecutorServer) ScrapeWV(
 	}, nil
 }
 
-func (s *ExecutorServer) ScrapeLLM(
+func (s *GrpcService) ScrapeLLM(
 	ctx context.Context,
 	r *connect.Request[executorv1.LLMRequest],
 ) (*connect.Response[executorv1.LLMResponse], error) {
-	var in executor.LLMExecutorRequest
+	var in pkgexecutor.LLMExecutorRequest
 	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying request: %w", err)
 	}
 
-	result, err := PostLLMRequest(ctx, &in, s.channels)
+	result, err := s.service.PostLLMRequest(ctx, &in)
 	if err != nil {
 		return nil, err
 	}
@@ -72,11 +70,11 @@ func (s *ExecutorServer) ScrapeLLM(
 	}, nil
 }
 
-func (s *ExecutorServer) Parse(
+func (s *GrpcService) Parse(
 	ctx context.Context,
 	r *connect.Request[executorv1.ExecutorRequest],
 ) (*connect.Response[scraperv1.ScrapeResponse], error) {
-	var in executor.ExecutorRequest
+	var in pkgexecutor.ExecutorRequest
 	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying request: %w", err)
 	}
@@ -91,7 +89,7 @@ func (s *ExecutorServer) Parse(
 		}
 	}
 
-	result, err := GetSingleRequest(ctx, &in, s.channels)
+	result, err := s.service.GetSingleRequest(ctx, &in)
 	result.Request = requestCopy
 	if err != nil {
 		return nil, err

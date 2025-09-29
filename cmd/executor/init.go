@@ -112,7 +112,7 @@ func initKafkaConsumer(
 func initEventProvider(
 	ctx context.Context,
 	cfg *config.Config,
-	channels ep.ChannelState,
+	channels *ep.ChannelState,
 ) ep.EventProvider {
 	switch cfg.Runtime.EventProvider {
 	case config.EventProviderKafka:
@@ -132,7 +132,7 @@ func initEventProvider(
 		zap.S().Info(
 			"Initializing bare event provider",
 		)
-		return eprovider.BareEventProvider(channels)
+		return eprovider.BareEventProvider(*channels)
 	default:
 		zap.S().Fatalw(
 			"Unknown event provider type",

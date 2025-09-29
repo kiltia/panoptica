@@ -48,7 +48,7 @@ func (resp *TableResponse) AddParsedData(
 
 func (resp *TableResponse) AddFetchedData(
 	opts []string,
-	data *FetcherResult,
+	data *FetchResult,
 ) {
 	resp.TriedURLOptions = opts
 	resp.FinalURL = data.FinalURL

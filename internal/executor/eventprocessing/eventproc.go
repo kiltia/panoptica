@@ -41,6 +41,8 @@ type EventProcessorConfig struct {
 }
 
 type EventProcessor struct {
+	Channels *ChannelState
+
 	state         RequestStateProvider
 	pubsub        PubSubProvider
 	storage       StorageProvider
@@ -59,6 +61,7 @@ func NewEventProcessor(
 	taskExecutor TaskExecutor,
 	llmProcessor *llm.GeminiProcessor,
 	discoverer *discoverer.Discoverer,
+	channels *ChannelState,
 	config EventProcessorConfig,
 ) *EventProcessor {
 	return &EventProcessor{
@@ -70,6 +73,7 @@ func NewEventProcessor(
 		llmProcessor:  llmProcessor,
 		discoverer:    discoverer,
 		config:        config,
+		Channels:      channels,
 	}
 }
 
@@ -257,20 +261,18 @@ func (ep *EventProcessor) incomingRequestProcessor(
 
 func (ep *EventProcessor) StartWorkers(
 	ctx context.Context,
-	channels ChannelState,
 	wg *sync.WaitGroup,
 ) {
-	ep.startMessageRelayWorkers(ctx, channels, wg)
-	ep.startChannelWorkers(ctx, channels, wg)
+	ep.startMessageRelayWorkers(ctx, wg)
+	ep.startChannelWorkers(ctx, wg)
 }
 
 // startMessageRelayWorkers starts message relay workers that forward messages to Go channels
 func (ep *EventProcessor) startMessageRelayWorkers(
 	ctx context.Context,
-	channels ChannelState,
 	wg *sync.WaitGroup,
 ) {
-	if err := ep.eventProvider.StartMessageRelay(ctx, &channels, wg); err != nil {
+	if err := ep.eventProvider.StartMessageRelay(ctx, ep.Channels, wg); err != nil {
 		otelzap.S().
 			Ctx(ctx).
 			Errorw("starting message relay workers", "error", err)
@@ -280,18 +282,16 @@ func (ep *EventProcessor) startMessageRelayWorkers(
 // startChannelWorkers starts workers for processing events from channels
 func (ep *EventProcessor) startChannelWorkers(
 	ctx context.Context,
-	channels ChannelState,
 	wg *sync.WaitGroup,
 ) {
-	ep.startIncomingRequestWorkers(ctx, channels, wg)
-	ep.startScraperRequestWorkers(ctx, channels, wg)
-	ep.startScraperResponseWorkers(ctx, channels, wg)
+	ep.startIncomingRequestWorkers(ctx, wg)
+	ep.startScraperRequestWorkers(ctx, wg)
+	ep.startScraperResponseWorkers(ctx, wg)
 }
 
 // startIncomingRequestWorkers starts workers for incoming request processing
 func (ep *EventProcessor) startIncomingRequestWorkers(
 	ctx context.Context,
-	channels ChannelState,
 	wg *sync.WaitGroup,
 ) {
 	wg.Add(ep.config.Worker.IncomingRequestWorkers)
@@ -301,7 +301,7 @@ func (ep *EventProcessor) startIncomingRequestWorkers(
 				wg.Done()
 				otelzap.Ctx(ctx).Debug("Incoming request worker is closed")
 			}()
-			ep.incomingRequestProcessor(ctx, channels.IncomingRequests)
+			ep.incomingRequestProcessor(ctx, ep.Channels.IncomingRequests)
 		}()
 	}
 	otelzap.S().Ctx(ctx).Infow(
@@ -313,7 +313,6 @@ func (ep *EventProcessor) startIncomingRequestWorkers(
 // startScraperRequestWorkers starts workers for scraper request processing
 func (ep *EventProcessor) startScraperRequestWorkers(
 	ctx context.Context,
-	channels ChannelState,
 	wg *sync.WaitGroup,
 ) {
 	wg.Add(ep.config.Worker.MaxParallelRequests)
@@ -323,7 +322,7 @@ func (ep *EventProcessor) startScraperRequestWorkers(
 				wg.Done()
 				otelzap.Ctx(ctx).Debug("Scraper request worker is closed")
 			}()
-			ep.scraperRequestProvessor(ctx, channels.ScraperRequests)
+			ep.scraperRequestProvessor(ctx, ep.Channels.ScraperRequests)
 		}()
 	}
 	otelzap.S().Ctx(ctx).Infow(
@@ -335,7 +334,6 @@ func (ep *EventProcessor) startScraperRequestWorkers(
 // startScraperResponseWorkers starts workers for scraper response processing
 func (ep *EventProcessor) startScraperResponseWorkers(
 	ctx context.Context,
-	channels ChannelState,
 	wg *sync.WaitGroup,
 ) {
 	wg.Add(ep.config.Worker.ScraperResponseWorkers)
@@ -345,7 +343,7 @@ func (ep *EventProcessor) startScraperResponseWorkers(
 				wg.Done()
 				otelzap.Ctx(ctx).Debug("Scraper response worker is closed")
 			}()
-			ep.scraperResponseProcessor(ctx, channels.ScraperResponses)
+			ep.scraperResponseProcessor(ctx, ep.Channels.ScraperResponses)
 		}()
 	}
 	otelzap.S().Ctx(ctx).Infow(

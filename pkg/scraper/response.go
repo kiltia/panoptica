@@ -10,7 +10,7 @@ import (
 
 // ScrapeResponse is model which is returned after the full parse request.
 type ScrapeResponse struct {
-	FetcherResult
+	FetchResult
 	ParserResult
 
 	Request         ScrapeRequest                          `json:"request"`
@@ -48,10 +48,10 @@ func (resp *ScrapeResponse) AddParsedData(
 
 func (resp *ScrapeResponse) AddFetchedData(
 	opts []string,
-	data *FetcherResult,
+	data *FetchResult,
 ) {
 	resp.TriedURLOptions = opts
-	resp.FetcherResult = *data
+	resp.FetchResult = *data
 	resp.Cache = data.Cache
 	if resp.Cache != nil {
 		resp.Cache.IsFromCache = true

@@ -1,9 +1,7 @@
-// Package api provides handler function for the Executor service.
-package api
+package executor
 
 import (
 	"context"
-
 	ep "crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
@@ -14,16 +12,25 @@ import (
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
-func GetSingleRequest(
+type ExecutorService struct {
+	eventProcessor *ep.EventProcessor
+}
+
+func NewExecutorService(eventProcessor *ep.EventProcessor) *ExecutorService {
+	return &ExecutorService{
+		eventProcessor: eventProcessor,
+	}
+}
+
+func (s *ExecutorService) GetSingleRequest(
 	c context.Context,
 	in *executor.ExecutorRequest,
-	channels *ep.ChannelState,
 ) (*scraper.ScrapeResponse, error) {
 	otelzap.Ctx(c).Debug("Handling new parse request")
 
 	in.ExecutionMode = executor.StrategySingle
 
-	r, err := submitAndWait(channels, c, in)
+	r, err := s.submitAndWait(c, in)
 	if err != nil {
 		return nil, err
 	}
@@ -35,10 +42,9 @@ func GetSingleRequest(
 	return &r.Responses[0], nil
 }
 
-func GetWebVerificationRequest(
+func (s *ExecutorService) GetWebVerificationRequest(
 	ctx context.Context,
 	in *executor.WebVerificationRequest,
-	channels *ep.ChannelState,
 ) (*executor.ExecutorResponse, error) {
 	otelzap.S().
 		Ctx(ctx).
@@ -46,23 +52,21 @@ func GetWebVerificationRequest(
 
 	in.ExecutionMode = executor.StrategyWV
 
-	return submitAndWait(channels, ctx, in)
+	return s.submitAndWait(ctx, in)
 }
 
-func PostLLMRequest(
+func (s *ExecutorService) PostLLMRequest(
 	ctx context.Context,
 	in *executor.LLMExecutorRequest,
-	channels *ep.ChannelState,
 ) (*executor.ExecutorResponse, error) {
 	otelzap.Ctx(ctx).Debug("Handling new LLM scrape request")
 
 	in.ExecutionMode = executor.StrategyLLM
 
-	return submitAndWait(channels, ctx, in)
+	return s.submitAndWait(ctx, in)
 }
 
-func submitAndWait(
-	channels *ep.ChannelState,
+func (s *ExecutorService) submitAndWait(
 	c context.Context,
 	request executor.Request,
 ) (*executor.ExecutorResponse, error) {
@@ -79,7 +83,7 @@ func submitAndWait(
 		baseRequest.Mode = scraper.SimpleMode
 	}
 
-	channels.IncomingRequests <- messaging.IncomingRequestEvent{
+	s.eventProcessor.Channels.IncomingRequests <- messaging.IncomingRequestEvent{
 		Request:    request,
 		CallbackCh: handlerCh,
 		RequestID:  uuid.New(),

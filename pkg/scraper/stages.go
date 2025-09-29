@@ -11,9 +11,9 @@ import (
 	"resty.dev/v3"
 )
 
-// FetcherResult represents data that has been gathered as a result
+// FetchResult represents data that has been gathered as a result
 // of the fetching process.
-type FetcherResult struct {
+type FetchResult struct {
 	Cache          *cache.CacheEntry[cache.CachedWebpage] `json:"cache"`
 	Content        *string                                `json:"-"`
 	StatusCode     int16                                  `json:"status"`
@@ -29,16 +29,16 @@ type FetcherResult struct {
 	UserAgent      string                                 `json:"request_user_agent"`
 }
 
-func (fd *FetcherResult) CanBeParsed() bool {
+func (fd *FetchResult) CanBeParsed() bool {
 	return fd.StatusCode != 0
 }
 
-func FetcherResultFromCached(
+func FetchResultFromCached(
 	cacheEntry *cache.CacheEntry[cache.CachedWebpage],
-) FetcherResult {
+) FetchResult {
 	data := cacheEntry.Data
 	c := string(data.Content)
-	return FetcherResult{
+	return FetchResult{
 		FinalURL:       data.URL,
 		Content:        &c,
 		StatusCode:     data.StatusCode,
@@ -55,9 +55,9 @@ func FetcherResultFromCached(
 	}
 }
 
-func FetcherResultFromResponse(
+func FetchResultFromResponse(
 	resp *resty.Response,
-) (FetcherResult, error) {
+) (FetchResult, error) {
 	var certData []byte
 	var err error
 	if resp.RawResponse.TLS != nil &&
@@ -70,7 +70,7 @@ func FetcherResultFromResponse(
 	time := resp.Duration().Seconds()
 	content, encoding, err := util.ToUtf8(resp.Header(), resp.Bytes())
 
-	return FetcherResult{
+	return FetchResult{
 		Headers:        resp.Header(),
 		StatusCode:     status,
 		FinalURL:       resp.Request.URL,
@@ -84,7 +84,7 @@ func FetcherResultFromResponse(
 	}, err
 }
 
-func (fd FetcherResult) ToCached() cache.CachedWebpage {
+func (fd FetchResult) ToCached() cache.CachedWebpage {
 	c := []byte(*fd.Content)
 	return cache.CachedWebpage{
 		URL:            fd.FinalURL,
@@ -144,12 +144,4 @@ type SocialLinks struct {
 	Twitter   []string `json:"twitter"`
 	Pinterest []string `json:"pinterest"`
 	TikTok    []string `json:"tiktok"`
-}
-
-type FetchOptions struct {
-	URL                   string
-	Strat                 ScrapingMode
-	HeadlessRandomPercent int
-	ForceRefresh          bool
-	SkipRobotsCheck       bool
 }

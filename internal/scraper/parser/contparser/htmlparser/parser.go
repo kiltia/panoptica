@@ -25,6 +25,9 @@ type HtmlParser struct {
 	// A list of HTML attribute names, which have a higher
 	// chance of containing URLs.
 	attrsWithUrls []string
+
+	getMarkdown bool
+	parseEmails bool
 }
 
 func New() *HtmlParser {
@@ -37,8 +40,6 @@ func (hp *HtmlParser) Parse(
 	ctx context.Context,
 	content io.ReadCloser,
 	baseUrl string,
-	parseMarkdown bool,
-	parseEmails bool,
 ) (data scraper.HTMLData, err error) {
 	tracer := otel.Tracer("scraper.parser")
 	_, span := tracer.Start(ctx, "HtmlParser.Parse",
@@ -65,12 +66,12 @@ func (hp *HtmlParser) Parse(
 	}
 
 	var emails []string
-	if parseEmails {
+	if hp.parseEmails {
 		emails = hp.extractEmails(ctx, doc)
 	}
 
 	var pageMarkdown string
-	if parseMarkdown {
+	if hp.getMarkdown {
 		pageMarkdown, err = hp.convertToMarkdown(ctx, rawHtml, baseUrl)
 		if err != nil {
 			return data, err
