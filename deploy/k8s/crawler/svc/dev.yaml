@@ -9,7 +9,7 @@ metadata:
     networking.gke.io/load-balancer-type: Internal
 spec:
   selector:
-    app.kubernetes.io/name: ${DEPLOY_PREFIX}-deployment
+    app.kubernetes.io/name: ${DEPLOY_PREFIX}
   ports:
   - name: api
     port: 80
@@ -26,7 +26,7 @@ metadata:
     app.kubernetes.io/name: ${DEPLOY_PREFIX}
 spec:
   selector:
-    app.kubernetes.io/name: ${DEPLOY_PREFIX}-deployment
+    app.kubernetes.io/name: ${DEPLOY_PREFIX}
   ports:
   - name: api
     port: 80
