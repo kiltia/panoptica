@@ -23,7 +23,7 @@ enum HeadlessBrowser {
 
 message ScrapedURL {
   string original = 1 [json_name = "original"];
-  string resolved = 2 [json_name = "resolved"];
+  string resolved = 2 [json_name = "url"];
   string type = 3 [json_name = "type"];
   string tag_name = 4 [json_name = "tag_name"];
   optional string anchor_text = 5 [json_name = "anchor_text"];

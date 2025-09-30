@@ -361,10 +361,7 @@ func (pt *PageTraverser) processRequests(
 		r := resp.Responses[0]
 
 		// Handle first depth specially
-		if depth == 0 {
-			if r.Error != nil {
-				return stageResult{Error: r.Error}
-			}
+		if depth == 0 && r.Error == nil {
 			if err := pt.handleMainPage(r.FinalURL); err != nil {
 				return stageResult{Error: err}
 			}
