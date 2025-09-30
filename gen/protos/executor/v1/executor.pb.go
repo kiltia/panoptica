@@ -273,8 +273,10 @@ type WebVerifierRequest struct {
 	// Deprecated: Marked as deprecated in protos/executor/v1/executor.proto.
 	HeadlessBrowser *scraper.HeadlessBrowser `protobuf:"varint,16,opt,name=headless_browser,proto3,enum=scraper.HeadlessBrowser,oneof" json:"headless_browser,omitempty"`
 	// Deprecated: Marked as deprecated in protos/executor/v1/executor.proto.
-	ApiKey        *string `protobuf:"bytes,17,opt,name=api_key,proto3,oneof" json:"api_key,omitempty"`
-	StableUrls    *string `protobuf:"bytes,18,opt,name=stable_urls,proto3,oneof" json:"stable_urls,omitempty"`
+	ApiKey        *string  `protobuf:"bytes,17,opt,name=api_key,proto3,oneof" json:"api_key,omitempty"`
+	StableUrls    *string  `protobuf:"bytes,18,opt,name=stable_urls,proto3,oneof" json:"stable_urls,omitempty"`
+	Field         []string `protobuf:"bytes,19,rep,name=field,proto3" json:"field,omitempty"`
+	Service       *string  `protobuf:"bytes,20,opt,name=service,proto3,oneof" json:"service,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -426,6 +428,20 @@ func (x *WebVerifierRequest) GetApiKey() string {
 func (x *WebVerifierRequest) GetStableUrls() string {
 	if x != nil && x.StableUrls != nil {
 		return *x.StableUrls
+	}
+	return ""
+}
+
+func (x *WebVerifierRequest) GetField() []string {
+	if x != nil {
+		return x.Field
+	}
+	return nil
+}
+
+func (x *WebVerifierRequest) GetService() string {
+	if x != nil && x.Service != nil {
+		return *x.Service
 	}
 	return ""
 }
@@ -792,7 +808,7 @@ const file_protos_executor_v1_executor_proto_rawDesc = "" +
 	"\x13_enable_crawl_delayB\x15\n" +
 	"\x13_enable_domain_lockB\b\n" +
 	"\x06_debugB\x13\n" +
-	"\x11_headless_browser\"\xa9\a\n" +
+	"\x11_headless_browser\"\xea\a\n" +
 	"\x12WebVerifierRequest\x12\x19\n" +
 	"\x03url\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03url\x12\x10\n" +
 	"\x03tag\x18\x03 \x01(\tR\x03tag\x127\n" +
@@ -812,7 +828,9 @@ const file_protos_executor_v1_executor_proto_rawDesc = "" +
 	"\x10headless_browser\x18\x10 \x01(\x0e2\x18.scraper.HeadlessBrowserB\x02\x18\x01H\n" +
 	"R\x10headless_browser\x88\x01\x01\x12!\n" +
 	"\aapi_key\x18\x11 \x01(\tB\x02\x18\x01H\vR\aapi_key\x88\x01\x01\x12%\n" +
-	"\vstable_urls\x18\x12 \x01(\tH\fR\vstable_urls\x88\x01\x01B\a\n" +
+	"\vstable_urls\x18\x12 \x01(\tH\fR\vstable_urls\x88\x01\x01\x12\x14\n" +
+	"\x05field\x18\x13 \x03(\tR\x05field\x12\x1d\n" +
+	"\aservice\x18\x14 \x01(\tH\rR\aservice\x88\x01\x01B\a\n" +
 	"\x05_modeB\x14\n" +
 	"\x12_skip_robots_checkB\x10\n" +
 	"\x0e_force_refreshB\x11\n" +
@@ -826,7 +844,9 @@ const file_protos_executor_v1_executor_proto_rawDesc = "" +
 	"\x11_headless_browserB\n" +
 	"\n" +
 	"\b_api_keyB\x0e\n" +
-	"\f_stable_urls\"\xf4\x06\n" +
+	"\f_stable_urlsB\n" +
+	"\n" +
+	"\b_service\"\xf4\x06\n" +
 	"\n" +
 	"LLMRequest\x12\x19\n" +
 	"\x03url\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03url\x12\x10\n" +

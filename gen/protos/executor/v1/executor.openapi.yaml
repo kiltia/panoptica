@@ -376,6 +376,18 @@ paths:
           schema:
             type: string
             title: stable_urls
+        - name: field
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+            title: field
+        - name: service
+          in: query
+          schema:
+            type: string
+            title: service
       responses:
         default:
           description: Error
@@ -1127,6 +1139,15 @@ components:
         stable_urls:
           type: string
           title: stable_urls
+          nullable: true
+        field:
+          type: array
+          items:
+            type: string
+          title: field
+        service:
+          type: string
+          title: service
           nullable: true
       title: WebVerifierRequest
       additionalProperties: false

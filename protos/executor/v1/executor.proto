@@ -188,6 +188,8 @@ message WebVerifierRequest {
   optional scraper.HeadlessBrowser headless_browser = 16 [json_name = "headless_browser", deprecated = true];
   optional string api_key = 17 [json_name = "api_key", deprecated = true];
   optional string stable_urls = 18 [json_name = "stable_urls"];
+  repeated string field = 19 [json_name = "field"];
+  optional string service = 20 [json_name = "service"];
 }
 
 message LLMRequest {
