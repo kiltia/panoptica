@@ -2,6 +2,7 @@ package scraper
 
 import (
 	"net/http"
+	"unsafe"
 
 	"crawler/pkg/cache"
 	"crawler/pkg/cert"
@@ -33,14 +34,18 @@ func (fd *FetchResult) CanBeParsed() bool {
 	return fd.StatusCode != 0
 }
 
+// FetchResultFromCached converts a CacheEntry to a FetchResult. You SHOULD NOT
+// use content slice from the cache entry after this call.
 func FetchResultFromCached(
 	cacheEntry *cache.CacheEntry[cache.CachedWebpage],
 ) FetchResult {
 	data := cacheEntry.Data
-	c := string(data.Content)
+	p := unsafe.SliceData(data.Content)
+	content := unsafe.String(p, len(data.Content))
+
 	return FetchResult{
 		FinalURL:       data.URL,
-		Content:        &c,
+		Content:        &content,
 		StatusCode:     data.StatusCode,
 		Certificate:    data.Certificate,
 		Redirects:      data.Redirects,
