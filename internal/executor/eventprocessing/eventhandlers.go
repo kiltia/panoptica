@@ -25,12 +25,15 @@ func (ep *EventProcessor) handlePubsubMessage(
 	msg []byte,
 	requestID uuid.UUID,
 ) (*scraper.ScrapeResponse, error) {
-	resp := scraper.ScrapeResponse{}
+	type message struct {
+		Error error
+	}
+	var r message
 	otelzap.S().
 		Ctx(ctx).
 		Debugw("Got message from pubsub", "message", string(msg))
 
-	if err := json.Unmarshal(msg, &resp); err != nil {
+	if err := json.Unmarshal(msg, &r); err != nil {
 		return nil, errors.New(
 			errors.ErrorTypeUnexpected,
 			"unmarshalling message",
@@ -38,8 +41,8 @@ func (ep *EventProcessor) handlePubsubMessage(
 		)
 	}
 
-	if resp.Error != nil {
-		return &resp, fmt.Errorf("error in pubsub message: %w", resp.Error)
+	if r.Error != nil {
+		return nil, fmt.Errorf("handling pubsub message: %w", r.Error)
 	}
 
 	body, err := ep.storage.GetResponse(ctx, requestID)
@@ -55,7 +58,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 	}
 	otelzap.Ctx(ctx).Debug("Handler got response from storage provider")
 
-	return scraper.ParseResponse(body)
+	return ep.taskExecutor.DecodeResponse(ctx, body)
 }
 
 func (ep *EventProcessor) handleScraperResponse(
@@ -117,13 +120,17 @@ func (ep *EventProcessor) testHeadless(
 
 	request.Mode = scraper.SimpleMode
 
-	resp, err := ep.taskExecutor.ExecuteRequest(
+	body, err := ep.taskExecutor.ExecuteRequest(
 		ctx,
 		ep.config.TaskExecutor.SimpleAddress,
 		request,
 	)
 	if err != nil {
-		return false, err
+		return false, fmt.Errorf("executing request: %w", err)
+	}
+	resp, err := ep.taskExecutor.DecodeResponse(ctx, body)
+	if err != nil {
+		return false, fmt.Errorf("decoding response: %w", err)
 	}
 
 	if resp.Error != nil && resp.Error.HeadlessNeeded {
@@ -132,14 +139,14 @@ func (ep *EventProcessor) testHeadless(
 	} else {
 		parsedUrl, err := urls.ParseRawURL(resp.FinalURL)
 		if err != nil {
-			return false, err
+			return false, fmt.Errorf("parsing final url: %w", err)
 		}
 		headlessNeeded, err = ep.discoverer.IsHeadlessNeeded(
 			resp.HtmlData.Urls,
 			parsedUrl,
 		)
 		if err != nil {
-			return false, err
+			return false, fmt.Errorf("checking headless with discoverer: %w", err)
 		}
 	}
 	return headlessNeeded, nil
@@ -149,7 +156,7 @@ func (ep *EventProcessor) PerformRequest(
 	ctx context.Context,
 	r messaging.ScraperRequestEvent,
 	body scraper.ScrapeRequest,
-) (*scraper.ScrapeResponse, error) {
+) ([]byte, error) {
 	execCfg := ep.config
 	requestCtx, cancel := context.WithTimeout(
 		ctx,
@@ -178,7 +185,7 @@ func (ep *EventProcessor) PerformRequest(
 		var err error
 		headlessNeeded, err = ep.testHeadless(requestCtx, body)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("testing headless: %w", err)
 		}
 	default:
 		headlessNeeded = false
@@ -294,15 +301,11 @@ func (ep *EventProcessor) handleScraperRequest(
 			}
 		}()
 
-		resp, err := ep.PerformRequest(
+		return ep.PerformRequest(
 			ctx,
 			*event,
 			body,
 		)
-		if err != nil {
-			return nil, err
-		}
-		return json.Marshal(resp)
 	}()
 	if err != nil {
 		err = errors.New(

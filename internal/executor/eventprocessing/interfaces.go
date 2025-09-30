@@ -151,5 +151,9 @@ type TaskExecutor interface {
 		ctx context.Context,
 		addr string,
 		request scraper.ScrapeRequest,
+	) ([]byte, error)
+	DecodeResponse(
+		ctx context.Context,
+		response []byte,
 	) (*scraper.ScrapeResponse, error)
 }

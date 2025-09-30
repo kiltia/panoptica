@@ -71,7 +71,7 @@ func (s *ExecutorService) submitAndWait(
 	c context.Context,
 	request executor.Request,
 ) (*executor.ExecutorResponse, error) {
-	handlerCh := make(chan executor.ExecutorResponse)
+	callbackCh := make(chan executor.ExecutorResponse)
 
 	baseRequest := request.GetBaseRequest()
 	if baseRequest.Polite {
@@ -86,7 +86,7 @@ func (s *ExecutorService) submitAndWait(
 
 	s.eventProcessor.Channels.IncomingRequests <- messaging.IncomingRequestEvent{
 		Request:    request,
-		CallbackCh: handlerCh,
+		CallbackCh: callbackCh,
 		BaseEvent: messaging.BaseEvent{
 			RequestID: uuid.New(),
 		},
@@ -94,7 +94,7 @@ func (s *ExecutorService) submitAndWait(
 	otelzap.Ctx(c).Debug("Request via HTTP is sent to channel")
 
 	select {
-	case r := <-handlerCh:
+	case r := <-callbackCh:
 		return &r, nil
 	case <-c.Done():
 		err := errors.New(

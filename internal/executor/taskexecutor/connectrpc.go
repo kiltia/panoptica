@@ -12,6 +12,7 @@ import (
 	"github.com/jinzhu/copier"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/protobuf/proto"
 )
 
 type RPCExecutor struct {
@@ -58,7 +59,7 @@ func (e *RPCExecutor) ExecuteRequest(
 	ctx context.Context,
 	addr string,
 	request scraper.ScrapeRequest,
-) (*scraper.ScrapeResponse, error) {
+) ([]byte, error) {
 	var r v1.ScrapeRequest
 	if err := copier.Copy(&r, request); err != nil {
 		return nil, fmt.Errorf("copying data to RPC request: %w", err)
@@ -71,9 +72,24 @@ func (e *RPCExecutor) ExecuteRequest(
 	if err != nil {
 		return nil, fmt.Errorf("calling RPC endpoint: %w", err)
 	}
-	var result scraper.ScrapeResponse
-	if err := copier.CopyWithOption(&result, resp, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
+	encoded, err := proto.Marshal(resp)
+	if err != nil {
+		return nil, fmt.Errorf("marshaling response: %w", err)
+	}
+	return encoded, nil
+}
+
+func (e *RPCExecutor) DecodeResponse(
+	ctx context.Context,
+	response []byte,
+) (*scraper.ScrapeResponse, error) {
+	var resp v1.ScrapeResponse
+	if err := proto.Unmarshal(response, &resp); err != nil {
+		return nil, fmt.Errorf("unmarshaling response: %w", err)
+	}
+	var r scraper.ScrapeResponse
+	if err := copier.Copy(&r, &resp); err != nil {
 		return nil, fmt.Errorf("copying data from RPC response: %w", err)
 	}
-	return &result, nil
+	return &r, nil
 }

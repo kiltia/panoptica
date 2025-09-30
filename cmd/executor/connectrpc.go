@@ -76,7 +76,10 @@ func (s *GrpcService) Parse(
 ) (*connect.Response[scraperv1.ScrapeResponse], error) {
 	var in pkgexecutor.ExecutorRequest
 	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
-		return nil, fmt.Errorf("copying request: %w", err)
+		return nil, connect.NewError(
+			connect.CodeInternal,
+			fmt.Errorf("copying request: %w", err),
+		)
 	}
 
 	requestCopy := in.ScrapeRequest
@@ -90,14 +93,17 @@ func (s *GrpcService) Parse(
 	}
 
 	result, err := s.service.GetSingleRequest(ctx, &in)
-	result.Request = requestCopy
 	if err != nil {
-		return nil, err
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
+	result.Request = requestCopy
 
 	var out scraperv1.ScrapeResponse
 	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true}); err != nil {
-		return nil, fmt.Errorf("copying response: %w", err)
+		return nil, connect.NewError(
+			connect.CodeInternal,
+			fmt.Errorf("copying response: %w", err),
+		)
 	}
 
 	return &connect.Response[scraperv1.ScrapeResponse]{

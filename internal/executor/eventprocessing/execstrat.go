@@ -90,6 +90,7 @@ func singleHandler(
 	), func(msg []byte) {
 		defer close(middlewareCh)
 		if resp, err := ep.handlePubsubMessage(ctx, msg, ev.RequestID); err != nil {
+			otelzap.S().Ctx(ctx).Errorw("handling pubsub message", "error", err)
 			middlewareCh <- executor.ExecutorResponse{Error: err}
 		} else {
 			middlewareCh <- executor.ExecutorResponse{
