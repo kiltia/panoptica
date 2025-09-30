@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: ${DEPLOY_PREFIX}-svc
+  name: ${DEPLOY_PREFIX}-http
   namespace: ${NAMESPACE}
   labels:
     app.kubernetes.io/name: ${DEPLOY_PREFIX}
@@ -20,7 +20,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: ${DEPLOY_PREFIX}-grpc-svc
+  name: ${DEPLOY_PREFIX}-grpc
   namespace: ${NAMESPACE}
   labels:
     app.kubernetes.io/name: ${DEPLOY_PREFIX}

@@ -9,3 +9,7 @@ data:
   GOOGLE_GENAI_USE_VERTEXAI: "true"
   GOOGLE_CLOUD_PROJECT: prod-orb-web-crawlera5c005329b
   GOOGLE_CLOUD_LOCATION: us-central1
+  EXECUTOR_SIMPLE_HOST: crawler-simple-grpc
+  EXECUTOR_SIMPLE_PORT: "80"
+  EXECUTOR_HEADLESS_HOST: crawler-headless-grpc
+  EXECUTOR_HEADLESS_PORT: "80"
