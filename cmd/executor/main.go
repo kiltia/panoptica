@@ -177,6 +177,12 @@ func main() {
 			"/v1/docs",
 			openapi.ScalarHandler("/v1/openapi.yaml"),
 		)
+		mux.HandleFunc(
+			"/ping",
+			func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			},
+		)
 		// As there's no others handlers on DefaultServeMux except pprof,
 		// we can use it to serve pprof handlers.
 		mux.HandleFunc(
