@@ -26,7 +26,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 	requestID uuid.UUID,
 ) (*scraper.ScrapeResponse, error) {
 	type message struct {
-		Error error
+		Error *errors.CrawlerError
 	}
 	var r message
 	otelzap.S().
@@ -220,10 +220,10 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	otelzap.Ctx(ctx).Debug("Handling crawler request")
 
-	var err error
+	var opErr *errors.CrawlerError
 	defer func() {
 		payload := map[string]any{
-			"error": err,
+			"error": opErr,
 		}
 		jsonPayload, merr := json.Marshal(payload)
 		if merr != nil {
@@ -246,12 +246,12 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	rawBody, err := ep.state.GetRequestBody(ctx, event.RequestID)
 	if err != nil {
-		err = errors.New(
+		opErr = errors.New(
 			errors.ErrorTypeComponent,
 			"getting request body from state",
 			errors.WithInner(err),
 		)
-		return err
+		return opErr
 	} else {
 		otelzap.S().Ctx(ctx).Debugw(
 			"Request body is retrieved",
@@ -259,27 +259,27 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 	}
 
-	if err = json.Unmarshal(rawBody, &body); err != nil {
-		err = errors.New(
+	if err := json.Unmarshal(rawBody, &body); err != nil {
+		opErr = errors.New(
 			errors.ErrorTypeComponent,
 			"unmarshalling request body",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 		)
-		return err
+		return opErr
 	}
 
-	if err = ep.state.AddActiveRequest(
+	if err := ep.state.AddActiveRequest(
 		ctx,
 		body.URL,
 	); err != nil {
-		err = errors.New(
+		opErr = errors.New(
 			errors.ErrorTypeComponent,
 			"adding active request to state",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeStateProviderError),
 		)
-		return err
+		return opErr
 	}
 	defer func() {
 		if err := ep.state.DeleteActiveRequest(ctx, body.URL); err != nil {
@@ -308,28 +308,28 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 	}()
 	if err != nil {
-		err = errors.New(
+		opErr = errors.New(
 			errors.ErrorTypeComponent,
 			"task executor performing request",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeTaskExecutorError),
 		)
-		return err
+		return opErr
 	}
 
-	if err = ep.storage.SaveResponse(ctx, event.RequestID, rawResponse); err != nil {
-		err = errors.New(
+	if err := ep.storage.SaveResponse(ctx, event.RequestID, rawResponse); err != nil {
+		opErr = errors.New(
 			errors.ErrorTypeComponent,
 			"saving response to storage",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeStorageError),
 		)
-		return err
+		return opErr
 	} else {
 		otelzap.S().Ctx(ctx).Debugw("Response is saved")
 	}
 
-	if err = ep.eventProvider.Fire(
+	if err := ep.eventProvider.Fire(
 		ctx,
 		&messaging.ScraperResponseEvent{
 			BaseEvent: messaging.BaseEvent{
@@ -338,13 +338,13 @@ func (ep *EventProcessor) handleScraperRequest(
 			},
 		},
 	); err != nil {
-		err = errors.New(
+		opErr = errors.New(
 			errors.ErrorTypeComponent,
 			"firing scraper response event to event provider",
 			errors.WithInner(err),
 			errors.WithErrorCode(errors.ErrorCodeEventProviderError),
 		)
-		return err
+		return opErr
 	}
 
 	return nil
