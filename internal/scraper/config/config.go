@@ -62,7 +62,7 @@ type Config struct {
 	Metadata       MetadataConfig        `env:", prefix=METADATA_"`
 	Simple         SimpleConfig          `env:", prefix=SIMPLE_"`
 	Headless       HeadlessConfig        `env:", prefix=HEADLESS_"`
-	Mongo          MongoConfig           `env:", prefix=MONGO_"`
+	Mongo          MongoConfig           `env:", prefix=MONGODB_"`
 	Redis          RedisConfig           `env:", prefix=REDIS_"`
 }
 
