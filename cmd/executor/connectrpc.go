@@ -36,11 +36,12 @@ func (s *GrpcService) ScrapeWV(
 	}
 
 	result, err := s.service.GetWebVerificationRequest(ctx, &in)
+	otelzap.S().Ctx(ctx).Debugw("WebVerificationRequest is handled", "response", result)
 	if err != nil {
 		return nil, err
 	}
 	var out executorv1.MapReduceResponse
-	if err := copier.CopyWithOption(&out, *result, copier.Option{DeepCopy: true}); err != nil {
+	if err := copier.CopyWithOption(&out, *result, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
 	}
 	return &connect.Response[executorv1.MapReduceResponse]{
@@ -62,7 +63,7 @@ func (s *GrpcService) ScrapeLLM(
 		return nil, err
 	}
 	var out executorv1.LLMResponse
-	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true}); err != nil {
+	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
 	}
 	return &connect.Response[executorv1.LLMResponse]{
