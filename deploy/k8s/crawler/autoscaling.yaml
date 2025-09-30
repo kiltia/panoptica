@@ -1,15 +1,15 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: crawler-${DEPLOY_POSTFIX}
+  name: ${DEPLOY_PREFIX}-hpa
   namespace: ${NAMESPACE}
   labels:
-    app.kubernetes.io/name: crawler-${DEPLOY_POSTFIX}
+    app.kubernetes.io/name: ${DEPLOY_PREFIX}-hpa
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: crawler-${DEPLOY_POSTFIX}
+    name: ${DEPLOY_PREFIX}-deployment
   minReplicas: ${MIN_REPLICAS}
   maxReplicas: ${MAX_REPLICAS}
   metrics:

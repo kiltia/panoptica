@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: ${DEPLOY_POSTFIX}-config
+  name: ${DEPLOY_PREFIX}-config
   namespace: ${NAMESPACE}
 data:
   ENABLE_HEADLESS: "${ENABLE_HEADLESS}"
