@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	_ "net/http/pprof"
 	"sync"
 
 	"crawler/gen/protos/executor/v1/v1connect"
@@ -175,6 +176,11 @@ func main() {
 		mux.HandleFunc(
 			"/v1/docs",
 			openapi.ScalarHandler("/v1/openapi.yaml"),
+		)
+		// As there's no others handlers on DefaultServeMux except pprof,
+		// we can use it to serve pprof handlers.
+		mux.HandleFunc(
+			"/debug/pprof/", http.DefaultServeMux.ServeHTTP,
 		)
 
 		cors := cors.New(cors.Options{
