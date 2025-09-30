@@ -130,7 +130,7 @@ func (HeadlessBrowser) EnumDescriptor() ([]byte, []int) {
 type ScrapedURL struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Original   string                 `protobuf:"bytes,1,opt,name=original,proto3" json:"original,omitempty"`
-	Resolved   string                 `protobuf:"bytes,2,opt,name=resolved,proto3" json:"resolved,omitempty"`
+	Resolved   string                 `protobuf:"bytes,2,opt,name=resolved,json=url,proto3" json:"resolved,omitempty"`
 	Type       string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
 	TagName    string                 `protobuf:"bytes,4,opt,name=tag_name,proto3" json:"tag_name,omitempty"`
 	AnchorText *string                `protobuf:"bytes,5,opt,name=anchor_text,proto3,oneof" json:"anchor_text,omitempty"`
@@ -949,11 +949,11 @@ var File_protos_scraper_common_proto protoreflect.FileDescriptor
 
 const file_protos_scraper_common_proto_rawDesc = "" +
 	"\n" +
-	"\x1bprotos/scraper/common.proto\x12\ascraper\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$gnostic/openapi/v3/annotations.proto\"\xc9\x01\n" +
+	"\x1bprotos/scraper/common.proto\x12\ascraper\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$gnostic/openapi/v3/annotations.proto\"\xc4\x01\n" +
 	"\n" +
 	"ScrapedURL\x12\x1a\n" +
-	"\boriginal\x18\x01 \x01(\tR\boriginal\x12\x1a\n" +
-	"\bresolved\x18\x02 \x01(\tR\bresolved\x12\x12\n" +
+	"\boriginal\x18\x01 \x01(\tR\boriginal\x12\x15\n" +
+	"\bresolved\x18\x02 \x01(\tR\x03url\x12\x12\n" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1a\n" +
 	"\btag_name\x18\x04 \x01(\tR\btag_name\x12%\n" +
 	"\vanchor_text\x18\x05 \x01(\tH\x00R\vanchor_text\x88\x01\x01\x12\x1c\n" +

@@ -350,7 +350,7 @@ components:
         original:
           type: string
           title: original
-        resolved:
+        url:
           type: string
           title: resolved
         type:
