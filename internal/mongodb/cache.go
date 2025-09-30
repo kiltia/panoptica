@@ -92,6 +92,7 @@ func (mc *MongoRepo) GetWebpage(
 	if err != nil {
 		return nil, err
 	}
+	defer zr.Close()
 
 	var uncompressed bytes.Buffer
 	if _, err = io.Copy(&uncompressed, zr); err != nil {
