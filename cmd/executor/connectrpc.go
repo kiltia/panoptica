@@ -13,6 +13,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/jinzhu/copier"
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 )
 
 type GrpcService struct {
@@ -29,6 +30,7 @@ func (s *GrpcService) ScrapeWV(
 	ctx context.Context,
 	r *connect.Request[executorv1.WebVerifierRequest],
 ) (*connect.Response[executorv1.MapReduceResponse], error) {
+	otelzap.L().Ctx(ctx).Debug("Got new Web Verifier request")
 	var in pkgexecutor.WebVerificationRequest
 
 	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
@@ -60,6 +62,7 @@ func (s *GrpcService) ScrapeLLM(
 	ctx context.Context,
 	r *connect.Request[executorv1.LLMRequest],
 ) (*connect.Response[executorv1.LLMResponse], error) {
+	otelzap.L().Ctx(ctx).Debug("Got new LLM request")
 	var in pkgexecutor.LLMExecutorRequest
 	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying request: %w", err)
@@ -90,6 +93,7 @@ func (s *GrpcService) Parse(
 	ctx context.Context,
 	r *connect.Request[executorv1.ExecutorRequest],
 ) (*connect.Response[scraperv1.ScrapeResponse], error) {
+	otelzap.L().Ctx(ctx).Debug("Got new single URL request")
 	var in pkgexecutor.ExecutorRequest
 	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
 		return nil, connect.NewError(

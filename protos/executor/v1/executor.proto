@@ -186,6 +186,8 @@ message WebVerifierRequest {
   optional bool debug = 15 [json_name = "debug"];
   // Deprecated: only for backward compatibility with the Contact Extractor
   optional scraper.HeadlessBrowser headless_browser = 16 [json_name = "headless_browser", deprecated = true];
+  optional string api_key = 17 [json_name = "api_key", deprecated = true];
+  optional string stable_urls = 18 [json_name = "stable_urls"];
 }
 
 message LLMRequest {

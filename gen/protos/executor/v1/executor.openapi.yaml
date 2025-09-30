@@ -365,6 +365,17 @@ paths:
             description: 'Deprecated: only for backward compatibility with the Contact Extractor'
             deprecated: true
             $ref: '#/components/schemas/scraper.HeadlessBrowser'
+        - name: api_key
+          in: query
+          schema:
+            type: string
+            title: api_key
+            deprecated: true
+        - name: stable_urls
+          in: query
+          schema:
+            type: string
+            title: stable_urls
       responses:
         default:
           description: Error
@@ -1108,6 +1119,15 @@ components:
           nullable: true
           deprecated: true
           $ref: '#/components/schemas/scraper.HeadlessBrowser'
+        api_key:
+          type: string
+          title: api_key
+          nullable: true
+          deprecated: true
+        stable_urls:
+          type: string
+          title: stable_urls
+          nullable: true
       title: WebVerifierRequest
       additionalProperties: false
     google.protobuf.Any:
