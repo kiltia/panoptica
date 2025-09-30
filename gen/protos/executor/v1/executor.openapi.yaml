@@ -357,6 +357,14 @@ paths:
             type: boolean
             title: debug
             description: This flag collects some debug information about URL selection.
+        - name: headless_browser
+          in: query
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+          schema:
+            title: headless_browser
+            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+            deprecated: true
+            $ref: '#/components/schemas/scraper.HeadlessBrowser'
       responses:
         default:
           description: Error
@@ -417,7 +425,7 @@ paths:
             type: string
             title: tag
             description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-        - name: headless_used
+        - name: headless_mode
           in: query
           description: |-
             Mode overview:
@@ -644,6 +652,14 @@ paths:
             type: boolean
             title: debug
             description: This flag collects some debug information about URL selection.
+        - name: headless_browser
+          in: query
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+          schema:
+            title: headless_browser
+            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+            deprecated: true
+            $ref: '#/components/schemas/scraper.HeadlessBrowser'
       responses:
         default:
           description: Error
@@ -854,7 +870,7 @@ components:
           type: string
           title: tag
           description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-        headless_used:
+        headless_mode:
           title: mode
           description: |-
             Mode overview:
@@ -869,6 +885,7 @@ components:
              Orb Web Scraper includes headless browser to solve this problem.
              However, headless browser consumes a lot of resource and much slower in general,
              so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          nullable: true
           $ref: '#/components/schemas/scraper.ScrapingMode'
         skip_robots_check:
           type: boolean
@@ -939,6 +956,12 @@ components:
           title: debug
           description: This flag collects some debug information about URL selection.
           nullable: true
+        headless_browser:
+          title: headless_browser
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+          nullable: true
+          deprecated: true
+          $ref: '#/components/schemas/scraper.HeadlessBrowser'
       title: LLMRequest
       additionalProperties: false
     executor.v1.LLMResponse:
@@ -1012,6 +1035,7 @@ components:
              Orb Web Scraper includes headless browser to solve this problem.
              However, headless browser consumes a lot of resource and much slower in general,
              so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          nullable: true
           $ref: '#/components/schemas/scraper.ScrapingMode'
         skip_robots_check:
           type: boolean
@@ -1078,6 +1102,12 @@ components:
           title: debug
           description: This flag collects some debug information about URL selection.
           nullable: true
+        headless_browser:
+          title: headless_browser
+          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+          nullable: true
+          deprecated: true
+          $ref: '#/components/schemas/scraper.HeadlessBrowser'
       title: WebVerifierRequest
       additionalProperties: false
     google.protobuf.Any:

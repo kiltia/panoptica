@@ -154,7 +154,7 @@ message WebVerifierRequest {
   // Orb Web Scraper includes headless browser to solve this problem.
   // However, headless browser consumes a lot of resource and much slower in general,
   // so there's also smart mode, which is expected to use headless browser only when it's really needed.
-  scraper.ScrapingMode mode = 4 [json_name = "headless_mode"];
+  optional scraper.ScrapingMode mode = 4 [json_name = "headless_mode"];
   // Scraper skips robots.txt check if specified
   optional bool skip_robots_check = 5 [json_name = "skip_robots_check"];
   // If cache is enabled, this flag will force scraper to ignore cache
@@ -184,6 +184,8 @@ message WebVerifierRequest {
   optional bool enable_domain_lock = 14 [json_name = "enable_domain_lock"];
   // This flag collects some debug information about URL selection.
   optional bool debug = 15 [json_name = "debug"];
+  // Deprecated: only for backward compatibility with the Contact Extractor
+  optional scraper.HeadlessBrowser headless_browser = 16 [json_name = "headless_browser", deprecated = true];
 }
 
 message LLMRequest {
@@ -214,7 +216,7 @@ message LLMRequest {
   // Orb Web Scraper includes headless browser to solve this problem.
   // However, headless browser consumes a lot of resource and much slower in general,
   // so there's also smart mode, which is expected to use headless browser only when it's really needed.
-  scraper.ScrapingMode mode = 4 [json_name = "headless_used"];
+  optional scraper.ScrapingMode mode = 4 [json_name = "headless_mode"];
   // Scraper skips robots.txt check if specified
   optional bool skip_robots_check = 5 [json_name = "skip_robots_check"];
   // If cache is enabled, this flag will force scraper to ignore cache
@@ -248,6 +250,8 @@ message LLMRequest {
   optional bool enable_domain_lock = 15 [json_name = "enable_domain_lock"];
   // This flag collects some debug information about URL selection.
   optional bool debug = 16 [json_name = "debug"];
+  // Deprecated: only for backward compatibility with the Contact Extractor
+  optional scraper.HeadlessBrowser headless_browser = 17 [json_name = "headless_browser", deprecated = true];
 }
 
 message MapReduceResponse {

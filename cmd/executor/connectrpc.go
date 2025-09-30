@@ -35,8 +35,15 @@ func (s *GrpcService) ScrapeWV(
 		return nil, fmt.Errorf("copying request: %w", err)
 	}
 
+	if r.Msg.Mode == nil {
+		if r.Msg.HeadlessBrowser == nil {
+			in.Mode = scraper.Unspecified
+		} else {
+			in.Mode = scraper.ScrapingMode(*r.Msg.HeadlessBrowser)
+		}
+	}
+
 	result, err := s.service.GetWebVerificationRequest(ctx, &in)
-	otelzap.S().Ctx(ctx).Debugw("WebVerificationRequest is handled", "response", result)
 	if err != nil {
 		return nil, err
 	}
@@ -56,6 +63,14 @@ func (s *GrpcService) ScrapeLLM(
 	var in pkgexecutor.LLMExecutorRequest
 	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
 		return nil, fmt.Errorf("copying request: %w", err)
+	}
+
+	if r.Msg.Mode == nil {
+		if r.Msg.HeadlessBrowser == nil {
+			in.Mode = scraper.Unspecified
+		} else {
+			in.Mode = scraper.ScrapingMode(*r.Msg.HeadlessBrowser)
+		}
 	}
 
 	result, err := s.service.PostLLMRequest(ctx, &in)
