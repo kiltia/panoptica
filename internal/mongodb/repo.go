@@ -4,6 +4,7 @@ package mongodb
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"crawler/internal/scraper/config"
@@ -18,6 +19,8 @@ type MongoRepo struct {
 	cancel         context.CancelFunc
 	cfg            *config.MongoConfig
 	collection     Collection
+
+	bufPool *sync.Pool
 }
 
 func NewRepository(
@@ -35,6 +38,12 @@ func NewRepository(
 		cancel:         mongoCancel,
 		cfg:            cfg,
 		collection:     collection,
+		bufPool: &sync.Pool{
+			New: func() any {
+				b := make([]byte, 1024*1024)
+				return &b
+			},
+		},
 	}, nil
 }
 
