@@ -4,7 +4,7 @@ metadata:
   name: ${DEPLOY_PREFIX}-hpa
   namespace: ${NAMESPACE}
   labels:
-    app.kubernetes.io/name: ${DEPLOY_PREFIX}-hpa
+    app.kubernetes.io/name: ${DEPLOY_PREFIX}
 spec:
   scaleTargetRef:
     apiVersion: apps/v1

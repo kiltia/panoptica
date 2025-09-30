@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: crawler-executor-config
+  name: crawler-executor-cm
   namespace: ${NAMESPACE}
 data:
   LOG_LEVEL: "${LOG_LEVEL}"

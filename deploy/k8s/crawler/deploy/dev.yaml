@@ -40,7 +40,7 @@ spec:
             name: redis-auth
             optional: true
         - configMapRef:
-            name: ${DEPLOY_PREFIX}-config
+            name: ${DEPLOY_PREFIX}-cm
         ports:
         - name: api
           containerPort: 80
