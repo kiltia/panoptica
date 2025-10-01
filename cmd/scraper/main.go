@@ -7,7 +7,9 @@ import (
 	"log"
 	"net/http"
 	_ "net/http/pprof"
+	"runtime"
 	"sync"
+	"time"
 
 	"crawler/gen/protos/scraper/v1/v1connect"
 	"crawler/internal/scraper"
@@ -49,6 +51,13 @@ func main() {
 	cors := cors.New(cors.Options{
 		AllowedOrigins: []string{"*"},
 	})
+
+	go func() {
+		for {
+			time.Sleep(time.Second * 30)
+			runtime.GC()
+		}
+	}()
 
 	launch.Launch(&sharedCfg, func(ctx context.Context, wg *sync.WaitGroup) {
 		mux := http.NewServeMux()
