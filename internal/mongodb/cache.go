@@ -101,7 +101,8 @@ func (mc *MongoRepo) GetWebpage(
 		return nil, err
 	}
 
-	document.Data.Content = uncompressed.Bytes()
+	document.Data.Content = make([]byte, uncompressed.Len())
+	copy(document.Data.Content, uncompressed.Bytes())
 	zap.S().Debug(
 		"Finished decompressing website content",
 	)
