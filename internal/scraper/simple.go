@@ -370,25 +370,29 @@ func (f *SimpleFetcher) Do(
 			}
 			currentURL = *nextURL
 		}
-		resultCh <- opResult{result: data, err: errors.New(
+		r := opResult{result: data, err: errors.New(
 			errors.ErrorTypeNetwork,
 			"Too many redirects",
 			errors.WithErrorCode(errors.ErrorCodeTooManyRedirects),
 			errors.WithDebugInfo(debugInfo),
 		)}
+		select {
+		case <-ctx.Done():
+			return
+		case resultCh <- r:
+		}
 	}(*originalURL)
 
-	select {
-	case <-ctx.Done():
+	result, ok := <-resultCh
+	if !ok {
 		return scraper.FetchResult{}, errors.New(
 			errors.ErrorTypeNetwork,
 			"Simple fetcher timed out",
 			errors.WithErrorCode(errors.ErrorCodeSimpleTimeout),
 			errors.WithDebugInfo(debugInfo),
 		)
-	case result := <-resultCh:
-		return result.result, result.err
 	}
+	return result.result, result.err
 }
 
 // This function tries to convert generic [error] to
