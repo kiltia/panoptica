@@ -114,7 +114,7 @@ func (s *GrpcService) Parse(
 
 	result, err := s.service.GetSingleRequest(ctx, &in)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, err
 	}
 	result.Request = requestCopy
 

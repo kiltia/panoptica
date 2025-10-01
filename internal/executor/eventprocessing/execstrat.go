@@ -91,10 +91,18 @@ func singleHandler(
 		defer close(middlewareCh)
 		if resp, err := ep.handlePubsubMessage(ctx, msg, ev.RequestID); err != nil {
 			otelzap.S().Ctx(ctx).Errorw("handling pubsub message", "error", err)
-			middlewareCh <- executor.ExecutorResponse{Error: err}
+			select {
+			case middlewareCh <- executor.ExecutorResponse{Error: err}:
+			case <-ctx.Done():
+				return
+			}
 		} else {
-			middlewareCh <- executor.ExecutorResponse{
+			select {
+			case middlewareCh <- executor.ExecutorResponse{
 				Responses: []scraper.ScrapeResponse{*resp},
+			}:
+			case <-ctx.Done():
+				return
 			}
 		}
 	}); err != nil {
@@ -131,22 +139,14 @@ func singleHandler(
 		return executor.ExecutorResponse{Error: err}
 	}
 
-	select {
-	case <-ctx.Done():
-		err := errors.New(
-			errors.ErrorTypeUnexpected,
-			"response subscription expired",
-			errors.WithErrorCode(errors.ErrorCodeExecutorTimeout),
-		)
-		span.RecordError(err)
-		return executor.ExecutorResponse{Error: err}
-	case resp := <-middlewareCh:
-		otelzap.Ctx(ctx).Debug("Handler got response from subscription")
-		if resp.Error != nil {
-			span.RecordError(resp.Error)
-		}
-		return resp
+	resp, ok := <-middlewareCh
+	if !ok {
+		return executor.ExecutorResponse{Error: errors.New(
+			errors.ErrorTypeComponent,
+			"middleware channel closed without response",
+		)}
 	}
+	return resp
 }
 
 // NOTE(nrydanov): This function should only be called on event with

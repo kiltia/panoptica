@@ -42,7 +42,11 @@ func (ep *EventProcessor) handlePubsubMessage(
 	}
 
 	if r.Error != nil {
-		return nil, fmt.Errorf("handling pubsub message: %w", r.Error)
+		return nil, errors.New(
+			errors.ErrorTypeComponent,
+			"request handler got error from pubsub",
+			errors.WithInner(r.Error),
+		)
 	}
 
 	body, err := ep.storage.GetResponse(ctx, requestID)
