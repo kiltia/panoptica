@@ -14,6 +14,7 @@ import (
 
 	"crawler/pkg/cache"
 
+	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -92,7 +93,11 @@ func (mc *MongoRepo) GetWebpage(
 	if err != nil {
 		return nil, err
 	}
-	defer zr.Close()
+	defer func() {
+		if err := zr.Close(); err != nil {
+			otelzap.S().Errorf("closing gzip reader: %v", err)
+		}
+	}()
 
 	var uncompressed bytes.Buffer
 	bufPtr, _ := mc.bufPool.Get().(*[]byte)
