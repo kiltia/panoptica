@@ -160,13 +160,13 @@ func TestPageCache(t *testing.T) {
 		host,
 		"ENABLE_CACHE",
 		"true",
-		"MONGO_SERVICE_HOST",
+		"MONGODB_SERVICE_HOST",
 		"orb-mongo",
-		"MONGO_USERNAME",
+		"MONGODB_USERNAME",
 		"root",
-		"MONGO_PASSWORD",
+		"MONGODB_PASSWORD",
 		"example",
-		"MONGO_DATABASE",
+		"MONGODB_DATABASE",
 		"crawler_cache",
 	)
 	ep, _ := initExecutor(t, net, host)
