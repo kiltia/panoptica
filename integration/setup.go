@@ -150,11 +150,11 @@ func initExecutor(
 	env ...string,
 ) (nat.Port, error) {
 	defaultEnv := map[string]string{
-		"RUNTIME_ENABLE_LLM":                    "0",
-		"CRAWLER_SCRAPER_SIMPLE_SERVICE_HOST":   "orb-scraper",
-		"CRAWLER_SCRAPER_SIMPLE_SERVICE_PORT":   "80",
-		"CRAWLER_SCRAPER_HEADLESS_SERVICE_HOST": "orb-scraper",
-		"CRAWLER_SCRAPER_HEADLESS_SERVICE_PORT": "80",
+		"RUNTIME_ENABLE_LLM":     "0",
+		"EXECUTOR_SIMPLE_HOST":   "orb-scraper",
+		"EXECUTOR_SIMPLE_PORT":   "80",
+		"EXECUTOR_HEADLESS_HOST": "orb-scraper",
+		"EXECUTOR_HEADLESS_PORT": "80",
 	}
 
 	if overrideEnv, err := varToEnv(env...); err != nil {
