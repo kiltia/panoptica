@@ -24,7 +24,7 @@ option (gnostic.openapi.v3.document) = {
       description: "Local development server"
     },
     {
-      url: "http://10.2.0.105:80"
+      url: "http://10.2.0.114:80"
       description: "Production server"
     }
   ]
