@@ -6,9 +6,9 @@ info:
 servers:
   - url: http://127.0.0.1:8080
     description: Local development server
-  - url: http://10.2.0.108:80
+  - url: http://10.2.0.32:80
     description: Production simple scraper
-  - url: http://10.2.0.119:80
+  - url: http://10.2.0.100:80
     description: Production headless scraper
 paths:
   /parse:
@@ -132,6 +132,36 @@ paths:
                However, headless browser consumes a lot of resource and much slower in general,
                so there's also smart mode, which is expected to use headless browser only when it's really needed.
             $ref: '#/components/schemas/scraper.ScrapingMode'
+        - name: api_key
+          in: query
+          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+          schema:
+            type: string
+            title: api_key
+            description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+            deprecated: true
+        - name: field
+          in: query
+          description: |-
+            Returns only specified fields from response.
+
+             Note: currently it's no-op.
+          schema:
+            type: array
+            items:
+              type: string
+            title: field
+            description: |-
+              Returns only specified fields from response.
+
+               Note: currently it's no-op.
+        - name: service
+          in: query
+          description: Allow to track service name for future research. Currently it's no-op.
+          schema:
+            type: string
+            title: service
+            description: Allow to track service name for future research. Currently it's no-op.
       responses:
         default:
           description: Error
@@ -626,6 +656,26 @@ components:
              so there's also smart mode, which is expected to use headless browser only when it's really needed.
           nullable: true
           $ref: '#/components/schemas/scraper.ScrapingMode'
+        api_key:
+          type: string
+          title: api_key
+          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+          nullable: true
+          deprecated: true
+        field:
+          type: array
+          items:
+            type: string
+          title: field
+          description: |-
+            Returns only specified fields from response.
+
+             Note: currently it's no-op.
+        service:
+          type: string
+          title: service
+          description: Allow to track service name for future research. Currently it's no-op.
+          nullable: true
       title: ScrapeRequest
       additionalProperties: false
       description: Main request message

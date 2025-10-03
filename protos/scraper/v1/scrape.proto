@@ -23,11 +23,11 @@ option (gnostic.openapi.v3.document) = {
       description: "Local development server"
     },
     {
-      url: "http://10.2.0.108:80"
+      url: "http://10.2.0.32:80"
       description: "Production simple scraper"
     },
     {
-      url: "http://10.2.0.119:80"
+      url: "http://10.2.0.100:80"
       description: "Production headless scraper"
     }
   ]
@@ -104,4 +104,12 @@ message ScrapeRequest {
   // However, headless browser consumes a lot of resource and much slower in general,
   // so there's also smart mode, which is expected to use headless browser only when it's really needed.
   optional scraper.ScrapingMode mode = 10 [json_name = "headless_mode"];
+  // Deprecated: currently it's no-op and present only to keep backward compatibility
+  optional string api_key = 11 [json_name = "api_key", deprecated = true];
+  // Returns only specified fields from response.
+  //
+  // Note: currently it's no-op.
+  repeated string field = 12 [json_name = "field"];
+  // Allow to track service name for future research. Currently it's no-op.
+  optional string service = 13 [json_name = "service"];
 }

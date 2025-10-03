@@ -5,7 +5,7 @@ info:
 servers:
   - url: http://127.0.0.1:8012
     description: Local development server
-  - url: http://10.2.0.105:80
+  - url: http://10.2.0.114:80
     description: Production server
 paths:
   /parse:
@@ -1627,6 +1627,26 @@ components:
              so there's also smart mode, which is expected to use headless browser only when it's really needed.
           nullable: true
           $ref: '#/components/schemas/scraper.ScrapingMode'
+        api_key:
+          type: string
+          title: api_key
+          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+          nullable: true
+          deprecated: true
+        field:
+          type: array
+          items:
+            type: string
+          title: field
+          description: |-
+            Returns only specified fields from response.
+
+             Note: currently it's no-op.
+        service:
+          type: string
+          title: service
+          description: Allow to track service name for future research. Currently it's no-op.
+          nullable: true
       title: ScrapeRequest
       additionalProperties: false
       description: Main request message
