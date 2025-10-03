@@ -2,9 +2,9 @@
 // versions:
 // - protoc-gen-go-grpc v1.5.1
 // - protoc             (unknown)
-// source: protos/scraper/v1/scrape.proto
+// source: protos/scraper/scrape.proto
 
-package v1
+package scraper
 
 import (
 	context "context"
@@ -19,7 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ScraperService_Parse_FullMethodName = "/scraper.v1.ScraperService/Parse"
+	ScraperService_Parse_FullMethodName = "/scraper.ScraperService/Parse"
 )
 
 // ScraperServiceClient is the client API for ScraperService service.
@@ -108,7 +108,7 @@ func _ScraperService_Parse_Handler(srv interface{}, ctx context.Context, dec fun
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var ScraperService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "scraper.v1.ScraperService",
+	ServiceName: "scraper.ScraperService",
 	HandlerType: (*ScraperServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -117,5 +117,5 @@ var ScraperService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "protos/scraper/v1/scrape.proto",
+	Metadata: "protos/scraper/scrape.proto",
 }

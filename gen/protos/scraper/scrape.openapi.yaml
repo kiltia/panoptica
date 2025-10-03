@@ -14,10 +14,10 @@ paths:
   /parse:
     get:
       tags:
-        - scraper.v1.ScraperService
+        - scraper.ScraperService
       summary: Parse
       description: This method is used to scrape a single URL
-      operationId: scraper.v1.ScraperService.Parse
+      operationId: scraper.ScraperService.Parse
       parameters:
         - name: url
           in: query
@@ -49,14 +49,6 @@ paths:
                If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
 
                If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-        - name: tag
-          in: query
-          description: Only for backward compatibility with the Contact Extractor
-          schema:
-            type: string
-            title: tag
-            description: Only for backward compatibility with the Contact Extractor
-            deprecated: true
         - name: headless_browser
           in: query
           description: Alias for headless_mode. For backward compatibility only.
@@ -101,37 +93,6 @@ paths:
             title: debug_sleep
             format: int32
             description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-        - name: headless_mode
-          in: query
-          description: |-
-            Mode overview:
-             - *simple*: uses only HTTP GET request
-             - *headless*: use headless browser to render page
-             - *smart*: use headless browser only when it's really needed
-
-             *Details*
-
-             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
-
-             Orb Web Scraper includes headless browser to solve this problem.
-             However, headless browser consumes a lot of resource and much slower in general,
-             so there's also smart mode, which is expected to use headless browser only when it's really needed.
-          schema:
-            title: mode
-            description: |-
-              Mode overview:
-               - *simple*: uses only HTTP GET request
-               - *headless*: use headless browser to render page
-               - *smart*: use headless browser only when it's really needed
-
-               *Details*
-
-               Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
-
-               Orb Web Scraper includes headless browser to solve this problem.
-               However, headless browser consumes a lot of resource and much slower in general,
-               so there's also smart mode, which is expected to use headless browser only when it's really needed.
-            $ref: '#/components/schemas/scraper.ScrapingMode'
         - name: api_key
           in: query
           description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
@@ -162,6 +123,37 @@ paths:
             type: string
             title: service
             description: Allow to track service name for future research. Currently it's no-op.
+        - name: headless_mode
+          in: query
+          description: |-
+            Mode overview:
+             - *unspecified*: if unspecified, simple HTTP GET request logic is used
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          schema:
+            title: headless_mode
+            description: |-
+              Mode overview:
+               - *unspecified*: if unspecified, simple HTTP GET request logic is used
+               - *headless*: use headless browser to render page
+               - *smart*: use headless browser only when it's really needed
+
+               *Details*
+
+               Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+               Orb Web Scraper includes headless browser to solve this problem.
+               However, headless browser consumes a lot of resource and much slower in general,
+               so there's also smart mode, which is expected to use headless browser only when it's really needed.
+            $ref: '#/components/schemas/scraper.HeadlessMode'
       responses:
         default:
           description: Error
@@ -174,23 +166,21 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/scraper.v1.ScrapeResponse'
+                $ref: '#/components/schemas/scraper.ScrapeResponse'
 components:
   schemas:
     scraper.HeadlessBrowser:
       type: string
       title: HeadlessBrowser
       enum:
-        - unspecified
         - "false"
         - "true"
         - smart
-    scraper.ScrapingMode:
+    scraper.HeadlessMode:
       type: string
-      title: ScrapingMode
+      title: HeadlessMode
       enum:
         - MODE_UNSPECIFIED
-        - MODE_SIMPLE
         - MODE_HEADLESS
         - MODE_SMART
     google.protobuf.Timestamp:
@@ -517,6 +507,150 @@ components:
           nullable: true
       title: Properties
       additionalProperties: false
+    scraper.ScrapeRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          title: url
+          minLength: 1
+          description: |-
+            Specifies which URL will be scrape. Note that Web Scraper will try
+             to resolve this URL using all available options.
+
+             *Details*
+
+             Web Scraper uses following URL form:
+             - scheme://www_prefix.domain/path
+
+             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+        headless_browser:
+          title: headless_browser
+          description: Alias for headless_mode. For backward compatibility only.
+          deprecated: true
+          $ref: '#/components/schemas/scraper.HeadlessBrowser'
+        skip_robots_check:
+          type: boolean
+          title: skip_robots_check
+          description: Scraper skips robots.txt check if specified
+        force_refresh:
+          type: boolean
+          title: force_refresh
+          description: If cache is enabled, this flag will force scraper to ignore cache
+        parse_markdown:
+          type: boolean
+          title: parse_markdown
+          description: If true, Scraper will return HTML converted to Markdown
+        parse_emails:
+          type: boolean
+          title: parse_emails
+          description: If true, Scraper will parse and return emails
+        debug_sleep:
+          type: integer
+          title: debug_sleep
+          format: int32
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          nullable: true
+        api_key:
+          type: string
+          title: api_key
+          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+          nullable: true
+          deprecated: true
+        field:
+          type: array
+          items:
+            type: string
+          title: field
+          description: |-
+            Returns only specified fields from response.
+
+             Note: currently it's no-op.
+        service:
+          type: string
+          title: service
+          description: Allow to track service name for future research. Currently it's no-op.
+          nullable: true
+        headless_mode:
+          title: headless_mode
+          description: |-
+            Mode overview:
+             - *unspecified*: if unspecified, simple HTTP GET request logic is used
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          $ref: '#/components/schemas/scraper.HeadlessMode'
+      title: ScrapeRequest
+      additionalProperties: false
+      description: Main request message
+    scraper.ScrapeResponse:
+      type: object
+      properties:
+        original_url:
+          type: string
+          title: original_url
+        final_url:
+          type: string
+          title: final_url
+        status:
+          type: integer
+          title: status_code
+          format: int32
+        error:
+          title: error
+          $ref: '#/components/schemas/scraper.CrawlerError'
+        cache:
+          title: cache
+          $ref: '#/components/schemas/scraper.CacheInfo'
+        redirect_chain:
+          type: array
+          items:
+            type: string
+          title: redirects
+        tried_url_options:
+          type: array
+          items:
+            type: string
+          title: tried_url_options
+        certificate:
+          title: certificate_info
+          $ref: '#/components/schemas/scraper.CertificateInfo'
+        headless_used:
+          type: boolean
+          title: headless_used
+        encoding:
+          type: string
+          title: encoding
+        request_user_agent:
+          type: string
+          title: user_agent
+        request:
+          title: request
+          $ref: '#/components/schemas/scraper.ScrapeRequest'
+        response_size:
+          type:
+            - integer
+            - string
+          title: response_size
+          format: int64
+        response_time:
+          type: number
+          title: response_time
+          format: double
+        parsed:
+          title: html_data
+          $ref: '#/components/schemas/scraper.HtmlData'
+      title: ScrapeResponse
+      additionalProperties: false
     scraper.ScrapedURL:
       type: object
       properties:
@@ -582,162 +716,6 @@ components:
           title: tiktok
       title: SocialLinks
       additionalProperties: false
-    scraper.v1.ScrapeRequest:
-      type: object
-      properties:
-        url:
-          type: string
-          title: url
-          minLength: 1
-          description: |-
-            Specifies which URL will be scrape. Note that Web Scraper will try
-             to resolve this URL using all available options.
-
-             *Details*
-
-             Web Scraper uses following URL form:
-             - scheme://www_prefix.domain/path
-
-             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
-
-             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-        tag:
-          type: string
-          title: tag
-          description: Only for backward compatibility with the Contact Extractor
-          nullable: true
-          deprecated: true
-        headless_browser:
-          title: headless_browser
-          description: Alias for headless_mode. For backward compatibility only.
-          nullable: true
-          deprecated: true
-          $ref: '#/components/schemas/scraper.HeadlessBrowser'
-        skip_robots_check:
-          type: boolean
-          title: skip_robots_check
-          description: Scraper skips robots.txt check if specified
-          nullable: true
-        force_refresh:
-          type: boolean
-          title: force_refresh
-          description: If cache is enabled, this flag will force scraper to ignore cache
-          nullable: true
-        parse_markdown:
-          type: boolean
-          title: parse_markdown
-          description: If true, Scraper will return HTML converted to Markdown
-          nullable: true
-        parse_emails:
-          type: boolean
-          title: parse_emails
-          description: If true, Scraper will parse and return emails
-          nullable: true
-        debug_sleep:
-          type: integer
-          title: debug_sleep
-          format: int32
-          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-          nullable: true
-        headless_mode:
-          title: mode
-          description: |-
-            Mode overview:
-             - *simple*: uses only HTTP GET request
-             - *headless*: use headless browser to render page
-             - *smart*: use headless browser only when it's really needed
-
-             *Details*
-
-             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
-
-             Orb Web Scraper includes headless browser to solve this problem.
-             However, headless browser consumes a lot of resource and much slower in general,
-             so there's also smart mode, which is expected to use headless browser only when it's really needed.
-          nullable: true
-          $ref: '#/components/schemas/scraper.ScrapingMode'
-        api_key:
-          type: string
-          title: api_key
-          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
-          nullable: true
-          deprecated: true
-        field:
-          type: array
-          items:
-            type: string
-          title: field
-          description: |-
-            Returns only specified fields from response.
-
-             Note: currently it's no-op.
-        service:
-          type: string
-          title: service
-          description: Allow to track service name for future research. Currently it's no-op.
-          nullable: true
-      title: ScrapeRequest
-      additionalProperties: false
-      description: Main request message
-    scraper.v1.ScrapeResponse:
-      type: object
-      properties:
-        original_url:
-          type: string
-          title: original_url
-        final_url:
-          type: string
-          title: final_url
-        status:
-          type: integer
-          title: status_code
-          format: int32
-        error:
-          title: error
-          $ref: '#/components/schemas/scraper.CrawlerError'
-        cache:
-          title: cache
-          $ref: '#/components/schemas/scraper.CacheInfo'
-        redirect_chain:
-          type: array
-          items:
-            type: string
-          title: redirects
-        tried_url_options:
-          type: array
-          items:
-            type: string
-          title: tried_url_options
-        certificate:
-          title: certificate_info
-          $ref: '#/components/schemas/scraper.CertificateInfo'
-        headless_used:
-          type: boolean
-          title: headless_used
-        encoding:
-          type: string
-          title: encoding
-        request_user_agent:
-          type: string
-          title: user_agent
-        request:
-          title: request
-          $ref: '#/components/schemas/scraper.v1.ScrapeRequest'
-        response_size:
-          type:
-            - integer
-            - string
-          title: response_size
-          format: int64
-        response_time:
-          type: number
-          title: response_time
-          format: double
-        parsed:
-          title: html_data
-          $ref: '#/components/schemas/scraper.HtmlData'
-      title: ScrapeResponse
-      additionalProperties: false
     connect-protocol-version:
       type: number
       title: Connect-Protocol-Version
@@ -797,4 +775,4 @@ components:
       description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
 security: []
 tags:
-  - name: scraper.v1.ScraperService
+  - name: scraper.ScraperService

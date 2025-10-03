@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	executorv1 "crawler/gen/protos/executor/v1"
-	scraperv1 "crawler/gen/protos/scraper/v1"
+	executorapi "crawler/gen/protos/executor"
+	scraperapi "crawler/gen/protos/scraper"
 
 	"crawler/internal/executor"
 	pkgexecutor "crawler/pkg/executor"
@@ -28,8 +28,8 @@ func NewGrpcService(svc *executor.ExecutorService) *GrpcService {
 
 func (s *GrpcService) ScrapeWV(
 	ctx context.Context,
-	r *connect.Request[executorv1.WebVerifierRequest],
-) (*connect.Response[executorv1.MapReduceResponse], error) {
+	r *connect.Request[executorapi.WebVerifierRequest],
+) (*connect.Response[executorapi.MapReduceResponse], error) {
 	otelzap.L().Ctx(ctx).Debug("Got new Web Verifier request")
 	var in pkgexecutor.WebVerificationRequest
 
@@ -39,9 +39,9 @@ func (s *GrpcService) ScrapeWV(
 
 	if r.Msg.Mode == nil {
 		if r.Msg.HeadlessBrowser == nil {
-			in.Mode = scraper.Unspecified
+			in.Mode = scraper.ModeSimple
 		} else {
-			in.Mode = scraper.ScrapingMode(*r.Msg.HeadlessBrowser)
+			in.Mode = scraper.HeadlessMode(*r.Msg.HeadlessBrowser)
 		}
 	}
 
@@ -49,19 +49,19 @@ func (s *GrpcService) ScrapeWV(
 	if err != nil {
 		return nil, err
 	}
-	var out executorv1.MapReduceResponse
+	var out executorapi.MapReduceResponse
 	if err := copier.CopyWithOption(&out, *result, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
 	}
-	return &connect.Response[executorv1.MapReduceResponse]{
+	return &connect.Response[executorapi.MapReduceResponse]{
 		Msg: &out,
 	}, nil
 }
 
 func (s *GrpcService) ScrapeLLM(
 	ctx context.Context,
-	r *connect.Request[executorv1.LLMRequest],
-) (*connect.Response[executorv1.LLMResponse], error) {
+	r *connect.Request[executorapi.LLMRequest],
+) (*connect.Response[executorapi.LLMResponse], error) {
 	otelzap.L().Ctx(ctx).Debug("Got new LLM request")
 	var in pkgexecutor.LLMExecutorRequest
 	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
@@ -70,9 +70,9 @@ func (s *GrpcService) ScrapeLLM(
 
 	if r.Msg.Mode == nil {
 		if r.Msg.HeadlessBrowser == nil {
-			in.Mode = scraper.Unspecified
+			in.Mode = scraper.ModeSimple
 		} else {
-			in.Mode = scraper.ScrapingMode(*r.Msg.HeadlessBrowser)
+			in.Mode = scraper.HeadlessMode(*r.Msg.HeadlessBrowser)
 		}
 	}
 
@@ -80,19 +80,19 @@ func (s *GrpcService) ScrapeLLM(
 	if err != nil {
 		return nil, err
 	}
-	var out executorv1.LLMResponse
+	var out executorapi.LLMResponse
 	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true, IgnoreEmpty: true}); err != nil {
 		return nil, fmt.Errorf("copying response: %w", err)
 	}
-	return &connect.Response[executorv1.LLMResponse]{
+	return &connect.Response[executorapi.LLMResponse]{
 		Msg: &out,
 	}, nil
 }
 
 func (s *GrpcService) Parse(
 	ctx context.Context,
-	r *connect.Request[executorv1.ExecutorRequest],
-) (*connect.Response[scraperv1.ScrapeResponse], error) {
+	r *connect.Request[executorapi.ExecutorRequest],
+) (*connect.Response[scraperapi.ScrapeResponse], error) {
 	otelzap.L().Ctx(ctx).Debug("Got new single URL request")
 	var in pkgexecutor.ExecutorRequest
 	if err := copier.CopyWithOption(&in, r.Msg, copier.Option{DeepCopy: true}); err != nil {
@@ -106,9 +106,9 @@ func (s *GrpcService) Parse(
 
 	if r.Msg.Mode == nil {
 		if r.Msg.HeadlessBrowser == nil {
-			in.Mode = scraper.Unspecified
+			in.Mode = scraper.ModeSimple
 		} else {
-			in.Mode = scraper.ScrapingMode(*r.Msg.HeadlessBrowser)
+			in.Mode = scraper.HeadlessMode(*r.Msg.HeadlessBrowser)
 		}
 	}
 
@@ -118,7 +118,7 @@ func (s *GrpcService) Parse(
 	}
 	result.Request = requestCopy
 
-	var out scraperv1.ScrapeResponse
+	var out scraperapi.ScrapeResponse
 	if err := copier.CopyWithOption(&out, result, copier.Option{DeepCopy: true}); err != nil {
 		return nil, connect.NewError(
 			connect.CodeInternal,
@@ -126,7 +126,7 @@ func (s *GrpcService) Parse(
 		)
 	}
 
-	return &connect.Response[scraperv1.ScrapeResponse]{
+	return &connect.Response[scraperapi.ScrapeResponse]{
 		Msg: &out,
 	}, nil
 }

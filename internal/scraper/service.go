@@ -212,9 +212,9 @@ func (s *ScraperService) ScrapePage(
 
 		var fetcher PageFetcher
 		switch fetchOptions.Strat {
-		case scraper.HeadlessMode:
+		case scraper.ModeHeadless:
 			fetcher = s.HeadlessFetcher
-		case scraper.SimpleMode:
+		case scraper.ModeSimple:
 			fetcher = s.SimpleFetcher
 		default:
 			otelzap.S().Ctx(ctx).

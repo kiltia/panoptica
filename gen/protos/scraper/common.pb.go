@@ -23,80 +23,74 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type ScrapingMode int32
+type HeadlessMode int32
 
 const (
-	ScrapingMode_MODE_UNSPECIFIED ScrapingMode = 0
-	ScrapingMode_MODE_SIMPLE      ScrapingMode = 1
-	ScrapingMode_MODE_HEADLESS    ScrapingMode = 2
-	ScrapingMode_MODE_SMART       ScrapingMode = 3
+	HeadlessMode_MODE_UNSPECIFIED HeadlessMode = 0
+	HeadlessMode_MODE_HEADLESS    HeadlessMode = 1
+	HeadlessMode_MODE_SMART       HeadlessMode = 2
 )
 
-// Enum value maps for ScrapingMode.
+// Enum value maps for HeadlessMode.
 var (
-	ScrapingMode_name = map[int32]string{
+	HeadlessMode_name = map[int32]string{
 		0: "MODE_UNSPECIFIED",
-		1: "MODE_SIMPLE",
-		2: "MODE_HEADLESS",
-		3: "MODE_SMART",
+		1: "MODE_HEADLESS",
+		2: "MODE_SMART",
 	}
-	ScrapingMode_value = map[string]int32{
+	HeadlessMode_value = map[string]int32{
 		"MODE_UNSPECIFIED": 0,
-		"MODE_SIMPLE":      1,
-		"MODE_HEADLESS":    2,
-		"MODE_SMART":       3,
+		"MODE_HEADLESS":    1,
+		"MODE_SMART":       2,
 	}
 )
 
-func (x ScrapingMode) Enum() *ScrapingMode {
-	p := new(ScrapingMode)
+func (x HeadlessMode) Enum() *HeadlessMode {
+	p := new(HeadlessMode)
 	*p = x
 	return p
 }
 
-func (x ScrapingMode) String() string {
+func (x HeadlessMode) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (ScrapingMode) Descriptor() protoreflect.EnumDescriptor {
+func (HeadlessMode) Descriptor() protoreflect.EnumDescriptor {
 	return file_protos_scraper_common_proto_enumTypes[0].Descriptor()
 }
 
-func (ScrapingMode) Type() protoreflect.EnumType {
+func (HeadlessMode) Type() protoreflect.EnumType {
 	return &file_protos_scraper_common_proto_enumTypes[0]
 }
 
-func (x ScrapingMode) Number() protoreflect.EnumNumber {
+func (x HeadlessMode) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use ScrapingMode.Descriptor instead.
-func (ScrapingMode) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use HeadlessMode.Descriptor instead.
+func (HeadlessMode) EnumDescriptor() ([]byte, []int) {
 	return file_protos_scraper_common_proto_rawDescGZIP(), []int{0}
 }
 
 type HeadlessBrowser int32
 
 const (
-	HeadlessBrowser_unspecified HeadlessBrowser = 0
-	HeadlessBrowser_false       HeadlessBrowser = 1
-	HeadlessBrowser_true        HeadlessBrowser = 2
-	HeadlessBrowser_smart       HeadlessBrowser = 3
+	HeadlessBrowser_false HeadlessBrowser = 0
+	HeadlessBrowser_true  HeadlessBrowser = 1
+	HeadlessBrowser_smart HeadlessBrowser = 2
 )
 
 // Enum value maps for HeadlessBrowser.
 var (
 	HeadlessBrowser_name = map[int32]string{
-		0: "unspecified",
-		1: "false",
-		2: "true",
-		3: "smart",
+		0: "false",
+		1: "true",
+		2: "smart",
 	}
 	HeadlessBrowser_value = map[string]int32{
-		"unspecified": 0,
-		"false":       1,
-		"true":        2,
-		"smart":       3,
+		"false": 0,
+		"true":  1,
+		"smart": 2,
 	}
 )
 
@@ -1066,18 +1060,16 @@ const file_protos_scraper_common_proto_rawDesc = "" +
 	"\tCacheInfo\x12\x15\n" +
 	"\x02id\x18\x01 \x01(\tR\tcache_key\x12@\n" +
 	"\rlast_modified\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\rlast_modified\x12$\n" +
-	"\ris_from_cache\x18\x03 \x01(\bR\ris_from_cache*X\n" +
-	"\fScrapingMode\x12\x14\n" +
-	"\x10MODE_UNSPECIFIED\x10\x00\x12\x0f\n" +
-	"\vMODE_SIMPLE\x10\x01\x12\x11\n" +
-	"\rMODE_HEADLESS\x10\x02\x12\x0e\n" +
+	"\ris_from_cache\x18\x03 \x01(\bR\ris_from_cache*G\n" +
+	"\fHeadlessMode\x12\x14\n" +
+	"\x10MODE_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rMODE_HEADLESS\x10\x01\x12\x0e\n" +
 	"\n" +
-	"MODE_SMART\x10\x03*B\n" +
-	"\x0fHeadlessBrowser\x12\x0f\n" +
-	"\vunspecified\x10\x00\x12\t\n" +
-	"\x05false\x10\x01\x12\b\n" +
-	"\x04true\x10\x02\x12\t\n" +
-	"\x05smart\x10\x03Br\n" +
+	"MODE_SMART\x10\x02*1\n" +
+	"\x0fHeadlessBrowser\x12\t\n" +
+	"\x05false\x10\x00\x12\b\n" +
+	"\x04true\x10\x01\x12\t\n" +
+	"\x05smart\x10\x02Br\n" +
 	"\vcom.scraperB\vCommonProtoP\x01Z\x1acrawler/gen/protos/scraper\xa2\x02\x03SXX\xaa\x02\aScraper\xca\x02\aScraper\xe2\x02\x13Scraper\\GPBMetadata\xea\x02\aScraperb\x06proto3"
 
 var (
@@ -1095,7 +1087,7 @@ func file_protos_scraper_common_proto_rawDescGZIP() []byte {
 var file_protos_scraper_common_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_protos_scraper_common_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_protos_scraper_common_proto_goTypes = []any{
-	(ScrapingMode)(0),             // 0: scraper.ScrapingMode
+	(HeadlessMode)(0),             // 0: scraper.HeadlessMode
 	(HeadlessBrowser)(0),          // 1: scraper.HeadlessBrowser
 	(*ScrapedURL)(nil),            // 2: scraper.ScrapedURL
 	(*SocialLinks)(nil),           // 3: scraper.SocialLinks

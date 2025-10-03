@@ -49,7 +49,7 @@ type TraversalConfig struct {
 	Depth            int
 	StableURLs       bool // Whether to apply stable sorting for deterministic results
 	URLHardLimit     int
-	HeadlessStrategy scraper.ScrapingMode
+	HeadlessStrategy scraper.HeadlessMode
 	Request          executor.MapReduceRequest
 	EnableDebug      bool
 }

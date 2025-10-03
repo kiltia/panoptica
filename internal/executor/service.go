@@ -80,8 +80,8 @@ func (s *ExecutorService) submitAndWait(
 		baseRequest.SkipRobotsCheck = false
 	}
 
-	if baseRequest.Mode == scraper.Unspecified {
-		baseRequest.Mode = scraper.SimpleMode
+	if baseRequest.Mode == scraper.ModeSimple {
+		baseRequest.Mode = scraper.ModeSimple
 	}
 
 	s.eventProcessor.Channels.IncomingRequests <- messaging.IncomingRequestEvent{

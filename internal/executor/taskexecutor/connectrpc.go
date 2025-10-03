@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	v1 "crawler/gen/protos/scraper/v1"
+	api "crawler/gen/protos/scraper"
 	"crawler/internal/executor/config"
 	"crawler/pkg/scraper"
 
@@ -17,7 +17,7 @@ import (
 
 type RPCExecutor struct {
 	connMu  sync.Mutex
-	conns   map[string]v1.ScraperServiceClient
+	conns   map[string]api.ScraperServiceClient
 	execCfg *config.ExecutorConfig
 }
 
@@ -26,12 +26,12 @@ func NewRPCExecutor(
 ) *RPCExecutor {
 	return &RPCExecutor{
 		execCfg: execCfg,
-		conns:   make(map[string]v1.ScraperServiceClient),
+		conns:   make(map[string]api.ScraperServiceClient),
 		connMu:  sync.Mutex{},
 	}
 }
 
-func (e *RPCExecutor) getClient(addr string) (v1.ScraperServiceClient, error) {
+func (e *RPCExecutor) getClient(addr string) (api.ScraperServiceClient, error) {
 	e.connMu.Lock()
 	defer e.connMu.Unlock()
 
@@ -48,7 +48,7 @@ func (e *RPCExecutor) getClient(addr string) (v1.ScraperServiceClient, error) {
 		return nil, err
 	}
 
-	client := v1.NewScraperServiceClient(c)
+	client := api.NewScraperServiceClient(c)
 
 	e.conns[addr] = client
 
@@ -60,7 +60,7 @@ func (e *RPCExecutor) ExecuteRequest(
 	addr string,
 	request scraper.ScrapeRequest,
 ) ([]byte, error) {
-	var r v1.ScrapeRequest
+	var r api.ScrapeRequest
 	if err := copier.Copy(&r, request); err != nil {
 		return nil, fmt.Errorf("copying data to RPC request: %w", err)
 	}
@@ -83,7 +83,7 @@ func (e *RPCExecutor) DecodeResponse(
 	ctx context.Context,
 	response []byte,
 ) (*scraper.ScrapeResponse, error) {
-	var resp v1.ScrapeResponse
+	var resp api.ScrapeResponse
 	if err := proto.Unmarshal(response, &resp); err != nil {
 		return nil, fmt.Errorf("unmarshaling response: %w", err)
 	}

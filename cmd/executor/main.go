@@ -9,7 +9,7 @@ import (
 	_ "net/http/pprof"
 	"sync"
 
-	"crawler/gen/protos/executor/v1/v1connect"
+	apiconnect "crawler/gen/protos/executor/executorconnect"
 	"crawler/internal/discoverer"
 	"crawler/internal/executor"
 	"crawler/internal/executor/config"
@@ -142,7 +142,7 @@ func main() {
 			},
 			protojson.UnmarshalOptions{},
 		)
-		path, handler := v1connect.NewExecutorServiceHandler(
+		path, handler := apiconnect.NewExecutorServiceHandler(
 			grpc,
 			connect.WithInterceptors(interceptor),
 			opt,
@@ -157,12 +157,12 @@ func main() {
 		mux := http.NewServeMux()
 		mux.Handle("/", transcoder)
 		mux.HandleFunc(
-			"/v1/openapi.yaml",
+			"/openapi.yaml",
 			func(w http.ResponseWriter, r *http.Request) {
 				http.ServeFile(
 					w,
 					r,
-					"gen/protos/executor/v1/executor.openapi.yaml",
+					"gen/protos/executor/executor.openapi.yaml",
 				)
 			},
 		)
@@ -174,8 +174,8 @@ func main() {
 			),
 		)
 		mux.HandleFunc(
-			"/v1/docs",
-			openapi.ScalarHandler("/v1/openapi.yaml"),
+			"/docs",
+			openapi.ScalarHandler("/openapi.yaml"),
 		)
 		mux.HandleFunc(
 			"/ping",

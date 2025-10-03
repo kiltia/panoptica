@@ -8,22 +8,21 @@ import (
 	"resty.dev/v3"
 )
 
-type ScrapingMode int
+type HeadlessMode int
 
 const (
-	Unspecified ScrapingMode = iota
-	SimpleMode
-	HeadlessMode
-	SmartMode
+	ModeSimple HeadlessMode = iota
+	ModeHeadless
+	ModeSmart
 )
 
 // NOTE(nrydanov): this is a workaround for the period we do not use protobuf
 // directly.
-func (s *ScrapingMode) UnmarshalJSON(data []byte) error {
+func (s *HeadlessMode) UnmarshalJSON(data []byte) error {
 	// Сначала пробуем как число
 	var value int
 	if err := json.Unmarshal(data, &value); err == nil {
-		*s = ScrapingMode(value)
+		*s = HeadlessMode(value)
 		return nil
 	}
 
@@ -36,13 +35,11 @@ func (s *ScrapingMode) UnmarshalJSON(data []byte) error {
 	// Простой mapping для protobuf строк
 	switch str {
 	case "MODE_UNSPECIFIED":
-		*s = Unspecified
-	case "MODE_SIMPLE":
-		*s = SimpleMode
+		*s = ModeSimple
 	case "MODE_HEADLESS":
-		*s = HeadlessMode
+		*s = ModeHeadless
 	case "MODE_SMART":
-		*s = SmartMode
+		*s = ModeSmart
 	default:
 		return fmt.Errorf("unknown scraping mode: %s", str)
 	}
@@ -52,8 +49,7 @@ func (s *ScrapingMode) UnmarshalJSON(data []byte) error {
 type ScrapeRequest struct {
 	URL             string       `query:"url"               json:"url"               copier:"must,nopanic"`
 	Fields          []string     `query:"field"             json:"fields"            copier:"must,nopanic"`
-	Tag             string       `query:"tag"               json:"tag"               copier:"must,nopanic"`
-	Mode            ScrapingMode `query:"headless_mode"     json:"headless_mode"     copier:"must,nopanic"`
+	Mode            HeadlessMode `query:"headless_mode"     json:"headless_mode"     copier:"must,nopanic"`
 	SkipRobotsCheck bool         `query:"skip_robots_check" json:"skip_robots_check" copier:"must,nopanic"`
 	ForceRefresh    bool         `query:"force_refresh"     json:"force_refresh"     copier:"must,nopanic"`
 	ParseMarkdown   bool         `query:"parse_markdown"    json:"parse_markdown"    copier:"must,nopanic"`

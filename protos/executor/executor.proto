@@ -1,13 +1,13 @@
 syntax = "proto3";
 
-package executor.v1;
+package executor;
 
-option go_package = "crawler/gen/protos/executor/v1";
+option go_package = "crawler/gen/protos/executor";
 
 import "google/protobuf/timestamp.proto";
 import "gnostic/openapi/v3/annotations.proto";
 import "protos/scraper/common.proto";
-import "protos/scraper/v1/scrape.proto";
+import "protos/scraper/scrape.proto";
 import "protos/executor/common.proto";
 import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
@@ -35,7 +35,7 @@ option (gnostic.openapi.v3.document) = {
 // to achieve the desired result.
 service ExecutorService {
   // This endpoint proxies incoming request to the Web Scraper, collects data and return response.
-  rpc Parse(ExecutorRequest) returns (scraper.v1.ScrapeResponse) {
+  rpc Parse(ExecutorRequest) returns (scraper.ScrapeResponse) {
     option (google.api.http) = {
       get: "/parse"
     };
@@ -96,7 +96,7 @@ message ExecutorRequest {
   // Orb Web Scraper includes headless browser to solve this problem.
   // However, headless browser consumes a lot of resource and much slower in general,
   // so there's also smart mode, which is expected to use headless browser only when it's really needed.
-  optional scraper.ScrapingMode mode = 4 [json_name = "headless_mode"];
+  optional scraper.HeadlessMode mode = 4 [json_name = "headless_mode"];
   // Scraper skips robots.txt check if specified
   optional bool skip_robots_check = 5 [json_name = "skip_robots_check"];
   // If cache is enabled, this flag will force scraper to ignore cache
@@ -154,7 +154,7 @@ message WebVerifierRequest {
   // Orb Web Scraper includes headless browser to solve this problem.
   // However, headless browser consumes a lot of resource and much slower in general,
   // so there's also smart mode, which is expected to use headless browser only when it's really needed.
-  optional scraper.ScrapingMode mode = 4 [json_name = "headless_mode"];
+  optional scraper.HeadlessMode mode = 4 [json_name = "headless_mode"];
   // Scraper skips robots.txt check if specified
   optional bool skip_robots_check = 5 [json_name = "skip_robots_check"];
   // If cache is enabled, this flag will force scraper to ignore cache
@@ -220,7 +220,7 @@ message LLMRequest {
   // Orb Web Scraper includes headless browser to solve this problem.
   // However, headless browser consumes a lot of resource and much slower in general,
   // so there's also smart mode, which is expected to use headless browser only when it's really needed.
-  optional scraper.ScrapingMode mode = 4 [json_name = "headless_mode"];
+  optional scraper.HeadlessMode mode = 4 [json_name = "headless_mode"];
   // Scraper skips robots.txt check if specified
   optional bool skip_robots_check = 5 [json_name = "skip_robots_check"];
   // If cache is enabled, this flag will force scraper to ignore cache
@@ -259,14 +259,14 @@ message LLMRequest {
 }
 
 message MapReduceResponse {
-  repeated scraper.v1.ScrapeResponse responses = 1;
+  repeated scraper.ScrapeResponse responses = 1;
   scraper.CrawlerError error = 2;
   // Debug info structure currently is not guaranteed to be stable, do not rely on it.
   google.protobuf.Any debug_info = 3 [json_name = "debug_info"];
 }
 
 message LLMResponse {
-  repeated scraper.v1.ScrapeResponse responses = 1 [json_name = "responses"];
+  repeated scraper.ScrapeResponse responses = 1 [json_name = "responses"];
   scraper.CrawlerError error = 2 [json_name = "error"];
   google.protobuf.Any debug_info = 3 [json_name = "debug_info"];
 }

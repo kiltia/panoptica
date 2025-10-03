@@ -21,7 +21,7 @@ type TraversedPages = map[urls.RawURL]scraper.ScrapeResponse
 type BaseScraperFilter struct {
 	bloomFilter    *bloom.BloomFilter
 	robots         robotstxt.RobotsData
-	strategy       scraper.ScrapingMode
+	strategy       scraper.HeadlessMode
 	mainPageURL    *url.URL
 	debugInfo      map[debug.DebugKey]any
 	debugCollector DebugCollector
@@ -29,7 +29,7 @@ type BaseScraperFilter struct {
 
 func NewBaseScraperFilter(
 	robots robotstxt.RobotsData,
-	strategy scraper.ScrapingMode,
+	strategy scraper.HeadlessMode,
 	debugCollector DebugCollector,
 ) BaseScraperFilter {
 	bloomFilter := bloom.NewWithEstimates(100000, 0.01)
@@ -134,7 +134,7 @@ func (f *BaseScraperFilter) filter(
 func checkRobotsTxt(
 	robotsData robotstxt.RobotsData,
 	requestURL string,
-	headlessStrategy scraper.ScrapingMode,
+	headlessStrategy scraper.HeadlessMode,
 ) (bool, error) {
 	var path string
 	link, err := urls.ParseRawURL(requestURL)
@@ -148,11 +148,11 @@ func checkRobotsTxt(
 	headlessAllowed := headlessGroup == nil || headlessGroup.Test(path)
 	simpleAllowed := simpleGroup == nil || simpleGroup.Test(path)
 	switch headlessStrategy {
-	case scraper.SmartMode:
+	case scraper.ModeSmart:
 		return simpleAllowed && headlessAllowed, nil
-	case scraper.HeadlessMode:
+	case scraper.ModeHeadless:
 		return headlessAllowed, nil
-	case scraper.SimpleMode:
+	case scraper.ModeSimple:
 		return simpleAllowed, nil
 	default:
 		panic(fmt.Errorf("unexpected headless strategy: %d", headlessStrategy))

@@ -7,7 +7,7 @@ option go_package = "crawler/gen/protos/executor";
 import "google/protobuf/timestamp.proto";
 import "gnostic/openapi/v3/annotations.proto";
 import "protos/scraper/common.proto";
-import "protos/scraper/v1/scrape.proto";
+import "protos/scraper/scrape.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/any.proto";
 

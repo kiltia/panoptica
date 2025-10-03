@@ -7,18 +7,16 @@ option go_package = "crawler/gen/protos/scraper";
 import "google/protobuf/timestamp.proto";
 import "gnostic/openapi/v3/annotations.proto";
 
-enum ScrapingMode {
+enum HeadlessMode {
   MODE_UNSPECIFIED = 0;
-  MODE_SIMPLE = 1;
-  MODE_HEADLESS = 2;
-  MODE_SMART = 3;
+  MODE_HEADLESS = 1;
+  MODE_SMART = 2;
 }
 
 enum HeadlessBrowser {
-  unspecified = 0;
-  false = 1;
-  true = 2;
-  smart = 3;
+  false = 0;
+  true = 1;
+  smart = 2;
 }
 
 message ScrapedURL {

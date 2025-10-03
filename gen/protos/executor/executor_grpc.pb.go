@@ -2,13 +2,13 @@
 // versions:
 // - protoc-gen-go-grpc v1.5.1
 // - protoc             (unknown)
-// source: protos/executor/v1/executor.proto
+// source: protos/executor/executor.proto
 
-package v1
+package executor
 
 import (
 	context "context"
-	v1 "crawler/gen/protos/scraper/v1"
+	scraper "crawler/gen/protos/scraper"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -20,9 +20,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ExecutorService_Parse_FullMethodName     = "/executor.v1.ExecutorService/Parse"
-	ExecutorService_ScrapeWV_FullMethodName  = "/executor.v1.ExecutorService/ScrapeWV"
-	ExecutorService_ScrapeLLM_FullMethodName = "/executor.v1.ExecutorService/ScrapeLLM"
+	ExecutorService_Parse_FullMethodName     = "/executor.ExecutorService/Parse"
+	ExecutorService_ScrapeWV_FullMethodName  = "/executor.ExecutorService/ScrapeWV"
+	ExecutorService_ScrapeLLM_FullMethodName = "/executor.ExecutorService/ScrapeLLM"
 )
 
 // ExecutorServiceClient is the client API for ExecutorService service.
@@ -33,7 +33,7 @@ const (
 // to achieve the desired result.
 type ExecutorServiceClient interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
-	Parse(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*v1.ScrapeResponse, error)
+	Parse(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error)
 	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(ctx context.Context, in *WebVerifierRequest, opts ...grpc.CallOption) (*MapReduceResponse, error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
@@ -49,9 +49,9 @@ func NewExecutorServiceClient(cc grpc.ClientConnInterface) ExecutorServiceClient
 	return &executorServiceClient{cc}
 }
 
-func (c *executorServiceClient) Parse(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*v1.ScrapeResponse, error) {
+func (c *executorServiceClient) Parse(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(v1.ScrapeResponse)
+	out := new(scraper.ScrapeResponse)
 	err := c.cc.Invoke(ctx, ExecutorService_Parse_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -87,7 +87,7 @@ func (c *executorServiceClient) ScrapeLLM(ctx context.Context, in *LLMRequest, o
 // to achieve the desired result.
 type ExecutorServiceServer interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
-	Parse(context.Context, *ExecutorRequest) (*v1.ScrapeResponse, error)
+	Parse(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error)
 	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(context.Context, *WebVerifierRequest) (*MapReduceResponse, error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
@@ -102,7 +102,7 @@ type ExecutorServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedExecutorServiceServer struct{}
 
-func (UnimplementedExecutorServiceServer) Parse(context.Context, *ExecutorRequest) (*v1.ScrapeResponse, error) {
+func (UnimplementedExecutorServiceServer) Parse(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Parse not implemented")
 }
 func (UnimplementedExecutorServiceServer) ScrapeWV(context.Context, *WebVerifierRequest) (*MapReduceResponse, error) {
@@ -189,7 +189,7 @@ func _ExecutorService_ScrapeLLM_Handler(srv interface{}, ctx context.Context, de
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var ExecutorService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "executor.v1.ExecutorService",
+	ServiceName: "executor.ExecutorService",
 	HandlerType: (*ExecutorServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -206,5 +206,5 @@ var ExecutorService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "protos/executor/v1/executor.proto",
+	Metadata: "protos/executor/executor.proto",
 }

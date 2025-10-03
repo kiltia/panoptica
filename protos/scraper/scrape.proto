@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package scraper.v1;
+package scraper;
 
-option go_package = "crawler/gen/protos/scraper/v1";
+option go_package = "crawler/gen/protos/scraper";
 
 import "gnostic/openapi/v3/annotations.proto";
 import "google/api/annotations.proto";
@@ -76,23 +76,28 @@ message ScrapeRequest {
   // If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
   //
   string url = 1 [(buf.validate.field).string.min_len = 1, json_name = "url"];
-  // Only for backward compatibility with the Contact Extractor
-  optional string tag = 3 [json_name = "tag", deprecated = true];
   // Alias for headless_mode. For backward compatibility only.
-  optional scraper.HeadlessBrowser headless_browser = 4 [json_name = "headless_browser", deprecated = true];
+  scraper.HeadlessBrowser headless_browser = 2 [json_name = "headless_browser", deprecated = true];
   // Scraper skips robots.txt check if specified
-  optional bool skip_robots_check = 5 [json_name = "skip_robots_check"];
+  bool skip_robots_check = 3 [json_name = "skip_robots_check"];
   // If cache is enabled, this flag will force scraper to ignore cache
-  optional bool force_refresh = 6 [json_name = "force_refresh"];
+  bool force_refresh = 4 [json_name = "force_refresh"];
   // If true, Scraper will return HTML converted to Markdown
-  optional bool parse_markdown = 7 [json_name = "parse_markdown"];
+  bool parse_markdown = 5 [json_name = "parse_markdown"];
   // If true, Scraper will parse and return emails
-  optional bool parse_emails = 8 [json_name = "parse_emails"];
+  bool parse_emails = 6 [json_name = "parse_emails"];
   // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-  optional int32 debug_sleep = 9 [json_name = "debug_sleep"];
-
+  optional int32 debug_sleep = 7 [json_name = "debug_sleep"];
+  // Deprecated: currently it's no-op and present only to keep backward compatibility
+  optional string api_key = 8 [json_name = "api_key", deprecated = true];
+  // Returns only specified fields from response.
+  //
+  // Note: currently it's no-op.
+  repeated string field = 9 [json_name = "field"];
+  // Allow to track service name for future research. Currently it's no-op.
+  optional string service = 10 [json_name = "service"];
   // Mode overview:
-  // - *simple*: uses only HTTP GET request
+  // - *unspecified*: if unspecified, simple HTTP GET request logic is used
   // - *headless*: use headless browser to render page
   // - *smart*: use headless browser only when it's really needed
   //
@@ -103,13 +108,5 @@ message ScrapeRequest {
   // Orb Web Scraper includes headless browser to solve this problem.
   // However, headless browser consumes a lot of resource and much slower in general,
   // so there's also smart mode, which is expected to use headless browser only when it's really needed.
-  optional scraper.ScrapingMode mode = 10 [json_name = "headless_mode"];
-  // Deprecated: currently it's no-op and present only to keep backward compatibility
-  optional string api_key = 11 [json_name = "api_key", deprecated = true];
-  // Returns only specified fields from response.
-  //
-  // Note: currently it's no-op.
-  repeated string field = 12 [json_name = "field"];
-  // Allow to track service name for future research. Currently it's no-op.
-  optional string service = 13 [json_name = "service"];
+  scraper.HeadlessMode headless_mode = 11 [json_name = "headless_mode"];
 }

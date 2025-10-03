@@ -9,7 +9,6 @@ package executor
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	scraper "crawler/gen/protos/scraper"
-	_ "crawler/gen/protos/scraper/v1"
 	_ "github.com/google/gnostic/openapiv3"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -350,7 +349,7 @@ var File_protos_executor_common_proto protoreflect.FileDescriptor
 
 const file_protos_executor_common_proto_rawDesc = "" +
 	"\n" +
-	"\x1cprotos/executor/common.proto\x12\bexecutor\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bprotos/scraper/common.proto\x1a\x1eprotos/scraper/v1/scrape.proto\x1a\x1bbuf/validate/validate.proto\x1a\x19google/protobuf/any.proto\"\xab\x01\n" +
+	"\x1cprotos/executor/common.proto\x12\bexecutor\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bprotos/scraper/common.proto\x1a\x1bprotos/scraper/scrape.proto\x1a\x1bbuf/validate/validate.proto\x1a\x19google/protobuf/any.proto\"\xab\x01\n" +
 	"\n" +
 	"TaskResult\x12\x1e\n" +
 	"\n" +

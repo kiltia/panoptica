@@ -8,16 +8,14 @@ components:
       type: string
       title: HeadlessBrowser
       enum:
-        - unspecified
         - "false"
         - "true"
         - smart
-    scraper.ScrapingMode:
+    scraper.HeadlessMode:
       type: string
-      title: ScrapingMode
+      title: HeadlessMode
       enum:
         - MODE_UNSPECIFIED
-        - MODE_SIMPLE
         - MODE_HEADLESS
         - MODE_SMART
     google.protobuf.Timestamp:

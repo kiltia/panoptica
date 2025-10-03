@@ -9,7 +9,7 @@ import (
 	_ "net/http/pprof"
 	"sync"
 
-	"crawler/gen/protos/scraper/v1/v1connect"
+	apiconnect "crawler/gen/protos/scraper/scraperconnect"
 	"crawler/internal/scraper"
 	"crawler/internal/scraper/config"
 	pubconfig "crawler/pkg/config"
@@ -65,7 +65,7 @@ func main() {
 			},
 			protojson.UnmarshalOptions{},
 		)
-		path, handler := v1connect.NewScraperServiceHandler(
+		path, handler := apiconnect.NewScraperServiceHandler(
 			grpc,
 			connect.WithInterceptors(interceptor),
 			opt,
@@ -77,21 +77,20 @@ func main() {
 		if err != nil {
 			zap.S().Fatalw("starting vanguard", "error", err)
 		}
-		mux.Handle("/", transcoder)
 		mux.HandleFunc(
-			"/v1/openapi.yaml",
+			"/openapi.yaml",
 			func(w http.ResponseWriter, r *http.Request) {
 				http.ServeFile(
 					w,
 					r,
-					"gen/protos/scraper/v1/scrape.openapi.yaml",
+					"gen/protos/scraper/scrape.openapi.yaml",
 				)
 			},
 		)
 
 		mux.HandleFunc(
-			"/v1/docs",
-			openapi.ScalarHandler("/v1/openapi.yaml"),
+			"/docs",
+			openapi.ScalarHandler("/openapi.yaml"),
 		)
 		mux.HandleFunc(
 			"/ping",
@@ -99,6 +98,7 @@ func main() {
 				w.WriteHeader(http.StatusOK)
 			},
 		)
+		mux.Handle("/", transcoder)
 		// As there's no others handlers on DefaultServeMux except pprof,
 		// we can use it to serve pprof handlers.
 		mux.HandleFunc(
