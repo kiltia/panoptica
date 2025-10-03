@@ -13,7 +13,7 @@ func TestIntoRestyRequest(t *testing.T) {
 		URL:             "https://google.com",
 		Fields:          []string{"title", "description"},
 		Tag:             "test",
-		Mode:            HeadlessMode,
+		Mode:            ModeHeadless,
 		SkipRobotsCheck: true,
 		ForceRefresh:    true,
 		ParseMarkdown:   true,

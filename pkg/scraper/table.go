@@ -8,7 +8,7 @@ import (
 type TableRequest struct {
 	URL              string       `query:"url"               json:"url"                        validate:"required"`
 	ForceRefresh     bool         `query:"force_refresh"     json:"force_refresh,omitzero"                                                description:"Force refresh cached data"`
-	HeadlessStrategy ScrapingMode `query:"headless_browser"  json:"headless_browser,omitzero"  validate:"omitzero,oneof=false true smart" description:"Headless browser mode"                                                                                    enums:"false,true,smart" default:"false"`
+	HeadlessStrategy HeadlessMode `query:"headless_browser"  json:"headless_browser,omitzero"  validate:"omitzero,oneof=false true smart" description:"Headless browser mode"                                                                                    enums:"false,true,smart" default:"false"`
 	SkipRobotsCheck  bool         `query:"skip_robots_check" json:"skip_robots_check,omitzero"                                            description:"Force skip robots.txt check"`
 	ClassNames       []string     `query:"class"             json:"class,omitempty"                                                       description:"HTML class names to match found &lt;table&gt; elements against. Matches all class names if none supplied"`
 	UnwrapLinks      bool         `query:"unwrap_links"      json:"unwrap_links,omitzero"                                                 description:"Unwrap links from &lt;a&gt; and similar elements, or just extract their text"`

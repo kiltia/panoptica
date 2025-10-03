@@ -7,7 +7,7 @@ type ParseOptions struct {
 
 type FetchOptions struct {
 	URL                   string
-	Strat                 ScrapingMode
+	Strat                 HeadlessMode
 	HeadlessRandomPercent int
 	ForceRefresh          bool
 	SkipRobotsCheck       bool

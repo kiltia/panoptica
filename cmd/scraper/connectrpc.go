@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	scraperv1 "crawler/gen/protos/scraper/v1"
+	scraperv1 "crawler/gen/protos/scraper"
 	"crawler/internal/scraper"
 	pkgscraper "crawler/pkg/scraper"
 
@@ -27,11 +27,11 @@ func (s *GrpcService) Parse(
 
 	requestCopy := in
 
-	if r.Msg.Mode == nil {
-		if r.Msg.HeadlessBrowser == nil {
-			in.Mode = pkgscraper.Unspecified
+	if r.Msg.HeadlessMode == 0 {
+		if r.Msg.HeadlessBrowser == 0 {
+			in.Mode = pkgscraper.ModeSimple
 		} else {
-			in.Mode = pkgscraper.ScrapingMode(*r.Msg.HeadlessBrowser)
+			in.Mode = pkgscraper.HeadlessMode(r.Msg.HeadlessBrowser)
 		}
 	}
 
