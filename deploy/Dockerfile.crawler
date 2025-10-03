@@ -23,3 +23,6 @@ WORKDIR /app
 
 COPY --from=builder /app/bin/ .
 COPY models /app/models
+COPY static /app/static
+COPY gen/protos/executor/v1/executor.openapi.yaml /app/gen/protos/executor/v1/executor.openapi.yaml
+COPY gen/protos/scraper/v1/scrape.openapi.yaml /app/gen/protos/scraper/v1/scrape.openapi.yaml
