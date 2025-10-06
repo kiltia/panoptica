@@ -42,7 +42,7 @@ require (
 	google.golang.org/genai v1.26.0
 	google.golang.org/genproto/googleapis/api v0.0.0-20250908214217-97024824d090
 	google.golang.org/grpc v1.75.1
-	google.golang.org/protobuf v1.36.9
+	google.golang.org/protobuf v1.36.10
 	resty.dev/v3 v3.0.0-beta.3
 )
 
