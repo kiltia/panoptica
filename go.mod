@@ -174,7 +174,7 @@ require (
 )
 
 require (
-	connectrpc.com/connect v1.18.1
+	connectrpc.com/connect v1.19.0
 	connectrpc.com/validate v0.3.0
 	github.com/ClickHouse/clickhouse-go/v2 v2.40.3
 	github.com/JohannesKaufmann/html-to-markdown/v2 v2.4.0
