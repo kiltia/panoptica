@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	ExecutorService_Parse_FullMethodName     = "/executor.ExecutorService/Parse"
+	ExecutorService_Scrape_FullMethodName    = "/executor.ExecutorService/Scrape"
 	ExecutorService_ScrapeWV_FullMethodName  = "/executor.ExecutorService/ScrapeWV"
 	ExecutorService_ScrapeLLM_FullMethodName = "/executor.ExecutorService/ScrapeLLM"
 )
@@ -33,7 +34,8 @@ const (
 // to achieve the desired result.
 type ExecutorServiceClient interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
-	Parse(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error)
+	Parse(ctx context.Context, in *ParseExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error)
+	Scrape(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error)
 	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(ctx context.Context, in *WebVerifierRequest, opts ...grpc.CallOption) (*MapReduceResponse, error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
@@ -49,10 +51,20 @@ func NewExecutorServiceClient(cc grpc.ClientConnInterface) ExecutorServiceClient
 	return &executorServiceClient{cc}
 }
 
-func (c *executorServiceClient) Parse(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error) {
+func (c *executorServiceClient) Parse(ctx context.Context, in *ParseExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(scraper.ScrapeResponse)
 	err := c.cc.Invoke(ctx, ExecutorService_Parse_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *executorServiceClient) Scrape(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(scraper.ScrapeResponse)
+	err := c.cc.Invoke(ctx, ExecutorService_Scrape_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +99,8 @@ func (c *executorServiceClient) ScrapeLLM(ctx context.Context, in *LLMRequest, o
 // to achieve the desired result.
 type ExecutorServiceServer interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
-	Parse(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error)
+	Parse(context.Context, *ParseExecutorRequest) (*scraper.ScrapeResponse, error)
+	Scrape(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error)
 	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(context.Context, *WebVerifierRequest) (*MapReduceResponse, error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
@@ -102,8 +115,11 @@ type ExecutorServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedExecutorServiceServer struct{}
 
-func (UnimplementedExecutorServiceServer) Parse(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error) {
+func (UnimplementedExecutorServiceServer) Parse(context.Context, *ParseExecutorRequest) (*scraper.ScrapeResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Parse not implemented")
+}
+func (UnimplementedExecutorServiceServer) Scrape(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Scrape not implemented")
 }
 func (UnimplementedExecutorServiceServer) ScrapeWV(context.Context, *WebVerifierRequest) (*MapReduceResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ScrapeWV not implemented")
@@ -132,7 +148,7 @@ func RegisterExecutorServiceServer(s grpc.ServiceRegistrar, srv ExecutorServiceS
 }
 
 func _ExecutorService_Parse_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ExecutorRequest)
+	in := new(ParseExecutorRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -144,7 +160,25 @@ func _ExecutorService_Parse_Handler(srv interface{}, ctx context.Context, dec fu
 		FullMethod: ExecutorService_Parse_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).Parse(ctx, req.(*ExecutorRequest))
+		return srv.(ExecutorServiceServer).Parse(ctx, req.(*ParseExecutorRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ExecutorService_Scrape_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExecutorRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ExecutorServiceServer).Scrape(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ExecutorService_Scrape_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ExecutorServiceServer).Scrape(ctx, req.(*ExecutorRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -195,6 +229,10 @@ var ExecutorService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Parse",
 			Handler:    _ExecutorService_Parse_Handler,
+		},
+		{
+			MethodName: "Scrape",
+			Handler:    _ExecutorService_Scrape_Handler,
 		},
 		{
 			MethodName: "ScrapeWV",

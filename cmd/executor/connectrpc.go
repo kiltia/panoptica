@@ -80,7 +80,7 @@ func (s *GrpcService) ScrapeLLM(
 	}, nil
 }
 
-func (s *GrpcService) Parse(
+func (s *GrpcService) Scrape(
 	ctx context.Context,
 	r *connect.Request[executorapi.ExecutorRequest],
 ) (*connect.Response[scraperapi.ScrapeResponse], error) {
@@ -105,6 +105,52 @@ func (s *GrpcService) Parse(
 	result.Request = requestCopy
 
 	out := conv.ConvertScrapeResponseToProto(result, r.Msg.Request)
+
+	return &connect.Response[scraperapi.ScrapeResponse]{
+		Msg: out,
+	}, nil
+}
+
+func (s *GrpcService) Parse(
+	ctx context.Context,
+	r *connect.Request[executorapi.ParseExecutorRequest],
+) (*connect.Response[scraperapi.ScrapeResponse], error) {
+	otelzap.L().Ctx(ctx).Debug("Got new Parse request")
+
+	in := ConvertParseExecutorRequest(r.Msg)
+
+	requestCopy := in.ScrapeRequest
+
+	if r.Msg.HeadlessMode == 0 {
+		if r.Msg.HeadlessBrowser == 0 {
+			in.Mode = scraper.ModeSimple
+		} else {
+			in.Mode = scraper.HeadlessMode(r.Msg.HeadlessBrowser)
+		}
+	}
+
+	result, err := s.service.GetSingleRequest(ctx, &in.ExecutorRequest)
+	if err != nil {
+		return nil, err
+	}
+	result.Request = requestCopy
+
+	// Convert ParseExecutorRequest to a ScrapeRequest for proto conversion
+	req := &scraperapi.ScrapeRequest{
+		Url:             r.Msg.Url,
+		HeadlessBrowser: r.Msg.HeadlessBrowser,
+		SkipRobotsCheck: r.Msg.SkipRobotsCheck,
+		ForceRefresh:    r.Msg.ForceRefresh,
+		ParseMarkdown:   r.Msg.ParseMarkdown,
+		ParseEmails:     r.Msg.ParseEmails,
+		DebugSleep:      r.Msg.DebugSleep,
+		ApiKey:          r.Msg.ApiKey,
+		Field:           r.Msg.Field,
+		Service:         r.Msg.Service,
+		HeadlessMode:    r.Msg.HeadlessMode,
+	}
+
+	out := conv.ConvertScrapeResponseToProto(result, req)
 
 	return &connect.Response[scraperapi.ScrapeResponse]{
 		Msg: out,
@@ -155,28 +201,28 @@ func ConvertToLLMExecutorRequest(
 	if in.Options != nil {
 		req.LLMExecutionOptions = pkgexecutor.LLMExecutionOptions{
 			URLSelectionOptions: pkgexecutor.TaskOptions{
-				Prompt: in.Options.UrlSelectionOptions.Prompt,
+				Prompt: in.Options.UrlSelection.Prompt,
 				Config: func() []byte {
-					if in.Options.UrlSelectionOptions.Options != nil {
-						return in.Options.UrlSelectionOptions.Options.Value
+					if in.Options.UrlSelection.Options != nil {
+						return in.Options.UrlSelection.Options.Value
 					}
 					return nil
 				}(),
 			},
 			PageProcessingOptions: pkgexecutor.TaskOptions{
-				Prompt: in.Options.PageProcessingOptions.Prompt,
+				Prompt: in.Options.PageProcessing.Prompt,
 				Config: func() []byte {
-					if in.Options.PageProcessingOptions.Options != nil {
-						return in.Options.PageProcessingOptions.Options.Value
+					if in.Options.PageProcessing.Options != nil {
+						return in.Options.PageProcessing.Options.Value
 					}
 					return nil
 				}(),
 			},
 			ResultProcessingOptions: pkgexecutor.TaskOptions{
-				Prompt: in.Options.ResultProcessingOptions.Prompt,
+				Prompt: in.Options.ResultProcessing.Prompt,
 				Config: func() []byte {
-					if in.Options.ResultProcessingOptions.Options != nil {
-						return in.Options.ResultProcessingOptions.Options.Value
+					if in.Options.ResultProcessing.Options != nil {
+						return in.Options.ResultProcessing.Options.Value
 					}
 					return nil
 				}(),
@@ -202,6 +248,38 @@ func ConvertToLLMExecutorRequest(
 	}
 
 	return req
+}
+
+func ConvertParseExecutorRequest(
+	in *executorapi.ParseExecutorRequest,
+) *pkgexecutor.BaseMapReduceRequest {
+	// Create a ScrapeRequest from ParseExecutorRequest fields
+	scrapeRequest := &scraperapi.ScrapeRequest{
+		Url:             in.Url,
+		HeadlessBrowser: in.HeadlessBrowser,
+		SkipRobotsCheck: in.SkipRobotsCheck,
+		ForceRefresh:    in.ForceRefresh,
+		ParseMarkdown:   in.ParseMarkdown,
+		ParseEmails:     in.ParseEmails,
+		DebugSleep:      in.DebugSleep,
+		ApiKey:          in.ApiKey,
+		Field:           in.Field,
+		Service:         in.Service,
+		HeadlessMode:    in.HeadlessMode,
+	}
+
+	return &pkgexecutor.BaseMapReduceRequest{
+		ExecutorRequest: pkgexecutor.ExecutorRequest{
+			ScrapeRequest:    conv.ConvertScrapeRequestFromProto(scrapeRequest),
+			EnableCrawlDelay: in.EnableCrawlDelay,
+			EnableDomainLock: in.EnableDomainLock,
+			Polite:           in.Polite,
+			Debug:            in.Debug,
+		},
+		MaxUsefulUrls: 0, // ParseExecutorRequest doesn't have these fields
+		Depth:         0,
+		StableURLs:    false,
+	}
 }
 
 // ConvertToExecutorRequest converts proto ExecutorRequest to service ExecutorRequest

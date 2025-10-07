@@ -29,6 +29,8 @@ func (s *ExecutorService) GetSingleRequest(
 ) (*pkgscraper.ScrapeResponse, error) {
 	otelzap.Ctx(c).Debug("Handling new parse request")
 
+	in.ExecutionMode = executor.ExecutionModeSingle
+
 	r, err := s.submitAndWait(c, in)
 	if err != nil {
 		return nil, err
@@ -49,7 +51,7 @@ func (s *ExecutorService) GetWebVerificationRequest(
 		Ctx(ctx).
 		Debugw("Handling new WV scrape request", "request", in)
 
-	in.ExecutionMode = executor.StrategyWV
+	in.ExecutionMode = executor.ExecutionModeWV
 
 	return s.submitAndWait(ctx, in)
 }
@@ -60,7 +62,7 @@ func (s *ExecutorService) PostLLMRequest(
 ) (*executor.ExecutorResponse, error) {
 	otelzap.Ctx(ctx).Debug("Handling new LLM scrape request")
 
-	in.ExecutionMode = executor.StrategyLLM
+	in.ExecutionMode = executor.ExecutionModeLLM
 
 	return s.submitAndWait(ctx, in)
 }
@@ -76,10 +78,6 @@ func (s *ExecutorService) submitAndWait(
 		baseRequest.EnableCrawlDelay = true
 		baseRequest.EnableDomainLock = true
 		baseRequest.SkipRobotsCheck = false
-	}
-
-	if baseRequest.Mode == pkgscraper.ModeSimple {
-		baseRequest.Mode = pkgscraper.ModeSimple
 	}
 
 	s.eventProcessor.Channels.IncomingRequests <- messaging.IncomingRequestEvent{

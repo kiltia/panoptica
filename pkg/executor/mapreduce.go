@@ -22,7 +22,7 @@ var _ Request = (*BaseMapReduceRequest)(nil)
 func (r *BaseMapReduceRequest) ConvertToSingleRequest() ExecutorRequest {
 	request := r.ExecutorRequest
 	// NOTE(nrydanov): Only single requests are supposed to be used for now
-	request.ExecutionMode = StrategySingle
+	request.ExecutionMode = ExecutionModeSingle
 	// NOTE(nrydanov): If request is proxied via Executor, then robots will
 	// be checked by him
 	request.SkipRobotsCheck = true

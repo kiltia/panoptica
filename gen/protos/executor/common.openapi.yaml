@@ -31,15 +31,15 @@ components:
       type: object
       properties:
         url_selection_options:
-          title: url_selection_options
+          title: url_selection
           description: Options for URL selection.
           $ref: '#/components/schemas/executor.TaskOptions'
         page_processing_options:
-          title: page_processing_options
+          title: page_processing
           description: Options for single page processing.
           $ref: '#/components/schemas/executor.TaskOptions'
         result_processing_options:
-          title: result_processing_options
+          title: result_processing
           description: Options for reducing results of page processing stage.
           $ref: '#/components/schemas/executor.TaskOptions'
         model:

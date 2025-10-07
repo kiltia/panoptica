@@ -36,6 +36,8 @@ const (
 const (
 	// ExecutorServiceParseProcedure is the fully-qualified name of the ExecutorService's Parse RPC.
 	ExecutorServiceParseProcedure = "/executor.ExecutorService/Parse"
+	// ExecutorServiceScrapeProcedure is the fully-qualified name of the ExecutorService's Scrape RPC.
+	ExecutorServiceScrapeProcedure = "/executor.ExecutorService/Scrape"
 	// ExecutorServiceScrapeWVProcedure is the fully-qualified name of the ExecutorService's ScrapeWV
 	// RPC.
 	ExecutorServiceScrapeWVProcedure = "/executor.ExecutorService/ScrapeWV"
@@ -47,7 +49,8 @@ const (
 // ExecutorServiceClient is a client for the executor.ExecutorService service.
 type ExecutorServiceClient interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
-	Parse(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
+	Parse(context.Context, *connect.Request[executor.ParseExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
+	Scrape(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
 	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(context.Context, *connect.Request[executor.WebVerifierRequest]) (*connect.Response[executor.MapReduceResponse], error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
@@ -66,10 +69,17 @@ func NewExecutorServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 	baseURL = strings.TrimRight(baseURL, "/")
 	executorServiceMethods := executor.File_protos_executor_executor_proto.Services().ByName("ExecutorService").Methods()
 	return &executorServiceClient{
-		parse: connect.NewClient[executor.ExecutorRequest, scraper.ScrapeResponse](
+		parse: connect.NewClient[executor.ParseExecutorRequest, scraper.ScrapeResponse](
 			httpClient,
 			baseURL+ExecutorServiceParseProcedure,
 			connect.WithSchema(executorServiceMethods.ByName("Parse")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		scrape: connect.NewClient[executor.ExecutorRequest, scraper.ScrapeResponse](
+			httpClient,
+			baseURL+ExecutorServiceScrapeProcedure,
+			connect.WithSchema(executorServiceMethods.ByName("Scrape")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
@@ -92,14 +102,20 @@ func NewExecutorServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // executorServiceClient implements ExecutorServiceClient.
 type executorServiceClient struct {
-	parse     *connect.Client[executor.ExecutorRequest, scraper.ScrapeResponse]
+	parse     *connect.Client[executor.ParseExecutorRequest, scraper.ScrapeResponse]
+	scrape    *connect.Client[executor.ExecutorRequest, scraper.ScrapeResponse]
 	scrapeWV  *connect.Client[executor.WebVerifierRequest, executor.MapReduceResponse]
 	scrapeLLM *connect.Client[executor.LLMRequest, executor.LLMResponse]
 }
 
 // Parse calls executor.ExecutorService.Parse.
-func (c *executorServiceClient) Parse(ctx context.Context, req *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error) {
+func (c *executorServiceClient) Parse(ctx context.Context, req *connect.Request[executor.ParseExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error) {
 	return c.parse.CallUnary(ctx, req)
+}
+
+// Scrape calls executor.ExecutorService.Scrape.
+func (c *executorServiceClient) Scrape(ctx context.Context, req *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error) {
+	return c.scrape.CallUnary(ctx, req)
 }
 
 // ScrapeWV calls executor.ExecutorService.ScrapeWV.
@@ -115,7 +131,8 @@ func (c *executorServiceClient) ScrapeLLM(ctx context.Context, req *connect.Requ
 // ExecutorServiceHandler is an implementation of the executor.ExecutorService service.
 type ExecutorServiceHandler interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
-	Parse(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
+	Parse(context.Context, *connect.Request[executor.ParseExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
+	Scrape(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
 	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(context.Context, *connect.Request[executor.WebVerifierRequest]) (*connect.Response[executor.MapReduceResponse], error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
@@ -137,6 +154,13 @@ func NewExecutorServiceHandler(svc ExecutorServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	executorServiceScrapeHandler := connect.NewUnaryHandler(
+		ExecutorServiceScrapeProcedure,
+		svc.Scrape,
+		connect.WithSchema(executorServiceMethods.ByName("Scrape")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	executorServiceScrapeWVHandler := connect.NewUnaryHandler(
 		ExecutorServiceScrapeWVProcedure,
 		svc.ScrapeWV,
@@ -155,6 +179,8 @@ func NewExecutorServiceHandler(svc ExecutorServiceHandler, opts ...connect.Handl
 		switch r.URL.Path {
 		case ExecutorServiceParseProcedure:
 			executorServiceParseHandler.ServeHTTP(w, r)
+		case ExecutorServiceScrapeProcedure:
+			executorServiceScrapeHandler.ServeHTTP(w, r)
 		case ExecutorServiceScrapeWVProcedure:
 			executorServiceScrapeWVHandler.ServeHTTP(w, r)
 		case ExecutorServiceScrapeLLMProcedure:
@@ -168,8 +194,12 @@ func NewExecutorServiceHandler(svc ExecutorServiceHandler, opts ...connect.Handl
 // UnimplementedExecutorServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedExecutorServiceHandler struct{}
 
-func (UnimplementedExecutorServiceHandler) Parse(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error) {
+func (UnimplementedExecutorServiceHandler) Parse(context.Context, *connect.Request[executor.ParseExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("executor.ExecutorService.Parse is not implemented"))
+}
+
+func (UnimplementedExecutorServiceHandler) Scrape(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("executor.ExecutorService.Scrape is not implemented"))
 }
 
 func (UnimplementedExecutorServiceHandler) ScrapeWV(context.Context, *connect.Request[executor.WebVerifierRequest]) (*connect.Response[executor.MapReduceResponse], error) {

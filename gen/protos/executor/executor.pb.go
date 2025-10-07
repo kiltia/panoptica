@@ -27,6 +27,206 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ParseExecutorRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Specifies which URL will be scrape. Note that Web Scraper will try
+	// to resolve this URL using all available options.
+	//
+	// *Details*
+	//
+	// Web Scraper uses following URL form:
+	// - scheme://www_prefix.domain/path
+	//
+	// If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+	//
+	// If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+	Url string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	// Alias for headless_mode. For backward compatibility only.
+	//
+	// Deprecated: Marked as deprecated in protos/executor/executor.proto.
+	HeadlessBrowser scraper.HeadlessBrowser `protobuf:"varint,2,opt,name=headless_browser,proto3,enum=scraper.HeadlessBrowser" json:"headless_browser,omitempty"`
+	// Scraper skips robots.txt check if specified
+	SkipRobotsCheck bool `protobuf:"varint,3,opt,name=skip_robots_check,proto3" json:"skip_robots_check,omitempty"`
+	// If cache is enabled, this flag will force scraper to ignore cache
+	ForceRefresh bool `protobuf:"varint,4,opt,name=force_refresh,proto3" json:"force_refresh,omitempty"`
+	// If true, Scraper will return HTML converted to Markdown
+	ParseMarkdown bool `protobuf:"varint,5,opt,name=parse_markdown,proto3" json:"parse_markdown,omitempty"`
+	// If true, Scraper will parse and return emails
+	ParseEmails bool `protobuf:"varint,6,opt,name=parse_emails,proto3" json:"parse_emails,omitempty"`
+	// Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+	DebugSleep int32 `protobuf:"varint,7,opt,name=debug_sleep,proto3" json:"debug_sleep,omitempty"`
+	// Deprecated: currently it's no-op and present only to keep backward compatibility
+	//
+	// Deprecated: Marked as deprecated in protos/executor/executor.proto.
+	ApiKey *string `protobuf:"bytes,8,opt,name=api_key,proto3,oneof" json:"api_key,omitempty"`
+	// Returns only specified fields from response.
+	//
+	// Note: currently it's no-op.
+	Field []string `protobuf:"bytes,9,rep,name=field,proto3" json:"field,omitempty"`
+	// Allow to track service name for future research. Currently it's no-op.
+	Service *string `protobuf:"bytes,10,opt,name=service,proto3,oneof" json:"service,omitempty"`
+	// Mode overview:
+	// - *unspecified*: if unspecified, simple HTTP GET request logic is used
+	// - *headless*: use headless browser to render page
+	// - *smart*: use headless browser only when it's really needed
+	//
+	// *Details*
+	//
+	// Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+	//
+	// Orb Web Scraper includes headless browser to solve this problem.
+	// However, headless browser consumes a lot of resource and much slower in general,
+	// so there's also smart mode, which is expected to use headless browser only when it's really needed.
+	HeadlessMode scraper.HeadlessMode `protobuf:"varint,11,opt,name=headless_mode,proto3,enum=scraper.HeadlessMode" json:"headless_mode,omitempty"`
+	Polite       bool                 `protobuf:"varint,12,opt,name=polite,proto3" json:"polite,omitempty"`
+	// Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+	EnableCrawlDelay bool `protobuf:"varint,13,opt,name=enable_crawl_delay,proto3" json:"enable_crawl_delay,omitempty"`
+	// This flag enables domain locking. If enabled, request is counted and, if there's any
+	// other active requests for the same domain, it will be blocked until the first request is finished.
+	EnableDomainLock bool `protobuf:"varint,14,opt,name=enable_domain_lock,proto3" json:"enable_domain_lock,omitempty"`
+	// This flag collects some debug information about URL selection.
+	Debug         bool `protobuf:"varint,15,opt,name=debug,proto3" json:"debug,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ParseExecutorRequest) Reset() {
+	*x = ParseExecutorRequest{}
+	mi := &file_protos_executor_executor_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ParseExecutorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ParseExecutorRequest) ProtoMessage() {}
+
+func (x *ParseExecutorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protos_executor_executor_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ParseExecutorRequest.ProtoReflect.Descriptor instead.
+func (*ParseExecutorRequest) Descriptor() ([]byte, []int) {
+	return file_protos_executor_executor_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ParseExecutorRequest) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+// Deprecated: Marked as deprecated in protos/executor/executor.proto.
+func (x *ParseExecutorRequest) GetHeadlessBrowser() scraper.HeadlessBrowser {
+	if x != nil {
+		return x.HeadlessBrowser
+	}
+	return scraper.HeadlessBrowser(0)
+}
+
+func (x *ParseExecutorRequest) GetSkipRobotsCheck() bool {
+	if x != nil {
+		return x.SkipRobotsCheck
+	}
+	return false
+}
+
+func (x *ParseExecutorRequest) GetForceRefresh() bool {
+	if x != nil {
+		return x.ForceRefresh
+	}
+	return false
+}
+
+func (x *ParseExecutorRequest) GetParseMarkdown() bool {
+	if x != nil {
+		return x.ParseMarkdown
+	}
+	return false
+}
+
+func (x *ParseExecutorRequest) GetParseEmails() bool {
+	if x != nil {
+		return x.ParseEmails
+	}
+	return false
+}
+
+func (x *ParseExecutorRequest) GetDebugSleep() int32 {
+	if x != nil {
+		return x.DebugSleep
+	}
+	return 0
+}
+
+// Deprecated: Marked as deprecated in protos/executor/executor.proto.
+func (x *ParseExecutorRequest) GetApiKey() string {
+	if x != nil && x.ApiKey != nil {
+		return *x.ApiKey
+	}
+	return ""
+}
+
+func (x *ParseExecutorRequest) GetField() []string {
+	if x != nil {
+		return x.Field
+	}
+	return nil
+}
+
+func (x *ParseExecutorRequest) GetService() string {
+	if x != nil && x.Service != nil {
+		return *x.Service
+	}
+	return ""
+}
+
+func (x *ParseExecutorRequest) GetHeadlessMode() scraper.HeadlessMode {
+	if x != nil {
+		return x.HeadlessMode
+	}
+	return scraper.HeadlessMode(0)
+}
+
+func (x *ParseExecutorRequest) GetPolite() bool {
+	if x != nil {
+		return x.Polite
+	}
+	return false
+}
+
+func (x *ParseExecutorRequest) GetEnableCrawlDelay() bool {
+	if x != nil {
+		return x.EnableCrawlDelay
+	}
+	return false
+}
+
+func (x *ParseExecutorRequest) GetEnableDomainLock() bool {
+	if x != nil {
+		return x.EnableDomainLock
+	}
+	return false
+}
+
+func (x *ParseExecutorRequest) GetDebug() bool {
+	if x != nil {
+		return x.Debug
+	}
+	return false
+}
+
 type ExecutorRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Request *scraper.ScrapeRequest `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
@@ -49,7 +249,7 @@ type ExecutorRequest struct {
 
 func (x *ExecutorRequest) Reset() {
 	*x = ExecutorRequest{}
-	mi := &file_protos_executor_executor_proto_msgTypes[0]
+	mi := &file_protos_executor_executor_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -61,7 +261,7 @@ func (x *ExecutorRequest) String() string {
 func (*ExecutorRequest) ProtoMessage() {}
 
 func (x *ExecutorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_executor_executor_proto_msgTypes[0]
+	mi := &file_protos_executor_executor_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -74,7 +274,7 @@ func (x *ExecutorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutorRequest.ProtoReflect.Descriptor instead.
 func (*ExecutorRequest) Descriptor() ([]byte, []int) {
-	return file_protos_executor_executor_proto_rawDescGZIP(), []int{0}
+	return file_protos_executor_executor_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ExecutorRequest) GetRequest() *scraper.ScrapeRequest {
@@ -140,7 +340,7 @@ type WebVerifierRequest struct {
 
 func (x *WebVerifierRequest) Reset() {
 	*x = WebVerifierRequest{}
-	mi := &file_protos_executor_executor_proto_msgTypes[1]
+	mi := &file_protos_executor_executor_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -152,7 +352,7 @@ func (x *WebVerifierRequest) String() string {
 func (*WebVerifierRequest) ProtoMessage() {}
 
 func (x *WebVerifierRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_executor_executor_proto_msgTypes[1]
+	mi := &file_protos_executor_executor_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -165,7 +365,7 @@ func (x *WebVerifierRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebVerifierRequest.ProtoReflect.Descriptor instead.
 func (*WebVerifierRequest) Descriptor() ([]byte, []int) {
-	return file_protos_executor_executor_proto_rawDescGZIP(), []int{1}
+	return file_protos_executor_executor_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *WebVerifierRequest) GetRequest() *scraper.ScrapeRequest {
@@ -251,7 +451,7 @@ type LLMRequest struct {
 
 func (x *LLMRequest) Reset() {
 	*x = LLMRequest{}
-	mi := &file_protos_executor_executor_proto_msgTypes[2]
+	mi := &file_protos_executor_executor_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -263,7 +463,7 @@ func (x *LLMRequest) String() string {
 func (*LLMRequest) ProtoMessage() {}
 
 func (x *LLMRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_executor_executor_proto_msgTypes[2]
+	mi := &file_protos_executor_executor_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -276,7 +476,7 @@ func (x *LLMRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LLMRequest.ProtoReflect.Descriptor instead.
 func (*LLMRequest) Descriptor() ([]byte, []int) {
-	return file_protos_executor_executor_proto_rawDescGZIP(), []int{2}
+	return file_protos_executor_executor_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *LLMRequest) GetRequest() *scraper.ScrapeRequest {
@@ -354,7 +554,7 @@ type MapReduceResponse struct {
 
 func (x *MapReduceResponse) Reset() {
 	*x = MapReduceResponse{}
-	mi := &file_protos_executor_executor_proto_msgTypes[3]
+	mi := &file_protos_executor_executor_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -366,7 +566,7 @@ func (x *MapReduceResponse) String() string {
 func (*MapReduceResponse) ProtoMessage() {}
 
 func (x *MapReduceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_executor_executor_proto_msgTypes[3]
+	mi := &file_protos_executor_executor_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -379,7 +579,7 @@ func (x *MapReduceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MapReduceResponse.ProtoReflect.Descriptor instead.
 func (*MapReduceResponse) Descriptor() ([]byte, []int) {
-	return file_protos_executor_executor_proto_rawDescGZIP(), []int{3}
+	return file_protos_executor_executor_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *MapReduceResponse) GetResponses() []*scraper.ScrapeResponse {
@@ -414,7 +614,7 @@ type LLMResponse struct {
 
 func (x *LLMResponse) Reset() {
 	*x = LLMResponse{}
-	mi := &file_protos_executor_executor_proto_msgTypes[4]
+	mi := &file_protos_executor_executor_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -426,7 +626,7 @@ func (x *LLMResponse) String() string {
 func (*LLMResponse) ProtoMessage() {}
 
 func (x *LLMResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_executor_executor_proto_msgTypes[4]
+	mi := &file_protos_executor_executor_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -439,7 +639,7 @@ func (x *LLMResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LLMResponse.ProtoReflect.Descriptor instead.
 func (*LLMResponse) Descriptor() ([]byte, []int) {
-	return file_protos_executor_executor_proto_rawDescGZIP(), []int{4}
+	return file_protos_executor_executor_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *LLMResponse) GetResponses() []*scraper.ScrapeResponse {
@@ -467,7 +667,28 @@ var File_protos_executor_executor_proto protoreflect.FileDescriptor
 
 const file_protos_executor_executor_proto_rawDesc = "" +
 	"\n" +
-	"\x1eprotos/executor/executor.proto\x12\bexecutor\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bprotos/scraper/common.proto\x1a\x1bprotos/scraper/scrape.proto\x1a\x1cprotos/executor/common.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/protobuf/any.proto\"\xd1\x01\n" +
+	"\x1eprotos/executor/executor.proto\x12\bexecutor\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bprotos/scraper/common.proto\x1a\x1bprotos/scraper/scrape.proto\x1a\x1cprotos/executor/common.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/protobuf/any.proto\"\xf8\x04\n" +
+	"\x14ParseExecutorRequest\x12\x19\n" +
+	"\x03url\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03url\x12H\n" +
+	"\x10headless_browser\x18\x02 \x01(\x0e2\x18.scraper.HeadlessBrowserB\x02\x18\x01R\x10headless_browser\x12,\n" +
+	"\x11skip_robots_check\x18\x03 \x01(\bR\x11skip_robots_check\x12$\n" +
+	"\rforce_refresh\x18\x04 \x01(\bR\rforce_refresh\x12&\n" +
+	"\x0eparse_markdown\x18\x05 \x01(\bR\x0eparse_markdown\x12\"\n" +
+	"\fparse_emails\x18\x06 \x01(\bR\fparse_emails\x12 \n" +
+	"\vdebug_sleep\x18\a \x01(\x05R\vdebug_sleep\x12!\n" +
+	"\aapi_key\x18\b \x01(\tB\x02\x18\x01H\x00R\aapi_key\x88\x01\x01\x12\x14\n" +
+	"\x05field\x18\t \x03(\tR\x05field\x12\x1d\n" +
+	"\aservice\x18\n" +
+	" \x01(\tH\x01R\aservice\x88\x01\x01\x12;\n" +
+	"\rheadless_mode\x18\v \x01(\x0e2\x15.scraper.HeadlessModeR\rheadless_mode\x12\x16\n" +
+	"\x06polite\x18\f \x01(\bR\x06polite\x12.\n" +
+	"\x12enable_crawl_delay\x18\r \x01(\bR\x12enable_crawl_delay\x12.\n" +
+	"\x12enable_domain_lock\x18\x0e \x01(\bR\x12enable_domain_lock\x12\x14\n" +
+	"\x05debug\x18\x0f \x01(\bR\x05debugB\n" +
+	"\n" +
+	"\b_api_keyB\n" +
+	"\n" +
+	"\b_service\"\xd1\x01\n" +
 	"\x0fExecutorRequest\x120\n" +
 	"\arequest\x18\x01 \x01(\v2\x16.scraper.ScrapeRequestR\arequest\x12\x16\n" +
 	"\x06polite\x18\x02 \x01(\bR\x06polite\x12.\n" +
@@ -505,9 +726,10 @@ const file_protos_executor_executor_proto_rawDesc = "" +
 	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x124\n" +
 	"\n" +
 	"debug_info\x18\x03 \x01(\v2\x14.google.protobuf.AnyR\n" +
-	"debug_info2\xcb\x02\n" +
-	"\x0fExecutorService\x12a\n" +
-	"\x05Parse\x12\x19.executor.ExecutorRequest\x1a\x17.scraper.ScrapeResponse\"$\xbaG\x10\x12\x0eSingle Request\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x90\x02\x01\x12t\n" +
+	"debug_info2\xb5\x03\n" +
+	"\x0fExecutorService\x12f\n" +
+	"\x05Parse\x12\x1e.executor.ParseExecutorRequest\x1a\x17.scraper.ScrapeResponse\"$\xbaG\x10\x12\x0eSingle Request\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x90\x02\x01\x12c\n" +
+	"\x06Scrape\x12\x19.executor.ExecutorRequest\x1a\x17.scraper.ScrapeResponse\"%\xbaG\x10\x12\x0eSingle Request\x82\xd3\xe4\x93\x02\t\x12\a/scrape\x90\x02\x01\x12t\n" +
 	"\bScrapeWV\x12\x1c.executor.WebVerifierRequest\x1a\x1b.executor.MapReduceResponse\"-\xbaG\x16\x12\x14Web Verifier Request\x82\xd3\xe4\x93\x02\v\x12\t/parse-wv\x90\x02\x01\x12_\n" +
 	"\tScrapeLLM\x12\x14.executor.LLMRequest\x1a\x15.executor.LLMResponse\"%\xbaG\r\x12\vLLM Request\x82\xd3\xe4\x93\x02\f\"\n" +
 	"/parse-llm\x90\x02\x01B\xf7\x01\xbaGz\x12\x1a\n" +
@@ -528,41 +750,48 @@ func file_protos_executor_executor_proto_rawDescGZIP() []byte {
 	return file_protos_executor_executor_proto_rawDescData
 }
 
-var file_protos_executor_executor_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_protos_executor_executor_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_protos_executor_executor_proto_goTypes = []any{
-	(*ExecutorRequest)(nil),        // 0: executor.ExecutorRequest
-	(*WebVerifierRequest)(nil),     // 1: executor.WebVerifierRequest
-	(*LLMRequest)(nil),             // 2: executor.LLMRequest
-	(*MapReduceResponse)(nil),      // 3: executor.MapReduceResponse
-	(*LLMResponse)(nil),            // 4: executor.LLMResponse
-	(*scraper.ScrapeRequest)(nil),  // 5: scraper.ScrapeRequest
-	(*LLMExecutionOptions)(nil),    // 6: executor.LLMExecutionOptions
-	(*scraper.ScrapeResponse)(nil), // 7: scraper.ScrapeResponse
-	(*scraper.CrawlerError)(nil),   // 8: scraper.CrawlerError
-	(*anypb.Any)(nil),              // 9: google.protobuf.Any
+	(*ParseExecutorRequest)(nil),   // 0: executor.ParseExecutorRequest
+	(*ExecutorRequest)(nil),        // 1: executor.ExecutorRequest
+	(*WebVerifierRequest)(nil),     // 2: executor.WebVerifierRequest
+	(*LLMRequest)(nil),             // 3: executor.LLMRequest
+	(*MapReduceResponse)(nil),      // 4: executor.MapReduceResponse
+	(*LLMResponse)(nil),            // 5: executor.LLMResponse
+	(scraper.HeadlessBrowser)(0),   // 6: scraper.HeadlessBrowser
+	(scraper.HeadlessMode)(0),      // 7: scraper.HeadlessMode
+	(*scraper.ScrapeRequest)(nil),  // 8: scraper.ScrapeRequest
+	(*LLMExecutionOptions)(nil),    // 9: executor.LLMExecutionOptions
+	(*scraper.ScrapeResponse)(nil), // 10: scraper.ScrapeResponse
+	(*scraper.CrawlerError)(nil),   // 11: scraper.CrawlerError
+	(*anypb.Any)(nil),              // 12: google.protobuf.Any
 }
 var file_protos_executor_executor_proto_depIdxs = []int32{
-	5,  // 0: executor.ExecutorRequest.request:type_name -> scraper.ScrapeRequest
-	5,  // 1: executor.WebVerifierRequest.request:type_name -> scraper.ScrapeRequest
-	5,  // 2: executor.LLMRequest.request:type_name -> scraper.ScrapeRequest
-	6,  // 3: executor.LLMRequest.options:type_name -> executor.LLMExecutionOptions
-	7,  // 4: executor.MapReduceResponse.responses:type_name -> scraper.ScrapeResponse
-	8,  // 5: executor.MapReduceResponse.error:type_name -> scraper.CrawlerError
-	9,  // 6: executor.MapReduceResponse.debug_info:type_name -> google.protobuf.Any
-	7,  // 7: executor.LLMResponse.responses:type_name -> scraper.ScrapeResponse
-	8,  // 8: executor.LLMResponse.error:type_name -> scraper.CrawlerError
-	9,  // 9: executor.LLMResponse.debug_info:type_name -> google.protobuf.Any
-	0,  // 10: executor.ExecutorService.Parse:input_type -> executor.ExecutorRequest
-	1,  // 11: executor.ExecutorService.ScrapeWV:input_type -> executor.WebVerifierRequest
-	2,  // 12: executor.ExecutorService.ScrapeLLM:input_type -> executor.LLMRequest
-	7,  // 13: executor.ExecutorService.Parse:output_type -> scraper.ScrapeResponse
-	3,  // 14: executor.ExecutorService.ScrapeWV:output_type -> executor.MapReduceResponse
-	4,  // 15: executor.ExecutorService.ScrapeLLM:output_type -> executor.LLMResponse
-	13, // [13:16] is the sub-list for method output_type
-	10, // [10:13] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	6,  // 0: executor.ParseExecutorRequest.headless_browser:type_name -> scraper.HeadlessBrowser
+	7,  // 1: executor.ParseExecutorRequest.headless_mode:type_name -> scraper.HeadlessMode
+	8,  // 2: executor.ExecutorRequest.request:type_name -> scraper.ScrapeRequest
+	8,  // 3: executor.WebVerifierRequest.request:type_name -> scraper.ScrapeRequest
+	8,  // 4: executor.LLMRequest.request:type_name -> scraper.ScrapeRequest
+	9,  // 5: executor.LLMRequest.options:type_name -> executor.LLMExecutionOptions
+	10, // 6: executor.MapReduceResponse.responses:type_name -> scraper.ScrapeResponse
+	11, // 7: executor.MapReduceResponse.error:type_name -> scraper.CrawlerError
+	12, // 8: executor.MapReduceResponse.debug_info:type_name -> google.protobuf.Any
+	10, // 9: executor.LLMResponse.responses:type_name -> scraper.ScrapeResponse
+	11, // 10: executor.LLMResponse.error:type_name -> scraper.CrawlerError
+	12, // 11: executor.LLMResponse.debug_info:type_name -> google.protobuf.Any
+	0,  // 12: executor.ExecutorService.Parse:input_type -> executor.ParseExecutorRequest
+	1,  // 13: executor.ExecutorService.Scrape:input_type -> executor.ExecutorRequest
+	2,  // 14: executor.ExecutorService.ScrapeWV:input_type -> executor.WebVerifierRequest
+	3,  // 15: executor.ExecutorService.ScrapeLLM:input_type -> executor.LLMRequest
+	10, // 16: executor.ExecutorService.Parse:output_type -> scraper.ScrapeResponse
+	10, // 17: executor.ExecutorService.Scrape:output_type -> scraper.ScrapeResponse
+	4,  // 18: executor.ExecutorService.ScrapeWV:output_type -> executor.MapReduceResponse
+	5,  // 19: executor.ExecutorService.ScrapeLLM:output_type -> executor.LLMResponse
+	16, // [16:20] is the sub-list for method output_type
+	12, // [12:16] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_protos_executor_executor_proto_init() }
@@ -571,13 +800,14 @@ func file_protos_executor_executor_proto_init() {
 		return
 	}
 	file_protos_executor_common_proto_init()
+	file_protos_executor_executor_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protos_executor_executor_proto_rawDesc), len(file_protos_executor_executor_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

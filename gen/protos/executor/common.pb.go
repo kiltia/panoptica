@@ -258,11 +258,11 @@ func (x *TaskOptions) GetOptions() *anypb.Any {
 type LLMExecutionOptions struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Options for URL selection.
-	UrlSelectionOptions *TaskOptions `protobuf:"bytes,1,opt,name=url_selection_options,proto3" json:"url_selection_options,omitempty"`
+	UrlSelection *TaskOptions `protobuf:"bytes,1,opt,name=url_selection,json=url_selection_options,proto3" json:"url_selection,omitempty"`
 	// Options for single page processing.
-	PageProcessingOptions *TaskOptions `protobuf:"bytes,2,opt,name=page_processing_options,proto3" json:"page_processing_options,omitempty"`
+	PageProcessing *TaskOptions `protobuf:"bytes,2,opt,name=page_processing,json=page_processing_options,proto3" json:"page_processing,omitempty"`
 	// Options for reducing results of page processing stage.
-	ResultProcessingOptions *TaskOptions `protobuf:"bytes,3,opt,name=result_processing_options,proto3" json:"result_processing_options,omitempty"`
+	ResultProcessing *TaskOptions `protobuf:"bytes,3,opt,name=result_processing,json=result_processing_options,proto3" json:"result_processing,omitempty"`
 	// Model name to use for LLM execution. Should be one of models supported by Gemini/Vertex API.
 	Model string `protobuf:"bytes,4,opt,name=model,proto3" json:"model,omitempty"`
 	// Grouping strategy for results of page processing stage.
@@ -303,23 +303,23 @@ func (*LLMExecutionOptions) Descriptor() ([]byte, []int) {
 	return file_protos_executor_common_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *LLMExecutionOptions) GetUrlSelectionOptions() *TaskOptions {
+func (x *LLMExecutionOptions) GetUrlSelection() *TaskOptions {
 	if x != nil {
-		return x.UrlSelectionOptions
+		return x.UrlSelection
 	}
 	return nil
 }
 
-func (x *LLMExecutionOptions) GetPageProcessingOptions() *TaskOptions {
+func (x *LLMExecutionOptions) GetPageProcessing() *TaskOptions {
 	if x != nil {
-		return x.PageProcessingOptions
+		return x.PageProcessing
 	}
 	return nil
 }
 
-func (x *LLMExecutionOptions) GetResultProcessingOptions() *TaskOptions {
+func (x *LLMExecutionOptions) GetResultProcessing() *TaskOptions {
 	if x != nil {
-		return x.ResultProcessingOptions
+		return x.ResultProcessing
 	}
 	return nil
 }
@@ -363,11 +363,11 @@ const file_protos_executor_common_proto_rawDesc = "" +
 	"\x0ereduced_result\x18\x02 \x01(\v2\x14.executor.TaskResultR\areduced\"U\n" +
 	"\vTaskOptions\x12\x16\n" +
 	"\x06prompt\x18\x01 \x01(\tR\x06prompt\x12.\n" +
-	"\aoptions\x18\x02 \x01(\v2\x14.google.protobuf.AnyR\aoptions\"\x9c\x03\n" +
-	"\x13LLMExecutionOptions\x12K\n" +
-	"\x15url_selection_options\x18\x01 \x01(\v2\x15.executor.TaskOptionsR\x15url_selection_options\x12O\n" +
-	"\x17page_processing_options\x18\x02 \x01(\v2\x15.executor.TaskOptionsR\x17page_processing_options\x12S\n" +
-	"\x19result_processing_options\x18\x03 \x01(\v2\x15.executor.TaskOptionsR\x19result_processing_options\x12\x14\n" +
+	"\aoptions\x18\x02 \x01(\v2\x14.google.protobuf.AnyR\aoptions\"\x84\x03\n" +
+	"\x13LLMExecutionOptions\x12C\n" +
+	"\rurl_selection\x18\x01 \x01(\v2\x15.executor.TaskOptionsR\x15url_selection_options\x12G\n" +
+	"\x0fpage_processing\x18\x02 \x01(\v2\x15.executor.TaskOptionsR\x17page_processing_options\x12K\n" +
+	"\x11result_processing\x18\x03 \x01(\v2\x15.executor.TaskOptionsR\x19result_processing_options\x12\x14\n" +
 	"\x05model\x18\x04 \x01(\tR\x05model\x12H\n" +
 	"\x11grouping_strategy\x18\x05 \x01(\x0e2\x1a.executor.GroupingStrategyR\x11grouping_strategy\x12#\n" +
 	"\n" +
@@ -408,9 +408,9 @@ var file_protos_executor_common_proto_depIdxs = []int32{
 	1, // 2: executor.ExecutionResult.results:type_name -> executor.TaskResult
 	1, // 3: executor.ExecutionResult.reduced_result:type_name -> executor.TaskResult
 	5, // 4: executor.TaskOptions.options:type_name -> google.protobuf.Any
-	3, // 5: executor.LLMExecutionOptions.url_selection_options:type_name -> executor.TaskOptions
-	3, // 6: executor.LLMExecutionOptions.page_processing_options:type_name -> executor.TaskOptions
-	3, // 7: executor.LLMExecutionOptions.result_processing_options:type_name -> executor.TaskOptions
+	3, // 5: executor.LLMExecutionOptions.url_selection:type_name -> executor.TaskOptions
+	3, // 6: executor.LLMExecutionOptions.page_processing:type_name -> executor.TaskOptions
+	3, // 7: executor.LLMExecutionOptions.result_processing:type_name -> executor.TaskOptions
 	0, // 8: executor.LLMExecutionOptions.grouping_strategy:type_name -> executor.GroupingStrategy
 	9, // [9:9] is the sub-list for method output_type
 	9, // [9:9] is the sub-list for method input_type

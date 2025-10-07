@@ -16,6 +16,191 @@ paths:
       description: This endpoint proxies incoming request to the Web Scraper, collects data and return response.
       operationId: executor.ExecutorService.Parse
       parameters:
+        - name: url
+          in: query
+          description: |-
+            Specifies which URL will be scrape. Note that Web Scraper will try
+             to resolve this URL using all available options.
+
+             *Details*
+
+             Web Scraper uses following URL form:
+             - scheme://www_prefix.domain/path
+
+             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+          schema:
+            type: string
+            title: url
+            minLength: 1
+            description: |-
+              Specifies which URL will be scrape. Note that Web Scraper will try
+               to resolve this URL using all available options.
+
+               *Details*
+
+               Web Scraper uses following URL form:
+               - scheme://www_prefix.domain/path
+
+               If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+               If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+        - name: headless_browser
+          in: query
+          description: Alias for headless_mode. For backward compatibility only.
+          schema:
+            title: headless_browser
+            description: Alias for headless_mode. For backward compatibility only.
+            deprecated: true
+            $ref: '#/components/schemas/scraper.HeadlessBrowser'
+        - name: skip_robots_check
+          in: query
+          description: Scraper skips robots.txt check if specified
+          schema:
+            type: boolean
+            title: skip_robots_check
+            description: Scraper skips robots.txt check if specified
+        - name: force_refresh
+          in: query
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          schema:
+            type: boolean
+            title: force_refresh
+            description: If cache is enabled, this flag will force scraper to ignore cache
+        - name: parse_markdown
+          in: query
+          description: If true, Scraper will return HTML converted to Markdown
+          schema:
+            type: boolean
+            title: parse_markdown
+            description: If true, Scraper will return HTML converted to Markdown
+        - name: parse_emails
+          in: query
+          description: If true, Scraper will parse and return emails
+          schema:
+            type: boolean
+            title: parse_emails
+            description: If true, Scraper will parse and return emails
+        - name: debug_sleep
+          in: query
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          schema:
+            type: integer
+            title: debug_sleep
+            format: int32
+            description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+        - name: api_key
+          in: query
+          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+          schema:
+            type: string
+            title: api_key
+            description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+            deprecated: true
+        - name: field
+          in: query
+          description: |-
+            Returns only specified fields from response.
+
+             Note: currently it's no-op.
+          schema:
+            type: array
+            items:
+              type: string
+            title: field
+            description: |-
+              Returns only specified fields from response.
+
+               Note: currently it's no-op.
+        - name: service
+          in: query
+          description: Allow to track service name for future research. Currently it's no-op.
+          schema:
+            type: string
+            title: service
+            description: Allow to track service name for future research. Currently it's no-op.
+        - name: headless_mode
+          in: query
+          description: |-
+            Mode overview:
+             - *unspecified*: if unspecified, simple HTTP GET request logic is used
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          schema:
+            title: headless_mode
+            description: |-
+              Mode overview:
+               - *unspecified*: if unspecified, simple HTTP GET request logic is used
+               - *headless*: use headless browser to render page
+               - *smart*: use headless browser only when it's really needed
+
+               *Details*
+
+               Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+               Orb Web Scraper includes headless browser to solve this problem.
+               However, headless browser consumes a lot of resource and much slower in general,
+               so there's also smart mode, which is expected to use headless browser only when it's really needed.
+            $ref: '#/components/schemas/scraper.HeadlessMode'
+        - name: polite
+          in: query
+          schema:
+            type: boolean
+            title: polite
+        - name: enable_crawl_delay
+          in: query
+          description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+          schema:
+            type: boolean
+            title: enable_crawl_delay
+            description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+        - name: enable_domain_lock
+          in: query
+          description: |-
+            This flag enables domain locking. If enabled, request is counted and, if there's any
+             other active requests for the same domain, it will be blocked until the first request is finished.
+          schema:
+            type: boolean
+            title: enable_domain_lock
+            description: |-
+              This flag enables domain locking. If enabled, request is counted and, if there's any
+               other active requests for the same domain, it will be blocked until the first request is finished.
+        - name: debug
+          in: query
+          description: This flag collects some debug information about URL selection.
+          schema:
+            type: boolean
+            title: debug
+            description: This flag collects some debug information about URL selection.
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/scraper.ScrapeResponse'
+  /scrape:
+    get:
+      tags:
+        - executor.ExecutorService
+      summary: Single Request
+      operationId: executor.ExecutorService.Scrape
+      parameters:
         - name: request.url
           in: query
           description: |-
@@ -800,15 +985,15 @@ components:
       type: object
       properties:
         url_selection_options:
-          title: url_selection_options
+          title: url_selection
           description: Options for URL selection.
           $ref: '#/components/schemas/executor.TaskOptions'
         page_processing_options:
-          title: page_processing_options
+          title: page_processing
           description: Options for single page processing.
           $ref: '#/components/schemas/executor.TaskOptions'
         result_processing_options:
-          title: result_processing_options
+          title: result_processing
           description: Options for reducing results of page processing stage.
           $ref: '#/components/schemas/executor.TaskOptions'
         model:
@@ -905,6 +1090,106 @@ components:
           description: Debug info structure currently is not guaranteed to be stable, do not rely on it.
           $ref: '#/components/schemas/google.protobuf.Any'
       title: MapReduceResponse
+      additionalProperties: false
+    executor.ParseExecutorRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          title: url
+          minLength: 1
+          description: |-
+            Specifies which URL will be scrape. Note that Web Scraper will try
+             to resolve this URL using all available options.
+
+             *Details*
+
+             Web Scraper uses following URL form:
+             - scheme://www_prefix.domain/path
+
+             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+
+             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+        headless_browser:
+          title: headless_browser
+          description: Alias for headless_mode. For backward compatibility only.
+          deprecated: true
+          $ref: '#/components/schemas/scraper.HeadlessBrowser'
+        skip_robots_check:
+          type: boolean
+          title: skip_robots_check
+          description: Scraper skips robots.txt check if specified
+        force_refresh:
+          type: boolean
+          title: force_refresh
+          description: If cache is enabled, this flag will force scraper to ignore cache
+        parse_markdown:
+          type: boolean
+          title: parse_markdown
+          description: If true, Scraper will return HTML converted to Markdown
+        parse_emails:
+          type: boolean
+          title: parse_emails
+          description: If true, Scraper will parse and return emails
+        debug_sleep:
+          type: integer
+          title: debug_sleep
+          format: int32
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+        api_key:
+          type: string
+          title: api_key
+          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+          nullable: true
+          deprecated: true
+        field:
+          type: array
+          items:
+            type: string
+          title: field
+          description: |-
+            Returns only specified fields from response.
+
+             Note: currently it's no-op.
+        service:
+          type: string
+          title: service
+          description: Allow to track service name for future research. Currently it's no-op.
+          nullable: true
+        headless_mode:
+          title: headless_mode
+          description: |-
+            Mode overview:
+             - *unspecified*: if unspecified, simple HTTP GET request logic is used
+             - *headless*: use headless browser to render page
+             - *smart*: use headless browser only when it's really needed
+
+             *Details*
+
+             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+
+             Orb Web Scraper includes headless browser to solve this problem.
+             However, headless browser consumes a lot of resource and much slower in general,
+             so there's also smart mode, which is expected to use headless browser only when it's really needed.
+          $ref: '#/components/schemas/scraper.HeadlessMode'
+        polite:
+          type: boolean
+          title: polite
+        enable_crawl_delay:
+          type: boolean
+          title: enable_crawl_delay
+          description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+        enable_domain_lock:
+          type: boolean
+          title: enable_domain_lock
+          description: |-
+            This flag enables domain locking. If enabled, request is counted and, if there's any
+             other active requests for the same domain, it will be blocked until the first request is finished.
+        debug:
+          type: boolean
+          title: debug
+          description: This flag collects some debug information about URL selection.
+      title: ParseExecutorRequest
       additionalProperties: false
     executor.TaskOptions:
       type: object

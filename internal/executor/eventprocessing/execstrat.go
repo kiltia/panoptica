@@ -44,11 +44,11 @@ func GetHandler(
 	mode executor.ExecutionMode,
 ) (ExecutionHandler, error) {
 	switch mode {
-	case executor.StrategySingle:
+	case executor.ExecutionModeSingle:
 		return singleHandler, nil
-	case executor.StrategyWV:
+	case executor.ExecutionModeWV:
 		return webVerificationHandler, nil
-	case executor.StrategyLLM:
+	case executor.ExecutionModeLLM:
 		return llmHandler, nil
 	default:
 		otelzap.S().Warnw("Unexpected execution mode", "mode", mode)
