@@ -2,10 +2,8 @@ package scraper
 
 import (
 	"fmt"
-	"reflect"
 
 	"github.com/goccy/go-json"
-	"resty.dev/v3"
 )
 
 type HeadlessMode int
@@ -55,43 +53,4 @@ type ScrapeRequest struct {
 	ParseMarkdown   bool         `query:"parse_markdown"    json:"parse_markdown"    copier:"must,nopanic"`
 	ParseEmails     bool         `query:"parse_emails"      json:"parse_emails"      copier:"must,nopanic"`
 	DebugSleep      int          `query:"debug_sleep"       json:"debug_sleep"       copier:"must,nopanic"`
-}
-
-func (r ScrapeRequest) AsRestyRequest(
-	client *resty.Client,
-) (resty.Request, error) {
-	request := client.R()
-
-	v := reflect.ValueOf(r)
-	t := reflect.TypeOf(r)
-
-	for i := 0; i < v.NumField(); i++ {
-		field := v.Field(i)
-		fieldType := t.Field(i)
-
-		tag := fieldType.Tag.Get("query")
-		if tag == "" || tag == "-" {
-			continue
-		}
-
-		if !field.CanInterface() {
-			continue
-		}
-
-		if field.Kind() == reflect.Slice || field.Kind() == reflect.Array {
-			for j := 0; j < field.Len(); j++ {
-				value := fmt.Sprintf("%v", field.Index(j).Interface())
-				if value != "" {
-					request.QueryParams.Add(tag, value)
-				}
-			}
-		} else {
-			value := fmt.Sprintf("%v", field.Interface())
-			if value != "" {
-				request.QueryParams.Add(tag, value)
-			}
-		}
-	}
-
-	return *request, nil
 }
