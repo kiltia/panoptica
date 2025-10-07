@@ -47,7 +47,7 @@ func (s *GrpcService) ScrapeWV(
 		return nil, err
 	}
 
-	out := ConvertToMapReduceProtoResponse(result)
+	out := ConvertToMapReduceProtoResponse(result, r.Msg.Request)
 	return &connect.Response[executorapi.MapReduceResponse]{
 		Msg: out,
 	}, nil
@@ -74,7 +74,7 @@ func (s *GrpcService) ScrapeLLM(
 		return nil, err
 	}
 
-	out := ConvertToLLMProtoResponse(*result)
+	out := ConvertToLLMProtoResponse(*result, r.Msg.Request)
 	return &connect.Response[executorapi.LLMResponse]{
 		Msg: out,
 	}, nil
@@ -157,9 +157,6 @@ func (s *GrpcService) Parse(
 	}, nil
 }
 
-// Specific request converters
-
-// ConvertToWebVerifierRequest converts proto WebVerifierRequest to service WebVerifierRequest
 func ConvertToWebVerifierRequest(
 	in *executorapi.WebVerifierRequest,
 ) *pkgexecutor.WebVerifierRequest {
@@ -177,7 +174,6 @@ func ConvertToWebVerifierRequest(
 	}
 }
 
-// ConvertToLLMExecutorRequest converts proto LLMRequest to service LLMExecutorRequest
 func ConvertToLLMExecutorRequest(
 	in *executorapi.LLMRequest,
 ) *pkgexecutor.LLMExecutorRequest {
@@ -295,24 +291,19 @@ func ConvertToExecutorRequest(
 	}
 }
 
-// Response converters
-
-// ConvertToMapReduceProtoResponse converts service ExecutorResponse to proto MapReduceResponse
 func ConvertToMapReduceProtoResponse(
 	in *pkgexecutor.ExecutorResponse,
+	request *scraperapi.ScrapeRequest,
 ) *executorapi.MapReduceResponse {
 	response := &executorapi.MapReduceResponse{}
 
-	// Convert responses
 	for _, resp := range in.Responses {
-		protoResp := conv.ConvertScrapeResponseToProto(&resp, nil)
+		protoResp := conv.ConvertScrapeResponseToProto(&resp, request)
 		response.Responses = append(response.Responses, protoResp)
 	}
 
-	// Convert error if present
 	response.Error = ConvertExecutorErrorToProto(in.Error)
 
-	// Convert debug info if present - for now leave as nil since structure is unstable
 	if len(in.DebugInfo) > 0 {
 		response.DebugInfo = &anypb.Any{}
 	}
@@ -323,12 +314,13 @@ func ConvertToMapReduceProtoResponse(
 // ConvertToLLMProtoResponse converts service ExecutorResponse to proto LLMResponse
 func ConvertToLLMProtoResponse(
 	in pkgexecutor.ExecutorResponse,
+	request *scraperapi.ScrapeRequest,
 ) *executorapi.LLMResponse {
 	response := &executorapi.LLMResponse{}
 
 	// Convert responses
 	for _, resp := range in.Responses {
-		protoResp := conv.ConvertScrapeResponseToProto(&resp, nil)
+		protoResp := conv.ConvertScrapeResponseToProto(&resp, request)
 		response.Responses = append(response.Responses, protoResp)
 	}
 
