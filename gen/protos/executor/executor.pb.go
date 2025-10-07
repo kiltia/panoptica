@@ -726,10 +726,10 @@ const file_protos_executor_executor_proto_rawDesc = "" +
 	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x124\n" +
 	"\n" +
 	"debug_info\x18\x03 \x01(\v2\x14.google.protobuf.AnyR\n" +
-	"debug_info2\xb5\x03\n" +
-	"\x0fExecutorService\x12f\n" +
-	"\x05Parse\x12\x1e.executor.ParseExecutorRequest\x1a\x17.scraper.ScrapeResponse\"$\xbaG\x10\x12\x0eSingle Request\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x90\x02\x01\x12c\n" +
-	"\x06Scrape\x12\x19.executor.ExecutorRequest\x1a\x17.scraper.ScrapeResponse\"%\xbaG\x10\x12\x0eSingle Request\x82\xd3\xe4\x93\x02\t\x12\a/scrape\x90\x02\x01\x12t\n" +
+	"debug_info2\xbe\x03\n" +
+	"\x0fExecutorService\x12l\n" +
+	"\x05Parse\x12\x1e.executor.ParseExecutorRequest\x1a\x17.scraper.ScrapeResponse\"*\xbaG\x13\x12\x11Single Request V1\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x88\x02\x01\x90\x02\x01\x12f\n" +
+	"\x06Scrape\x12\x19.executor.ExecutorRequest\x1a\x17.scraper.ScrapeResponse\"(\xbaG\x13\x12\x11Single Request V2\x82\xd3\xe4\x93\x02\t\x12\a/scrape\x90\x02\x01\x12t\n" +
 	"\bScrapeWV\x12\x1c.executor.WebVerifierRequest\x1a\x1b.executor.MapReduceResponse\"-\xbaG\x16\x12\x14Web Verifier Request\x82\xd3\xe4\x93\x02\v\x12\t/parse-wv\x90\x02\x01\x12_\n" +
 	"\tScrapeLLM\x12\x14.executor.LLMRequest\x1a\x15.executor.LLMResponse\"%\xbaG\r\x12\vLLM Request\x82\xd3\xe4\x93\x02\f\"\n" +
 	"/parse-llm\x90\x02\x01B\xf7\x01\xbaGz\x12\x1a\n" +

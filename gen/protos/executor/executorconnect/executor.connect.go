@@ -49,7 +49,12 @@ const (
 // ExecutorServiceClient is a client for the executor.ExecutorService service.
 type ExecutorServiceClient interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
+	//
+	// Currently it's deprecated. Consider using new-style endpoint instead.
+	//
+	// Deprecated: do not use.
 	Parse(context.Context, *connect.Request[executor.ParseExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
+	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
 	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(context.Context, *connect.Request[executor.WebVerifierRequest]) (*connect.Response[executor.MapReduceResponse], error)
@@ -109,6 +114,8 @@ type executorServiceClient struct {
 }
 
 // Parse calls executor.ExecutorService.Parse.
+//
+// Deprecated: do not use.
 func (c *executorServiceClient) Parse(ctx context.Context, req *connect.Request[executor.ParseExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error) {
 	return c.parse.CallUnary(ctx, req)
 }
@@ -131,7 +138,12 @@ func (c *executorServiceClient) ScrapeLLM(ctx context.Context, req *connect.Requ
 // ExecutorServiceHandler is an implementation of the executor.ExecutorService service.
 type ExecutorServiceHandler interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
+	//
+	// Currently it's deprecated. Consider using new-style endpoint instead.
+	//
+	// Deprecated: do not use.
 	Parse(context.Context, *connect.Request[executor.ParseExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
+	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
 	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(context.Context, *connect.Request[executor.WebVerifierRequest]) (*connect.Response[executor.MapReduceResponse], error)

@@ -12,8 +12,11 @@ paths:
     get:
       tags:
         - executor.ExecutorService
-      summary: Single Request
-      description: This endpoint proxies incoming request to the Web Scraper, collects data and return response.
+      summary: Single Request V1
+      description: |-
+        This endpoint proxies incoming request to the Web Scraper, collects data and return response.
+
+         Currently it's deprecated. Consider using new-style endpoint instead.
       operationId: executor.ExecutorService.Parse
       parameters:
         - name: url
@@ -198,7 +201,8 @@ paths:
     get:
       tags:
         - executor.ExecutorService
-      summary: Single Request
+      summary: Single Request V2
+      description: This endpoint proxies incoming request to the Web Scraper, collects data and return response.
       operationId: executor.ExecutorService.Scrape
       parameters:
         - name: request.url

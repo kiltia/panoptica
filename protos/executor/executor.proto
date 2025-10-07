@@ -35,22 +35,26 @@ option (gnostic.openapi.v3.document) = {
 // to achieve the desired result.
 service ExecutorService {
   // This endpoint proxies incoming request to the Web Scraper, collects data and return response.
-  rpc Parse(ParseExecutorRequest) returns (scraper.ScrapeResponse) {
+  //
+  // Currently it's deprecated. Consider using new-style endpoint instead.
+  rpc Parse(ParseExecutorRequest) returns (scraper.ScrapeResponse)  {
     option (google.api.http) = {
       get: "/parse"
     };
+    option deprecated = true;
     option idempotency_level = NO_SIDE_EFFECTS;
     option (gnostic.openapi.v3.operation) = {
-      summary: "Single Request"
+      summary: "Single Request V1"
     };
   }
+  // This endpoint proxies incoming request to the Web Scraper, collects data and return response.
   rpc Scrape(ExecutorRequest) returns (scraper.ScrapeResponse) {
     option (google.api.http) = {
       get: "/scrape"
     };
     option idempotency_level = NO_SIDE_EFFECTS;
     option (gnostic.openapi.v3.operation) = {
-      summary: "Single Request"
+      summary: "Single Request V2"
     };
   }
   // This endpoint collects information from domain following legacy Web Verifier algorithm.

@@ -33,8 +33,12 @@ const (
 // ExecutorService is a service that orchestrates the Web Scraper requests
 // to achieve the desired result.
 type ExecutorServiceClient interface {
+	// Deprecated: Do not use.
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
+	//
+	// Currently it's deprecated. Consider using new-style endpoint instead.
 	Parse(ctx context.Context, in *ParseExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error)
+	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error)
 	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(ctx context.Context, in *WebVerifierRequest, opts ...grpc.CallOption) (*MapReduceResponse, error)
@@ -51,6 +55,7 @@ func NewExecutorServiceClient(cc grpc.ClientConnInterface) ExecutorServiceClient
 	return &executorServiceClient{cc}
 }
 
+// Deprecated: Do not use.
 func (c *executorServiceClient) Parse(ctx context.Context, in *ParseExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(scraper.ScrapeResponse)
@@ -98,8 +103,12 @@ func (c *executorServiceClient) ScrapeLLM(ctx context.Context, in *LLMRequest, o
 // ExecutorService is a service that orchestrates the Web Scraper requests
 // to achieve the desired result.
 type ExecutorServiceServer interface {
+	// Deprecated: Do not use.
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
+	//
+	// Currently it's deprecated. Consider using new-style endpoint instead.
 	Parse(context.Context, *ParseExecutorRequest) (*scraper.ScrapeResponse, error)
+	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error)
 	// This endpoint collects information from domain following legacy Web Verifier algorithm.
 	ScrapeWV(context.Context, *WebVerifierRequest) (*MapReduceResponse, error)
