@@ -27,7 +27,17 @@ func TestSimple(t *testing.T) {
 			"url": "www.apple.com",
 		})
 		require.NoError(t, err)
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		body, _ := readBodyToMap(resp.Body)
+		assert.Equal(
+			t,
+			http.StatusOK,
+			resp.StatusCode,
+			fmt.Errorf(
+				"Unexpected status code: %d, body: %s",
+				resp.StatusCode,
+				body,
+			),
+		)
 	}
 }
 
