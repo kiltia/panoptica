@@ -99,7 +99,6 @@ func NewExecutorServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+ExecutorServiceScrapeLLMProcedure,
 			connect.WithSchema(executorServiceMethods.ByName("ScrapeLLM")),
-			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -184,7 +183,6 @@ func NewExecutorServiceHandler(svc ExecutorServiceHandler, opts ...connect.Handl
 		ExecutorServiceScrapeLLMProcedure,
 		svc.ScrapeLLM,
 		connect.WithSchema(executorServiceMethods.ByName("ScrapeLLM")),
-		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/executor.ExecutorService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

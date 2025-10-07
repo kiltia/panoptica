@@ -731,8 +731,8 @@ const file_protos_executor_executor_proto_rawDesc = "" +
 	"\x05Parse\x12\x1e.executor.ParseExecutorRequest\x1a\x17.scraper.ScrapeResponse\"*\xbaG\x13\x12\x11Single Request V1\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x88\x02\x01\x90\x02\x01\x12f\n" +
 	"\x06Scrape\x12\x19.executor.ExecutorRequest\x1a\x17.scraper.ScrapeResponse\"(\xbaG\x13\x12\x11Single Request V2\x82\xd3\xe4\x93\x02\t\x12\a/scrape\x90\x02\x01\x12t\n" +
 	"\bScrapeWV\x12\x1c.executor.WebVerifierRequest\x1a\x1b.executor.MapReduceResponse\"-\xbaG\x16\x12\x14Web Verifier Request\x82\xd3\xe4\x93\x02\v\x12\t/parse-wv\x90\x02\x01\x12_\n" +
-	"\tScrapeLLM\x12\x14.executor.LLMRequest\x1a\x15.executor.LLMResponse\"%\xbaG\r\x12\vLLM Request\x82\xd3\xe4\x93\x02\f\"\n" +
-	"/parse-llm\x90\x02\x01B\xf7\x01\xbaGz\x12\x1a\n" +
+	"\tScrapeLLM\x12\x14.executor.LLMRequest\x1a\x15.executor.LLMResponse\"%\xbaG\r\x12\vLLM Request\x82\xd3\xe4\x93\x02\x0f:\x01*\"\n" +
+	"/parse-llmB\xf7\x01\xbaGz\x12\x1a\n" +
 	"\x14Orb Scraper Executor2\x02v1\x1a1\n" +
 	"\x15http://127.0.0.1:8012\x12\x18Local development server\x1a)\n" +
 	"\x14http://10.2.0.114:80\x12\x11Production server\n" +

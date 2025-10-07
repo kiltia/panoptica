@@ -72,8 +72,8 @@ service ExecutorService {
   rpc ScrapeLLM(LLMRequest) returns (LLMResponse) {
     option (google.api.http) = {
       post: "/parse-llm"
+      body: "*"
     };
-    option idempotency_level = NO_SIDE_EFFECTS;
     option (gnostic.openapi.v3.operation) = {
       summary: "LLM Request"
     };
