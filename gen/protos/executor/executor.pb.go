@@ -28,63 +28,23 @@ const (
 )
 
 type ExecutorRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Specifies which URL will be scrape. Note that Web Scraper will try
-	// to resolve this URL using all available options.
-	//
-	// *Details*
-	//
-	// Web Scraper uses following URL form:
-	// - scheme://www_prefix.domain/path
-	//
-	// If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
-	//
-	// If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-	Url string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
-	// Deprecated: only for backward compatibility with the Contact Extractor
-	Tag *string `protobuf:"bytes,3,opt,name=tag,proto3,oneof" json:"tag,omitempty"`
-	// Mode overview:
-	// - *simple*: uses only HTTP GET request
-	// - *headless*: use headless browser to render page
-	// - *smart*: use headless browser only when it's really needed
-	//
-	// *Details*
-	//
-	// Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
-	//
-	// Orb Web Scraper includes headless browser to solve this problem.
-	// However, headless browser consumes a lot of resource and much slower in general,
-	// so there's also smart mode, which is expected to use headless browser only when it's really needed.
-	Mode *scraper.HeadlessMode `protobuf:"varint,4,opt,name=mode,json=headless_mode,proto3,enum=scraper.HeadlessMode,oneof" json:"mode,omitempty"`
-	// Scraper skips robots.txt check if specified
-	SkipRobotsCheck *bool `protobuf:"varint,5,opt,name=skip_robots_check,proto3,oneof" json:"skip_robots_check,omitempty"`
-	// If cache is enabled, this flag will force scraper to ignore cache
-	ForceRefresh *bool `protobuf:"varint,6,opt,name=force_refresh,proto3,oneof" json:"force_refresh,omitempty"`
-	// If true, Scraper will return HTML converted to Markdown
-	ParseMarkdown *bool `protobuf:"varint,7,opt,name=parse_markdown,proto3,oneof" json:"parse_markdown,omitempty"`
-	// If true, Scraper will parse and return emails
-	ParseEmails *bool `protobuf:"varint,8,opt,name=parse_emails,proto3,oneof" json:"parse_emails,omitempty"`
-	// Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-	DebugSleep *int32 `protobuf:"varint,9,opt,name=debug_sleep,proto3,oneof" json:"debug_sleep,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Request *scraper.ScrapeRequest `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
 	// This flag is just shortcut for:
 	// enable_crawl_delay = true
 	// enable_domain_lock = true
 	// skip_robots_check = false
 	// If some of these also provided, polite flag takes precedence over others.
-	Polite *bool `protobuf:"varint,12,opt,name=polite,proto3,oneof" json:"polite,omitempty"`
+	Polite bool `protobuf:"varint,2,opt,name=polite,proto3" json:"polite,omitempty"`
 	// Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
-	EnableCrawlDelay *bool `protobuf:"varint,13,opt,name=enable_crawl_delay,proto3,oneof" json:"enable_crawl_delay,omitempty"`
+	EnableCrawlDelay bool `protobuf:"varint,3,opt,name=enable_crawl_delay,proto3" json:"enable_crawl_delay,omitempty"`
 	// This flag enables domain locking. If enabled, request is counted and, if there's any
 	// other active requests for the same domain, it will be blocked until the first request is finished.
-	EnableDomainLock *bool `protobuf:"varint,14,opt,name=enable_domain_lock,proto3,oneof" json:"enable_domain_lock,omitempty"`
+	EnableDomainLock bool `protobuf:"varint,4,opt,name=enable_domain_lock,proto3" json:"enable_domain_lock,omitempty"`
 	// This flag collects some debug information about URL selection.
-	Debug *bool `protobuf:"varint,15,opt,name=debug,proto3,oneof" json:"debug,omitempty"`
-	// Deprecated: only for backward compatibility with the Contact Extractor
-	//
-	// Deprecated: Marked as deprecated in protos/executor/executor.proto.
-	HeadlessBrowser *scraper.HeadlessBrowser `protobuf:"varint,16,opt,name=headless_browser,proto3,enum=scraper.HeadlessBrowser,oneof" json:"headless_browser,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	Debug         bool `protobuf:"varint,5,opt,name=debug,proto3" json:"debug,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ExecutorRequest) Reset() {
@@ -117,164 +77,63 @@ func (*ExecutorRequest) Descriptor() ([]byte, []int) {
 	return file_protos_executor_executor_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *ExecutorRequest) GetUrl() string {
+func (x *ExecutorRequest) GetRequest() *scraper.ScrapeRequest {
 	if x != nil {
-		return x.Url
+		return x.Request
 	}
-	return ""
-}
-
-func (x *ExecutorRequest) GetTag() string {
-	if x != nil && x.Tag != nil {
-		return *x.Tag
-	}
-	return ""
-}
-
-func (x *ExecutorRequest) GetMode() scraper.HeadlessMode {
-	if x != nil && x.Mode != nil {
-		return *x.Mode
-	}
-	return scraper.HeadlessMode(0)
-}
-
-func (x *ExecutorRequest) GetSkipRobotsCheck() bool {
-	if x != nil && x.SkipRobotsCheck != nil {
-		return *x.SkipRobotsCheck
-	}
-	return false
-}
-
-func (x *ExecutorRequest) GetForceRefresh() bool {
-	if x != nil && x.ForceRefresh != nil {
-		return *x.ForceRefresh
-	}
-	return false
-}
-
-func (x *ExecutorRequest) GetParseMarkdown() bool {
-	if x != nil && x.ParseMarkdown != nil {
-		return *x.ParseMarkdown
-	}
-	return false
-}
-
-func (x *ExecutorRequest) GetParseEmails() bool {
-	if x != nil && x.ParseEmails != nil {
-		return *x.ParseEmails
-	}
-	return false
-}
-
-func (x *ExecutorRequest) GetDebugSleep() int32 {
-	if x != nil && x.DebugSleep != nil {
-		return *x.DebugSleep
-	}
-	return 0
+	return nil
 }
 
 func (x *ExecutorRequest) GetPolite() bool {
-	if x != nil && x.Polite != nil {
-		return *x.Polite
+	if x != nil {
+		return x.Polite
 	}
 	return false
 }
 
 func (x *ExecutorRequest) GetEnableCrawlDelay() bool {
-	if x != nil && x.EnableCrawlDelay != nil {
-		return *x.EnableCrawlDelay
+	if x != nil {
+		return x.EnableCrawlDelay
 	}
 	return false
 }
 
 func (x *ExecutorRequest) GetEnableDomainLock() bool {
-	if x != nil && x.EnableDomainLock != nil {
-		return *x.EnableDomainLock
+	if x != nil {
+		return x.EnableDomainLock
 	}
 	return false
 }
 
 func (x *ExecutorRequest) GetDebug() bool {
-	if x != nil && x.Debug != nil {
-		return *x.Debug
+	if x != nil {
+		return x.Debug
 	}
 	return false
 }
 
-// Deprecated: Marked as deprecated in protos/executor/executor.proto.
-func (x *ExecutorRequest) GetHeadlessBrowser() scraper.HeadlessBrowser {
-	if x != nil && x.HeadlessBrowser != nil {
-		return *x.HeadlessBrowser
-	}
-	return scraper.HeadlessBrowser(0)
-}
-
 type WebVerifierRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Specifies which URL will be scrape. Note that Web Scraper will try
-	// to resolve this URL using all available options.
-	//
-	// *Details*
-	//
-	// Web Scraper uses following URL form:
-	// - scheme://www_prefix.domain/path
-	//
-	// If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
-	//
-	// If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-	Url string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
-	// Deprecated: only for backward compatibility with the Contact Extractor
-	Tag string `protobuf:"bytes,3,opt,name=tag,proto3" json:"tag,omitempty"`
-	// Mode overview:
-	// - *simple*: uses only HTTP GET request
-	// - *headless*: use headless browser to render page
-	// - *smart*: use headless browser only when it's really needed
-	//
-	// *Details*
-	//
-	// Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
-	//
-	// Orb Web Scraper includes headless browser to solve this problem.
-	// However, headless browser consumes a lot of resource and much slower in general,
-	// so there's also smart mode, which is expected to use headless browser only when it's really needed.
-	Mode *scraper.HeadlessMode `protobuf:"varint,4,opt,name=mode,json=headless_mode,proto3,enum=scraper.HeadlessMode,oneof" json:"mode,omitempty"`
-	// Scraper skips robots.txt check if specified
-	SkipRobotsCheck *bool `protobuf:"varint,5,opt,name=skip_robots_check,proto3,oneof" json:"skip_robots_check,omitempty"`
-	// If cache is enabled, this flag will force scraper to ignore cache
-	ForceRefresh *bool `protobuf:"varint,6,opt,name=force_refresh,proto3,oneof" json:"force_refresh,omitempty"`
-	// If true, Scraper will return HTML converted to Markdown
-	ParseMarkdown *bool `protobuf:"varint,7,opt,name=parse_markdown,proto3,oneof" json:"parse_markdown,omitempty"`
-	// If true, Scraper will parse and return emails
-	ParseEmails *bool `protobuf:"varint,8,opt,name=parse_emails,proto3,oneof" json:"parse_emails,omitempty"`
-	// Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-	DebugSleep *int32 `protobuf:"varint,9,opt,name=debug_sleep,proto3,oneof" json:"debug_sleep,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Request *scraper.ScrapeRequest `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
 	// This parameter controls how many URLs is selected within one depth level.
 	// IMPORTANT! This behaviour may change in the future.
-	MaxUsefulUrls int32 `protobuf:"varint,10,opt,name=max_useful_urls,proto3" json:"max_useful_urls,omitempty"`
 	// This parameters controls number of crawling iterations.
-	Depth int32 `protobuf:"varint,11,opt,name=depth,proto3" json:"depth,omitempty"`
 	// This flag is just shortcut for:
 	// enable_crawl_delay = true
 	// enable_domain_lock = true
 	// skip_robots_check = false
 	// If some of these also provided, polite flag takes precedence over others.
-	Polite *bool `protobuf:"varint,12,opt,name=polite,proto3,oneof" json:"polite,omitempty"`
+	Polite bool `protobuf:"varint,2,opt,name=polite,proto3" json:"polite,omitempty"`
 	// Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
-	EnableCrawlDelay *bool `protobuf:"varint,13,opt,name=enable_crawl_delay,proto3,oneof" json:"enable_crawl_delay,omitempty"`
+	EnableCrawlDelay bool `protobuf:"varint,3,opt,name=enable_crawl_delay,proto3" json:"enable_crawl_delay,omitempty"`
 	// This flag enables domain locking. If enabled, request is counted and, if there's any
 	// other active requests for the same domain, it will be blocked until the first request is finished.
-	EnableDomainLock *bool `protobuf:"varint,14,opt,name=enable_domain_lock,proto3,oneof" json:"enable_domain_lock,omitempty"`
+	EnableDomainLock bool `protobuf:"varint,4,opt,name=enable_domain_lock,proto3" json:"enable_domain_lock,omitempty"`
 	// This flag collects some debug information about URL selection.
-	Debug *bool `protobuf:"varint,15,opt,name=debug,proto3,oneof" json:"debug,omitempty"`
-	// Deprecated: only for backward compatibility with the Contact Extractor
-	//
-	// Deprecated: Marked as deprecated in protos/executor/executor.proto.
-	HeadlessBrowser *scraper.HeadlessBrowser `protobuf:"varint,16,opt,name=headless_browser,proto3,enum=scraper.HeadlessBrowser,oneof" json:"headless_browser,omitempty"`
-	// Deprecated: Marked as deprecated in protos/executor/executor.proto.
-	ApiKey        *string  `protobuf:"bytes,17,opt,name=api_key,proto3,oneof" json:"api_key,omitempty"`
-	StableUrls    *string  `protobuf:"bytes,18,opt,name=stable_urls,proto3,oneof" json:"stable_urls,omitempty"`
-	Field         []string `protobuf:"bytes,19,rep,name=field,proto3" json:"field,omitempty"`
-	Service       *string  `protobuf:"bytes,20,opt,name=service,proto3,oneof" json:"service,omitempty"`
+	Debug         bool  `protobuf:"varint,5,opt,name=debug,proto3" json:"debug,omitempty"`
+	MaxUsefulUrls int32 `protobuf:"varint,6,opt,name=max_useful_urls,proto3" json:"max_useful_urls,omitempty"`
+	Depth         int32 `protobuf:"varint,7,opt,name=depth,proto3" json:"depth,omitempty"`
+	StableUrls    bool  `protobuf:"varint,8,opt,name=stable_urls,proto3" json:"stable_urls,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -309,60 +168,39 @@ func (*WebVerifierRequest) Descriptor() ([]byte, []int) {
 	return file_protos_executor_executor_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *WebVerifierRequest) GetUrl() string {
+func (x *WebVerifierRequest) GetRequest() *scraper.ScrapeRequest {
 	if x != nil {
-		return x.Url
+		return x.Request
 	}
-	return ""
+	return nil
 }
 
-func (x *WebVerifierRequest) GetTag() string {
+func (x *WebVerifierRequest) GetPolite() bool {
 	if x != nil {
-		return x.Tag
-	}
-	return ""
-}
-
-func (x *WebVerifierRequest) GetMode() scraper.HeadlessMode {
-	if x != nil && x.Mode != nil {
-		return *x.Mode
-	}
-	return scraper.HeadlessMode(0)
-}
-
-func (x *WebVerifierRequest) GetSkipRobotsCheck() bool {
-	if x != nil && x.SkipRobotsCheck != nil {
-		return *x.SkipRobotsCheck
+		return x.Polite
 	}
 	return false
 }
 
-func (x *WebVerifierRequest) GetForceRefresh() bool {
-	if x != nil && x.ForceRefresh != nil {
-		return *x.ForceRefresh
+func (x *WebVerifierRequest) GetEnableCrawlDelay() bool {
+	if x != nil {
+		return x.EnableCrawlDelay
 	}
 	return false
 }
 
-func (x *WebVerifierRequest) GetParseMarkdown() bool {
-	if x != nil && x.ParseMarkdown != nil {
-		return *x.ParseMarkdown
+func (x *WebVerifierRequest) GetEnableDomainLock() bool {
+	if x != nil {
+		return x.EnableDomainLock
 	}
 	return false
 }
 
-func (x *WebVerifierRequest) GetParseEmails() bool {
-	if x != nil && x.ParseEmails != nil {
-		return *x.ParseEmails
+func (x *WebVerifierRequest) GetDebug() bool {
+	if x != nil {
+		return x.Debug
 	}
 	return false
-}
-
-func (x *WebVerifierRequest) GetDebugSleep() int32 {
-	if x != nil && x.DebugSleep != nil {
-		return *x.DebugSleep
-	}
-	return 0
 }
 
 func (x *WebVerifierRequest) GetMaxUsefulUrls() int32 {
@@ -379,136 +217,36 @@ func (x *WebVerifierRequest) GetDepth() int32 {
 	return 0
 }
 
-func (x *WebVerifierRequest) GetPolite() bool {
-	if x != nil && x.Polite != nil {
-		return *x.Polite
-	}
-	return false
-}
-
-func (x *WebVerifierRequest) GetEnableCrawlDelay() bool {
-	if x != nil && x.EnableCrawlDelay != nil {
-		return *x.EnableCrawlDelay
-	}
-	return false
-}
-
-func (x *WebVerifierRequest) GetEnableDomainLock() bool {
-	if x != nil && x.EnableDomainLock != nil {
-		return *x.EnableDomainLock
-	}
-	return false
-}
-
-func (x *WebVerifierRequest) GetDebug() bool {
-	if x != nil && x.Debug != nil {
-		return *x.Debug
-	}
-	return false
-}
-
-// Deprecated: Marked as deprecated in protos/executor/executor.proto.
-func (x *WebVerifierRequest) GetHeadlessBrowser() scraper.HeadlessBrowser {
-	if x != nil && x.HeadlessBrowser != nil {
-		return *x.HeadlessBrowser
-	}
-	return scraper.HeadlessBrowser(0)
-}
-
-// Deprecated: Marked as deprecated in protos/executor/executor.proto.
-func (x *WebVerifierRequest) GetApiKey() string {
-	if x != nil && x.ApiKey != nil {
-		return *x.ApiKey
-	}
-	return ""
-}
-
-func (x *WebVerifierRequest) GetStableUrls() string {
-	if x != nil && x.StableUrls != nil {
-		return *x.StableUrls
-	}
-	return ""
-}
-
-func (x *WebVerifierRequest) GetField() []string {
+func (x *WebVerifierRequest) GetStableUrls() bool {
 	if x != nil {
-		return x.Field
+		return x.StableUrls
 	}
-	return nil
-}
-
-func (x *WebVerifierRequest) GetService() string {
-	if x != nil && x.Service != nil {
-		return *x.Service
-	}
-	return ""
+	return false
 }
 
 type LLMRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Specifies which URL will be scrape. Note that Web Scraper will try
-	// to resolve this URL using all available options.
-	//
-	// *Details*
-	//
-	// Web Scraper uses following URL form:
-	// - scheme://www_prefix.domain/path
-	//
-	// If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
-	//
-	// If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-	Url string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
-	// Deprecated: only for backward compatibility with the Contact Extractor
-	Tag string `protobuf:"bytes,3,opt,name=tag,proto3" json:"tag,omitempty"`
-	// Mode overview:
-	// - *simple*: uses only HTTP GET request
-	// - *headless*: use headless browser to render page
-	// - *smart*: use headless browser only when it's really needed
-	//
-	// *Details*
-	//
-	// Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
-	//
-	// Orb Web Scraper includes headless browser to solve this problem.
-	// However, headless browser consumes a lot of resource and much slower in general,
-	// so there's also smart mode, which is expected to use headless browser only when it's really needed.
-	Mode *scraper.HeadlessMode `protobuf:"varint,4,opt,name=mode,json=headless_mode,proto3,enum=scraper.HeadlessMode,oneof" json:"mode,omitempty"`
-	// Scraper skips robots.txt check if specified
-	SkipRobotsCheck *bool `protobuf:"varint,5,opt,name=skip_robots_check,proto3,oneof" json:"skip_robots_check,omitempty"`
-	// If cache is enabled, this flag will force scraper to ignore cache
-	ForceRefresh *bool `protobuf:"varint,6,opt,name=force_refresh,proto3,oneof" json:"force_refresh,omitempty"`
-	// If true, Scraper will return HTML converted to Markdown
-	ParseMarkdown *bool `protobuf:"varint,7,opt,name=parse_markdown,proto3,oneof" json:"parse_markdown,omitempty"`
-	// If true, Scraper will parse and return emails
-	ParseEmails *bool `protobuf:"varint,8,opt,name=parse_emails,proto3,oneof" json:"parse_emails,omitempty"`
-	// Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-	DebugSleep *int32 `protobuf:"varint,9,opt,name=debug_sleep,proto3,oneof" json:"debug_sleep,omitempty"`
-	// This parameter controls how many URLs is selected within one depth level.
-	// IMPORTANT! This behaviour may change in the future.
-	MaxUsefulUrls int32 `protobuf:"varint,10,opt,name=max_useful_urls,proto3" json:"max_useful_urls,omitempty"`
-	// This parameters controls number of crawling iterations.
-	Depth int32 `protobuf:"varint,11,opt,name=depth,proto3" json:"depth,omitempty"`
-	// Options contain additional parameters for LLM execution.
-	Options *LLMExecutionOptions `protobuf:"bytes,12,opt,name=options,proto3" json:"options,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Request *scraper.ScrapeRequest `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
 	// This flag is just shortcut for:
 	// enable_crawl_delay = true
 	// enable_domain_lock = true
 	// skip_robots_check = false
 	// If some of these also provided, polite flag takes precedence over others.
-	Polite *bool `protobuf:"varint,13,opt,name=polite,proto3,oneof" json:"polite,omitempty"`
+	Polite bool `protobuf:"varint,2,opt,name=polite,proto3" json:"polite,omitempty"`
 	// Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
-	EnableCrawlDelay *bool `protobuf:"varint,14,opt,name=enable_crawl_delay,proto3,oneof" json:"enable_crawl_delay,omitempty"`
+	EnableCrawlDelay bool `protobuf:"varint,3,opt,name=enable_crawl_delay,proto3" json:"enable_crawl_delay,omitempty"`
 	// This flag enables domain locking. If enabled, request is counted and, if there's any
 	// other active requests for the same domain, it will be blocked until the first request is finished.
-	EnableDomainLock *bool `protobuf:"varint,15,opt,name=enable_domain_lock,proto3,oneof" json:"enable_domain_lock,omitempty"`
+	EnableDomainLock bool `protobuf:"varint,4,opt,name=enable_domain_lock,proto3" json:"enable_domain_lock,omitempty"`
 	// This flag collects some debug information about URL selection.
-	Debug *bool `protobuf:"varint,16,opt,name=debug,proto3,oneof" json:"debug,omitempty"`
-	// Deprecated: only for backward compatibility with the Contact Extractor
-	//
-	// Deprecated: Marked as deprecated in protos/executor/executor.proto.
-	HeadlessBrowser *scraper.HeadlessBrowser `protobuf:"varint,17,opt,name=headless_browser,proto3,enum=scraper.HeadlessBrowser,oneof" json:"headless_browser,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	Debug         bool  `protobuf:"varint,5,opt,name=debug,proto3" json:"debug,omitempty"`
+	MaxUsefulUrls int32 `protobuf:"varint,6,opt,name=max_useful_urls,proto3" json:"max_useful_urls,omitempty"`
+	Depth         int32 `protobuf:"varint,7,opt,name=depth,proto3" json:"depth,omitempty"`
+	StableUrls    bool  `protobuf:"varint,8,opt,name=stable_urls,proto3" json:"stable_urls,omitempty"`
+	// Options contain additional parameters for LLM execution.
+	Options       *LLMExecutionOptions `protobuf:"bytes,9,opt,name=options,proto3" json:"options,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LLMRequest) Reset() {
@@ -541,60 +279,39 @@ func (*LLMRequest) Descriptor() ([]byte, []int) {
 	return file_protos_executor_executor_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *LLMRequest) GetUrl() string {
+func (x *LLMRequest) GetRequest() *scraper.ScrapeRequest {
 	if x != nil {
-		return x.Url
+		return x.Request
 	}
-	return ""
+	return nil
 }
 
-func (x *LLMRequest) GetTag() string {
+func (x *LLMRequest) GetPolite() bool {
 	if x != nil {
-		return x.Tag
-	}
-	return ""
-}
-
-func (x *LLMRequest) GetMode() scraper.HeadlessMode {
-	if x != nil && x.Mode != nil {
-		return *x.Mode
-	}
-	return scraper.HeadlessMode(0)
-}
-
-func (x *LLMRequest) GetSkipRobotsCheck() bool {
-	if x != nil && x.SkipRobotsCheck != nil {
-		return *x.SkipRobotsCheck
+		return x.Polite
 	}
 	return false
 }
 
-func (x *LLMRequest) GetForceRefresh() bool {
-	if x != nil && x.ForceRefresh != nil {
-		return *x.ForceRefresh
+func (x *LLMRequest) GetEnableCrawlDelay() bool {
+	if x != nil {
+		return x.EnableCrawlDelay
 	}
 	return false
 }
 
-func (x *LLMRequest) GetParseMarkdown() bool {
-	if x != nil && x.ParseMarkdown != nil {
-		return *x.ParseMarkdown
+func (x *LLMRequest) GetEnableDomainLock() bool {
+	if x != nil {
+		return x.EnableDomainLock
 	}
 	return false
 }
 
-func (x *LLMRequest) GetParseEmails() bool {
-	if x != nil && x.ParseEmails != nil {
-		return *x.ParseEmails
+func (x *LLMRequest) GetDebug() bool {
+	if x != nil {
+		return x.Debug
 	}
 	return false
-}
-
-func (x *LLMRequest) GetDebugSleep() int32 {
-	if x != nil && x.DebugSleep != nil {
-		return *x.DebugSleep
-	}
-	return 0
 }
 
 func (x *LLMRequest) GetMaxUsefulUrls() int32 {
@@ -611,47 +328,18 @@ func (x *LLMRequest) GetDepth() int32 {
 	return 0
 }
 
+func (x *LLMRequest) GetStableUrls() bool {
+	if x != nil {
+		return x.StableUrls
+	}
+	return false
+}
+
 func (x *LLMRequest) GetOptions() *LLMExecutionOptions {
 	if x != nil {
 		return x.Options
 	}
 	return nil
-}
-
-func (x *LLMRequest) GetPolite() bool {
-	if x != nil && x.Polite != nil {
-		return *x.Polite
-	}
-	return false
-}
-
-func (x *LLMRequest) GetEnableCrawlDelay() bool {
-	if x != nil && x.EnableCrawlDelay != nil {
-		return *x.EnableCrawlDelay
-	}
-	return false
-}
-
-func (x *LLMRequest) GetEnableDomainLock() bool {
-	if x != nil && x.EnableDomainLock != nil {
-		return *x.EnableDomainLock
-	}
-	return false
-}
-
-func (x *LLMRequest) GetDebug() bool {
-	if x != nil && x.Debug != nil {
-		return *x.Debug
-	}
-	return false
-}
-
-// Deprecated: Marked as deprecated in protos/executor/executor.proto.
-func (x *LLMRequest) GetHeadlessBrowser() scraper.HeadlessBrowser {
-	if x != nil && x.HeadlessBrowser != nil {
-		return *x.HeadlessBrowser
-	}
-	return scraper.HeadlessBrowser(0)
 }
 
 type MapReduceResponse struct {
@@ -779,103 +467,33 @@ var File_protos_executor_executor_proto protoreflect.FileDescriptor
 
 const file_protos_executor_executor_proto_rawDesc = "" +
 	"\n" +
-	"\x1eprotos/executor/executor.proto\x12\bexecutor\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bprotos/scraper/common.proto\x1a\x1bprotos/scraper/scrape.proto\x1a\x1cprotos/executor/common.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/protobuf/any.proto\"\x8d\x06\n" +
-	"\x0fExecutorRequest\x12\x19\n" +
-	"\x03url\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03url\x12\x15\n" +
-	"\x03tag\x18\x03 \x01(\tH\x00R\x03tag\x88\x01\x01\x127\n" +
-	"\x04mode\x18\x04 \x01(\x0e2\x15.scraper.HeadlessModeH\x01R\rheadless_mode\x88\x01\x01\x121\n" +
-	"\x11skip_robots_check\x18\x05 \x01(\bH\x02R\x11skip_robots_check\x88\x01\x01\x12)\n" +
-	"\rforce_refresh\x18\x06 \x01(\bH\x03R\rforce_refresh\x88\x01\x01\x12+\n" +
-	"\x0eparse_markdown\x18\a \x01(\bH\x04R\x0eparse_markdown\x88\x01\x01\x12'\n" +
-	"\fparse_emails\x18\b \x01(\bH\x05R\fparse_emails\x88\x01\x01\x12%\n" +
-	"\vdebug_sleep\x18\t \x01(\x05H\x06R\vdebug_sleep\x88\x01\x01\x12\x1b\n" +
-	"\x06polite\x18\f \x01(\bH\aR\x06polite\x88\x01\x01\x123\n" +
-	"\x12enable_crawl_delay\x18\r \x01(\bH\bR\x12enable_crawl_delay\x88\x01\x01\x123\n" +
-	"\x12enable_domain_lock\x18\x0e \x01(\bH\tR\x12enable_domain_lock\x88\x01\x01\x12\x19\n" +
-	"\x05debug\x18\x0f \x01(\bH\n" +
-	"R\x05debug\x88\x01\x01\x12M\n" +
-	"\x10headless_browser\x18\x10 \x01(\x0e2\x18.scraper.HeadlessBrowserB\x02\x18\x01H\vR\x10headless_browser\x88\x01\x01B\x06\n" +
-	"\x04_tagB\a\n" +
-	"\x05_modeB\x14\n" +
-	"\x12_skip_robots_checkB\x10\n" +
-	"\x0e_force_refreshB\x11\n" +
-	"\x0f_parse_markdownB\x0f\n" +
-	"\r_parse_emailsB\x0e\n" +
-	"\f_debug_sleepB\t\n" +
-	"\a_politeB\x15\n" +
-	"\x13_enable_crawl_delayB\x15\n" +
-	"\x13_enable_domain_lockB\b\n" +
-	"\x06_debugB\x13\n" +
-	"\x11_headless_browser\"\xea\a\n" +
-	"\x12WebVerifierRequest\x12\x19\n" +
-	"\x03url\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03url\x12\x10\n" +
-	"\x03tag\x18\x03 \x01(\tR\x03tag\x127\n" +
-	"\x04mode\x18\x04 \x01(\x0e2\x15.scraper.HeadlessModeH\x00R\rheadless_mode\x88\x01\x01\x121\n" +
-	"\x11skip_robots_check\x18\x05 \x01(\bH\x01R\x11skip_robots_check\x88\x01\x01\x12)\n" +
-	"\rforce_refresh\x18\x06 \x01(\bH\x02R\rforce_refresh\x88\x01\x01\x12+\n" +
-	"\x0eparse_markdown\x18\a \x01(\bH\x03R\x0eparse_markdown\x88\x01\x01\x12'\n" +
-	"\fparse_emails\x18\b \x01(\bH\x04R\fparse_emails\x88\x01\x01\x12%\n" +
-	"\vdebug_sleep\x18\t \x01(\x05H\x05R\vdebug_sleep\x88\x01\x01\x12(\n" +
-	"\x0fmax_useful_urls\x18\n" +
-	" \x01(\x05R\x0fmax_useful_urls\x12\x14\n" +
-	"\x05depth\x18\v \x01(\x05R\x05depth\x12\x1b\n" +
-	"\x06polite\x18\f \x01(\bH\x06R\x06polite\x88\x01\x01\x123\n" +
-	"\x12enable_crawl_delay\x18\r \x01(\bH\aR\x12enable_crawl_delay\x88\x01\x01\x123\n" +
-	"\x12enable_domain_lock\x18\x0e \x01(\bH\bR\x12enable_domain_lock\x88\x01\x01\x12\x19\n" +
-	"\x05debug\x18\x0f \x01(\bH\tR\x05debug\x88\x01\x01\x12M\n" +
-	"\x10headless_browser\x18\x10 \x01(\x0e2\x18.scraper.HeadlessBrowserB\x02\x18\x01H\n" +
-	"R\x10headless_browser\x88\x01\x01\x12!\n" +
-	"\aapi_key\x18\x11 \x01(\tB\x02\x18\x01H\vR\aapi_key\x88\x01\x01\x12%\n" +
-	"\vstable_urls\x18\x12 \x01(\tH\fR\vstable_urls\x88\x01\x01\x12\x14\n" +
-	"\x05field\x18\x13 \x03(\tR\x05field\x12\x1d\n" +
-	"\aservice\x18\x14 \x01(\tH\rR\aservice\x88\x01\x01B\a\n" +
-	"\x05_modeB\x14\n" +
-	"\x12_skip_robots_checkB\x10\n" +
-	"\x0e_force_refreshB\x11\n" +
-	"\x0f_parse_markdownB\x0f\n" +
-	"\r_parse_emailsB\x0e\n" +
-	"\f_debug_sleepB\t\n" +
-	"\a_politeB\x15\n" +
-	"\x13_enable_crawl_delayB\x15\n" +
-	"\x13_enable_domain_lockB\b\n" +
-	"\x06_debugB\x13\n" +
-	"\x11_headless_browserB\n" +
+	"\x1eprotos/executor/executor.proto\x12\bexecutor\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bprotos/scraper/common.proto\x1a\x1bprotos/scraper/scrape.proto\x1a\x1cprotos/executor/common.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/protobuf/any.proto\"\xd1\x01\n" +
+	"\x0fExecutorRequest\x120\n" +
+	"\arequest\x18\x01 \x01(\v2\x16.scraper.ScrapeRequestR\arequest\x12\x16\n" +
+	"\x06polite\x18\x02 \x01(\bR\x06polite\x12.\n" +
+	"\x12enable_crawl_delay\x18\x03 \x01(\bR\x12enable_crawl_delay\x12.\n" +
+	"\x12enable_domain_lock\x18\x04 \x01(\bR\x12enable_domain_lock\x12\x14\n" +
+	"\x05debug\x18\x05 \x01(\bR\x05debug\"\xb6\x02\n" +
+	"\x12WebVerifierRequest\x120\n" +
+	"\arequest\x18\x01 \x01(\v2\x16.scraper.ScrapeRequestR\arequest\x12\x16\n" +
+	"\x06polite\x18\x02 \x01(\bR\x06polite\x12.\n" +
+	"\x12enable_crawl_delay\x18\x03 \x01(\bR\x12enable_crawl_delay\x12.\n" +
+	"\x12enable_domain_lock\x18\x04 \x01(\bR\x12enable_domain_lock\x12\x14\n" +
+	"\x05debug\x18\x05 \x01(\bR\x05debug\x12(\n" +
+	"\x0fmax_useful_urls\x18\x06 \x01(\x05R\x0fmax_useful_urls\x12\x14\n" +
+	"\x05depth\x18\a \x01(\x05R\x05depth\x12 \n" +
+	"\vstable_urls\x18\b \x01(\bR\vstable_urls\"\xe7\x02\n" +
 	"\n" +
-	"\b_api_keyB\x0e\n" +
-	"\f_stable_urlsB\n" +
-	"\n" +
-	"\b_service\"\xf4\x06\n" +
-	"\n" +
-	"LLMRequest\x12\x19\n" +
-	"\x03url\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03url\x12\x10\n" +
-	"\x03tag\x18\x03 \x01(\tR\x03tag\x127\n" +
-	"\x04mode\x18\x04 \x01(\x0e2\x15.scraper.HeadlessModeH\x00R\rheadless_mode\x88\x01\x01\x121\n" +
-	"\x11skip_robots_check\x18\x05 \x01(\bH\x01R\x11skip_robots_check\x88\x01\x01\x12)\n" +
-	"\rforce_refresh\x18\x06 \x01(\bH\x02R\rforce_refresh\x88\x01\x01\x12+\n" +
-	"\x0eparse_markdown\x18\a \x01(\bH\x03R\x0eparse_markdown\x88\x01\x01\x12'\n" +
-	"\fparse_emails\x18\b \x01(\bH\x04R\fparse_emails\x88\x01\x01\x12%\n" +
-	"\vdebug_sleep\x18\t \x01(\x05H\x05R\vdebug_sleep\x88\x01\x01\x12(\n" +
-	"\x0fmax_useful_urls\x18\n" +
-	" \x01(\x05R\x0fmax_useful_urls\x12\x14\n" +
-	"\x05depth\x18\v \x01(\x05R\x05depth\x127\n" +
-	"\aoptions\x18\f \x01(\v2\x1d.executor.LLMExecutionOptionsR\aoptions\x12\x1b\n" +
-	"\x06polite\x18\r \x01(\bH\x06R\x06polite\x88\x01\x01\x123\n" +
-	"\x12enable_crawl_delay\x18\x0e \x01(\bH\aR\x12enable_crawl_delay\x88\x01\x01\x123\n" +
-	"\x12enable_domain_lock\x18\x0f \x01(\bH\bR\x12enable_domain_lock\x88\x01\x01\x12\x19\n" +
-	"\x05debug\x18\x10 \x01(\bH\tR\x05debug\x88\x01\x01\x12M\n" +
-	"\x10headless_browser\x18\x11 \x01(\x0e2\x18.scraper.HeadlessBrowserB\x02\x18\x01H\n" +
-	"R\x10headless_browser\x88\x01\x01B\a\n" +
-	"\x05_modeB\x14\n" +
-	"\x12_skip_robots_checkB\x10\n" +
-	"\x0e_force_refreshB\x11\n" +
-	"\x0f_parse_markdownB\x0f\n" +
-	"\r_parse_emailsB\x0e\n" +
-	"\f_debug_sleepB\t\n" +
-	"\a_politeB\x15\n" +
-	"\x13_enable_crawl_delayB\x15\n" +
-	"\x13_enable_domain_lockB\b\n" +
-	"\x06_debugB\x13\n" +
-	"\x11_headless_browser\"\xad\x01\n" +
+	"LLMRequest\x120\n" +
+	"\arequest\x18\x01 \x01(\v2\x16.scraper.ScrapeRequestR\arequest\x12\x16\n" +
+	"\x06polite\x18\x02 \x01(\bR\x06polite\x12.\n" +
+	"\x12enable_crawl_delay\x18\x03 \x01(\bR\x12enable_crawl_delay\x12.\n" +
+	"\x12enable_domain_lock\x18\x04 \x01(\bR\x12enable_domain_lock\x12\x14\n" +
+	"\x05debug\x18\x05 \x01(\bR\x05debug\x12(\n" +
+	"\x0fmax_useful_urls\x18\x06 \x01(\x05R\x0fmax_useful_urls\x12\x14\n" +
+	"\x05depth\x18\a \x01(\x05R\x05depth\x12 \n" +
+	"\vstable_urls\x18\b \x01(\bR\vstable_urls\x127\n" +
+	"\aoptions\x18\t \x01(\v2\x1d.executor.LLMExecutionOptionsR\aoptions\"\xad\x01\n" +
 	"\x11MapReduceResponse\x125\n" +
 	"\tresponses\x18\x01 \x03(\v2\x17.scraper.ScrapeResponseR\tresponses\x12+\n" +
 	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x124\n" +
@@ -917,38 +535,34 @@ var file_protos_executor_executor_proto_goTypes = []any{
 	(*LLMRequest)(nil),             // 2: executor.LLMRequest
 	(*MapReduceResponse)(nil),      // 3: executor.MapReduceResponse
 	(*LLMResponse)(nil),            // 4: executor.LLMResponse
-	(scraper.HeadlessMode)(0),      // 5: scraper.HeadlessMode
-	(scraper.HeadlessBrowser)(0),   // 6: scraper.HeadlessBrowser
-	(*LLMExecutionOptions)(nil),    // 7: executor.LLMExecutionOptions
-	(*scraper.ScrapeResponse)(nil), // 8: scraper.ScrapeResponse
-	(*scraper.CrawlerError)(nil),   // 9: scraper.CrawlerError
-	(*anypb.Any)(nil),              // 10: google.protobuf.Any
+	(*scraper.ScrapeRequest)(nil),  // 5: scraper.ScrapeRequest
+	(*LLMExecutionOptions)(nil),    // 6: executor.LLMExecutionOptions
+	(*scraper.ScrapeResponse)(nil), // 7: scraper.ScrapeResponse
+	(*scraper.CrawlerError)(nil),   // 8: scraper.CrawlerError
+	(*anypb.Any)(nil),              // 9: google.protobuf.Any
 }
 var file_protos_executor_executor_proto_depIdxs = []int32{
-	5,  // 0: executor.ExecutorRequest.mode:type_name -> scraper.HeadlessMode
-	6,  // 1: executor.ExecutorRequest.headless_browser:type_name -> scraper.HeadlessBrowser
-	5,  // 2: executor.WebVerifierRequest.mode:type_name -> scraper.HeadlessMode
-	6,  // 3: executor.WebVerifierRequest.headless_browser:type_name -> scraper.HeadlessBrowser
-	5,  // 4: executor.LLMRequest.mode:type_name -> scraper.HeadlessMode
-	7,  // 5: executor.LLMRequest.options:type_name -> executor.LLMExecutionOptions
-	6,  // 6: executor.LLMRequest.headless_browser:type_name -> scraper.HeadlessBrowser
-	8,  // 7: executor.MapReduceResponse.responses:type_name -> scraper.ScrapeResponse
-	9,  // 8: executor.MapReduceResponse.error:type_name -> scraper.CrawlerError
-	10, // 9: executor.MapReduceResponse.debug_info:type_name -> google.protobuf.Any
-	8,  // 10: executor.LLMResponse.responses:type_name -> scraper.ScrapeResponse
-	9,  // 11: executor.LLMResponse.error:type_name -> scraper.CrawlerError
-	10, // 12: executor.LLMResponse.debug_info:type_name -> google.protobuf.Any
-	0,  // 13: executor.ExecutorService.Parse:input_type -> executor.ExecutorRequest
-	1,  // 14: executor.ExecutorService.ScrapeWV:input_type -> executor.WebVerifierRequest
-	2,  // 15: executor.ExecutorService.ScrapeLLM:input_type -> executor.LLMRequest
-	8,  // 16: executor.ExecutorService.Parse:output_type -> scraper.ScrapeResponse
-	3,  // 17: executor.ExecutorService.ScrapeWV:output_type -> executor.MapReduceResponse
-	4,  // 18: executor.ExecutorService.ScrapeLLM:output_type -> executor.LLMResponse
-	16, // [16:19] is the sub-list for method output_type
-	13, // [13:16] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	5,  // 0: executor.ExecutorRequest.request:type_name -> scraper.ScrapeRequest
+	5,  // 1: executor.WebVerifierRequest.request:type_name -> scraper.ScrapeRequest
+	5,  // 2: executor.LLMRequest.request:type_name -> scraper.ScrapeRequest
+	6,  // 3: executor.LLMRequest.options:type_name -> executor.LLMExecutionOptions
+	7,  // 4: executor.MapReduceResponse.responses:type_name -> scraper.ScrapeResponse
+	8,  // 5: executor.MapReduceResponse.error:type_name -> scraper.CrawlerError
+	9,  // 6: executor.MapReduceResponse.debug_info:type_name -> google.protobuf.Any
+	7,  // 7: executor.LLMResponse.responses:type_name -> scraper.ScrapeResponse
+	8,  // 8: executor.LLMResponse.error:type_name -> scraper.CrawlerError
+	9,  // 9: executor.LLMResponse.debug_info:type_name -> google.protobuf.Any
+	0,  // 10: executor.ExecutorService.Parse:input_type -> executor.ExecutorRequest
+	1,  // 11: executor.ExecutorService.ScrapeWV:input_type -> executor.WebVerifierRequest
+	2,  // 12: executor.ExecutorService.ScrapeLLM:input_type -> executor.LLMRequest
+	7,  // 13: executor.ExecutorService.Parse:output_type -> scraper.ScrapeResponse
+	3,  // 14: executor.ExecutorService.ScrapeWV:output_type -> executor.MapReduceResponse
+	4,  // 15: executor.ExecutorService.ScrapeLLM:output_type -> executor.LLMResponse
+	13, // [13:16] is the sub-list for method output_type
+	10, // [10:13] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_protos_executor_executor_proto_init() }
@@ -957,9 +571,6 @@ func file_protos_executor_executor_proto_init() {
 		return
 	}
 	file_protos_executor_common_proto_init()
-	file_protos_executor_executor_proto_msgTypes[0].OneofWrappers = []any{}
-	file_protos_executor_executor_proto_msgTypes[1].OneofWrappers = []any{}
-	file_protos_executor_executor_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

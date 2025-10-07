@@ -46,11 +46,11 @@ enum GroupingStrategy {
 
 message LLMExecutionOptions {
   // Options for URL selection.
-  TaskOptions url_selection_options = 1 [json_name = "url_selection_options"];
+  TaskOptions url_selection = 1 [json_name = "url_selection_options"];
   // Options for single page processing.
-  TaskOptions page_processing_options = 2 [json_name = "page_processing_options"];
+  TaskOptions page_processing = 2 [json_name = "page_processing_options"];
   // Options for reducing results of page processing stage.
-  TaskOptions result_processing_options = 3 [json_name = "result_processing_options"];
+  TaskOptions result_processing = 3 [json_name = "result_processing_options"];
   // Model name to use for LLM execution. Should be one of models supported by Gemini/Vertex API.
   string model = 4 [json_name = "model"];
   // Grouping strategy for results of page processing stage.

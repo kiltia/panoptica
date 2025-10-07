@@ -11,7 +11,7 @@ type BaseMapReduceRequest struct {
 	StableURLs bool `query:"stable_urls" copier:"must,nopanic"`
 }
 
-type WebVerificationRequest = BaseMapReduceRequest
+type WebVerifierRequest = BaseMapReduceRequest
 
 func (r *BaseMapReduceRequest) GetBaseRequest() *ExecutorRequest {
 	return &r.ExecutorRequest

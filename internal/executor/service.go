@@ -7,7 +7,7 @@ import (
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
 	"crawler/pkg/executor"
-	"crawler/pkg/scraper"
+	pkgscraper "crawler/pkg/scraper"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
@@ -26,10 +26,8 @@ func NewExecutorService(eventProcessor *ep.EventProcessor) *ExecutorService {
 func (s *ExecutorService) GetSingleRequest(
 	c context.Context,
 	in *executor.ExecutorRequest,
-) (*scraper.ScrapeResponse, error) {
+) (*pkgscraper.ScrapeResponse, error) {
 	otelzap.Ctx(c).Debug("Handling new parse request")
-
-	in.ExecutionMode = executor.StrategySingle
 
 	r, err := s.submitAndWait(c, in)
 	if err != nil {
@@ -45,7 +43,7 @@ func (s *ExecutorService) GetSingleRequest(
 
 func (s *ExecutorService) GetWebVerificationRequest(
 	ctx context.Context,
-	in *executor.WebVerificationRequest,
+	in *executor.WebVerifierRequest,
 ) (*executor.ExecutorResponse, error) {
 	otelzap.S().
 		Ctx(ctx).
@@ -80,8 +78,8 @@ func (s *ExecutorService) submitAndWait(
 		baseRequest.SkipRobotsCheck = false
 	}
 
-	if baseRequest.Mode == scraper.ModeSimple {
-		baseRequest.Mode = scraper.ModeSimple
+	if baseRequest.Mode == pkgscraper.ModeSimple {
+		baseRequest.Mode = pkgscraper.ModeSimple
 	}
 
 	s.eventProcessor.Channels.IncomingRequests <- messaging.IncomingRequestEvent{
@@ -108,3 +106,61 @@ func (s *ExecutorService) submitAndWait(
 		}, nil
 	}
 }
+
+// func ConvertToSingleRequest(in *api.ExecutorRequest) *executor.ExecutorRequest {
+// 	return &executor.ExecutorRequest{
+// 		ScrapeRequest:    *scraper.ConvertToServiceRequest(in.Request),
+// 		ExecutionMode:    executor.StrategySingle,
+// 		Polite:           in.Polite,
+// 		EnableCrawlDelay: in.EnableCrawlDelay,
+// 		EnableDomainLock: in.EnableDomainLock,
+// 		Debug:            in.Debug,
+// 	}
+// }
+
+// func ConvertToWebVerifier(in *api.WebVerifierRequest) *executor.WebVerifierRequest {
+// 	return &executor.WebVerifierRequest{
+// 		ExecutorRequest: executor.ExecutorRequest{
+// 			ScrapeRequest:    *scraper.ConvertToServiceRequest(in.Request),
+// 			ExecutionMode:    executor.StrategyWV,
+// 			Polite:           in.Polite,
+// 			EnableCrawlDelay: in.EnableCrawlDelay,
+// 			EnableDomainLock: in.EnableDomainLock,
+// 			Debug:            in.Debug,
+// 		},
+// 		MaxUsefulUrls: int(in.MaxUsefulUrls),
+// 		Depth:         int(in.Depth),
+// 		StableURLs:    in.StableUrls,
+// 	}
+// }
+
+// func ConvertToLLMRequest(in *api.LLMRequest) *executor.LLMExecutorRequest {
+// 	return &executor.LLMExecutorRequest{
+// 		BaseMapReduceRequest: executor.BaseMapReduceRequest{
+// 			ExecutorRequest: executor.ExecutorRequest{
+// 				ScrapeRequest:    *scraper.ConvertToServiceRequest(in.Request),
+// 				ExecutionMode:    executor.StrategyLLM,
+// 				Polite:           in.Polite,
+// 				EnableCrawlDelay: in.EnableCrawlDelay,
+// 				EnableDomainLock: in.EnableDomainLock,
+// 				Debug:            in.Debug,
+// 			},
+// 			MaxUsefulUrls: int(in.MaxUsefulUrls),
+// 			Depth:         int(in.Depth),
+// 			StableURLs:    in.StableUrls,
+// 		},
+// 		LLMExecutionOptions: executor.LLMExecutionOptions{
+// 			URLSelectionOptions:     executor.TaskOptions{},
+// 			PageProcessingOptions:   executor.TaskOptions{},
+// 			ResultProcessingOptions: executor.TaskOptions{},
+// 			Model:                   in.Options.Model,
+// 			GroupingStrategy:        executor.GroupingStrategy(in.Options.GroupingStrategy),
+// 			ChunkSize: func() int {
+// 				if in.Options.ChunkSize != nil {
+// 					return int(*in.Options.ChunkSize)
+// 				}
+// 				return 0
+// 			}(),
+// 		},
+// 	}
+// }

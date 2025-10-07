@@ -16,7 +16,7 @@ paths:
       description: This endpoint proxies incoming request to the Web Scraper, collects data and return response.
       operationId: executor.ExecutorService.Parse
       parameters:
-        - name: url
+        - name: request.url
           in: query
           description: |-
             Specifies which URL will be scrape. Note that Web Scraper will try
@@ -46,18 +46,85 @@ paths:
                If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
 
                If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-        - name: tag
+        - name: request.headless_browser
           in: query
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+          description: Alias for headless_mode. For backward compatibility only.
+          schema:
+            title: headless_browser
+            description: Alias for headless_mode. For backward compatibility only.
+            deprecated: true
+            $ref: '#/components/schemas/scraper.HeadlessBrowser'
+        - name: request.skip_robots_check
+          in: query
+          description: Scraper skips robots.txt check if specified
+          schema:
+            type: boolean
+            title: skip_robots_check
+            description: Scraper skips robots.txt check if specified
+        - name: request.force_refresh
+          in: query
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          schema:
+            type: boolean
+            title: force_refresh
+            description: If cache is enabled, this flag will force scraper to ignore cache
+        - name: request.parse_markdown
+          in: query
+          description: If true, Scraper will return HTML converted to Markdown
+          schema:
+            type: boolean
+            title: parse_markdown
+            description: If true, Scraper will return HTML converted to Markdown
+        - name: request.parse_emails
+          in: query
+          description: If true, Scraper will parse and return emails
+          schema:
+            type: boolean
+            title: parse_emails
+            description: If true, Scraper will parse and return emails
+        - name: request.debug_sleep
+          in: query
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          schema:
+            type: integer
+            title: debug_sleep
+            format: int32
+            description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+        - name: request.api_key
+          in: query
+          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
           schema:
             type: string
-            title: tag
-            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-        - name: headless_mode
+            title: api_key
+            description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+            deprecated: true
+        - name: request.field
+          in: query
+          description: |-
+            Returns only specified fields from response.
+
+             Note: currently it's no-op.
+          schema:
+            type: array
+            items:
+              type: string
+            title: field
+            description: |-
+              Returns only specified fields from response.
+
+               Note: currently it's no-op.
+        - name: request.service
+          in: query
+          description: Allow to track service name for future research. Currently it's no-op.
+          schema:
+            type: string
+            title: service
+            description: Allow to track service name for future research. Currently it's no-op.
+        - name: request.headless_mode
           in: query
           description: |-
             Mode overview:
-             - *simple*: uses only HTTP GET request
+             - *unspecified*: if unspecified, simple HTTP GET request logic is used
              - *headless*: use headless browser to render page
              - *smart*: use headless browser only when it's really needed
 
@@ -69,10 +136,10 @@ paths:
              However, headless browser consumes a lot of resource and much slower in general,
              so there's also smart mode, which is expected to use headless browser only when it's really needed.
           schema:
-            title: mode
+            title: headless_mode
             description: |-
               Mode overview:
-               - *simple*: uses only HTTP GET request
+               - *unspecified*: if unspecified, simple HTTP GET request logic is used
                - *headless*: use headless browser to render page
                - *smart*: use headless browser only when it's really needed
 
@@ -84,42 +151,6 @@ paths:
                However, headless browser consumes a lot of resource and much slower in general,
                so there's also smart mode, which is expected to use headless browser only when it's really needed.
             $ref: '#/components/schemas/scraper.HeadlessMode'
-        - name: skip_robots_check
-          in: query
-          description: Scraper skips robots.txt check if specified
-          schema:
-            type: boolean
-            title: skip_robots_check
-            description: Scraper skips robots.txt check if specified
-        - name: force_refresh
-          in: query
-          description: If cache is enabled, this flag will force scraper to ignore cache
-          schema:
-            type: boolean
-            title: force_refresh
-            description: If cache is enabled, this flag will force scraper to ignore cache
-        - name: parse_markdown
-          in: query
-          description: If true, Scraper will return HTML converted to Markdown
-          schema:
-            type: boolean
-            title: parse_markdown
-            description: If true, Scraper will return HTML converted to Markdown
-        - name: parse_emails
-          in: query
-          description: If true, Scraper will parse and return emails
-          schema:
-            type: boolean
-            title: parse_emails
-            description: If true, Scraper will parse and return emails
-        - name: debug_sleep
-          in: query
-          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-          schema:
-            type: integer
-            title: debug_sleep
-            format: int32
-            description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
         - name: polite
           in: query
           description: |-
@@ -162,14 +193,6 @@ paths:
             type: boolean
             title: debug
             description: This flag collects some debug information about URL selection.
-        - name: headless_browser
-          in: query
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-          schema:
-            title: headless_browser
-            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-            deprecated: true
-            $ref: '#/components/schemas/scraper.HeadlessBrowser'
       responses:
         default:
           description: Error
@@ -191,7 +214,7 @@ paths:
       description: This endpoint collects information from domain following legacy Web Verifier algorithm.
       operationId: executor.ExecutorService.ScrapeWV
       parameters:
-        - name: url
+        - name: request.url
           in: query
           description: |-
             Specifies which URL will be scrape. Note that Web Scraper will try
@@ -221,18 +244,85 @@ paths:
                If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
 
                If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-        - name: tag
+        - name: request.headless_browser
           in: query
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+          description: Alias for headless_mode. For backward compatibility only.
+          schema:
+            title: headless_browser
+            description: Alias for headless_mode. For backward compatibility only.
+            deprecated: true
+            $ref: '#/components/schemas/scraper.HeadlessBrowser'
+        - name: request.skip_robots_check
+          in: query
+          description: Scraper skips robots.txt check if specified
+          schema:
+            type: boolean
+            title: skip_robots_check
+            description: Scraper skips robots.txt check if specified
+        - name: request.force_refresh
+          in: query
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          schema:
+            type: boolean
+            title: force_refresh
+            description: If cache is enabled, this flag will force scraper to ignore cache
+        - name: request.parse_markdown
+          in: query
+          description: If true, Scraper will return HTML converted to Markdown
+          schema:
+            type: boolean
+            title: parse_markdown
+            description: If true, Scraper will return HTML converted to Markdown
+        - name: request.parse_emails
+          in: query
+          description: If true, Scraper will parse and return emails
+          schema:
+            type: boolean
+            title: parse_emails
+            description: If true, Scraper will parse and return emails
+        - name: request.debug_sleep
+          in: query
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          schema:
+            type: integer
+            title: debug_sleep
+            format: int32
+            description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+        - name: request.api_key
+          in: query
+          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
           schema:
             type: string
-            title: tag
-            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-        - name: headless_mode
+            title: api_key
+            description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+            deprecated: true
+        - name: request.field
+          in: query
+          description: |-
+            Returns only specified fields from response.
+
+             Note: currently it's no-op.
+          schema:
+            type: array
+            items:
+              type: string
+            title: field
+            description: |-
+              Returns only specified fields from response.
+
+               Note: currently it's no-op.
+        - name: request.service
+          in: query
+          description: Allow to track service name for future research. Currently it's no-op.
+          schema:
+            type: string
+            title: service
+            description: Allow to track service name for future research. Currently it's no-op.
+        - name: request.headless_mode
           in: query
           description: |-
             Mode overview:
-             - *simple*: uses only HTTP GET request
+             - *unspecified*: if unspecified, simple HTTP GET request logic is used
              - *headless*: use headless browser to render page
              - *smart*: use headless browser only when it's really needed
 
@@ -244,10 +334,10 @@ paths:
              However, headless browser consumes a lot of resource and much slower in general,
              so there's also smart mode, which is expected to use headless browser only when it's really needed.
           schema:
-            title: mode
+            title: headless_mode
             description: |-
               Mode overview:
-               - *simple*: uses only HTTP GET request
+               - *unspecified*: if unspecified, simple HTTP GET request logic is used
                - *headless*: use headless browser to render page
                - *smart*: use headless browser only when it's really needed
 
@@ -259,66 +349,13 @@ paths:
                However, headless browser consumes a lot of resource and much slower in general,
                so there's also smart mode, which is expected to use headless browser only when it's really needed.
             $ref: '#/components/schemas/scraper.HeadlessMode'
-        - name: skip_robots_check
-          in: query
-          description: Scraper skips robots.txt check if specified
-          schema:
-            type: boolean
-            title: skip_robots_check
-            description: Scraper skips robots.txt check if specified
-        - name: force_refresh
-          in: query
-          description: If cache is enabled, this flag will force scraper to ignore cache
-          schema:
-            type: boolean
-            title: force_refresh
-            description: If cache is enabled, this flag will force scraper to ignore cache
-        - name: parse_markdown
-          in: query
-          description: If true, Scraper will return HTML converted to Markdown
-          schema:
-            type: boolean
-            title: parse_markdown
-            description: If true, Scraper will return HTML converted to Markdown
-        - name: parse_emails
-          in: query
-          description: If true, Scraper will parse and return emails
-          schema:
-            type: boolean
-            title: parse_emails
-            description: If true, Scraper will parse and return emails
-        - name: debug_sleep
-          in: query
-          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-          schema:
-            type: integer
-            title: debug_sleep
-            format: int32
-            description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-        - name: max_useful_urls
+        - name: polite
           in: query
           description: |-
             This parameter controls how many URLs is selected within one depth level.
              IMPORTANT! This behaviour may change in the future.
-          schema:
-            type: integer
-            title: max_useful_urls
-            format: int32
-            description: |-
-              This parameter controls how many URLs is selected within one depth level.
-               IMPORTANT! This behaviour may change in the future.
-        - name: depth
-          in: query
-          description: This parameters controls number of crawling iterations.
-          schema:
-            type: integer
-            title: depth
-            format: int32
-            description: This parameters controls number of crawling iterations.
-        - name: polite
-          in: query
-          description: |-
-            This flag is just shortcut for:
+             This parameters controls number of crawling iterations.
+             This flag is just shortcut for:
              enable_crawl_delay = true
              enable_domain_lock = true
              skip_robots_check = false
@@ -327,7 +364,10 @@ paths:
             type: boolean
             title: polite
             description: |-
-              This flag is just shortcut for:
+              This parameter controls how many URLs is selected within one depth level.
+               IMPORTANT! This behaviour may change in the future.
+               This parameters controls number of crawling iterations.
+               This flag is just shortcut for:
                enable_crawl_delay = true
                enable_domain_lock = true
                skip_robots_check = false
@@ -357,37 +397,23 @@ paths:
             type: boolean
             title: debug
             description: This flag collects some debug information about URL selection.
-        - name: headless_browser
-          in: query
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-          schema:
-            title: headless_browser
-            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-            deprecated: true
-            $ref: '#/components/schemas/scraper.HeadlessBrowser'
-        - name: api_key
+        - name: max_useful_urls
           in: query
           schema:
-            type: string
-            title: api_key
-            deprecated: true
+            type: integer
+            title: max_useful_urls
+            format: int32
+        - name: depth
+          in: query
+          schema:
+            type: integer
+            title: depth
+            format: int32
         - name: stable_urls
           in: query
           schema:
-            type: string
+            type: boolean
             title: stable_urls
-        - name: field
-          in: query
-          schema:
-            type: array
-            items:
-              type: string
-            title: field
-        - name: service
-          in: query
-          schema:
-            type: string
-            title: service
       responses:
         default:
           description: Error
@@ -411,7 +437,7 @@ paths:
          It uses LLM for smart URL selection, executing data mining and reducing results.
       operationId: executor.ExecutorService.ScrapeLLM
       parameters:
-        - name: url
+        - name: request.url
           in: query
           description: |-
             Specifies which URL will be scrape. Note that Web Scraper will try
@@ -441,18 +467,85 @@ paths:
                If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
 
                If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-        - name: tag
+        - name: request.headless_browser
           in: query
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
+          description: Alias for headless_mode. For backward compatibility only.
+          schema:
+            title: headless_browser
+            description: Alias for headless_mode. For backward compatibility only.
+            deprecated: true
+            $ref: '#/components/schemas/scraper.HeadlessBrowser'
+        - name: request.skip_robots_check
+          in: query
+          description: Scraper skips robots.txt check if specified
+          schema:
+            type: boolean
+            title: skip_robots_check
+            description: Scraper skips robots.txt check if specified
+        - name: request.force_refresh
+          in: query
+          description: If cache is enabled, this flag will force scraper to ignore cache
+          schema:
+            type: boolean
+            title: force_refresh
+            description: If cache is enabled, this flag will force scraper to ignore cache
+        - name: request.parse_markdown
+          in: query
+          description: If true, Scraper will return HTML converted to Markdown
+          schema:
+            type: boolean
+            title: parse_markdown
+            description: If true, Scraper will return HTML converted to Markdown
+        - name: request.parse_emails
+          in: query
+          description: If true, Scraper will parse and return emails
+          schema:
+            type: boolean
+            title: parse_emails
+            description: If true, Scraper will parse and return emails
+        - name: request.debug_sleep
+          in: query
+          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+          schema:
+            type: integer
+            title: debug_sleep
+            format: int32
+            description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+        - name: request.api_key
+          in: query
+          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
           schema:
             type: string
-            title: tag
-            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-        - name: headless_mode
+            title: api_key
+            description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
+            deprecated: true
+        - name: request.field
+          in: query
+          description: |-
+            Returns only specified fields from response.
+
+             Note: currently it's no-op.
+          schema:
+            type: array
+            items:
+              type: string
+            title: field
+            description: |-
+              Returns only specified fields from response.
+
+               Note: currently it's no-op.
+        - name: request.service
+          in: query
+          description: Allow to track service name for future research. Currently it's no-op.
+          schema:
+            type: string
+            title: service
+            description: Allow to track service name for future research. Currently it's no-op.
+        - name: request.headless_mode
           in: query
           description: |-
             Mode overview:
-             - *simple*: uses only HTTP GET request
+             - *unspecified*: if unspecified, simple HTTP GET request logic is used
              - *headless*: use headless browser to render page
              - *smart*: use headless browser only when it's really needed
 
@@ -464,10 +557,10 @@ paths:
              However, headless browser consumes a lot of resource and much slower in general,
              so there's also smart mode, which is expected to use headless browser only when it's really needed.
           schema:
-            title: mode
+            title: headless_mode
             description: |-
               Mode overview:
-               - *simple*: uses only HTTP GET request
+               - *unspecified*: if unspecified, simple HTTP GET request logic is used
                - *headless*: use headless browser to render page
                - *smart*: use headless browser only when it's really needed
 
@@ -479,62 +572,65 @@ paths:
                However, headless browser consumes a lot of resource and much slower in general,
                so there's also smart mode, which is expected to use headless browser only when it's really needed.
             $ref: '#/components/schemas/scraper.HeadlessMode'
-        - name: skip_robots_check
-          in: query
-          description: Scraper skips robots.txt check if specified
-          schema:
-            type: boolean
-            title: skip_robots_check
-            description: Scraper skips robots.txt check if specified
-        - name: force_refresh
-          in: query
-          description: If cache is enabled, this flag will force scraper to ignore cache
-          schema:
-            type: boolean
-            title: force_refresh
-            description: If cache is enabled, this flag will force scraper to ignore cache
-        - name: parse_markdown
-          in: query
-          description: If true, Scraper will return HTML converted to Markdown
-          schema:
-            type: boolean
-            title: parse_markdown
-            description: If true, Scraper will return HTML converted to Markdown
-        - name: parse_emails
-          in: query
-          description: If true, Scraper will parse and return emails
-          schema:
-            type: boolean
-            title: parse_emails
-            description: If true, Scraper will parse and return emails
-        - name: debug_sleep
-          in: query
-          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-          schema:
-            type: integer
-            title: debug_sleep
-            format: int32
-            description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-        - name: max_useful_urls
+        - name: polite
           in: query
           description: |-
-            This parameter controls how many URLs is selected within one depth level.
-             IMPORTANT! This behaviour may change in the future.
+            This flag is just shortcut for:
+             enable_crawl_delay = true
+             enable_domain_lock = true
+             skip_robots_check = false
+             If some of these also provided, polite flag takes precedence over others.
+          schema:
+            type: boolean
+            title: polite
+            description: |-
+              This flag is just shortcut for:
+               enable_crawl_delay = true
+               enable_domain_lock = true
+               skip_robots_check = false
+               If some of these also provided, polite flag takes precedence over others.
+        - name: enable_crawl_delay
+          in: query
+          description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+          schema:
+            type: boolean
+            title: enable_crawl_delay
+            description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+        - name: enable_domain_lock
+          in: query
+          description: |-
+            This flag enables domain locking. If enabled, request is counted and, if there's any
+             other active requests for the same domain, it will be blocked until the first request is finished.
+          schema:
+            type: boolean
+            title: enable_domain_lock
+            description: |-
+              This flag enables domain locking. If enabled, request is counted and, if there's any
+               other active requests for the same domain, it will be blocked until the first request is finished.
+        - name: debug
+          in: query
+          description: This flag collects some debug information about URL selection.
+          schema:
+            type: boolean
+            title: debug
+            description: This flag collects some debug information about URL selection.
+        - name: max_useful_urls
+          in: query
           schema:
             type: integer
             title: max_useful_urls
             format: int32
-            description: |-
-              This parameter controls how many URLs is selected within one depth level.
-               IMPORTANT! This behaviour may change in the future.
         - name: depth
           in: query
-          description: This parameters controls number of crawling iterations.
           schema:
             type: integer
             title: depth
             format: int32
-            description: This parameters controls number of crawling iterations.
+        - name: stable_urls
+          in: query
+          schema:
+            type: boolean
+            title: stable_urls
         - name: options.url_selection_options.prompt
           in: query
           schema:
@@ -633,56 +729,6 @@ paths:
             title: chunk_size
             format: int32
             description: Chunk size for results of page processing stage. Ignored until grouping strategy is set to GROUP_BY_LENGTH.
-        - name: polite
-          in: query
-          description: |-
-            This flag is just shortcut for:
-             enable_crawl_delay = true
-             enable_domain_lock = true
-             skip_robots_check = false
-             If some of these also provided, polite flag takes precedence over others.
-          schema:
-            type: boolean
-            title: polite
-            description: |-
-              This flag is just shortcut for:
-               enable_crawl_delay = true
-               enable_domain_lock = true
-               skip_robots_check = false
-               If some of these also provided, polite flag takes precedence over others.
-        - name: enable_crawl_delay
-          in: query
-          description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
-          schema:
-            type: boolean
-            title: enable_crawl_delay
-            description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
-        - name: enable_domain_lock
-          in: query
-          description: |-
-            This flag enables domain locking. If enabled, request is counted and, if there's any
-             other active requests for the same domain, it will be blocked until the first request is finished.
-          schema:
-            type: boolean
-            title: enable_domain_lock
-            description: |-
-              This flag enables domain locking. If enabled, request is counted and, if there's any
-               other active requests for the same domain, it will be blocked until the first request is finished.
-        - name: debug
-          in: query
-          description: This flag collects some debug information about URL selection.
-          schema:
-            type: boolean
-            title: debug
-            description: This flag collects some debug information about URL selection.
-        - name: headless_browser
-          in: query
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-          schema:
-            title: headless_browser
-            description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-            deprecated: true
-            $ref: '#/components/schemas/scraper.HeadlessBrowser'
       responses:
         default:
           description: Error
@@ -722,70 +768,9 @@ components:
     executor.ExecutorRequest:
       type: object
       properties:
-        url:
-          type: string
-          title: url
-          minLength: 1
-          description: |-
-            Specifies which URL will be scrape. Note that Web Scraper will try
-             to resolve this URL using all available options.
-
-             *Details*
-
-             Web Scraper uses following URL form:
-             - scheme://www_prefix.domain/path
-
-             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
-
-             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-        tag:
-          type: string
-          title: tag
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-          nullable: true
-        headless_mode:
-          title: mode
-          description: |-
-            Mode overview:
-             - *simple*: uses only HTTP GET request
-             - *headless*: use headless browser to render page
-             - *smart*: use headless browser only when it's really needed
-
-             *Details*
-
-             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
-
-             Orb Web Scraper includes headless browser to solve this problem.
-             However, headless browser consumes a lot of resource and much slower in general,
-             so there's also smart mode, which is expected to use headless browser only when it's really needed.
-          nullable: true
-          $ref: '#/components/schemas/scraper.HeadlessMode'
-        skip_robots_check:
-          type: boolean
-          title: skip_robots_check
-          description: Scraper skips robots.txt check if specified
-          nullable: true
-        force_refresh:
-          type: boolean
-          title: force_refresh
-          description: If cache is enabled, this flag will force scraper to ignore cache
-          nullable: true
-        parse_markdown:
-          type: boolean
-          title: parse_markdown
-          description: If true, Scraper will return HTML converted to Markdown
-          nullable: true
-        parse_emails:
-          type: boolean
-          title: parse_emails
-          description: If true, Scraper will parse and return emails
-          nullable: true
-        debug_sleep:
-          type: integer
-          title: debug_sleep
-          format: int32
-          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-          nullable: true
+        request:
+          title: request
+          $ref: '#/components/schemas/scraper.ScrapeRequest'
         polite:
           type: boolean
           title: polite
@@ -795,30 +780,20 @@ components:
              enable_domain_lock = true
              skip_robots_check = false
              If some of these also provided, polite flag takes precedence over others.
-          nullable: true
         enable_crawl_delay:
           type: boolean
           title: enable_crawl_delay
           description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
-          nullable: true
         enable_domain_lock:
           type: boolean
           title: enable_domain_lock
           description: |-
             This flag enables domain locking. If enabled, request is counted and, if there's any
              other active requests for the same domain, it will be blocked until the first request is finished.
-          nullable: true
         debug:
           type: boolean
           title: debug
           description: This flag collects some debug information about URL selection.
-          nullable: true
-        headless_browser:
-          title: headless_browser
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-          nullable: true
-          deprecated: true
-          $ref: '#/components/schemas/scraper.HeadlessBrowser'
       title: ExecutorRequest
       additionalProperties: false
     executor.LLMExecutionOptions:
@@ -855,85 +830,9 @@ components:
     executor.LLMRequest:
       type: object
       properties:
-        url:
-          type: string
-          title: url
-          minLength: 1
-          description: |-
-            Specifies which URL will be scrape. Note that Web Scraper will try
-             to resolve this URL using all available options.
-
-             *Details*
-
-             Web Scraper uses following URL form:
-             - scheme://www_prefix.domain/path
-
-             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
-
-             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-        tag:
-          type: string
-          title: tag
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-        headless_mode:
-          title: mode
-          description: |-
-            Mode overview:
-             - *simple*: uses only HTTP GET request
-             - *headless*: use headless browser to render page
-             - *smart*: use headless browser only when it's really needed
-
-             *Details*
-
-             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
-
-             Orb Web Scraper includes headless browser to solve this problem.
-             However, headless browser consumes a lot of resource and much slower in general,
-             so there's also smart mode, which is expected to use headless browser only when it's really needed.
-          nullable: true
-          $ref: '#/components/schemas/scraper.HeadlessMode'
-        skip_robots_check:
-          type: boolean
-          title: skip_robots_check
-          description: Scraper skips robots.txt check if specified
-          nullable: true
-        force_refresh:
-          type: boolean
-          title: force_refresh
-          description: If cache is enabled, this flag will force scraper to ignore cache
-          nullable: true
-        parse_markdown:
-          type: boolean
-          title: parse_markdown
-          description: If true, Scraper will return HTML converted to Markdown
-          nullable: true
-        parse_emails:
-          type: boolean
-          title: parse_emails
-          description: If true, Scraper will parse and return emails
-          nullable: true
-        debug_sleep:
-          type: integer
-          title: debug_sleep
-          format: int32
-          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-          nullable: true
-        max_useful_urls:
-          type: integer
-          title: max_useful_urls
-          format: int32
-          description: |-
-            This parameter controls how many URLs is selected within one depth level.
-             IMPORTANT! This behaviour may change in the future.
-        depth:
-          type: integer
-          title: depth
-          format: int32
-          description: This parameters controls number of crawling iterations.
-        options:
-          title: options
-          description: Options contain additional parameters for LLM execution.
-          $ref: '#/components/schemas/executor.LLMExecutionOptions'
+        request:
+          title: request
+          $ref: '#/components/schemas/scraper.ScrapeRequest'
         polite:
           type: boolean
           title: polite
@@ -943,30 +842,35 @@ components:
              enable_domain_lock = true
              skip_robots_check = false
              If some of these also provided, polite flag takes precedence over others.
-          nullable: true
         enable_crawl_delay:
           type: boolean
           title: enable_crawl_delay
           description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
-          nullable: true
         enable_domain_lock:
           type: boolean
           title: enable_domain_lock
           description: |-
             This flag enables domain locking. If enabled, request is counted and, if there's any
              other active requests for the same domain, it will be blocked until the first request is finished.
-          nullable: true
         debug:
           type: boolean
           title: debug
           description: This flag collects some debug information about URL selection.
-          nullable: true
-        headless_browser:
-          title: headless_browser
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-          nullable: true
-          deprecated: true
-          $ref: '#/components/schemas/scraper.HeadlessBrowser'
+        max_useful_urls:
+          type: integer
+          title: max_useful_urls
+          format: int32
+        depth:
+          type: integer
+          title: depth
+          format: int32
+        stable_urls:
+          type: boolean
+          title: stable_urls
+        options:
+          title: options
+          description: Options contain additional parameters for LLM execution.
+          $ref: '#/components/schemas/executor.LLMExecutionOptions'
       title: LLMRequest
       additionalProperties: false
     executor.LLMResponse:
@@ -1021,132 +925,46 @@ components:
     executor.WebVerifierRequest:
       type: object
       properties:
-        url:
-          type: string
-          title: url
-          minLength: 1
-          description: |-
-            Specifies which URL will be scrape. Note that Web Scraper will try
-             to resolve this URL using all available options.
-
-             *Details*
-
-             Web Scraper uses following URL form:
-             - scheme://www_prefix.domain/path
-
-             If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
-
-             If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
-        tag:
-          type: string
-          title: tag
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-        headless_mode:
-          title: mode
-          description: |-
-            Mode overview:
-             - *simple*: uses only HTTP GET request
-             - *headless*: use headless browser to render page
-             - *smart*: use headless browser only when it's really needed
-
-             *Details*
-
-             Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
-
-             Orb Web Scraper includes headless browser to solve this problem.
-             However, headless browser consumes a lot of resource and much slower in general,
-             so there's also smart mode, which is expected to use headless browser only when it's really needed.
-          nullable: true
-          $ref: '#/components/schemas/scraper.HeadlessMode'
-        skip_robots_check:
-          type: boolean
-          title: skip_robots_check
-          description: Scraper skips robots.txt check if specified
-          nullable: true
-        force_refresh:
-          type: boolean
-          title: force_refresh
-          description: If cache is enabled, this flag will force scraper to ignore cache
-          nullable: true
-        parse_markdown:
-          type: boolean
-          title: parse_markdown
-          description: If true, Scraper will return HTML converted to Markdown
-          nullable: true
-        parse_emails:
-          type: boolean
-          title: parse_emails
-          description: If true, Scraper will parse and return emails
-          nullable: true
-        debug_sleep:
-          type: integer
-          title: debug_sleep
-          format: int32
-          description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-          nullable: true
-        max_useful_urls:
-          type: integer
-          title: max_useful_urls
-          format: int32
-          description: |-
-            This parameter controls how many URLs is selected within one depth level.
-             IMPORTANT! This behaviour may change in the future.
-        depth:
-          type: integer
-          title: depth
-          format: int32
-          description: This parameters controls number of crawling iterations.
+        request:
+          title: request
+          $ref: '#/components/schemas/scraper.ScrapeRequest'
         polite:
           type: boolean
           title: polite
           description: |-
-            This flag is just shortcut for:
+            This parameter controls how many URLs is selected within one depth level.
+             IMPORTANT! This behaviour may change in the future.
+             This parameters controls number of crawling iterations.
+             This flag is just shortcut for:
              enable_crawl_delay = true
              enable_domain_lock = true
              skip_robots_check = false
              If some of these also provided, polite flag takes precedence over others.
-          nullable: true
         enable_crawl_delay:
           type: boolean
           title: enable_crawl_delay
           description: Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
-          nullable: true
         enable_domain_lock:
           type: boolean
           title: enable_domain_lock
           description: |-
             This flag enables domain locking. If enabled, request is counted and, if there's any
              other active requests for the same domain, it will be blocked until the first request is finished.
-          nullable: true
         debug:
           type: boolean
           title: debug
           description: This flag collects some debug information about URL selection.
-          nullable: true
-        headless_browser:
-          title: headless_browser
-          description: 'Deprecated: only for backward compatibility with the Contact Extractor'
-          nullable: true
-          deprecated: true
-          $ref: '#/components/schemas/scraper.HeadlessBrowser'
-        api_key:
-          type: string
-          title: api_key
-          nullable: true
-          deprecated: true
+        max_useful_urls:
+          type: integer
+          title: max_useful_urls
+          format: int32
+        depth:
+          type: integer
+          title: depth
+          format: int32
         stable_urls:
-          type: string
+          type: boolean
           title: stable_urls
-          nullable: true
-        field:
-          type: array
-          items:
-            type: string
-          title: field
-        service:
-          type: string
-          title: service
-          nullable: true
       title: WebVerifierRequest
       additionalProperties: false
     google.protobuf.Any:
@@ -1531,7 +1349,6 @@ components:
           title: debug_sleep
           format: int32
           description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-          nullable: true
         api_key:
           type: string
           title: api_key
@@ -1649,10 +1466,6 @@ components:
           type: string
           title: anchor_text
           nullable: true
-        path_text:
-          type: string
-          title: path_text
-          description: 'todo: add attributes'
       title: ScrapedURL
       additionalProperties: false
     scraper.SocialLinks:

@@ -552,7 +552,6 @@ components:
           title: debug_sleep
           format: int32
           description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-          nullable: true
         api_key:
           type: string
           title: api_key
@@ -670,10 +669,6 @@ components:
           type: string
           title: anchor_text
           nullable: true
-        path_text:
-          type: string
-          title: path_text
-          description: 'todo: add attributes'
       title: ScrapedURL
       additionalProperties: false
     scraper.SocialLinks:

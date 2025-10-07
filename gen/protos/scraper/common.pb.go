@@ -122,14 +122,12 @@ func (HeadlessBrowser) EnumDescriptor() ([]byte, []int) {
 }
 
 type ScrapedURL struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	Original   string                 `protobuf:"bytes,1,opt,name=original,proto3" json:"original,omitempty"`
-	Resolved   string                 `protobuf:"bytes,2,opt,name=resolved,json=url,proto3" json:"resolved,omitempty"`
-	Type       string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
-	TagName    string                 `protobuf:"bytes,4,opt,name=tag_name,proto3" json:"tag_name,omitempty"`
-	AnchorText *string                `protobuf:"bytes,5,opt,name=anchor_text,proto3,oneof" json:"anchor_text,omitempty"`
-	// todo: add attributes
-	PathText      string `protobuf:"bytes,6,opt,name=path_text,proto3" json:"path_text,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Original      string                 `protobuf:"bytes,1,opt,name=original,proto3" json:"original,omitempty"`
+	Resolved      string                 `protobuf:"bytes,2,opt,name=resolved,json=url,proto3" json:"resolved,omitempty"`
+	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	TagName       string                 `protobuf:"bytes,4,opt,name=tag_name,proto3" json:"tag_name,omitempty"`
+	AnchorText    *string                `protobuf:"bytes,5,opt,name=anchor_text,proto3,oneof" json:"anchor_text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -195,13 +193,6 @@ func (x *ScrapedURL) GetTagName() string {
 func (x *ScrapedURL) GetAnchorText() string {
 	if x != nil && x.AnchorText != nil {
 		return *x.AnchorText
-	}
-	return ""
-}
-
-func (x *ScrapedURL) GetPathText() string {
-	if x != nil {
-		return x.PathText
 	}
 	return ""
 }
@@ -943,15 +934,14 @@ var File_protos_scraper_common_proto protoreflect.FileDescriptor
 
 const file_protos_scraper_common_proto_rawDesc = "" +
 	"\n" +
-	"\x1bprotos/scraper/common.proto\x12\ascraper\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$gnostic/openapi/v3/annotations.proto\"\xc4\x01\n" +
+	"\x1bprotos/scraper/common.proto\x12\ascraper\x1a\x1fgoogle/protobuf/timestamp.proto\x1a$gnostic/openapi/v3/annotations.proto\"\xa6\x01\n" +
 	"\n" +
 	"ScrapedURL\x12\x1a\n" +
 	"\boriginal\x18\x01 \x01(\tR\boriginal\x12\x15\n" +
 	"\bresolved\x18\x02 \x01(\tR\x03url\x12\x12\n" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1a\n" +
 	"\btag_name\x18\x04 \x01(\tR\btag_name\x12%\n" +
-	"\vanchor_text\x18\x05 \x01(\tH\x00R\vanchor_text\x88\x01\x01\x12\x1c\n" +
-	"\tpath_text\x18\x06 \x01(\tR\tpath_textB\x0e\n" +
+	"\vanchor_text\x18\x05 \x01(\tH\x00R\vanchor_text\x88\x01\x01B\x0e\n" +
 	"\f_anchor_text\"\xcd\x01\n" +
 	"\vSocialLinks\x12\x1a\n" +
 	"\bfacebook\x18\x01 \x03(\tR\bfacebook\x12\x18\n" +

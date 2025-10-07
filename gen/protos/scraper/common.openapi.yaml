@@ -361,10 +361,6 @@ components:
           type: string
           title: anchor_text
           nullable: true
-        path_text:
-          type: string
-          title: path_text
-          description: 'todo: add attributes'
       title: ScrapedURL
       additionalProperties: false
     scraper.SocialLinks:

@@ -208,7 +208,7 @@ type ScrapeRequest struct {
 	// If true, Scraper will parse and return emails
 	ParseEmails bool `protobuf:"varint,6,opt,name=parse_emails,proto3" json:"parse_emails,omitempty"`
 	// Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-	DebugSleep *int32 `protobuf:"varint,7,opt,name=debug_sleep,proto3,oneof" json:"debug_sleep,omitempty"`
+	DebugSleep int32 `protobuf:"varint,7,opt,name=debug_sleep,proto3" json:"debug_sleep,omitempty"`
 	// Deprecated: currently it's no-op and present only to keep backward compatibility
 	//
 	// Deprecated: Marked as deprecated in protos/scraper/scrape.proto.
@@ -310,8 +310,8 @@ func (x *ScrapeRequest) GetParseEmails() bool {
 }
 
 func (x *ScrapeRequest) GetDebugSleep() int32 {
-	if x != nil && x.DebugSleep != nil {
-		return *x.DebugSleep
+	if x != nil {
+		return x.DebugSleep
 	}
 	return 0
 }
@@ -367,21 +367,20 @@ const file_protos_scraper_scrape_proto_rawDesc = "" +
 	"\arequest\x18\f \x01(\v2\x16.scraper.ScrapeRequestR\arequest\x12$\n" +
 	"\rresponse_size\x18\r \x01(\x03R\rresponse_size\x12$\n" +
 	"\rresponse_time\x18\x0e \x01(\x01R\rresponse_time\x12,\n" +
-	"\thtml_data\x18\x0f \x01(\v2\x11.scraper.HtmlDataR\x06parsed\"\xf8\x03\n" +
+	"\thtml_data\x18\x0f \x01(\v2\x11.scraper.HtmlDataR\x06parsed\"\xe3\x03\n" +
 	"\rScrapeRequest\x12\x19\n" +
 	"\x03url\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03url\x12H\n" +
 	"\x10headless_browser\x18\x02 \x01(\x0e2\x18.scraper.HeadlessBrowserB\x02\x18\x01R\x10headless_browser\x12,\n" +
 	"\x11skip_robots_check\x18\x03 \x01(\bR\x11skip_robots_check\x12$\n" +
 	"\rforce_refresh\x18\x04 \x01(\bR\rforce_refresh\x12&\n" +
 	"\x0eparse_markdown\x18\x05 \x01(\bR\x0eparse_markdown\x12\"\n" +
-	"\fparse_emails\x18\x06 \x01(\bR\fparse_emails\x12%\n" +
-	"\vdebug_sleep\x18\a \x01(\x05H\x00R\vdebug_sleep\x88\x01\x01\x12!\n" +
-	"\aapi_key\x18\b \x01(\tB\x02\x18\x01H\x01R\aapi_key\x88\x01\x01\x12\x14\n" +
+	"\fparse_emails\x18\x06 \x01(\bR\fparse_emails\x12 \n" +
+	"\vdebug_sleep\x18\a \x01(\x05R\vdebug_sleep\x12!\n" +
+	"\aapi_key\x18\b \x01(\tB\x02\x18\x01H\x00R\aapi_key\x88\x01\x01\x12\x14\n" +
 	"\x05field\x18\t \x03(\tR\x05field\x12\x1d\n" +
 	"\aservice\x18\n" +
-	" \x01(\tH\x02R\aservice\x88\x01\x01\x12;\n" +
-	"\rheadless_mode\x18\v \x01(\x0e2\x15.scraper.HeadlessModeR\rheadless_modeB\x0e\n" +
-	"\f_debug_sleepB\n" +
+	" \x01(\tH\x01R\aservice\x88\x01\x01\x12;\n" +
+	"\rheadless_mode\x18\v \x01(\x0e2\x15.scraper.HeadlessModeR\rheadless_modeB\n" +
 	"\n" +
 	"\b_api_keyB\n" +
 	"\n" +

@@ -87,7 +87,7 @@ message ScrapeRequest {
   // If true, Scraper will parse and return emails
   bool parse_emails = 6 [json_name = "parse_emails"];
   // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-  optional int32 debug_sleep = 7 [json_name = "debug_sleep"];
+  int32 debug_sleep = 7 [json_name = "debug_sleep"];
   // Deprecated: currently it's no-op and present only to keep backward compatibility
   optional string api_key = 8 [json_name = "api_key", deprecated = true];
   // Returns only specified fields from response.

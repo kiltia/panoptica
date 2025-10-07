@@ -25,8 +25,6 @@ message ScrapedURL {
   string type = 3 [json_name = "type"];
   string tag_name = 4 [json_name = "tag_name"];
   optional string anchor_text = 5 [json_name = "anchor_text"];
-  // todo: add attributes
-  string path_text = 6 [json_name = "path_text"];
 }
 
 message SocialLinks {

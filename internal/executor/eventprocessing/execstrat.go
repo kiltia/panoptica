@@ -167,7 +167,7 @@ func webVerificationHandler(
 	)
 	defer span.End()
 
-	request := ev.Request.(*executor.WebVerificationRequest)
+	request := ev.Request.(*executor.WebVerifierRequest)
 	span.SetAttributes(
 		attribute.Int("depth", request.Depth),
 		attribute.Int("max_useful_urls", request.MaxUsefulUrls),

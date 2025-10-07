@@ -7,9 +7,9 @@ import (
 
 	api "crawler/gen/protos/scraper"
 	"crawler/internal/executor/config"
-	"crawler/pkg/scraper"
+	conv "crawler/internal/scraper"
+	pkgscraper "crawler/pkg/scraper"
 
-	"github.com/jinzhu/copier"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/protobuf/proto"
@@ -58,17 +58,14 @@ func (e *RPCExecutor) getClient(addr string) (api.ScraperServiceClient, error) {
 func (e *RPCExecutor) ExecuteRequest(
 	ctx context.Context,
 	addr string,
-	request scraper.ScrapeRequest,
+	request pkgscraper.ScrapeRequest,
 ) ([]byte, error) {
-	var r api.ScrapeRequest
-	if err := copier.Copy(&r, request); err != nil {
-		return nil, fmt.Errorf("copying data to RPC request: %w", err)
-	}
+	r := conv.ConvertScrapeRequestToProto(&request)
 	client, err := e.getClient(addr)
 	if err != nil {
 		return nil, fmt.Errorf("getting RPC client: %w", err)
 	}
-	resp, err := client.Parse(ctx, &r)
+	resp, err := client.Parse(ctx, r)
 	if err != nil {
 		return nil, fmt.Errorf("calling RPC endpoint: %w", err)
 	}
@@ -82,14 +79,11 @@ func (e *RPCExecutor) ExecuteRequest(
 func (e *RPCExecutor) DecodeResponse(
 	ctx context.Context,
 	response []byte,
-) (*scraper.ScrapeResponse, error) {
+) (*pkgscraper.ScrapeResponse, error) {
 	var resp api.ScrapeResponse
 	if err := proto.Unmarshal(response, &resp); err != nil {
 		return nil, fmt.Errorf("unmarshaling response: %w", err)
 	}
-	var r scraper.ScrapeResponse
-	if err := copier.Copy(&r, &resp); err != nil {
-		return nil, fmt.Errorf("copying data from RPC response: %w", err)
-	}
-	return &r, nil
+	r := conv.ConvertScrapeResponseFromProto(&resp)
+	return r, nil
 }
