@@ -108,7 +108,7 @@ func main() {
 		wg.Go(func() {
 			if err := http.ListenAndServe(fmt.Sprintf("%s:%d", sharedCfg.Server.Host, sharedCfg.Server.Port), httpHandler); err != nil {
 				if errors.Is(err, http.ErrServerClosed) {
-					zap.S().Infow("Server is closed", "error", err)
+					zap.S().Infow("Server is closed")
 				} else {
 					zap.S().Fatalw("startup application", "error", err)
 				}
