@@ -11,6 +11,7 @@ import (
 	"crawler/internal/noop"
 	"crawler/internal/scraper/config"
 	"crawler/internal/scraper/parser"
+	"crawler/internal/scraper/parser/contparser/htmlparser"
 	"crawler/pkg/dnscache"
 	"crawler/pkg/errors"
 	"crawler/pkg/scraper"
@@ -258,6 +259,10 @@ func (s *ScraperService) ScrapePage(
 			io.NopCloser(strings.NewReader(*data.Content)),
 			data.Certificate,
 			data.FinalURL,
+			htmlparser.ParserFlags{
+				ParseMarkdown: in.ParseMarkdown,
+				ParseEmails:   in.ParseEmails,
+			},
 		)
 		if err != nil {
 			span.RecordError(err)
