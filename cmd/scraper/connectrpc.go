@@ -55,5 +55,5 @@ func ConvertToProtoResponse(
 	in *pkgscraper.ScrapeResponse,
 	request *scraperv1.ScrapeRequest,
 ) *scraperv1.ScrapeResponse {
-	return scraper.ConvertScrapeResponseToProto(in, request)
+	return scraper.ConvertScrapeResponse(in, request)
 }

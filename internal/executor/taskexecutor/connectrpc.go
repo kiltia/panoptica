@@ -7,7 +7,7 @@ import (
 
 	api "crawler/gen/protos/scraper"
 	"crawler/internal/executor/config"
-	conv "crawler/internal/scraper"
+	"crawler/internal/scraper"
 	pkgscraper "crawler/pkg/scraper"
 
 	"google.golang.org/grpc"
@@ -60,7 +60,7 @@ func (e *RPCExecutor) ExecuteRequest(
 	addr string,
 	request pkgscraper.ScrapeRequest,
 ) ([]byte, error) {
-	r := conv.ConvertScrapeRequestToProto(&request)
+	r := scraper.ConvertScrapeRequestToProto(&request)
 	client, err := e.getClient(addr)
 	if err != nil {
 		return nil, fmt.Errorf("getting RPC client: %w", err)
@@ -84,6 +84,6 @@ func (e *RPCExecutor) DecodeResponse(
 	if err := proto.Unmarshal(response, &resp); err != nil {
 		return nil, fmt.Errorf("unmarshaling response: %w", err)
 	}
-	r := conv.ConvertScrapeResponseFromProto(&resp)
+	r := scraper.ConvertScrapeResponseFromProto(&resp)
 	return r, nil
 }

@@ -301,8 +301,8 @@ func ConvertHtmlDataFromProto(in *scraperapi.HtmlData) scraper.HTMLData {
 	return htmlData
 }
 
-// ConvertScrapeResponseToProto converts service ScrapeResponse to proto ScrapeResponse
-func ConvertScrapeResponseToProto(
+// ConvertScrapeResponse converts service ScrapeResponse to proto ScrapeResponse
+func ConvertScrapeResponse(
 	in *scraper.ScrapeResponse,
 	request *scraperapi.ScrapeRequest,
 ) *scraperapi.ScrapeResponse {
