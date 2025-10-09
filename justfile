@@ -2,7 +2,7 @@
 
 host := '127.0.0.1'
 port := '8080'
-url := 'piedmontreit.com'
+url := 'apple.com'
 force_refresh := 'true'
 headless_browser := 'false'
 polite := 'false'
@@ -54,9 +54,9 @@ delay-test:
 # Linters & Formatters
 
 format:
-    go tool goimports -l -w cmd internal pkg integration
-    go tool gofumpt -l -w cmd internal pkg integration
-    go tool golines -w -m 80 cmd internal pkg integration
+    go tool goimports -l -w cmd internal pkg test
+    go tool gofumpt -l -w cmd internal pkg test
+    go tool golines -w -m 80 cmd internal pkg test
 
 check-format:
     go tool goimports -d cmd internal pkg
@@ -73,8 +73,8 @@ pre-commit: format
 test:
     go test ./cmd/... ./internal/... ./pkg/... -v -cover
 
-integration-test:
-    go test ./integration/... -v
+functional-test:
+    go test ./test/... -v
 
 # Hooks
 
