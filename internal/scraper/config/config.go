@@ -31,7 +31,7 @@ type MongoConfig struct {
 	Port     string `env:"SERVICE_PORT, default=27017"`
 }
 
-type ClickHouseConfig struct {
+type ClickhouseConfig struct {
 	Username string `env:"USERNAME, default=metadata_ro"`
 	Password string `env:"PASSWORD"`
 	Database string `env:"DATABASE, default=crawler"`
@@ -44,15 +44,16 @@ type MetadataOutput string
 const (
 	MetadataOutputClickhouse MetadataOutput = "clickhouse"
 	MetadataOutputLogs       MetadataOutput = "logs"
+	MetadataOutputNoop       MetadataOutput = "noop"
 )
 
 type MetadataConfig struct {
-	Output        MetadataOutput   `env:"OUTPUT, default=logs"`
+	Output        MetadataOutput   `env:"OUTPUT, default=noop"`
 	BatchSize     int              `env:"BATCH_SIZE, default=5000"`
 	UnloadTimeout time.Duration    `env:"UNLOAD_TIMEOUT, default=5m"`
 	URLTable      string           `env:"URL_TABLE, default=url_metadata"`
 	DomainTable   string           `env:"DOMAIN_TABLE, default=domain_metadata"`
-	Connection    ClickHouseConfig `env:", prefix=CONNECTION_"`
+	Connection    ClickhouseConfig `env:", prefix=CONNECTION_"`
 }
 
 type Config struct {
