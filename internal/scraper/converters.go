@@ -12,8 +12,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// ConvertScrapeRequestFromProto converts proto ScrapeRequest to service ScrapeRequest
-func ConvertScrapeRequestFromProto(
+// ConvertScrapeRequest converts proto ScrapeRequest to service ScrapeRequest
+func ConvertScrapeRequest(
 	in *scraperapi.ScrapeRequest,
 ) scraper.ScrapeRequest {
 	return scraper.ScrapeRequest{
