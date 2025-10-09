@@ -267,3 +267,28 @@ func TestMirror(t *testing.T) {
 
 	assert.Equal(t, responses[0], responses[1])
 }
+
+func TestParseFlags(t *testing.T) {
+	ctx := context.Background()
+	net, _ := network.New(ctx)
+	host, _ := initFakeServer(t, net)
+	sp, _ := initScraper(t, net, host)
+	ep, _ := initExecutor(t, net, host)
+
+	for _, p := range []nat.Port{sp, ep} {
+		resp, err := sendRequest(t, p, map[string]string{
+			"url":            "ibm.com",
+			"parse_markdown": "true",
+			"parse_emails":   "true",
+		})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		m, err := readBodyToMap(resp.Body)
+		require.NoError(t, err)
+		require.Contains(t, m, "parsed")
+		assert.Contains(t, m["parsed"].(map[string]any), "page_markdown")
+		assert.NotEmpty(t, m["parsed"].(map[string]any)["page_markdown"])
+		assert.Contains(t, m["parsed"].(map[string]any), "emails")
+		assert.NotEmpty(t, m["parsed"].(map[string]any)["emails"])
+	}
+}
