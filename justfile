@@ -81,13 +81,12 @@ functional-test:
 pre-commit-checks: check-format lint test
 
 update-tag:
-    #!/bin/bash
+    #!/bin/sh
     git_hash=$(git rev-parse --short HEAD)
-    release_date=$(date +"%Y-%m-%d")
     sed -i.back "/GIT_HASH/d" .env
     sed -i.back "/RELEASE/d" .env
     echo "GIT_HASH=${git_hash}" | tee -a .env
-    echo "RELEASE=${release_date}:${git_hash}" | tee -a .env
+    echo "RELEASE=$(git describe --exact-match --tags)" | tee -a .env
 
 setup-hooks:
     #!/bin/bash
