@@ -21,13 +21,15 @@ import (
 	"golang.org/x/net/html"
 )
 
+type ParserFlags struct {
+	ParseMarkdown bool
+	ParseEmails   bool
+}
+
 type HtmlParser struct {
 	// A list of HTML attribute names, which have a higher
 	// chance of containing URLs.
 	attrsWithUrls []string
-
-	getMarkdown bool
-	parseEmails bool
 }
 
 func New() *HtmlParser {
@@ -40,6 +42,7 @@ func (hp *HtmlParser) Parse(
 	ctx context.Context,
 	content io.ReadCloser,
 	baseUrl string,
+	flags ParserFlags,
 ) (data scraper.HTMLData, err error) {
 	tracer := otel.Tracer("scraper.parser")
 	_, span := tracer.Start(ctx, "HtmlParser.Parse",
@@ -66,12 +69,12 @@ func (hp *HtmlParser) Parse(
 	}
 
 	var emails []string
-	if hp.parseEmails {
+	if flags.ParseEmails {
 		emails = hp.extractEmails(ctx, doc)
 	}
 
 	var pageMarkdown string
-	if hp.getMarkdown {
+	if flags.ParseMarkdown {
 		pageMarkdown, err = hp.convertToMarkdown(ctx, rawHtml, baseUrl)
 		if err != nil {
 			return data, err

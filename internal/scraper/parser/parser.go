@@ -36,6 +36,7 @@ func (p *Parser) Parse(
 	content io.ReadCloser,
 	certRaw []byte,
 	url string,
+	flags htmlparser.ParserFlags,
 ) (scraper.ParserResult, error) {
 	tracer := otel.Tracer("scraper.parser")
 	ctx, span := tracer.Start(ctx, "Parser.Parse",
@@ -52,6 +53,7 @@ func (p *Parser) Parse(
 		ctx,
 		content,
 		url,
+		flags,
 	)
 	if err != nil {
 		span.RecordError(err)
