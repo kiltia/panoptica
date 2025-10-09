@@ -8,6 +8,7 @@ import (
 
 	"crawler/internal/executor"
 	conv "crawler/internal/scraper"
+	"crawler/pkg/errors"
 	pkgexecutor "crawler/pkg/executor"
 	"crawler/pkg/scraper"
 
@@ -28,26 +29,26 @@ func NewGrpcService(svc *executor.ExecutorService) *GrpcService {
 
 func (s *GrpcService) ScrapeWV(
 	ctx context.Context,
-	r *connect.Request[executorapi.WebVerifierRequest],
+	rpcRequest *connect.Request[executorapi.WebVerifierRequest],
 ) (*connect.Response[executorapi.MapReduceResponse], error) {
 	otelzap.L().Ctx(ctx).Debug("Got new Web Verifier request")
 
-	in := ConvertWebVerifierRequest(r.Msg)
+	request := ConvertWebVerifierRequest(rpcRequest.Msg)
 
-	if r.Msg.Request.HeadlessMode == 0 {
-		if r.Msg.Request.HeadlessBrowser == 0 {
-			in.Mode = scraper.ModeSimple
+	if rpcRequest.Msg.Request.HeadlessMode == 0 {
+		if rpcRequest.Msg.Request.HeadlessBrowser == 0 {
+			request.Mode = scraper.ModeSimple
 		} else {
-			in.Mode = scraper.HeadlessMode(r.Msg.Request.HeadlessBrowser)
+			request.Mode = scraper.HeadlessMode(rpcRequest.Msg.Request.HeadlessBrowser)
 		}
 	}
 
-	result, err := s.service.GetWebVerificationRequest(ctx, in)
+	result, err := s.service.GetWebVerificationRequest(ctx, request)
 	if err != nil {
 		return nil, err
 	}
 
-	out := ConvertWebVerifierResponse(result, r.Msg.Request)
+	out := ConvertWebVerifierResponse(result, rpcRequest.Msg.Request)
 	return &connect.Response[executorapi.MapReduceResponse]{
 		Msg: out,
 	}, nil
@@ -55,26 +56,26 @@ func (s *GrpcService) ScrapeWV(
 
 func (s *GrpcService) ScrapeLLM(
 	ctx context.Context,
-	r *connect.Request[executorapi.LLMRequest],
+	rpcRequest *connect.Request[executorapi.LLMRequest],
 ) (*connect.Response[executorapi.LLMResponse], error) {
 	otelzap.L().Ctx(ctx).Debug("Got new LLM request")
 
-	in := ConvertLLMRequest(r.Msg)
+	request := ConvertLLMRequest(rpcRequest.Msg)
 
-	if r.Msg.Request.HeadlessMode == 0 {
-		if r.Msg.Request.HeadlessBrowser == 0 {
-			in.Mode = scraper.ModeSimple
+	if rpcRequest.Msg.Request.HeadlessMode == 0 {
+		if rpcRequest.Msg.Request.HeadlessBrowser == 0 {
+			request.Mode = scraper.ModeSimple
 		} else {
-			in.Mode = scraper.HeadlessMode(r.Msg.Request.HeadlessBrowser)
+			request.Mode = scraper.HeadlessMode(rpcRequest.Msg.Request.HeadlessBrowser)
 		}
 	}
 
-	result, err := s.service.PostLLMRequest(ctx, in)
+	result, err := s.service.PostLLMRequest(ctx, request)
 	if err != nil {
 		return nil, err
 	}
 
-	out := ConvertLLMResponse(*result, r.Msg.Request)
+	out := ConvertLLMResponse(*result, rpcRequest.Msg.Request)
 	return &connect.Response[executorapi.LLMResponse]{
 		Msg: out,
 	}, nil
@@ -82,29 +83,29 @@ func (s *GrpcService) ScrapeLLM(
 
 func (s *GrpcService) Scrape(
 	ctx context.Context,
-	r *connect.Request[executorapi.ExecutorRequest],
+	rpcRequest *connect.Request[executorapi.ExecutorRequest],
 ) (*connect.Response[scraperapi.ScrapeResponse], error) {
 	otelzap.L().Ctx(ctx).Debug("Got new single URL request")
 
-	in := ConvertScrapeRequest(r.Msg)
+	request := ConvertScrapeRequest(rpcRequest.Msg)
 
-	requestCopy := in.ScrapeRequest
+	requestCopy := request.ScrapeRequest
 
-	if r.Msg.Request.HeadlessMode == 0 {
-		if r.Msg.Request.HeadlessBrowser == 0 {
-			in.Mode = scraper.ModeSimple
+	if rpcRequest.Msg.Request.HeadlessMode == 0 {
+		if rpcRequest.Msg.Request.HeadlessBrowser == 0 {
+			request.Mode = scraper.ModeSimple
 		} else {
-			in.Mode = scraper.HeadlessMode(r.Msg.Request.HeadlessBrowser)
+			request.Mode = scraper.HeadlessMode(rpcRequest.Msg.Request.HeadlessBrowser)
 		}
 	}
 
-	result, err := s.service.GetSingleRequest(ctx, in)
+	result, err := s.service.GetSingleRequest(ctx, request)
 	if err != nil {
 		return nil, err
 	}
 	result.Request = requestCopy
 
-	out := conv.ConvertScrapeResponse(result, r.Msg.Request)
+	out := conv.ConvertScrapeResponse(result, rpcRequest.Msg.Request)
 
 	return &connect.Response[scraperapi.ScrapeResponse]{
 		Msg: out,
@@ -113,23 +114,23 @@ func (s *GrpcService) Scrape(
 
 func (s *GrpcService) Parse(
 	ctx context.Context,
-	r *connect.Request[executorapi.ParseExecutorRequest],
+	rpcRequest *connect.Request[executorapi.ParseExecutorRequest],
 ) (*connect.Response[scraperapi.ScrapeResponse], error) {
 	otelzap.L().Ctx(ctx).Debug("Got new Parse request")
 
-	in := ConvertParseRequest(r.Msg)
+	request := ConvertParseRequest(rpcRequest.Msg)
 
-	requestCopy := in.ScrapeRequest
+	requestCopy := request.ScrapeRequest
 
-	if r.Msg.HeadlessMode == 0 {
-		if r.Msg.HeadlessBrowser == 0 {
-			in.Mode = scraper.ModeSimple
+	if rpcRequest.Msg.HeadlessMode == 0 {
+		if rpcRequest.Msg.HeadlessBrowser == 0 {
+			request.Mode = scraper.ModeSimple
 		} else {
-			in.Mode = scraper.HeadlessMode(r.Msg.HeadlessBrowser)
+			request.Mode = scraper.HeadlessMode(rpcRequest.Msg.HeadlessBrowser)
 		}
 	}
 
-	result, err := s.service.GetSingleRequest(ctx, &in.ExecutorRequest)
+	result, err := s.service.GetSingleRequest(ctx, request)
 	if err != nil {
 		return nil, err
 	}
@@ -137,17 +138,17 @@ func (s *GrpcService) Parse(
 
 	// Convert ParseExecutorRequest to a ScrapeRequest for proto conversion
 	req := &scraperapi.ScrapeRequest{
-		Url:             r.Msg.Url,
-		HeadlessBrowser: r.Msg.HeadlessBrowser,
-		SkipRobotsCheck: r.Msg.SkipRobotsCheck,
-		ForceRefresh:    r.Msg.ForceRefresh,
-		ParseMarkdown:   r.Msg.ParseMarkdown,
-		ParseEmails:     r.Msg.ParseEmails,
-		DebugSleep:      r.Msg.DebugSleep,
-		ApiKey:          r.Msg.ApiKey,
-		Field:           r.Msg.Field,
-		Service:         r.Msg.Service,
-		HeadlessMode:    r.Msg.HeadlessMode,
+		Url:             rpcRequest.Msg.Url,
+		HeadlessBrowser: rpcRequest.Msg.HeadlessBrowser,
+		SkipRobotsCheck: rpcRequest.Msg.SkipRobotsCheck,
+		ForceRefresh:    rpcRequest.Msg.ForceRefresh,
+		ParseMarkdown:   rpcRequest.Msg.ParseMarkdown,
+		ParseEmails:     rpcRequest.Msg.ParseEmails,
+		DebugSleep:      rpcRequest.Msg.DebugSleep,
+		ApiKey:          rpcRequest.Msg.ApiKey,
+		Field:           rpcRequest.Msg.Field,
+		Service:         rpcRequest.Msg.Service,
+		HeadlessMode:    rpcRequest.Msg.HeadlessMode,
 	}
 
 	out := conv.ConvertScrapeResponse(result, req)
@@ -158,74 +159,74 @@ func (s *GrpcService) Parse(
 }
 
 func ConvertWebVerifierRequest(
-	in *executorapi.WebVerifierRequest,
+	r *executorapi.WebVerifierRequest,
 ) *pkgexecutor.WebVerifierRequest {
 	return &pkgexecutor.BaseMapReduceRequest{
 		ExecutorRequest: pkgexecutor.ExecutorRequest{
-			ScrapeRequest:    conv.ConvertScrapeRequestFromProto(in.Request),
-			EnableCrawlDelay: in.EnableCrawlDelay,
-			EnableDomainLock: in.EnableDomainLock,
-			Polite:           in.Polite,
-			Debug:            in.Debug,
+			ScrapeRequest:    conv.ConvertScrapeRequest(r.Request),
+			EnableCrawlDelay: r.EnableCrawlDelay,
+			EnableDomainLock: r.EnableDomainLock,
+			Polite:           r.Polite,
+			Debug:            r.Debug,
 		},
-		MaxUsefulUrls: int(in.MaxUsefulUrls),
-		Depth:         int(in.Depth),
-		StableURLs:    in.StableUrls,
+		MaxUsefulUrls: int(r.MaxUsefulUrls),
+		Depth:         int(r.Depth),
+		StableURLs:    r.StableUrls,
 	}
 }
 
 func ConvertLLMRequest(
-	in *executorapi.LLMRequest,
+	r *executorapi.LLMRequest,
 ) *pkgexecutor.LLMExecutorRequest {
 	req := &pkgexecutor.LLMExecutorRequest{
 		BaseMapReduceRequest: pkgexecutor.BaseMapReduceRequest{
 			ExecutorRequest: pkgexecutor.ExecutorRequest{
-				ScrapeRequest: conv.ConvertScrapeRequestFromProto(
-					in.Request,
+				ScrapeRequest: conv.ConvertScrapeRequest(
+					r.Request,
 				),
-				EnableCrawlDelay: in.EnableCrawlDelay,
-				EnableDomainLock: in.EnableDomainLock,
-				Polite:           in.Polite,
-				Debug:            in.Debug,
+				EnableCrawlDelay: r.EnableCrawlDelay,
+				EnableDomainLock: r.EnableDomainLock,
+				Polite:           r.Polite,
+				Debug:            r.Debug,
 			},
-			MaxUsefulUrls: int(in.MaxUsefulUrls),
-			Depth:         int(in.Depth),
-			StableURLs:    in.StableUrls,
+			MaxUsefulUrls: int(r.MaxUsefulUrls),
+			Depth:         int(r.Depth),
+			StableURLs:    r.StableUrls,
 		},
 	}
 
-	if in.Options != nil {
+	if r.Options != nil {
 		req.LLMExecutionOptions = pkgexecutor.LLMExecutionOptions{
 			URLSelectionOptions: pkgexecutor.TaskOptions{
-				Prompt: in.Options.UrlSelection.Prompt,
+				Prompt: r.Options.UrlSelection.Prompt,
 				Config: func() []byte {
-					if in.Options.UrlSelection.Options != nil {
-						return in.Options.UrlSelection.Options.Value
+					if r.Options.UrlSelection.Options != nil {
+						return r.Options.UrlSelection.Options.Value
 					}
 					return nil
 				}(),
 			},
 			PageProcessingOptions: pkgexecutor.TaskOptions{
-				Prompt: in.Options.PageProcessing.Prompt,
+				Prompt: r.Options.PageProcessing.Prompt,
 				Config: func() []byte {
-					if in.Options.PageProcessing.Options != nil {
-						return in.Options.PageProcessing.Options.Value
+					if r.Options.PageProcessing.Options != nil {
+						return r.Options.PageProcessing.Options.Value
 					}
 					return nil
 				}(),
 			},
 			ResultProcessingOptions: pkgexecutor.TaskOptions{
-				Prompt: in.Options.ResultProcessing.Prompt,
+				Prompt: r.Options.ResultProcessing.Prompt,
 				Config: func() []byte {
-					if in.Options.ResultProcessing.Options != nil {
-						return in.Options.ResultProcessing.Options.Value
+					if r.Options.ResultProcessing.Options != nil {
+						return r.Options.ResultProcessing.Options.Value
 					}
 					return nil
 				}(),
 			},
-			Model: in.Options.Model,
+			Model: r.Options.Model,
 			GroupingStrategy: func() pkgexecutor.GroupingStrategy {
-				switch in.Options.GroupingStrategy {
+				switch r.Options.GroupingStrategy {
 				case executorapi.GroupingStrategy_GROUP_BY_PAGE:
 					return pkgexecutor.GroupingStrategyPage
 				case executorapi.GroupingStrategy_GROUP_BY_LENGTH:
@@ -235,8 +236,8 @@ func ConvertLLMRequest(
 				}
 			}(),
 			ChunkSize: func() int {
-				if in.Options.ChunkSize != nil {
-					return int(*in.Options.ChunkSize)
+				if r.Options.ChunkSize != nil {
+					return int(*r.Options.ChunkSize)
 				}
 				return 0
 			}(),
@@ -247,64 +248,59 @@ func ConvertLLMRequest(
 }
 
 func ConvertParseRequest(
-	in *executorapi.ParseExecutorRequest,
-) *pkgexecutor.BaseMapReduceRequest {
+	r *executorapi.ParseExecutorRequest,
+) *pkgexecutor.ExecutorRequest {
 	// Create a ScrapeRequest from ParseExecutorRequest fields
 	scrapeRequest := &scraperapi.ScrapeRequest{
-		Url:             in.Url,
-		HeadlessBrowser: in.HeadlessBrowser,
-		SkipRobotsCheck: in.SkipRobotsCheck,
-		ForceRefresh:    in.ForceRefresh,
-		ParseMarkdown:   in.ParseMarkdown,
-		ParseEmails:     in.ParseEmails,
-		DebugSleep:      in.DebugSleep,
-		ApiKey:          in.ApiKey,
-		Field:           in.Field,
-		Service:         in.Service,
-		HeadlessMode:    in.HeadlessMode,
+		Url:             r.Url,
+		HeadlessBrowser: r.HeadlessBrowser,
+		SkipRobotsCheck: r.SkipRobotsCheck,
+		ForceRefresh:    r.ForceRefresh,
+		ParseMarkdown:   r.ParseMarkdown,
+		ParseEmails:     r.ParseEmails,
+		DebugSleep:      r.DebugSleep,
+		ApiKey:          r.ApiKey,
+		Field:           r.Field,
+		Service:         r.Service,
+		HeadlessMode:    r.HeadlessMode,
 	}
 
-	return &pkgexecutor.BaseMapReduceRequest{
-		ExecutorRequest: pkgexecutor.ExecutorRequest{
-			ScrapeRequest:    conv.ConvertScrapeRequestFromProto(scrapeRequest),
-			EnableCrawlDelay: in.EnableCrawlDelay,
-			EnableDomainLock: in.EnableDomainLock,
-			Polite:           in.Polite,
-			Debug:            in.Debug,
-		},
-		MaxUsefulUrls: 0, // ParseExecutorRequest doesn't have these fields
-		Depth:         0,
-		StableURLs:    false,
+	return &pkgexecutor.ExecutorRequest{
+		ScrapeRequest:    conv.ConvertScrapeRequest(scrapeRequest),
+		EnableCrawlDelay: r.EnableCrawlDelay,
+		EnableDomainLock: r.EnableDomainLock,
+		Polite:           r.Polite,
+		Debug:            r.Debug,
 	}
 }
 
 // ConvertScrapeRequest converts proto ExecutorRequest to service ExecutorRequest
 func ConvertScrapeRequest(
-	in *executorapi.ExecutorRequest,
+	r *executorapi.ExecutorRequest,
 ) *pkgexecutor.ExecutorRequest {
 	return &pkgexecutor.ExecutorRequest{
-		ScrapeRequest:    conv.ConvertScrapeRequestFromProto(in.Request),
-		EnableCrawlDelay: in.EnableCrawlDelay,
-		EnableDomainLock: in.EnableDomainLock,
-		Polite:           in.Polite,
-		Debug:            in.Debug,
+		ScrapeRequest:    conv.ConvertScrapeRequest(r.Request),
+		EnableCrawlDelay: r.EnableCrawlDelay,
+		EnableDomainLock: r.EnableDomainLock,
+		Polite:           r.Polite,
+		Debug:            r.Debug,
 	}
 }
 
 func ConvertWebVerifierResponse(
-	in *pkgexecutor.ExecutorResponse,
+	r *pkgexecutor.ExecutorResponse,
 	request *scraperapi.ScrapeRequest,
 ) *executorapi.MapReduceResponse {
 	response := &executorapi.MapReduceResponse{}
 
-	for _, resp := range in.Responses {
+	for _, resp := range r.Responses {
 		protoResp := conv.ConvertScrapeResponse(&resp, request)
 		response.Responses = append(response.Responses, protoResp)
 	}
 
-	response.Error = ConvertExecutorErrorToProto(in.Error)
+	response.Error = ConvertExecutorErrorToProto(r.Error)
 
-	if len(in.DebugInfo) > 0 {
+	if len(r.DebugInfo) > 0 {
 		response.DebugInfo = &anypb.Any{}
 	}
 
@@ -313,22 +309,22 @@ func ConvertWebVerifierResponse(
 
 // ConvertLLMResponse converts service ExecutorResponse to proto LLMResponse
 func ConvertLLMResponse(
-	in pkgexecutor.ExecutorResponse,
+	r pkgexecutor.ExecutorResponse,
 	request *scraperapi.ScrapeRequest,
 ) *executorapi.LLMResponse {
 	response := &executorapi.LLMResponse{}
 
 	// Convert responses
-	for _, resp := range in.Responses {
+	for _, resp := range r.Responses {
 		protoResp := conv.ConvertScrapeResponse(&resp, request)
 		response.Responses = append(response.Responses, protoResp)
 	}
 
 	// Convert error if present
-	response.Error = ConvertExecutorErrorToProto(in.Error)
+	response.Error = ConvertExecutorErrorToProto(r.Error)
 
 	// Convert debug info if present - for now leave as nil since structure is unstable
-	if len(in.DebugInfo) > 0 {
+	if len(r.DebugInfo) > 0 {
 		response.DebugInfo = &anypb.Any{}
 	}
 
@@ -336,11 +332,21 @@ func ConvertLLMResponse(
 }
 
 // ConvertExecutorErrorToProto converts executor error to proto CrawlerError
-func ConvertExecutorErrorToProto(in error) *scraperapi.CrawlerError {
-	if in == nil {
+func ConvertExecutorErrorToProto(err error) *scraperapi.CrawlerError {
+	if err == nil {
 		return nil
 	}
+	if conv, ok := err.(*errors.CrawlerError); ok {
+		return &scraperapi.CrawlerError{
+			Reason:         conv.Reason,
+			Type:           string(conv.Type),
+			Code:           string(conv.Code),
+			ErrorRepr:      conv.ErrorRepr,
+			HeadlessNeeded: conv.HeadlessNeeded,
+			Retryable:      conv.Retryable,
+		}
+	}
 	return &scraperapi.CrawlerError{
-		Reason: in.Error(),
+		Reason: err.Error(),
 	}
 }

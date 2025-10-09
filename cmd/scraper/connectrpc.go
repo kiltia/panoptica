@@ -18,7 +18,7 @@ func (s *GrpcService) Parse(
 	ctx context.Context,
 	r *connect.Request[scraperv1.ScrapeRequest],
 ) (*connect.Response[scraperv1.ScrapeResponse], error) {
-	in := ConvertToServiceRequest(r.Msg)
+	in := scraper.ConvertScrapeRequest(r.Msg)
 
 	requestCopy := in
 
@@ -30,30 +30,14 @@ func (s *GrpcService) Parse(
 		}
 	}
 
-	result, err := s.ScraperService.ScrapePage(ctx, in)
+	result, err := s.ScraperService.ScrapePage(ctx, &in)
 	if err != nil {
 		return nil, err
 	}
 
-	result.Request = *requestCopy
+	result.Request = requestCopy
 
 	return &connect.Response[scraperv1.ScrapeResponse]{
-		Msg: ConvertToProtoResponse(result, r.Msg),
+		Msg: scraper.ConvertScrapeResponse(result, r.Msg),
 	}, nil
-}
-
-// ConvertToServiceRequest converts proto ScrapeRequest to service ScrapeRequest
-func ConvertToServiceRequest(
-	in *scraperv1.ScrapeRequest,
-) *pkgscraper.ScrapeRequest {
-	serviceRequest := scraper.ConvertScrapeRequestFromProto(in)
-	return &serviceRequest
-}
-
-// ConvertToProtoResponse converts service ScrapeResponse to proto ScrapeResponse
-func ConvertToProtoResponse(
-	in *pkgscraper.ScrapeResponse,
-	request *scraperv1.ScrapeRequest,
-) *scraperv1.ScrapeResponse {
-	return scraper.ConvertScrapeResponse(in, request)
 }
