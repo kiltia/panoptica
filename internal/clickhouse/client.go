@@ -16,18 +16,18 @@ import (
 	"go.uber.org/zap"
 )
 
-type ClickhouseClient struct {
+type ClickhouseProvider struct {
 	conn         driver.Conn
 	queue        chan scraper.Metadata
 	canCloseConn chan bool
 	cfg          *config.MetadataConfig
 }
 
-func NewClient(
+func NewProvider(
 	ctx context.Context,
 	cfg *config.MetadataConfig,
 ) (
-	client *ClickhouseClient,
+	client *ClickhouseProvider,
 	err error,
 ) {
 	zap.S().Info("Opening connection to the ClickHouse server")
@@ -54,7 +54,7 @@ func NewClient(
 	}
 
 	zap.S().Info("Successfully connected to the ClickHouse server")
-	client = &ClickhouseClient{
+	client = &ClickhouseProvider{
 		conn: conn,
 		queue: make(
 			chan scraper.Metadata,
@@ -68,7 +68,7 @@ func NewClient(
 	return client, err
 }
 
-func (mc *ClickhouseClient) Push(
+func (mc *ClickhouseProvider) Push(
 	ctx context.Context,
 	rec scraper.Metadata,
 ) {
@@ -83,7 +83,7 @@ func (mc *ClickhouseClient) Push(
 	}
 }
 
-func (mc *ClickhouseClient) QueueMonitor(ctx context.Context) {
+func (mc *ClickhouseProvider) QueueMonitor(ctx context.Context) {
 	zap.S().Debug("Watching over the metadata queue")
 
 	nextUnload := time.Now().Add(mc.cfg.UnloadTimeout)
@@ -122,14 +122,14 @@ Loop:
 	zap.S().Debug("Stopped watching over the metadata queue")
 }
 
-func (mc *ClickhouseClient) Close() {
+func (mc *ClickhouseProvider) Close() {
 	<-mc.canCloseConn
 	_ = mc.conn.Close()
 	close(mc.queue)
 	close(mc.canCloseConn)
 }
 
-func (mc *ClickhouseClient) unloadBatch(
+func (mc *ClickhouseProvider) unloadBatch(
 	ctx context.Context,
 	batch []scraper.Metadata,
 ) {

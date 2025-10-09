@@ -15,6 +15,7 @@ import (
 	pubconfig "crawler/pkg/config"
 	"crawler/pkg/launch"
 	pkglog "crawler/pkg/log"
+	interceptors "crawler/pkg/middleware"
 	"crawler/pkg/openapi"
 
 	"connectrpc.com/connect"
@@ -39,10 +40,6 @@ func main() {
 	if err := pubconfig.Load(&cfg); err != nil {
 		log.Fatalf("loading service config: %v", err)
 	}
-	interceptor, err := validate.NewInterceptor()
-	if err != nil {
-		log.Fatalf("initializing interceptor: %v", err)
-	}
 
 	pkglog.Init(&sharedCfg.Log)
 
@@ -52,6 +49,7 @@ func main() {
 
 	launch.Launch(&sharedCfg, func(ctx context.Context, wg *sync.WaitGroup) {
 		mux := http.NewServeMux()
+		provider, err := interceptors.InitMetadataProvider(ctx, &cfg.Metadata)
 
 		svc, err := scraper.NewScraperService(ctx, &cfg)
 		if err != nil {
@@ -67,7 +65,10 @@ func main() {
 		)
 		path, handler := apiconnect.NewScraperServiceHandler(
 			grpc,
-			connect.WithInterceptors(interceptor),
+			connect.WithInterceptors(
+				validate.NewInterceptor(),
+				interceptors.NewMetadataInterceptor(provider),
+			),
 			opt,
 		)
 		services := []*vanguard.Service{
