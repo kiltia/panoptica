@@ -50,26 +50,27 @@ func main() {
 	launch.Launch(&sharedCfg, func(ctx context.Context, wg *sync.WaitGroup) {
 		mux := http.NewServeMux()
 		provider, err := interceptors.InitMetadataProvider(ctx, &cfg.Metadata)
+		if err != nil {
+			zap.S().Fatalw("initializing metadata provider", "error", err)
+		}
 
 		svc, err := scraper.NewScraperService(ctx, &cfg)
 		if err != nil {
 			zap.S().Fatalw("initializing scraper service", "error", err)
 		}
-		grpc := &GrpcService{ScraperService: svc}
-		opt := connectproto.WithJSON(
-			protojson.MarshalOptions{
-				EmitDefaultValues: true,
-				EmitUnpopulated:   true,
-			},
-			protojson.UnmarshalOptions{},
-		)
 		path, handler := apiconnect.NewScraperServiceHandler(
-			grpc,
+			&GrpcService{ScraperService: svc},
 			connect.WithInterceptors(
 				validate.NewInterceptor(),
 				interceptors.NewMetadataInterceptor(provider),
 			),
-			opt,
+			connectproto.WithJSON(
+				protojson.MarshalOptions{
+					EmitDefaultValues: true,
+					EmitUnpopulated:   true,
+				},
+				protojson.UnmarshalOptions{},
+			),
 		)
 		services := []*vanguard.Service{
 			vanguard.NewService(path, handler),

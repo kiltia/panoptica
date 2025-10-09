@@ -125,27 +125,16 @@ func main() {
 	pkglog.Init(&sharedCfg.Log)
 
 	launch.Launch(&sharedCfg, func(ctx context.Context, wg *sync.WaitGroup) {
-		eventProcessor := initEventProcessor(ctx, cfg, wg)
-		service := executor.NewExecutorService(eventProcessor)
-		grpc := NewGrpcService(service)
-
-		interceptor, err := validate.NewInterceptor()
-		if err != nil {
-			otelzap.S().
-				Ctx(ctx).
-				Fatalw("initializing interceptor", zap.Error(err))
-		}
-		opt := connectproto.WithJSON(
-			protojson.MarshalOptions{
-				EmitDefaultValues: true,
-				EmitUnpopulated:   true,
-			},
-			protojson.UnmarshalOptions{},
-		)
 		path, handler := apiconnect.NewExecutorServiceHandler(
-			grpc,
-			connect.WithInterceptors(interceptor),
-			opt,
+			NewGrpcService(executor.NewExecutorService(initEventProcessor(ctx, cfg, wg))),
+			connect.WithInterceptors(validate.NewInterceptor()),
+			connectproto.WithJSON(
+				protojson.MarshalOptions{
+					EmitDefaultValues: true,
+					EmitUnpopulated:   true,
+				},
+				protojson.UnmarshalOptions{},
+			),
 		)
 		services := []*vanguard.Service{
 			vanguard.NewService(path, handler),
