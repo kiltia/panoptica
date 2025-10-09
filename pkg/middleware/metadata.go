@@ -31,9 +31,9 @@ var (
 
 func InitMetadataProvider(ctx context.Context, cfg *config.MetadataConfig) (MetadataProvider, error) {
 	switch cfg.Output {
-	case "clickhouse":
+	case config.MetadataOutputClickhouse:
 		return clickhouse.NewProvider(ctx, cfg)
-	case "noop":
+	case config.MetadataOutputNoop:
 		return &NoopMetadataProvider{}, nil
 	default:
 		return nil, errors.New("unknown provider")
