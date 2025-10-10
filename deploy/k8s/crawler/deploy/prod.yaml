@@ -7,6 +7,8 @@ metadata:
     app.kubernetes.io/name: ${DEPLOY_PREFIX}
     drn: "3390"
     dnb_environment: production
+  annotations:
+    kubernetes.io/change-cause: "Release of 2025-10-10.0. Fixed parse flags and metadata interception"
 spec:
   selector:
     matchLabels:
