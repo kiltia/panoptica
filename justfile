@@ -7,6 +7,8 @@ force_refresh := 'true'
 headless_browser := 'false'
 polite := 'false'
 
+tunnel:
+    kubectl port-forward -n prod service/crawler-executor-lb 3000:80 3001:80
 
 proto:
     buf generate . --path protos
