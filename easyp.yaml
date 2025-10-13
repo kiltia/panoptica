@@ -1,0 +1,39 @@
+lint:
+    use:
+        - DEFAULT
+    enum_zero_value_suffix: ""
+    service_suffix: ""
+    ignore: []
+    except: []
+    allow_comment_ignores: false
+    ignore_only: {}
+deps:
+  - github.com/google/gnostic
+  - github.com/bufbuild/protovalidate
+  - github.com/googleapis/googleapis
+generate:
+    inputs:
+      - directory: protos
+    plugins:
+      - name: go
+        out: gen
+        opts:
+          paths: source_relative
+      - name: go-grpc
+        out: gen
+        opts:
+          paths: source_relative
+          require_unimplemented_servers: false
+      - name: connect-go
+        out: gen
+        opts:
+          paths: source_relative
+      - name: go
+        out: gen
+        opts:
+          paths: source_relative
+      - name: connect-openapi
+        out: gen
+breaking:
+    ignore: []
+    against_git_ref: ""

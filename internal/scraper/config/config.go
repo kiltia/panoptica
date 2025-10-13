@@ -59,6 +59,7 @@ type MetadataConfig struct {
 type Config struct {
 	EnableHeadless bool                  `env:"ENABLE_HEADLESS, default=true"`
 	EnableCache    bool                  `env:"ENABLE_CACHE, default=false"`
+	AllowedAPIKeys []string              `env:"ALLOWED_API_KEYS"`
 	DNSCache       dnscache.DNSCacheName `env:"DNS_CACHE, default=noop"`
 	Metadata       MetadataConfig        `env:", prefix=METADATA_"`
 	Simple         SimpleConfig          `env:", prefix=SIMPLE_"`

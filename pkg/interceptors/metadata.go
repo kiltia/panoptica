@@ -1,5 +1,5 @@
-// Package middleware contains custom middlewares used in the project.
-package middleware
+// Package interceptors contains custom middlewares used in the project.
+package interceptors
 
 import (
 	"context"

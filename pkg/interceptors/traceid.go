@@ -1,4 +1,4 @@
-package middleware
+package interceptors
 
 // import (
 // 	"github.com/gin-gonic/gin"
