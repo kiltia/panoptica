@@ -93,14 +93,6 @@ paths:
             title: debug_sleep
             format: int32
             description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-        - name: api_key
-          in: query
-          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
-          schema:
-            type: string
-            title: api_key
-            description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
-            deprecated: true
         - name: field
           in: query
           description: |-
@@ -185,9 +177,6 @@ components:
         - MODE_SMART
     google.protobuf.Timestamp:
       type: string
-      examples:
-        - 1s
-        - 1.000340012s
       format: date-time
       description: |-
         A Timestamp represents a point in time independent of any time zone or local
@@ -552,12 +541,6 @@ components:
           title: debug_sleep
           format: int32
           description: Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
-        api_key:
-          type: string
-          title: api_key
-          description: 'Deprecated: currently it''s no-op and present only to keep backward compatibility'
-          nullable: true
-          deprecated: true
         field:
           type: array
           items:

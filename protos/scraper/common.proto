@@ -5,7 +5,7 @@ package scraper;
 option go_package = "crawler/gen/protos/scraper";
 
 import "google/protobuf/timestamp.proto";
-import "gnostic/openapi/v3/annotations.proto";
+import "openapiv3/annotations.proto";
 
 enum HeadlessMode {
   MODE_UNSPECIFIED = 0;

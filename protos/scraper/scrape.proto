@@ -4,14 +4,14 @@ package scraper;
 
 option go_package = "crawler/gen/protos/scraper";
 
-import "gnostic/openapi/v3/annotations.proto";
+import "openapiv3/annotations.proto";
 import "google/api/annotations.proto";
-import "buf/validate/validate.proto";
+import "proto/protovalidate/buf/validate/validate.proto";
 
 import "protos/scraper/common.proto";
 
 
-option (gnostic.openapi.v3.document) = {
+option (openapi.v3.document) = {
   info: {
     title: "Orb Web Scraper"
     version: "v1"
@@ -88,8 +88,6 @@ message ScrapeRequest {
   bool parse_emails = 6 [json_name = "parse_emails"];
   // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
   int32 debug_sleep = 7 [json_name = "debug_sleep"];
-  // Deprecated: currently it's no-op and present only to keep backward compatibility
-  optional string api_key = 8 [json_name = "api_key", deprecated = true];
   // Returns only specified fields from response.
   //
   // Note: currently it's no-op.

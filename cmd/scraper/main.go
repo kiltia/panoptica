@@ -13,9 +13,9 @@ import (
 	"crawler/internal/scraper"
 	"crawler/internal/scraper/config"
 	pubconfig "crawler/pkg/config"
+	"crawler/pkg/interceptors"
 	"crawler/pkg/launch"
 	pkglog "crawler/pkg/log"
-	interceptors "crawler/pkg/middleware"
 	"crawler/pkg/openapi"
 
 	"connectrpc.com/connect"
@@ -62,6 +62,7 @@ func main() {
 			&GrpcService{ScraperService: svc},
 			connect.WithInterceptors(
 				validate.NewInterceptor(),
+				&interceptors.AuthInterceptor{},
 				interceptors.NewMetadataInterceptor(provider),
 			),
 			connectproto.WithJSON(

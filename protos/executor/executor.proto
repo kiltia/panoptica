@@ -5,15 +5,15 @@ package executor;
 option go_package = "crawler/gen/protos/executor";
 
 import "google/protobuf/timestamp.proto";
-import "gnostic/openapi/v3/annotations.proto";
+import "openapiv3/annotations.proto";
 import "protos/scraper/common.proto";
 import "protos/scraper/scrape.proto";
 import "protos/executor/common.proto";
-import "buf/validate/validate.proto";
+import "proto/protovalidate/buf/validate/validate.proto";
 import "google/api/annotations.proto";
 import "google/protobuf/any.proto";
 
-option (gnostic.openapi.v3.document) = {
+option (openapi.v3.document) = {
   info: {
     title: "Orb Scraper Executor"
     version: "v1"
@@ -43,7 +43,7 @@ service ExecutorService {
     };
     option deprecated = true;
     option idempotency_level = NO_SIDE_EFFECTS;
-    option (gnostic.openapi.v3.operation) = {
+    option (openapi.v3.operation) = {
       summary: "Single Request V1"
     };
   }
@@ -53,7 +53,7 @@ service ExecutorService {
       get: "/scrape"
     };
     option idempotency_level = NO_SIDE_EFFECTS;
-    option (gnostic.openapi.v3.operation) = {
+    option (openapi.v3.operation) = {
       summary: "Single Request V2"
     };
   }
@@ -63,7 +63,7 @@ service ExecutorService {
       get: "/parse-wv"
     };
     option idempotency_level = NO_SIDE_EFFECTS;
-    option (gnostic.openapi.v3.operation) = {
+    option (openapi.v3.operation) = {
       summary: "Web Verifier Request"
     };
   }
@@ -74,7 +74,7 @@ service ExecutorService {
       post: "/parse-llm"
       body: "*"
     };
-    option (gnostic.openapi.v3.operation) = {
+    option (openapi.v3.operation) = {
       summary: "LLM Request"
     };
   }

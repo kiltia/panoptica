@@ -5,10 +5,10 @@ package executor;
 option go_package = "crawler/gen/protos/executor";
 
 import "google/protobuf/timestamp.proto";
-import "gnostic/openapi/v3/annotations.proto";
+import "openapiv3/annotations.proto";
 import "protos/scraper/common.proto";
 import "protos/scraper/scrape.proto";
-import "buf/validate/validate.proto";
+import "proto/protovalidate/buf/validate/validate.proto";
 import "google/protobuf/any.proto";
 
 // Task result represents input task result for single page.
