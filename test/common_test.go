@@ -23,8 +23,12 @@ func TestSimple(t *testing.T) {
 	ep, _ := initExecutor(t, net, host)
 
 	for _, p := range []nat.Port{sp, ep} {
-		resp, err := sendRequest(t, p, map[string]string{
-			"url": "www.apple.com",
+		resp, err := sendRequest(t, RequestData{
+			hostPort: p,
+			endpoint: "/parse",
+			args: map[string]string{
+				"url": "www.apple.com",
+			},
 		})
 		require.NoError(t, err)
 		body, _ := readBodyToMap(resp.Body)
@@ -49,9 +53,13 @@ func TestHeadless(t *testing.T) {
 	ep, _ := initExecutor(t, net, host)
 
 	for _, p := range []nat.Port{sp, ep} {
-		resp, err := sendRequest(t, p, map[string]string{
-			"url":              "apple.com",
-			"headless_browser": "true",
+		resp, err := sendRequest(t, RequestData{
+			hostPort: p,
+			endpoint: "/parse",
+			args: map[string]string{
+				"url":              "apple.com",
+				"headless_browser": "true",
+			},
 		})
 		require.NoError(t, err)
 
@@ -80,8 +88,12 @@ func TestScraperResponseStruct(t *testing.T) {
 
 	for i, p := range []nat.Port{sp, ep} {
 		t.Logf("Test %d", i)
-		resp, err := sendRequest(t, p, map[string]string{
-			"url": "apple.com",
+		resp, err := sendRequest(t, RequestData{
+			hostPort: p,
+			endpoint: "/parse",
+			args: map[string]string{
+				"url": "apple.com",
+			},
 		})
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -153,7 +165,11 @@ func TestValidationError(t *testing.T) {
 	ep, _ := initExecutor(t, net, host)
 
 	for _, p := range []nat.Port{sp, ep} {
-		resp, err := sendRequest(t, p, map[string]string{})
+		resp, err := sendRequest(t, RequestData{
+			hostPort: p,
+			endpoint: "/parse",
+			args:     map[string]string{},
+		})
 		assert.NoError(t, err)
 		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	}
@@ -181,14 +197,22 @@ func TestPageCache(t *testing.T) {
 	)
 	ep, _ := initExecutor(t, net, host)
 
-	_, err := sendRequest(t, sp, map[string]string{
-		"url": "apple.com",
+	_, err := sendRequest(t, RequestData{
+		hostPort: sp,
+		endpoint: "/parse",
+		args: map[string]string{
+			"url": "apple.com",
+		},
 	})
 	require.NoError(t, err)
 
 	for _, p := range []nat.Port{sp, ep} {
-		resp, err := sendRequest(t, p, map[string]string{
-			"url": "apple.com",
+		resp, err := sendRequest(t, RequestData{
+			hostPort: p,
+			endpoint: "/parse",
+			args: map[string]string{
+				"url": "apple.com",
+			},
 		})
 		assert.NoError(t, err)
 		require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -219,9 +243,13 @@ func TestRedirects(t *testing.T) {
 
 	for _, p := range []nat.Port{sp, ep} {
 		for _, mode := range []string{"false", "true", "smart"} {
-			resp, err := sendRequest(t, p, map[string]string{
-				"url":              "apple.com",
-				"headless_browser": mode,
+			resp, err := sendRequest(t, RequestData{
+				hostPort: p,
+				endpoint: "/parse",
+				args: map[string]string{
+					"url":              "apple.com",
+					"headless_browser": mode,
+				},
 			})
 			require.NoError(t, err)
 			require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -251,8 +279,12 @@ func TestMirror(t *testing.T) {
 	responses := []any{}
 
 	for _, p := range []nat.Port{sp, ep} {
-		resp, err := sendRequest(t, p, map[string]string{
-			"url": "apple.com",
+		resp, err := sendRequest(t, RequestData{
+			hostPort: p,
+			endpoint: "/parse",
+			args: map[string]string{
+				"url": "apple.com",
+			},
 		})
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -276,10 +308,14 @@ func TestParseFlags(t *testing.T) {
 	ep, _ := initExecutor(t, net, host)
 
 	for _, p := range []nat.Port{sp, ep} {
-		resp, err := sendRequest(t, p, map[string]string{
-			"url":            "ibm.com",
-			"parse_markdown": "true",
-			"parse_emails":   "true",
+		resp, err := sendRequest(t, RequestData{
+			hostPort: p,
+			endpoint: "/parse",
+			args: map[string]string{
+				"url":            "ibm.com",
+				"parse_markdown": "true",
+				"parse_emails":   "true",
+			},
 		})
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -290,5 +326,48 @@ func TestParseFlags(t *testing.T) {
 		assert.NotEmpty(t, m["parsed"].(map[string]any)["page_markdown"])
 		assert.Contains(t, m["parsed"].(map[string]any), "emails")
 		assert.NotEmpty(t, m["parsed"].(map[string]any)["emails"])
+	}
+}
+
+func TestInvalidArgument(t *testing.T) {
+	ctx := context.Background()
+	net, _ := network.New(ctx)
+	host, _ := initFakeServer(t, net)
+	sp, _ := initScraper(t, net, host)
+	ep, _ := initExecutor(t, net, host)
+
+	for _, p := range []nat.Port{sp, ep} {
+		resp, err := sendRequest(t, RequestData{
+			hostPort: p,
+			endpoint: "/parse",
+			args: map[string]string{
+				"url":   "ibm.com",
+				"aboba": "wtf",
+			},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	}
+}
+
+func TestUnexpectedEndpoint(t *testing.T) {
+	ctx := context.Background()
+	net, _ := network.New(ctx)
+	host, _ := initFakeServer(t, net)
+	sp, _ := initScraper(t, net, host)
+	ep, _ := initExecutor(t, net, host)
+
+	for _, p := range []nat.Port{sp, ep} {
+		resp, err := sendRequest(t, RequestData{
+			hostPort: p,
+			endpoint: "/aboba",
+			args: map[string]string{
+				"url":            "ibm.com",
+				"parse_markdown": "true",
+				"parse_emails":   "true",
+			},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	}
 }
