@@ -48,22 +48,27 @@ func varToEnv(args ...string) (map[string]string, error) {
 	return m, nil
 }
 
+type RequestData struct {
+	hostPort nat.Port
+	endpoint string
+	args     map[string]string
+}
+
 func sendRequest(
 	t *testing.T,
-	hostPort nat.Port,
-	args map[string]string,
+	data RequestData,
 ) (*http.Response, error) {
 	client := http.Client{Timeout: 30 * time.Second}
 
 	u := url.URL{
 		Scheme: "http",
-		Host:   fmt.Sprintf("127.0.0.1:%s", hostPort.Port()),
+		Host:   fmt.Sprintf("127.0.0.1:%s", data.hostPort.Port()),
 		Path:   "/parse",
 	}
 
 	q := u.Query()
 
-	for k, v := range args {
+	for k, v := range data.args {
 		q.Set(k, v)
 	}
 	u.RawQuery = q.Encode()

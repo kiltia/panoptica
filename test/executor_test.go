@@ -53,10 +53,14 @@ func TestPolite(t *testing.T) {
 			wg.Go(
 				func() {
 					for url := range inputCh {
-						_, _ = sendRequest(t, ep, map[string]string{
-							"url":         url,
-							"polite":      "true",
-							"debug_sleep": "10",
+						_, _ = sendRequest(t, RequestData{
+							hostPort: ep,
+							endpoint: "/parse",
+							args: map[string]string{
+								"url":         url,
+								"polite":      "true",
+								"debug_sleep": "10",
+							},
 						})
 					}
 				},
@@ -165,10 +169,14 @@ func TestRude(t *testing.T) {
 			wg.Go(
 				func() {
 					for url := range inputCh {
-						_, _ = sendRequest(t, ep, map[string]string{
-							"url":         url,
-							"polite":      "false",
-							"debug_sleep": "10",
+						_, _ = sendRequest(t, RequestData{
+							hostPort: ep,
+							endpoint: "/parse",
+							args: map[string]string{
+								"url":         url,
+								"polite":      "false",
+								"debug_sleep": "10",
+							},
 						})
 					}
 				},
