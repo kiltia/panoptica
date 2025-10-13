@@ -11,7 +11,7 @@ tunnel:
     kubectl port-forward -n prod service/crawler-executor-lb 3000:80 3001:80
 
 proto:
-    buf generate . --path protos
+    easyp generate
 
 
 single-test:
@@ -20,7 +20,6 @@ single-test:
 
 wv-test:
     http GET {{host}}:{{port}}/parse-wv \
-        api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='{{url}}' \
         headless_browser=={{headless_browser}} \
         force_refresh=={{force_refresh}} \
@@ -32,7 +31,6 @@ wv-test:
 
 llm-test:
     http POST {{host}}:{{port}}/parse-llm \
-        api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='{{url}}' \
         headless_browser=={{headless_browser}} \
         force_refresh=={{force_refresh}} \
@@ -43,14 +41,12 @@ llm-test:
 
 table-test:
     http :8010/table \
-        api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         url=='https://pl.wikipedia.org/wiki/Energetyka_wiatrowa_w_Polsce' \
         headless_browser==false \
         force_refresh==true
 
 delay-test:
     http :8010/delay \
-        api_key=='4f2d3ae6-8285-4e1b-be15-1204ed692e13' \
         seconds==5
 
 # Linters & Formatters
