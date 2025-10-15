@@ -14,3 +14,4 @@ data:
   SERVER_MODE: "${SERVER_MODE}"
 
   MONGO_DATABASE: "crawler_cache"
+  ALLOWED_API_KEYS: fb26cfe2-e9e3-4096-b577-797567d0e848

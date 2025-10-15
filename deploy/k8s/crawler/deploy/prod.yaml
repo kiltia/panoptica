@@ -61,6 +61,8 @@ spec:
               fieldPath: status.hostIP
         envFrom:
         - secretRef:
+            name: crawler-secret
+        - secretRef:
             name: mongodb-auth
             optional: true
         - secretRef:
