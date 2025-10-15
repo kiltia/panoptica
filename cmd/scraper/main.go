@@ -62,7 +62,7 @@ func main() {
 			&GrpcService{ScraperService: svc},
 			connect.WithInterceptors(
 				validate.NewInterceptor(),
-				&interceptors.AuthInterceptor{},
+				interceptors.NewAuthInterceptor(cfg.AllowedAPIKeys),
 				interceptors.NewMetadataInterceptor(provider),
 			),
 			connectproto.WithJSON(

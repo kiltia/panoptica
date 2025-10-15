@@ -148,13 +148,16 @@ func NewScraperService(
 		return nil, fmt.Errorf("initializing simple fetcher: %w", err)
 	}
 
-	headlessFetcher, err := NewHeadlessFetcher(
-		ctx,
-		&cfg.Headless,
-		headlessCache,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("initializing headless fetcher: %w", err)
+	var headlessFetcher PageFetcher
+	if cfg.EnableHeadless {
+		headlessFetcher, err = NewHeadlessFetcher(
+			ctx,
+			&cfg.Headless,
+			headlessCache,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("initializing headless fetcher: %w", err)
+		}
 	}
 
 	parser := parser.New()
