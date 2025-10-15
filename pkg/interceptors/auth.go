@@ -2,8 +2,9 @@ package interceptors
 
 import (
 	"context"
-	"crawler/pkg/errors"
 	"slices"
+
+	"crawler/pkg/errors"
 
 	"connectrpc.com/connect"
 )
@@ -19,27 +20,34 @@ func (m *AuthInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 	) (connect.AnyResponse, error) {
 		key := req.Header().Get("X-API-Key")
 		if key == "" {
-			return nil, connect.NewError(connect.CodePermissionDenied, errors.New(
-				errors.ErrorTypeBadRequest,
-				"No API key provided",
-				errors.WithErrorCode(errors.ErrorCodeInvalidAPIKey),
-			))
+			return nil, connect.NewError(
+				connect.CodePermissionDenied,
+				errors.New(
+					errors.ErrorTypeBadRequest,
+					"No API key provided",
+					errors.WithErrorCode(errors.ErrorCodeInvalidAPIKey),
+				),
+			)
 		}
 
 		if !slices.Contains(m.allowedKeys, key) {
-			return nil, connect.NewError(connect.CodePermissionDenied, errors.New(
-				errors.ErrorTypeBadRequest,
-				"Invalid API key provided",
-				errors.WithErrorCode(errors.ErrorCodeInvalidAPIKey),
-			))
+			return nil, connect.NewError(
+				connect.CodePermissionDenied,
+				errors.New(
+					errors.ErrorTypeBadRequest,
+					"Invalid API key provided",
+					errors.WithErrorCode(errors.ErrorCodeInvalidAPIKey),
+				),
+			)
 		}
 		// Вызываем оригинальный handler
 		return next(ctx, req)
-
 	})
 }
 
-func (m *AuthInterceptor) WrapStreamingClient(next connect.StreamingClientFunc) connect.StreamingClientFunc {
+func (m *AuthInterceptor) WrapStreamingClient(
+	next connect.StreamingClientFunc,
+) connect.StreamingClientFunc {
 	return connect.StreamingClientFunc(func(
 		ctx context.Context,
 		spec connect.Spec,
@@ -48,7 +56,9 @@ func (m *AuthInterceptor) WrapStreamingClient(next connect.StreamingClientFunc) 
 	})
 }
 
-func (m *AuthInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.StreamingHandlerFunc {
+func (m *AuthInterceptor) WrapStreamingHandler(
+	next connect.StreamingHandlerFunc,
+) connect.StreamingHandlerFunc {
 	return connect.StreamingHandlerFunc(func(
 		ctx context.Context,
 		conn connect.StreamingHandlerConn,
