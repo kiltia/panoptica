@@ -9,8 +9,9 @@ import (
 	"crawler/pkg/scraper"
 	"crawler/pkg/urls/urlparse"
 
-	"connectrpc.com/connect"
 	"crawler/internal/scraper/config"
+
+	"connectrpc.com/connect"
 	"go.opentelemetry.io/otel"
 )
 
@@ -29,7 +30,10 @@ var (
 	_ MetadataProvider = (*NoopMetadataProvider)(nil)
 )
 
-func InitMetadataProvider(ctx context.Context, cfg *config.MetadataConfig) (MetadataProvider, error) {
+func InitMetadataProvider(
+	ctx context.Context,
+	cfg *config.MetadataConfig,
+) (MetadataProvider, error) {
 	switch cfg.Output {
 	case config.MetadataOutputClickhouse:
 		return clickhouse.NewProvider(ctx, cfg)
@@ -50,7 +54,9 @@ func NewMetadataInterceptor(provider MetadataProvider) *MetadataInterceptor {
 	}
 }
 
-func (m *MetadataInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
+func (m *MetadataInterceptor) WrapUnary(
+	next connect.UnaryFunc,
+) connect.UnaryFunc {
 	return connect.UnaryFunc(func(
 		ctx context.Context,
 		req connect.AnyRequest,
@@ -77,7 +83,9 @@ func (m *MetadataInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFun
 	})
 }
 
-func (m *MetadataInterceptor) WrapStreamingClient(next connect.StreamingClientFunc) connect.StreamingClientFunc {
+func (m *MetadataInterceptor) WrapStreamingClient(
+	next connect.StreamingClientFunc,
+) connect.StreamingClientFunc {
 	return connect.StreamingClientFunc(func(
 		ctx context.Context,
 		spec connect.Spec,
@@ -86,7 +94,9 @@ func (m *MetadataInterceptor) WrapStreamingClient(next connect.StreamingClientFu
 	})
 }
 
-func (m *MetadataInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.StreamingHandlerFunc {
+func (m *MetadataInterceptor) WrapStreamingHandler(
+	next connect.StreamingHandlerFunc,
+) connect.StreamingHandlerFunc {
 	return connect.StreamingHandlerFunc(func(
 		ctx context.Context,
 		conn connect.StreamingHandlerConn,

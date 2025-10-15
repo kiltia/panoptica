@@ -126,7 +126,9 @@ func main() {
 
 	launch.Launch(&sharedCfg, func(ctx context.Context, wg *sync.WaitGroup) {
 		path, handler := apiconnect.NewExecutorServiceHandler(
-			NewGrpcService(executor.NewExecutorService(initEventProcessor(ctx, cfg, wg))),
+			NewGrpcService(
+				executor.NewExecutorService(initEventProcessor(ctx, cfg, wg)),
+			),
 			connect.WithInterceptors(validate.NewInterceptor()),
 			connectproto.WithJSON(
 				protojson.MarshalOptions{
