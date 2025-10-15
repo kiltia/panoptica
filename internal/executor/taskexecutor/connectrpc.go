@@ -12,6 +12,7 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -65,7 +66,10 @@ func (e *RPCExecutor) ExecuteRequest(
 	if err != nil {
 		return nil, fmt.Errorf("getting RPC client: %w", err)
 	}
-	resp, err := client.Parse(ctx, r)
+	md := metadata.MD{
+		"x-api-key": []string{request.Header.Get("x-api-key")},
+	}
+	resp, err := client.Parse(metadata.NewOutgoingContext(ctx, md), r)
 	if err != nil {
 		return nil, fmt.Errorf("calling RPC endpoint: %w", err)
 	}

@@ -34,6 +34,7 @@ func (s *GrpcService) ScrapeWV(
 	otelzap.L().Ctx(ctx).Debug("Got new Web Verifier request")
 
 	request := ConvertWebVerifierRequest(rpcRequest.Msg)
+	request.Header = rpcRequest.Header()
 
 	if rpcRequest.Msg.Request.HeadlessMode == 0 {
 		if rpcRequest.Msg.Request.HeadlessBrowser == 0 {
@@ -61,6 +62,7 @@ func (s *GrpcService) ScrapeLLM(
 	otelzap.L().Ctx(ctx).Debug("Got new LLM request")
 
 	request := ConvertLLMRequest(rpcRequest.Msg)
+	request.Header = rpcRequest.Header()
 
 	if rpcRequest.Msg.Request.HeadlessMode == 0 {
 		if rpcRequest.Msg.Request.HeadlessBrowser == 0 {
@@ -88,6 +90,7 @@ func (s *GrpcService) Scrape(
 	otelzap.L().Ctx(ctx).Debug("Got new single URL request")
 
 	request := ConvertScrapeRequest(rpcRequest.Msg)
+	request.Header = rpcRequest.Header()
 
 	requestCopy := request.ScrapeRequest
 
@@ -119,6 +122,7 @@ func (s *GrpcService) Parse(
 	otelzap.L().Ctx(ctx).Debug("Got new Parse request")
 
 	request := ConvertParseRequest(rpcRequest.Msg)
+	request.Header = rpcRequest.Header()
 
 	requestCopy := request.ScrapeRequest
 

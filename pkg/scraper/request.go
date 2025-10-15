@@ -2,6 +2,7 @@ package scraper
 
 import (
 	"fmt"
+	"net/http"
 
 	"github.com/goccy/go-json"
 )
@@ -53,4 +54,6 @@ type ScrapeRequest struct {
 	ParseMarkdown   bool         `query:"parse_markdown"    json:"parse_markdown"`
 	ParseEmails     bool         `query:"parse_emails"      json:"parse_emails"`
 	DebugSleep      int          `query:"debug_sleep"       json:"debug_sleep"`
+
+	Header http.Header `json:"header"`
 }

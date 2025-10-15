@@ -246,7 +246,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		}
 	}()
 
-	var body scraper.ScrapeRequest
+	var request scraper.ScrapeRequest
 
 	rawBody, err := ep.state.GetRequestBody(ctx, event.RequestID)
 	if err != nil {
@@ -263,7 +263,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		)
 	}
 
-	if err := json.Unmarshal(rawBody, &body); err != nil {
+	if err := json.Unmarshal(rawBody, &request); err != nil {
 		opErr = errors.New(
 			errors.ErrorTypeComponent,
 			"unmarshalling request body",
@@ -275,7 +275,7 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	if err := ep.state.AddActiveRequest(
 		ctx,
-		body.URL,
+		request.URL,
 	); err != nil {
 		opErr = errors.New(
 			errors.ErrorTypeComponent,
@@ -286,7 +286,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		return opErr
 	}
 	defer func() {
-		if err := ep.state.DeleteActiveRequest(ctx, body.URL); err != nil {
+		if err := ep.state.DeleteActiveRequest(ctx, request.URL); err != nil {
 			otelzap.S().
 				Ctx(ctx).
 				Errorw("deleting active request from state", "error", err)
@@ -308,7 +308,7 @@ func (ep *EventProcessor) handleScraperRequest(
 		return ep.PerformRequest(
 			ctx,
 			*event,
-			body,
+			request,
 		)
 	}()
 	if err != nil {

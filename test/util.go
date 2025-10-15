@@ -80,6 +80,6 @@ func sendRequest(
 		return nil, fmt.Errorf("sending response: %w", err)
 	}
 
-	r.Header.Add("X-Api-Key", APIKey)
+	r.Header.Add("x-api-key", APIKey)
 	return client.Do(r)
 }

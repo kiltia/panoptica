@@ -13,12 +13,18 @@ type AuthInterceptor struct {
 	allowedKeys []string
 }
 
+func NewAuthInterceptor(allowedKeys []string) *AuthInterceptor {
+	return &AuthInterceptor{
+		allowedKeys: allowedKeys,
+	}
+}
+
 func (m *AuthInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 	return connect.UnaryFunc(func(
 		ctx context.Context,
 		req connect.AnyRequest,
 	) (connect.AnyResponse, error) {
-		key := req.Header().Get("X-API-Key")
+		key := req.Header().Get("x-api-key")
 		if key == "" {
 			return nil, connect.NewError(
 				connect.CodePermissionDenied,
@@ -37,6 +43,9 @@ func (m *AuthInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 					errors.ErrorTypeBadRequest,
 					"Invalid API key provided",
 					errors.WithErrorCode(errors.ErrorCodeInvalidAPIKey),
+					errors.WithDebugInfo(map[string]any{
+						"input": key,
+					}),
 				),
 			)
 		}
