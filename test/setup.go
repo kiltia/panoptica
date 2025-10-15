@@ -13,6 +13,8 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
+const APIKey = "fb26cfe2-e9e3-4096-b577-797567d0e848"
+
 func initRedis(
 	t *testing.T,
 	net *testcontainers.DockerNetwork,
@@ -69,7 +71,8 @@ func initScraper(
 	env ...string,
 ) (nat.Port, error) {
 	defaultEnv := map[string]string{
-		"ENABLE_CACHE": "false",
+		"ENABLE_CACHE":     "false",
+		"ALLOWED_API_KEYS": APIKey,
 	}
 
 	if overrideEnv, err := varToEnv(env...); err != nil {
