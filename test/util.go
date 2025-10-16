@@ -54,16 +54,22 @@ type RequestData struct {
 	args     map[string]string
 }
 
+// This function works with RequestData like garbage, but it's enough for tests.
 func sendRequest(
 	t *testing.T,
 	data RequestData,
 ) (*http.Response, error) {
 	client := http.Client{Timeout: 30 * time.Second}
 
+	endpoint := "/parse"
+	if data.endpoint != "" {
+		endpoint = data.endpoint
+	}
+
 	u := url.URL{
 		Scheme: "http",
 		Host:   fmt.Sprintf("127.0.0.1:%s", data.hostPort.Port()),
-		Path:   "/parse",
+		Path:   endpoint,
 	}
 
 	q := u.Query()
