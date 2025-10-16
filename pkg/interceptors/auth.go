@@ -8,7 +8,6 @@ import (
 	"crawler/pkg/errors"
 
 	"connectrpc.com/connect"
-	"go.uber.org/zap"
 )
 
 type AuthInterceptor struct {
@@ -83,7 +82,6 @@ func HTTPAuthMiddleware(next http.Handler) http.Handler {
 		queryParams := r.URL.Query()
 
 		key := queryParams.Get("api_key")
-		zap.S().Debugw("request", "url", r)
 
 		if key != "" {
 			r.Header.Set("x-api-key", key)

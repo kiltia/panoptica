@@ -104,7 +104,11 @@ func (s *GrpcService) Scrape(
 
 	result, err := s.service.GetSingleRequest(ctx, request)
 	if err != nil {
-		return nil, err
+		return &connect.Response[scraperapi.ScrapeResponse]{
+			Msg: &scraperapi.ScrapeResponse{
+				Error: ConvertExecutorErrorToProto(err),
+			},
+		}, nil
 	}
 	result.Request = requestCopy
 
@@ -136,7 +140,11 @@ func (s *GrpcService) Parse(
 
 	result, err := s.service.GetSingleRequest(ctx, request)
 	if err != nil {
-		return nil, err
+		return &connect.Response[scraperapi.ScrapeResponse]{
+			Msg: &scraperapi.ScrapeResponse{
+				Error: ConvertExecutorErrorToProto(err),
+			},
+		}, nil
 	}
 	result.Request = requestCopy
 

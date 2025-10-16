@@ -369,6 +369,11 @@ func TestUnexpectedEndpoint(t *testing.T) {
 		})
 		require.NoError(t, err)
 		respBody, _ := readBodyToMap(resp.Body)
-		assert.Equal(t, http.StatusNotFound, resp.StatusCode, fmt.Sprintf("Unexpected status code, response body: %v", respBody))
+		assert.Equal(
+			t,
+			http.StatusNotFound,
+			resp.StatusCode,
+			fmt.Sprintf("Unexpected status code, response body: %v", respBody),
+		)
 	}
 }
