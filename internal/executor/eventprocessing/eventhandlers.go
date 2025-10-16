@@ -227,8 +227,12 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	var opErr *errors.CrawlerError
 	defer func() {
+		var errorMessage string
+		if opErr != nil {
+			errorMessage = opErr.Error()
+		}
 		payload := map[string]any{
-			"error": opErr.Error(),
+			"error": errorMessage,
 		}
 		jsonPayload, merr := json.Marshal(payload)
 		if merr != nil {

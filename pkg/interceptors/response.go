@@ -35,11 +35,6 @@ func ResponseMiddleware(next http.Handler) http.Handler {
 		}()
 
 		if rec.statusCode > 399 {
-			var err errors.CrawlerError
-			if err := json.Unmarshal(body, &err); err == nil {
-				return
-			}
-
 			var errResp map[string]any
 			if err := json.Unmarshal(body, &errResp); err != nil {
 				return
@@ -65,7 +60,11 @@ func ResponseMiddleware(next http.Handler) http.Handler {
 					errors.WithErrorCode(errors.ErrorCodeValidationError),
 				)
 				body, _ = json.Marshal(err)
+				return
 			}
+
+			body, _ = json.Marshal(errors.New(errors.ErrorTypeUnexpected, msg.(string)))
+
 		}
 	})
 }
