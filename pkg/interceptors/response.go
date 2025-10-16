@@ -30,6 +30,9 @@ func ResponseMiddleware(next http.Handler) http.Handler {
 
 		defer func() {
 			maps.Copy(w.Header(), rec.Header())
+			if statusCode == 0 {
+				statusCode = http.StatusOK
+			}
 			w.WriteHeader(statusCode)
 			_, _ = w.Write(body)
 		}()
@@ -63,7 +66,9 @@ func ResponseMiddleware(next http.Handler) http.Handler {
 				return
 			}
 
-			body, _ = json.Marshal(errors.New(errors.ErrorTypeUnexpected, msg.(string)))
+			body, _ = json.Marshal(
+				errors.New(errors.ErrorTypeUnexpected, msg.(string)),
+			)
 
 		}
 	})
@@ -77,9 +82,5 @@ func (r *recorder) Write(b []byte) (int, error) {
 	return r.body.Write(b)
 }
 
-// Добавляем реализацию Flusher
 func (r *recorder) Flush() {
-	if flusher, ok := r.ResponseWriter.(http.Flusher); ok {
-		flusher.Flush()
-	}
 }
