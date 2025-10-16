@@ -31,7 +31,7 @@ func ResponseMiddleware(next http.Handler) http.Handler {
 		defer func() {
 			maps.Copy(w.Header(), rec.Header())
 			w.WriteHeader(statusCode)
-			w.Write(body)
+			_, _ = w.Write(body)
 		}()
 
 		if rec.statusCode > 399 {
