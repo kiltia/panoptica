@@ -18,6 +18,7 @@ import (
 	"crawler/internal/executor/messaging"
 	"crawler/internal/executor/taskexecutor"
 	pubconfig "crawler/pkg/config"
+	"crawler/pkg/interceptors"
 	"crawler/pkg/launch"
 	pkglog "crawler/pkg/log"
 	"crawler/pkg/openapi"
@@ -146,7 +147,7 @@ func main() {
 			otelzap.S().Ctx(ctx).Fatalw("starting vanguard", zap.Error(err))
 		}
 		mux := http.NewServeMux()
-		mux.Handle("/", transcoder)
+		mux.Handle("/", interceptors.HTTPAuthMiddleware(transcoder))
 		mux.HandleFunc(
 			"/openapi.yaml",
 			func(w http.ResponseWriter, r *http.Request) {

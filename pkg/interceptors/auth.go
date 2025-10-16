@@ -2,11 +2,13 @@ package interceptors
 
 import (
 	"context"
+	"net/http"
 	"slices"
 
 	"crawler/pkg/errors"
 
 	"connectrpc.com/connect"
+	"go.uber.org/zap"
 )
 
 type AuthInterceptor struct {
@@ -73,5 +75,22 @@ func (m *AuthInterceptor) WrapStreamingHandler(
 		conn connect.StreamingHandlerConn,
 	) error {
 		return next(ctx, conn)
+	})
+}
+
+func HTTPAuthMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		queryParams := r.URL.Query()
+
+		key := queryParams.Get("api_key")
+		zap.S().Debugw("request", "url", r)
+
+		if key != "" {
+			r.Header.Set("x-api-key", key)
+			queryParams.Del("api_key")
+			r.URL.RawQuery = queryParams.Encode()
+		}
+
+		next.ServeHTTP(w, r)
 	})
 }
