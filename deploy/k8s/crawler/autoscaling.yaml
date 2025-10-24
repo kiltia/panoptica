@@ -19,3 +19,9 @@ spec:
       target:
         type: Utilization
         averageUtilization: ${CPU_UTILIZATION}
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: ${RAM_UTILIZATION}
