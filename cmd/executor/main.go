@@ -147,11 +147,15 @@ func main() {
 			otelzap.S().Ctx(ctx).Fatalw("starting vanguard", zap.Error(err))
 		}
 		mux := http.NewServeMux()
+
+		srv := interceptors.ResponseMiddleware(transcoder)
+		if sharedCfg.Server.EnableAuth {
+			srv = interceptors.HTTPAuthMiddleware(srv)
+		}
+
 		mux.Handle(
 			"/",
-			interceptors.HTTPAuthMiddleware(
-				interceptors.ResponseMiddleware(transcoder),
-			),
+			srv,
 		)
 		mux.HandleFunc(
 			"/openapi.yaml",
