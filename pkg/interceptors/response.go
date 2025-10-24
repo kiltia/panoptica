@@ -72,7 +72,12 @@ func ResponseMiddleware(next http.Handler) http.Handler {
 			}
 
 			body, _ = json.Marshal(
-				map[string]any{"error": errors.New(errors.ErrorTypeUnexpected, msg.(string))},
+				map[string]any{
+					"error": errors.New(
+						errors.ErrorTypeUnexpected,
+						msg.(string),
+					),
+				},
 			)
 
 		}

@@ -101,11 +101,15 @@ func main() {
 				w.WriteHeader(http.StatusOK)
 			},
 		)
+
+		srv := interceptors.ResponseMiddleware(transcoder)
+		if sharedCfg.Server.EnableAuth {
+			srv = interceptors.HTTPAuthMiddleware(srv)
+		}
+
 		mux.Handle(
 			"/",
-			interceptors.HTTPAuthMiddleware(
-				interceptors.ResponseMiddleware(transcoder),
-			),
+			srv,
 		)
 		// As there's no others handlers on DefaultServeMux except pprof,
 		// we can use it to serve pprof handlers.
