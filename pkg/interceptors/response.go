@@ -3,6 +3,7 @@ package interceptors
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net/http"
 	"strings"
@@ -49,7 +50,9 @@ func ResponseMiddleware(next http.Handler) http.Handler {
 					errors.ErrorTypeUnexpected,
 					"Unexpected error",
 				)
-				body, _ = json.Marshal(err)
+				body, _ = json.Marshal(map[string]any{
+					"error": err,
+				})
 				return
 			}
 			if strings.Contains(
@@ -59,15 +62,17 @@ func ResponseMiddleware(next http.Handler) http.Handler {
 				statusCode = http.StatusBadRequest
 				err := errors.New(
 					errors.ErrorTypeBadRequest,
-					"Unexpected field in request",
+					fmt.Sprintf("Unexpected field in request: %s", msg),
 					errors.WithErrorCode(errors.ErrorCodeValidationError),
 				)
-				body, _ = json.Marshal(err)
+				body, _ = json.Marshal(map[string]any{
+					"error": err,
+				})
 				return
 			}
 
 			body, _ = json.Marshal(
-				errors.New(errors.ErrorTypeUnexpected, msg.(string)),
+				map[string]any{"error": errors.New(errors.ErrorTypeUnexpected, msg.(string))},
 			)
 
 		}
