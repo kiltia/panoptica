@@ -58,12 +58,18 @@ func main() {
 		if err != nil {
 			zap.S().Fatalw("initializing scraper service", "error", err)
 		}
+		mws := []connect.Interceptor{
+			validate.NewInterceptor(),
+			interceptors.NewMetadataInterceptor(provider),
+		}
+		if sharedCfg.Server.EnableAuth {
+			mws = append(mws, interceptors.NewAuthInterceptor(cfg.AllowedAPIKeys))
+		}
 		path, handler := apiconnect.NewScraperServiceHandler(
 			&GrpcService{ScraperService: svc},
+
 			connect.WithInterceptors(
-				validate.NewInterceptor(),
-				interceptors.NewAuthInterceptor(cfg.AllowedAPIKeys),
-				interceptors.NewMetadataInterceptor(provider),
+				mws...,
 			),
 			connectproto.WithJSON(
 				protojson.MarshalOptions{
@@ -102,14 +108,9 @@ func main() {
 			},
 		)
 
-		srv := interceptors.ResponseMiddleware(transcoder)
-		if sharedCfg.Server.EnableAuth {
-			srv = interceptors.HTTPAuthMiddleware(srv)
-		}
-
 		mux.Handle(
 			"/",
-			srv,
+			interceptors.HTTPAuthMiddleware(interceptors.ResponseMiddleware(transcoder)),
 		)
 		// As there's no others handlers on DefaultServeMux except pprof,
 		// we can use it to serve pprof handlers.

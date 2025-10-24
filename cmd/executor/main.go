@@ -148,14 +148,9 @@ func main() {
 		}
 		mux := http.NewServeMux()
 
-		srv := interceptors.ResponseMiddleware(transcoder)
-		if sharedCfg.Server.EnableAuth {
-			srv = interceptors.HTTPAuthMiddleware(srv)
-		}
-
 		mux.Handle(
 			"/",
-			srv,
+			interceptors.HTTPAuthMiddleware(interceptors.ResponseMiddleware(transcoder)),
 		)
 		mux.HandleFunc(
 			"/openapi.yaml",
