@@ -329,7 +329,7 @@ func TestParseFlags(t *testing.T) {
 	}
 }
 
-func TestInvalidArgument(t *testing.T) {
+func TestUnexpectedArgument(t *testing.T) {
 	ctx := context.Background()
 	net, _ := network.New(ctx)
 	host, _ := initFakeServer(t, net)
