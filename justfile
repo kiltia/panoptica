@@ -80,11 +80,9 @@ pre-commit-checks: check-format lint test
 
 update-tag:
     #!/bin/sh
-    git_hash=$(git rev-parse --short HEAD)
-    sed -i.back "/GIT_HASH/d" .env
+    git_tag=$(git describe --tags --abbrev=0 2>/dev/null)
     sed -i.back "/RELEASE/d" .env
-    echo "GIT_HASH=${git_hash}" | tee -a .env
-    echo "RELEASE=$(git describe --exact-match --tags)" | tee -a .env
+    echo "RELEASE=${git_tag}" | tee -a .env
 
 setup-hooks:
     #!/bin/bash
