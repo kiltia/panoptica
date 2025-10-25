@@ -63,7 +63,10 @@ func main() {
 			interceptors.NewMetadataInterceptor(provider),
 		}
 		if sharedCfg.Server.EnableAuth {
-			mws = append(mws, interceptors.NewAuthInterceptor(cfg.AllowedAPIKeys))
+			mws = append(
+				mws,
+				interceptors.NewAuthInterceptor(cfg.AllowedAPIKeys),
+			)
 		}
 		path, handler := apiconnect.NewScraperServiceHandler(
 			&GrpcService{ScraperService: svc},
@@ -110,7 +113,9 @@ func main() {
 
 		mux.Handle(
 			"/",
-			interceptors.HTTPAuthMiddleware(interceptors.ResponseMiddleware(transcoder)),
+			interceptors.HTTPAuthMiddleware(
+				interceptors.ResponseMiddleware(transcoder),
+			),
 		)
 		// As there's no others handlers on DefaultServeMux except pprof,
 		// we can use it to serve pprof handlers.

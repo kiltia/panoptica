@@ -150,7 +150,9 @@ func main() {
 
 		mux.Handle(
 			"/",
-			interceptors.HTTPAuthMiddleware(interceptors.ResponseMiddleware(transcoder)),
+			interceptors.HTTPAuthMiddleware(
+				interceptors.ResponseMiddleware(transcoder),
+			),
 		)
 		mux.HandleFunc(
 			"/openapi.yaml",
