@@ -1,8 +1,8 @@
-# Orb Web Scraper
+# Orb Web Crawler
 
 ## Overview
 
-**Orb Web Scraper** is a service for collecting and parsing data from websites. It is designed to automate the process of web scraping, extracting information from HTML pages, and supporting various parsing scenarios extracting metadata, links, page content, certificate data and more.
+**Orb Web Crawler** is a service for collecting and parsing data from websites. It is designed to automate the process of web scraping, extracting information from HTML pages, and supporting various parsing scenarios extracting metadata, links, page content, certificate data and more.
 
 ### Main Components
 
