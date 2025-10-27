@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package executor;
+
+option go_package = "crawler/gen/protos/executor";
+
+import "google/protobuf/timestamp.proto";
+import "openapiv3/annotations.proto";
+import "protos/scraper/common.proto";
+import "protos/scraper/scrape.proto";
+import "proto/protovalidate/buf/validate/validate.proto";
+import "google/protobuf/any.proto";
+
+// Task result represents input task result for single page.
+message TaskResult {
+  string source_url = 1 [json_name = "source_url"];
+  string original_url = 2 [json_name = "original_url"];
+  // Task result structure depends on your generation options.
+  google.protobuf.Any result = 3 [json_name = "result"];
+  // If task failed, this field contains error with more details.
+  scraper.CrawlerError error = 4 [json_name = "error"];
+}
+
+// Execution result contains available results for all tasks.
+message ExecutionResult {
+  // Per-page or per-batch results.
+  repeated TaskResult results = 1 [json_name = "results"];
+  // Reduced result
+  TaskResult reduced_result = 2 [json_name = "reduced"];
+}
+
+message TaskOptions {
+  string prompt = 1 [json_name = "prompt"];
+  // These options are just passed as-is to LLM API (currently, Gemini/Vertex API).
+  // For example, you can control output structure here.
+  // See https://ai.google.dev/api/generate-content#v1beta.GenerationConfig
+  // for available options for Gemini/Vertex API.
+  google.protobuf.Any options = 2 [json_name = "options"];
+}
+
+// You can group results by page or limit one task iteration by some length.
+enum GroupingStrategy {
+  GROUP_BY_PAGE = 0;
+  GROUP_BY_LENGTH = 1;
+}
+
+message LLMExecutionOptions {
+  // Options for URL selection.
+  TaskOptions url_selection = 1 [json_name = "url_selection_options"];
+  // Options for single page processing.
+  TaskOptions page_processing = 2 [json_name = "page_processing_options"];
+  // Options for reducing results of page processing stage.
+  TaskOptions result_processing = 3 [json_name = "result_processing_options"];
+  // Model name to use for LLM execution. Should be one of models supported by Gemini/Vertex API.
+  string model = 4 [json_name = "model"];
+  // Grouping strategy for results of page processing stage.
+  GroupingStrategy grouping_strategy = 5 [json_name = "grouping_strategy"];
+  // Chunk size for results of page processing stage. Ignored until grouping strategy is set to GROUP_BY_LENGTH.
+  optional int32 chunk_size = 6 [json_name = "chunk_size"];
+}

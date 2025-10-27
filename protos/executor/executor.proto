@@ -1,0 +1,218 @@
+syntax = "proto3";
+
+package executor;
+
+option go_package = "crawler/gen/protos/executor";
+
+import "google/protobuf/timestamp.proto";
+import "openapiv3/annotations.proto";
+import "protos/scraper/common.proto";
+import "protos/scraper/scrape.proto";
+import "protos/executor/common.proto";
+import "proto/protovalidate/buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/any.proto";
+
+option (openapi.v3.document) = {
+  info: {
+    title: "Scraper Executor"
+    version: "v1"
+  }
+  servers: [
+    {
+      url: "http://127.0.0.1:8012"
+      description: "Local development server"
+    },
+    {
+      url: "http://10.2.0.114:80"
+      description: "Production server"
+    }
+  ]
+};
+
+
+// ExecutorService is a service that orchestrates the Web Scraper requests
+// to achieve the desired result.
+service ExecutorService {
+  // This endpoint proxies incoming request to the Web Scraper, collects data and return response.
+  //
+  // Currently it's deprecated. Consider using new-style endpoint instead.
+  rpc Parse(ParseExecutorRequest) returns (scraper.ScrapeResponse)  {
+    option (google.api.http) = {
+      get: "/parse"
+    };
+    option deprecated = true;
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (openapi.v3.operation) = {
+      summary: "Single Request V1"
+    };
+  }
+  // This endpoint proxies incoming request to the Web Scraper, collects data and return response.
+  rpc Scrape(ExecutorRequest) returns (scraper.ScrapeResponse) {
+    option (google.api.http) = {
+      get: "/single"
+    };
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (openapi.v3.operation) = {
+      summary: "Single Request V2"
+    };
+  }
+  // This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
+  rpc ScrapeRecursive(RecursiveExecutorRequest) returns (RecursiveExecutorResponse) {
+    option (google.api.http) = {
+      get: "/recursive"
+    };
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (openapi.v3.operation) = {
+      summary: "Recursive Request"
+    };
+  }
+  // This endpoint is experimental extension of the Web Crawler.
+  // It uses LLM for smart URL selection, executing data mining and reducing results.
+  rpc ScrapeLLM(LLMRequest) returns (LLMResponse) {
+    option (google.api.http) = {
+      post: "/llm"
+      body: "*"
+    };
+    option (openapi.v3.operation) = {
+      summary: "Recursive LLM Request"
+    };
+  }
+}
+
+
+message ParseExecutorRequest {
+  // Specifies which URL will be scrape. Note that Web Scraper will try
+  // to resolve this URL using all available options.
+  //
+  // *Details*
+  //
+  // Web Scraper uses following URL form:
+  // - scheme://www_prefix.domain/path
+  //
+  // If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+  //
+  // If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+  //
+  string url = 1 [(buf.validate.field).string.min_len = 1, json_name = "url"];
+  // Alias for headless_mode. For backward compatibility only.
+  scraper.HeadlessBrowser headless_browser = 2 [json_name = "headless_browser", deprecated = true];
+  // Scraper skips robots.txt check if specified
+  bool skip_robots_check = 3 [json_name = "skip_robots_check"];
+  // If cache is enabled, this flag will force scraper to ignore cache
+  bool force_refresh = 4 [json_name = "force_refresh"];
+  // If true, Scraper will return HTML converted to Markdown
+  bool parse_markdown = 5 [json_name = "parse_markdown"];
+  // If true, Scraper will parse and return emails
+  bool parse_emails = 6 [json_name = "parse_emails"];
+  // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+  int32 debug_sleep = 7 [json_name = "debug_sleep"];
+  // Deprecated: currently it's no-op and present only to keep backward compatibility
+  optional string api_key = 8 [json_name = "api_key", deprecated = true];
+  // Returns only specified fields from response.
+  //
+  // Note: currently it's no-op.
+  repeated string field = 9 [json_name = "field"];
+  // Allow to track service name for future research. Currently it's no-op.
+  optional string service = 10 [json_name = "service"];
+  // Mode overview:
+  // - *unspecified*: if unspecified, simple HTTP GET request logic is used
+  // - *headless*: use headless browser to render page
+  // - *smart*: use headless browser only when it's really needed
+  //
+  // *Details*
+  //
+  // Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+  //
+  // Web Scraper includes headless browser to solve this problem.
+  // However, headless browser consumes a lot of resource and much slower in general,
+  // so there's also smart mode, which is expected to use headless browser only when it's really needed.
+  scraper.HeadlessMode headless_mode = 11 [json_name = "headless_mode"];
+  bool polite = 12 [json_name = "polite"];
+  // Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+  bool enable_crawl_delay = 13 [json_name = "enable_crawl_delay"];
+  // This flag enables domain locking. If enabled, request is counted and, if there's any
+  // other active requests for the same domain, it will be blocked until the first request is finished.
+  bool enable_domain_lock = 14 [json_name = "enable_domain_lock"];
+  // This flag collects some debug information about URL selection.
+  bool debug = 15 [json_name = "debug"];
+}
+
+
+message ExecutorRequest {
+  scraper.ScrapeRequest request = 1 [json_name = "request"];
+
+  // This flag is just shortcut for:
+  // enable_crawl_delay = true
+  // enable_domain_lock = true
+  // skip_robots_check = false
+  // If some of these also provided, polite flag takes precedence over others.
+  bool polite = 2 [json_name = "polite"];
+  // Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+  bool enable_crawl_delay = 3 [json_name = "enable_crawl_delay"];
+  // This flag enables domain locking. If enabled, request is counted and, if there's any
+  // other active requests for the same domain, it will be blocked until the first request is finished.
+  bool enable_domain_lock = 4 [json_name = "enable_domain_lock"];
+  // This flag collects some debug information about URL selection.
+  bool debug = 5 [json_name = "debug"];
+}
+
+
+message RecursiveExecutorRequest {
+  scraper.ScrapeRequest request = 1 [json_name = "request"];
+
+  // This parameter controls how many URLs is selected within one depth level.
+  // IMPORTANT! This behaviour may change in the future.
+  // This parameters controls number of crawling iterations.
+  // This flag is just shortcut for:
+  // enable_crawl_delay = true
+  // enable_domain_lock = true
+  // skip_robots_check = false
+  // If some of these also provided, polite flag takes precedence over others.
+  bool polite = 2 [json_name = "polite"];
+  // Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+  bool enable_crawl_delay = 3 [json_name = "enable_crawl_delay"];
+  // This flag enables domain locking. If enabled, request is counted and, if there's any
+  // other active requests for the same domain, it will be blocked until the first request is finished.
+  bool enable_domain_lock = 4 [json_name = "enable_domain_lock"];
+  // This flag collects some debug information about URL selection.
+  bool debug = 5 [json_name = "debug"];
+  int32 max_useful_urls = 6 [json_name = "max_useful_urls"];
+  int32 depth = 7 [json_name = "depth"];
+  bool stable_urls = 8 [json_name = "stable_urls"];
+}
+
+message LLMRequest {
+  scraper.ScrapeRequest request = 1 [json_name = "request"];
+  // This flag is just shortcut for:
+  // enable_crawl_delay = true
+  // enable_domain_lock = true
+  // skip_robots_check = false
+  // If some of these also provided, polite flag takes precedence over others.
+  bool polite = 2 [json_name = "polite"];
+  // Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+  bool enable_crawl_delay = 3 [json_name = "enable_crawl_delay"];
+  // This flag enables domain locking. If enabled, request is counted and, if there's any
+  // other active requests for the same domain, it will be blocked until the first request is finished.
+  bool enable_domain_lock = 4 [json_name = "enable_domain_lock"];
+  // This flag collects some debug information about URL selection.
+  bool debug = 5 [json_name = "debug"];
+  int32 max_useful_urls = 6 [json_name = "max_useful_urls"];
+  int32 depth = 7 [json_name = "depth"];
+  bool stable_urls = 8 [json_name = "stable_urls"];
+  // Options contain additional parameters for LLM execution.
+  executor.LLMExecutionOptions options = 9 [json_name = "options"];
+}
+
+message RecursiveExecutorResponse {
+  repeated scraper.ScrapeResponse responses = 1;
+  scraper.CrawlerError error = 2;
+  // Debug info structure currently is not guaranteed to be stable, do not rely on it.
+  google.protobuf.Any debug_info = 3 [json_name = "debug_info"];
+}
+
+message LLMResponse {
+  repeated scraper.ScrapeResponse responses = 1 [json_name = "responses"];
+  scraper.CrawlerError error = 2 [json_name = "error"];
+  google.protobuf.Any debug_info = 3 [json_name = "debug_info"];
+}

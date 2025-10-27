@@ -1,0 +1,110 @@
+syntax = "proto3";
+
+package scraper;
+
+option go_package = "crawler/gen/protos/scraper";
+
+import "openapiv3/annotations.proto";
+import "google/api/annotations.proto";
+import "proto/protovalidate/buf/validate/validate.proto";
+
+import "protos/scraper/common.proto";
+
+
+option (openapi.v3.document) = {
+  info: {
+    title: "Web Scraper"
+    version: "v1"
+    description: "**Web Scraper** is a service for collecting and parsing data from websites. It is designed to automate the process of web scraping, extracting information from HTML pages, and supporting various parsing scenarios extracting metadata, links, page content, certificate data and more."
+  }
+  servers: [
+    {
+      url: "http://127.0.0.1:8080"
+      description: "Local development server"
+    },
+    {
+      url: "http://10.2.0.32:80"
+      description: "Production simple scraper"
+    },
+    {
+      url: "http://10.2.0.100:80"
+      description: "Production headless scraper"
+    }
+  ]
+};
+
+service ScraperService {
+  // This method is used to scrape a single URL
+  rpc Parse(ScrapeRequest) returns (ScrapeResponse) {
+    option (google.api.http) = {
+      get: "/parse"
+    };
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message ScrapeResponse {
+  string original_url = 1 [json_name = "original_url"];
+  string final_url = 2 [json_name = "final_url"];
+  int32 status_code = 3 [json_name = "status"];
+  scraper.CrawlerError error = 4 [json_name = "error"];
+  scraper.CacheInfo cache = 5 [json_name = "cache"];
+  repeated string redirects = 6 [json_name = "redirect_chain"];
+  repeated string tried_url_options = 7 [json_name = "tried_url_options"];
+  scraper.CertificateInfo certificate_info = 8 [json_name = "certificate"];
+  bool headless_used = 9 [json_name = "headless_used"];
+  string encoding = 10 [json_name = "encoding"];
+  string user_agent = 11 [json_name = "request_user_agent"];
+  ScrapeRequest request = 12 [json_name = "request"];
+  int64 response_size = 13 [json_name = "response_size"];
+  double response_time = 14 [json_name = "response_time"];
+  scraper.HtmlData html_data = 15 [json_name = "parsed"];
+}
+
+// Main request message
+message ScrapeRequest {
+  // Specifies which URL will be scrape. Note that Web Scraper will try
+  // to resolve this URL using all available options.
+  //
+  // *Details*
+  //
+  // Web Scraper uses following URL form:
+  // - scheme://www_prefix.domain/path
+  //
+  // If scheme is not specified, Scraper will try both https and http, otherwise it uses specified scheme.
+  //
+  // If domain does not contain *www* prefix, Scraper will try both www and no-www, otherwise it uses specified *www* prefix.
+  //
+  string url = 1 [(buf.validate.field).string.min_len = 1, json_name = "url"];
+  // Alias for headless_mode. For backward compatibility only.
+  scraper.HeadlessBrowser headless_browser = 2 [json_name = "headless_browser", deprecated = true];
+  // Scraper skips robots.txt check if specified
+  bool skip_robots_check = 3 [json_name = "skip_robots_check"];
+  // If cache is enabled, this flag will force scraper to ignore cache
+  bool force_refresh = 4 [json_name = "force_refresh"];
+  // If true, Scraper will return HTML converted to Markdown
+  bool parse_markdown = 5 [json_name = "parse_markdown"];
+  // If true, Scraper will parse and return emails
+  bool parse_emails = 6 [json_name = "parse_emails"];
+  // Can be used for development purposes to ensure that request is completed not less than debug_sleep seconds
+  int32 debug_sleep = 7 [json_name = "debug_sleep"];
+  // Returns only specified fields from response.
+  //
+  // Note: currently it's no-op.
+  repeated string field = 9 [json_name = "field"];
+  // Allow to track service name for future research. Currently it's no-op.
+  optional string service = 10 [json_name = "service"];
+  // Mode overview:
+  // - *unspecified*: if unspecified, simple HTTP GET request logic is used
+  // - *headless*: use headless browser to render page
+  // - *smart*: use headless browser only when it's really needed
+  //
+  // *Details*
+  //
+  // Sometimes simple HTTP GET request is not enough, for example, when website contains dynamic content that requires JavaScript execution.
+  //
+  // Web Scraper includes headless browser to solve this problem.
+  // However, headless browser consumes a lot of resource and much slower in general,
+  // so there's also smart mode, which is expected to use headless browser only when it's really needed.
+  scraper.HeadlessMode headless_mode = 11 [json_name = "headless_mode"];
+}
