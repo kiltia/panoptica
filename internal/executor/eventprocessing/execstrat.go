@@ -123,7 +123,8 @@ func singleHandler(
 
 	if request.EnableCrawlDelay {
 		scraperRequestEvent.SimpleWait = robots.FindGroup(
-			headers.SimpleUserAgent,
+			// Temporary stub
+			headers.HeadlessUserAgent,
 		).CrawlDelay
 		scraperRequestEvent.HeadlessWait = robots.FindGroup(
 			headers.HeadlessUserAgent,
