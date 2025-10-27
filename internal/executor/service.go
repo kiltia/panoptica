@@ -45,7 +45,7 @@ func (s *ExecutorService) GetSingleRequest(
 
 func (s *ExecutorService) GetWebVerificationRequest(
 	ctx context.Context,
-	in *executor.WebVerifierRequest,
+	in *executor.RecursiveExecutorRequest,
 ) (*executor.ExecutorResponse, error) {
 	otelzap.S().
 		Ctx(ctx).

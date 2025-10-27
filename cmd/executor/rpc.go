@@ -29,11 +29,11 @@ func NewGrpcService(svc *executor.ExecutorService) *GrpcService {
 
 func (s *GrpcService) ScrapeWV(
 	ctx context.Context,
-	rpcRequest *connect.Request[executorapi.WebVerifierRequest],
-) (*connect.Response[executorapi.MapReduceResponse], error) {
+	rpcRequest *connect.Request[executorapi.RecursiveExecutorRequest],
+) (*connect.Response[executorapi.RecursiveExecutorResponse], error) {
 	otelzap.L().Ctx(ctx).Debug("Got new Web Verifier request")
 
-	request := ConvertWebVerifierRequest(rpcRequest.Msg)
+	request := ConvertRecursiveRequest(rpcRequest.Msg)
 	request.Header = rpcRequest.Header()
 
 	if rpcRequest.Msg.Request.HeadlessMode == 0 {
@@ -49,8 +49,8 @@ func (s *GrpcService) ScrapeWV(
 		return nil, err
 	}
 
-	out := ConvertWebVerifierResponse(result, rpcRequest.Msg.Request)
-	return &connect.Response[executorapi.MapReduceResponse]{
+	out := ConvertRecursiveResponse(result, rpcRequest.Msg.Request)
+	return &connect.Response[executorapi.RecursiveExecutorResponse]{
 		Msg: out,
 	}, nil
 }
@@ -169,9 +169,9 @@ func (s *GrpcService) Parse(
 	}, nil
 }
 
-func ConvertWebVerifierRequest(
-	r *executorapi.WebVerifierRequest,
-) *pkgexecutor.WebVerifierRequest {
+func ConvertRecursiveRequest(
+	r *executorapi.RecursiveExecutorRequest,
+) *pkgexecutor.BaseMapReduceRequest {
 	return &pkgexecutor.BaseMapReduceRequest{
 		ExecutorRequest: pkgexecutor.ExecutorRequest{
 			ScrapeRequest:    conv.ConvertScrapeRequest(r.Request),
@@ -297,11 +297,11 @@ func ConvertScrapeRequest(
 	}
 }
 
-func ConvertWebVerifierResponse(
+func ConvertRecursiveResponse(
 	r *pkgexecutor.ExecutorResponse,
 	request *scraperapi.ScrapeRequest,
-) *executorapi.MapReduceResponse {
-	response := &executorapi.MapReduceResponse{}
+) *executorapi.RecursiveExecutorResponse {
+	response := &executorapi.RecursiveExecutorResponse{}
 
 	for _, resp := range r.Responses {
 		protoResp := conv.ConvertScrapeResponse(&resp, request)

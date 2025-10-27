@@ -4,22 +4,11 @@ info:
 paths: {}
 components:
   schemas:
-    scraper.HeadlessBrowser:
-      type: string
-      title: HeadlessBrowser
-      enum:
-        - "false"
-        - "true"
-        - smart
-    scraper.HeadlessMode:
-      type: string
-      title: HeadlessMode
-      enum:
-        - MODE_UNSPECIFIED
-        - MODE_HEADLESS
-        - MODE_SMART
     google.protobuf.Timestamp:
       type: string
+      examples:
+        - "2023-01-15T01:30:15.01Z"
+        - "2024-12-25T12:00:00Z"
       format: date-time
       description: |-
         A Timestamp represents a point in time independent of any time zone or local
@@ -270,6 +259,20 @@ components:
           title: retryable
       title: CrawlerError
       additionalProperties: false
+    scraper.HeadlessBrowser:
+      type: string
+      title: HeadlessBrowser
+      enum:
+        - "false"
+        - "true"
+        - smart
+    scraper.HeadlessMode:
+      type: string
+      title: HeadlessMode
+      enum:
+        - MODE_UNSPECIFIED
+        - MODE_HEADLESS
+        - MODE_SMART
     scraper.HtmlData:
       type: object
       properties:

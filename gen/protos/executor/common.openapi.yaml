@@ -4,13 +4,6 @@ info:
 paths: {}
 components:
   schemas:
-    executor.GroupingStrategy:
-      type: string
-      title: GroupingStrategy
-      enum:
-        - GROUP_BY_PAGE
-        - GROUP_BY_LENGTH
-      description: You can group results by page or limit one task iteration by some length.
     executor.ExecutionResult:
       type: object
       properties:
@@ -27,6 +20,13 @@ components:
       title: ExecutionResult
       additionalProperties: false
       description: Execution result contains available results for all tasks.
+    executor.GroupingStrategy:
+      type: string
+      title: GroupingStrategy
+      enum:
+        - GROUP_BY_PAGE
+        - GROUP_BY_LENGTH
+      description: You can group results by page or limit one task iteration by some length.
     executor.LLMExecutionOptions:
       type: object
       properties:
@@ -102,9 +102,6 @@ components:
         value:
           type: string
           format: binary
-        debug:
-          type: object
-          additionalProperties: true
       additionalProperties: true
       description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
     scraper.CrawlerError:

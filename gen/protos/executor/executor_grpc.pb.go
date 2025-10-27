@@ -40,8 +40,8 @@ type ExecutorServiceClient interface {
 	Parse(ctx context.Context, in *ParseExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error)
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error)
-	// This endpoint collects information from domain following legacy Web Verifier algorithm.
-	ScrapeWV(ctx context.Context, in *WebVerifierRequest, opts ...grpc.CallOption) (*MapReduceResponse, error)
+	// This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
+	ScrapeWV(ctx context.Context, in *RecursiveExecutorRequest, opts ...grpc.CallOption) (*RecursiveExecutorResponse, error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
 	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(ctx context.Context, in *LLMRequest, opts ...grpc.CallOption) (*LLMResponse, error)
@@ -76,9 +76,9 @@ func (c *executorServiceClient) Scrape(ctx context.Context, in *ExecutorRequest,
 	return out, nil
 }
 
-func (c *executorServiceClient) ScrapeWV(ctx context.Context, in *WebVerifierRequest, opts ...grpc.CallOption) (*MapReduceResponse, error) {
+func (c *executorServiceClient) ScrapeWV(ctx context.Context, in *RecursiveExecutorRequest, opts ...grpc.CallOption) (*RecursiveExecutorResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(MapReduceResponse)
+	out := new(RecursiveExecutorResponse)
 	err := c.cc.Invoke(ctx, ExecutorService_ScrapeWV_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -110,8 +110,8 @@ type ExecutorServiceServer interface {
 	Parse(context.Context, *ParseExecutorRequest) (*scraper.ScrapeResponse, error)
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error)
-	// This endpoint collects information from domain following legacy Web Verifier algorithm.
-	ScrapeWV(context.Context, *WebVerifierRequest) (*MapReduceResponse, error)
+	// This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
+	ScrapeWV(context.Context, *RecursiveExecutorRequest) (*RecursiveExecutorResponse, error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
 	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(context.Context, *LLMRequest) (*LLMResponse, error)
@@ -130,7 +130,7 @@ func (UnimplementedExecutorServiceServer) Parse(context.Context, *ParseExecutorR
 func (UnimplementedExecutorServiceServer) Scrape(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Scrape not implemented")
 }
-func (UnimplementedExecutorServiceServer) ScrapeWV(context.Context, *WebVerifierRequest) (*MapReduceResponse, error) {
+func (UnimplementedExecutorServiceServer) ScrapeWV(context.Context, *RecursiveExecutorRequest) (*RecursiveExecutorResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ScrapeWV not implemented")
 }
 func (UnimplementedExecutorServiceServer) ScrapeLLM(context.Context, *LLMRequest) (*LLMResponse, error) {
@@ -193,7 +193,7 @@ func _ExecutorService_Scrape_Handler(srv interface{}, ctx context.Context, dec f
 }
 
 func _ExecutorService_ScrapeWV_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(WebVerifierRequest)
+	in := new(RecursiveExecutorRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -205,7 +205,7 @@ func _ExecutorService_ScrapeWV_Handler(srv interface{}, ctx context.Context, dec
 		FullMethod: ExecutorService_ScrapeWV_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).ScrapeWV(ctx, req.(*WebVerifierRequest))
+		return srv.(ExecutorServiceServer).ScrapeWV(ctx, req.(*RecursiveExecutorRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }

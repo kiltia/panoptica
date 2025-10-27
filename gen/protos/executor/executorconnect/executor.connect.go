@@ -56,8 +56,8 @@ type ExecutorServiceClient interface {
 	Parse(context.Context, *connect.Request[executor.ParseExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
-	// This endpoint collects information from domain following legacy Web Verifier algorithm.
-	ScrapeWV(context.Context, *connect.Request[executor.WebVerifierRequest]) (*connect.Response[executor.MapReduceResponse], error)
+	// This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
+	ScrapeWV(context.Context, *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
 	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(context.Context, *connect.Request[executor.LLMRequest]) (*connect.Response[executor.LLMResponse], error)
@@ -88,7 +88,7 @@ func NewExecutorServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		scrapeWV: connect.NewClient[executor.WebVerifierRequest, executor.MapReduceResponse](
+		scrapeWV: connect.NewClient[executor.RecursiveExecutorRequest, executor.RecursiveExecutorResponse](
 			httpClient,
 			baseURL+ExecutorServiceScrapeWVProcedure,
 			connect.WithSchema(executorServiceMethods.ByName("ScrapeWV")),
@@ -108,7 +108,7 @@ func NewExecutorServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 type executorServiceClient struct {
 	parse     *connect.Client[executor.ParseExecutorRequest, scraper.ScrapeResponse]
 	scrape    *connect.Client[executor.ExecutorRequest, scraper.ScrapeResponse]
-	scrapeWV  *connect.Client[executor.WebVerifierRequest, executor.MapReduceResponse]
+	scrapeWV  *connect.Client[executor.RecursiveExecutorRequest, executor.RecursiveExecutorResponse]
 	scrapeLLM *connect.Client[executor.LLMRequest, executor.LLMResponse]
 }
 
@@ -125,7 +125,7 @@ func (c *executorServiceClient) Scrape(ctx context.Context, req *connect.Request
 }
 
 // ScrapeWV calls executor.ExecutorService.ScrapeWV.
-func (c *executorServiceClient) ScrapeWV(ctx context.Context, req *connect.Request[executor.WebVerifierRequest]) (*connect.Response[executor.MapReduceResponse], error) {
+func (c *executorServiceClient) ScrapeWV(ctx context.Context, req *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error) {
 	return c.scrapeWV.CallUnary(ctx, req)
 }
 
@@ -144,8 +144,8 @@ type ExecutorServiceHandler interface {
 	Parse(context.Context, *connect.Request[executor.ParseExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
-	// This endpoint collects information from domain following legacy Web Verifier algorithm.
-	ScrapeWV(context.Context, *connect.Request[executor.WebVerifierRequest]) (*connect.Response[executor.MapReduceResponse], error)
+	// This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
+	ScrapeWV(context.Context, *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
 	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(context.Context, *connect.Request[executor.LLMRequest]) (*connect.Response[executor.LLMResponse], error)
@@ -212,7 +212,7 @@ func (UnimplementedExecutorServiceHandler) Scrape(context.Context, *connect.Requ
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("executor.ExecutorService.Scrape is not implemented"))
 }
 
-func (UnimplementedExecutorServiceHandler) ScrapeWV(context.Context, *connect.Request[executor.WebVerifierRequest]) (*connect.Response[executor.MapReduceResponse], error) {
+func (UnimplementedExecutorServiceHandler) ScrapeWV(context.Context, *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("executor.ExecutorService.ScrapeWV is not implemented"))
 }
 
