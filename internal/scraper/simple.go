@@ -80,7 +80,7 @@ func NewSimpleFetcher(
 	// main HTTP client
 	httpClient := resty.New().
 		SetTimeout(cfg.Timeout).
-		SetHeaders(headers.SimpleClientHeaders()).
+		SetHeaders(headers.SimpleClientHeaders(cfg.UserAgent)).
 		SetRetryCount(0).
 		SetCookieJar(jar).
 		SetDebug(false).
@@ -116,7 +116,7 @@ func (f *SimpleFetcher) scrape(
 		f.robotsCache,
 		f.httpClient,
 	)
-	_, err := checker.CheckRobotsTxt(ctx, url, headers.SimpleUserAgent)
+	_, err := checker.CheckRobotsTxt(ctx, url, f.cfg.UserAgent)
 	if err != nil {
 		if stderrors.Is(err, robots.ErrDisallowed) {
 			return data, errors.New(
@@ -289,7 +289,7 @@ func (f *SimpleFetcher) followRedirect(
 		}
 
 		scraped.Redirects = append(redirects, urls.Normalize(currentURL).String())
-		scraped.UserAgent = headers.SimpleUserAgent
+		scraped.UserAgent = f.cfg.UserAgent
 		scraped.RequestHeaders = f.httpClient.Header()
 		_ = f.writeToCache(ctx, scraped, currentURL)
 	}

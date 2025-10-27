@@ -187,7 +187,7 @@ func TestPageCache(t *testing.T) {
 		"ENABLE_CACHE",
 		"true",
 		"MONGODB_SERVICE_HOST",
-		"orb-mongo",
+		"mongo",
 		"MONGODB_USERNAME",
 		"root",
 		"MONGODB_PASSWORD",
