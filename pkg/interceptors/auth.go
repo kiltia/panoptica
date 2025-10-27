@@ -10,6 +10,8 @@ import (
 	"connectrpc.com/connect"
 )
 
+const APIKeyHeader = "x-api-key"
+
 type AuthInterceptor struct {
 	allowedKeys []string
 }
@@ -81,13 +83,15 @@ func HTTPAuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		queryParams := r.URL.Query()
 
-		key := queryParams.Get("api_key")
+		key, ok := queryParams[APIKeyHeader]
+		delete(queryParams, APIKeyHeader)
 
-		if key != "" {
-			r.Header.Set("x-api-key", key)
-			queryParams.Del("api_key")
-			r.URL.RawQuery = queryParams.Encode()
+		if ok {
+			if key[0] != "" {
+				r.Header.Set("x-api-key", key[0])
+			}
 		}
+		r.URL.RawQuery = queryParams.Encode()
 
 		next.ServeHTTP(w, r)
 	})
