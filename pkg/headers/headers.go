@@ -5,7 +5,6 @@ import "maps"
 
 const (
 	HeadlessUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36"
-	SimpleUserAgent   = "Mozilla/5.0 (compatible; Orbbot/1.1;)"
 )
 
 var commonHeaders = map[string]any{
@@ -20,12 +19,12 @@ var commonHeaders = map[string]any{
 	"Cache-Control":             "max-age=60",
 }
 
-func SimpleClientHeaders() map[string]string {
+func SimpleClientHeaders(userAgent string) map[string]string {
 	headers := make(map[string]string, len(commonHeaders))
 	for k, v := range commonHeaders {
 		headers[k] = v.(string)
 	}
-	headers["User-Agent"] = SimpleUserAgent
+	headers["User-Agent"] = userAgent
 	return headers
 }
 

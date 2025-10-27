@@ -10,6 +10,10 @@ polite := 'false'
 tunnel:
     kubectl port-forward -n prod service/crawler-executor-lb 3000:80 3001:80
 
+install-dev-deps:
+    go install github.com/sudorandom/protoc-gen-connect-openapi@latest
+    go install connectrpc.com/connect/cmd/protoc-gen-connect-go@latest
+
 proto:
     easyp generate
 

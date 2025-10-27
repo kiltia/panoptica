@@ -726,11 +726,11 @@ const file_protos_executor_executor_proto_rawDesc = "" +
 	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x124\n" +
 	"\n" +
 	"debug_info\x18\x03 \x01(\v2\x14.google.protobuf.AnyR\n" +
-	"debug_info2\xcf\x03\n" +
+	"debug_info2\xd6\x03\n" +
 	"\x0fExecutorService\x12l\n" +
 	"\x05Parse\x12\x1e.executor.ParseExecutorRequest\x1a\x17.scraper.ScrapeResponse\"*\xbaG\x13\x12\x11Single Request V1\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x88\x02\x01\x90\x02\x01\x12f\n" +
-	"\x06Scrape\x12\x19.executor.ExecutorRequest\x1a\x17.scraper.ScrapeResponse\"(\xbaG\x13\x12\x11Single Request V2\x82\xd3\xe4\x93\x02\t\x12\a/single\x90\x02\x01\x12\x80\x01\n" +
-	"\bScrapeWV\x12\".executor.RecursiveExecutorRequest\x1a#.executor.RecursiveExecutorResponse\"+\xbaG\x13\x12\x11Recursive Request\x82\xd3\xe4\x93\x02\f\x12\n" +
+	"\x06Scrape\x12\x19.executor.ExecutorRequest\x1a\x17.scraper.ScrapeResponse\"(\xbaG\x13\x12\x11Single Request V2\x82\xd3\xe4\x93\x02\t\x12\a/single\x90\x02\x01\x12\x87\x01\n" +
+	"\x0fScrapeRecursive\x12\".executor.RecursiveExecutorRequest\x1a#.executor.RecursiveExecutorResponse\"+\xbaG\x13\x12\x11Recursive Request\x82\xd3\xe4\x93\x02\f\x12\n" +
 	"/recursive\x90\x02\x01\x12c\n" +
 	"\tScrapeLLM\x12\x14.executor.LLMRequest\x1a\x15.executor.LLMResponse\")\xbaG\x17\x12\x15Recursive LLM Request\x82\xd3\xe4\x93\x02\t:\x01*\"\x04/llmB\x9a\x01\xbaGz\x12\x1a\n" +
 	"\x14Orb Scraper Executor2\x02v1\x1a1\n" +
@@ -780,11 +780,11 @@ var file_protos_executor_executor_proto_depIdxs = []int32{
 	12, // 11: executor.LLMResponse.debug_info:type_name -> google.protobuf.Any
 	0,  // 12: executor.ExecutorService.Parse:input_type -> executor.ParseExecutorRequest
 	1,  // 13: executor.ExecutorService.Scrape:input_type -> executor.ExecutorRequest
-	2,  // 14: executor.ExecutorService.ScrapeWV:input_type -> executor.RecursiveExecutorRequest
+	2,  // 14: executor.ExecutorService.ScrapeRecursive:input_type -> executor.RecursiveExecutorRequest
 	3,  // 15: executor.ExecutorService.ScrapeLLM:input_type -> executor.LLMRequest
 	10, // 16: executor.ExecutorService.Parse:output_type -> scraper.ScrapeResponse
 	10, // 17: executor.ExecutorService.Scrape:output_type -> scraper.ScrapeResponse
-	4,  // 18: executor.ExecutorService.ScrapeWV:output_type -> executor.RecursiveExecutorResponse
+	4,  // 18: executor.ExecutorService.ScrapeRecursive:output_type -> executor.RecursiveExecutorResponse
 	5,  // 19: executor.ExecutorService.ScrapeLLM:output_type -> executor.LLMResponse
 	16, // [16:20] is the sub-list for method output_type
 	12, // [12:16] is the sub-list for method input_type

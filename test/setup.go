@@ -15,6 +15,14 @@ import (
 
 const APIKey = "fb26cfe2-e9e3-4096-b577-797567d0e848"
 
+const (
+	MongoName      = "mongo"
+	RedisName      = "redis"
+	ScraperName    = "scraper"
+	ExecutorName   = "executor"
+	FakeServerName = "fakeserver"
+)
+
 func initRedis(
 	t *testing.T,
 	net *testcontainers.DockerNetwork,
@@ -24,7 +32,7 @@ func initRedis(
 		Image:        "redis:latest",
 		ExposedPorts: []string{"6379/tcp"},
 		WaitingFor:   wait.ForLog("Ready to accept connections"),
-		Name:         "orb-redis",
+		Name:         RedisName,
 		Networks:     []string{net.Name},
 	}
 	redisC, err := testcontainers.GenericContainer(
@@ -46,7 +54,7 @@ func initMongo(t *testing.T, net *testcontainers.DockerNetwork) {
 		Image:        "mongo:latest",
 		ExposedPorts: []string{"27017/tcp"},
 		WaitingFor:   wait.ForLog("Waiting for connections"),
-		Name:         "orb-mongo",
+		Name:         MongoName,
 		Networks:     []string{net.Name},
 		Env: map[string]string{
 			"MONGO_INITDB_ROOT_USERNAME": "root",
@@ -91,7 +99,7 @@ func initScraper(
 		WaitingFor:   wait.ForLog("Server is running"),
 		Entrypoint:   []string{"/app/scraper"},
 		Networks:     []string{net.Name},
-		Name:         "orb-scraper",
+		Name:         ScraperName,
 		Env:          defaultEnv,
 		HostConfigModifier: func(cfg *container.HostConfig) {
 			cfg.ExtraHosts = []string{
@@ -128,7 +136,7 @@ func initFakeServer(
 		},
 		ExposedPorts: []string{"80/tcp"},
 		Networks:     []string{net.Name},
-		Name:         "fakeserver",
+		Name:         FakeServerName,
 	}
 	scraperC, err := testcontainers.GenericContainer(
 		ctx,
@@ -154,9 +162,9 @@ func initExecutor(
 ) (nat.Port, error) {
 	defaultEnv := map[string]string{
 		"RUNTIME_ENABLE_LLM":     "0",
-		"EXECUTOR_SIMPLE_HOST":   "orb-scraper",
+		"EXECUTOR_SIMPLE_HOST":   "scraper",
 		"EXECUTOR_SIMPLE_PORT":   "80",
-		"EXECUTOR_HEADLESS_HOST": "orb-scraper",
+		"EXECUTOR_HEADLESS_HOST": "scraper",
 		"EXECUTOR_HEADLESS_PORT": "80",
 	}
 
@@ -176,7 +184,7 @@ func initExecutor(
 		Networks:     []string{net.Name},
 		WaitingFor:   wait.ForLog("Server is running"),
 		Entrypoint:   []string{"/app/executor"},
-		Name:         "orb-executor",
+		Name:         ExecutorName,
 		Env:          defaultEnv,
 		HostConfigModifier: func(cfg *container.HostConfig) {
 			cfg.ExtraHosts = []string{fmt.Sprintf("www.apple.com:%s", routerIP)}

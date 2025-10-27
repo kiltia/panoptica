@@ -409,18 +409,18 @@ func (pt *PageTraverser) handleMainPage(
 	return nil
 }
 
-// WebVerificationStrategy implements URLSelectionStrategy for web verification
-type WebVerificationStrategy struct {
+// RecursiveStrategy implements URLSelectionStrategy for web verification
+type RecursiveStrategy struct {
 	maxUsefulUrls int
 }
 
-func NewWebVerificationStrategy(maxUsefulUrls int) *WebVerificationStrategy {
-	return &WebVerificationStrategy{
+func NewRecursiveStrategy(maxUsefulUrls int) *RecursiveStrategy {
+	return &RecursiveStrategy{
 		maxUsefulUrls: maxUsefulUrls,
 	}
 }
 
-func (wv *WebVerificationStrategy) SelectURLs(
+func (wv *RecursiveStrategy) SelectURLs(
 	ctx context.Context,
 	depth int,
 	filteredURLs []urls.ScrapedURL,

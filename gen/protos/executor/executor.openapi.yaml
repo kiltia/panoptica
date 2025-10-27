@@ -219,7 +219,7 @@ paths:
         - executor.ExecutorService
       summary: Recursive Request
       description: This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
-      operationId: executor.ExecutorService.ScrapeWV
+      operationId: executor.ExecutorService.ScrapeRecursive
       parameters:
         - name: request.url
           in: query

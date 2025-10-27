@@ -38,9 +38,9 @@ const (
 	ExecutorServiceParseProcedure = "/executor.ExecutorService/Parse"
 	// ExecutorServiceScrapeProcedure is the fully-qualified name of the ExecutorService's Scrape RPC.
 	ExecutorServiceScrapeProcedure = "/executor.ExecutorService/Scrape"
-	// ExecutorServiceScrapeWVProcedure is the fully-qualified name of the ExecutorService's ScrapeWV
-	// RPC.
-	ExecutorServiceScrapeWVProcedure = "/executor.ExecutorService/ScrapeWV"
+	// ExecutorServiceScrapeRecursiveProcedure is the fully-qualified name of the ExecutorService's
+	// ScrapeRecursive RPC.
+	ExecutorServiceScrapeRecursiveProcedure = "/executor.ExecutorService/ScrapeRecursive"
 	// ExecutorServiceScrapeLLMProcedure is the fully-qualified name of the ExecutorService's ScrapeLLM
 	// RPC.
 	ExecutorServiceScrapeLLMProcedure = "/executor.ExecutorService/ScrapeLLM"
@@ -57,7 +57,7 @@ type ExecutorServiceClient interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
 	// This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
-	ScrapeWV(context.Context, *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error)
+	ScrapeRecursive(context.Context, *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
 	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(context.Context, *connect.Request[executor.LLMRequest]) (*connect.Response[executor.LLMResponse], error)
@@ -88,10 +88,10 @@ func NewExecutorServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		scrapeWV: connect.NewClient[executor.RecursiveExecutorRequest, executor.RecursiveExecutorResponse](
+		scrapeRecursive: connect.NewClient[executor.RecursiveExecutorRequest, executor.RecursiveExecutorResponse](
 			httpClient,
-			baseURL+ExecutorServiceScrapeWVProcedure,
-			connect.WithSchema(executorServiceMethods.ByName("ScrapeWV")),
+			baseURL+ExecutorServiceScrapeRecursiveProcedure,
+			connect.WithSchema(executorServiceMethods.ByName("ScrapeRecursive")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
@@ -106,10 +106,10 @@ func NewExecutorServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // executorServiceClient implements ExecutorServiceClient.
 type executorServiceClient struct {
-	parse     *connect.Client[executor.ParseExecutorRequest, scraper.ScrapeResponse]
-	scrape    *connect.Client[executor.ExecutorRequest, scraper.ScrapeResponse]
-	scrapeWV  *connect.Client[executor.RecursiveExecutorRequest, executor.RecursiveExecutorResponse]
-	scrapeLLM *connect.Client[executor.LLMRequest, executor.LLMResponse]
+	parse           *connect.Client[executor.ParseExecutorRequest, scraper.ScrapeResponse]
+	scrape          *connect.Client[executor.ExecutorRequest, scraper.ScrapeResponse]
+	scrapeRecursive *connect.Client[executor.RecursiveExecutorRequest, executor.RecursiveExecutorResponse]
+	scrapeLLM       *connect.Client[executor.LLMRequest, executor.LLMResponse]
 }
 
 // Parse calls executor.ExecutorService.Parse.
@@ -124,9 +124,9 @@ func (c *executorServiceClient) Scrape(ctx context.Context, req *connect.Request
 	return c.scrape.CallUnary(ctx, req)
 }
 
-// ScrapeWV calls executor.ExecutorService.ScrapeWV.
-func (c *executorServiceClient) ScrapeWV(ctx context.Context, req *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error) {
-	return c.scrapeWV.CallUnary(ctx, req)
+// ScrapeRecursive calls executor.ExecutorService.ScrapeRecursive.
+func (c *executorServiceClient) ScrapeRecursive(ctx context.Context, req *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error) {
+	return c.scrapeRecursive.CallUnary(ctx, req)
 }
 
 // ScrapeLLM calls executor.ExecutorService.ScrapeLLM.
@@ -145,7 +145,7 @@ type ExecutorServiceHandler interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(context.Context, *connect.Request[executor.ExecutorRequest]) (*connect.Response[scraper.ScrapeResponse], error)
 	// This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
-	ScrapeWV(context.Context, *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error)
+	ScrapeRecursive(context.Context, *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
 	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(context.Context, *connect.Request[executor.LLMRequest]) (*connect.Response[executor.LLMResponse], error)
@@ -172,10 +172,10 @@ func NewExecutorServiceHandler(svc ExecutorServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	executorServiceScrapeWVHandler := connect.NewUnaryHandler(
-		ExecutorServiceScrapeWVProcedure,
-		svc.ScrapeWV,
-		connect.WithSchema(executorServiceMethods.ByName("ScrapeWV")),
+	executorServiceScrapeRecursiveHandler := connect.NewUnaryHandler(
+		ExecutorServiceScrapeRecursiveProcedure,
+		svc.ScrapeRecursive,
+		connect.WithSchema(executorServiceMethods.ByName("ScrapeRecursive")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -191,8 +191,8 @@ func NewExecutorServiceHandler(svc ExecutorServiceHandler, opts ...connect.Handl
 			executorServiceParseHandler.ServeHTTP(w, r)
 		case ExecutorServiceScrapeProcedure:
 			executorServiceScrapeHandler.ServeHTTP(w, r)
-		case ExecutorServiceScrapeWVProcedure:
-			executorServiceScrapeWVHandler.ServeHTTP(w, r)
+		case ExecutorServiceScrapeRecursiveProcedure:
+			executorServiceScrapeRecursiveHandler.ServeHTTP(w, r)
 		case ExecutorServiceScrapeLLMProcedure:
 			executorServiceScrapeLLMHandler.ServeHTTP(w, r)
 		default:
@@ -212,8 +212,8 @@ func (UnimplementedExecutorServiceHandler) Scrape(context.Context, *connect.Requ
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("executor.ExecutorService.Scrape is not implemented"))
 }
 
-func (UnimplementedExecutorServiceHandler) ScrapeWV(context.Context, *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("executor.ExecutorService.ScrapeWV is not implemented"))
+func (UnimplementedExecutorServiceHandler) ScrapeRecursive(context.Context, *connect.Request[executor.RecursiveExecutorRequest]) (*connect.Response[executor.RecursiveExecutorResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("executor.ExecutorService.ScrapeRecursive is not implemented"))
 }
 
 func (UnimplementedExecutorServiceHandler) ScrapeLLM(context.Context, *connect.Request[executor.LLMRequest]) (*connect.Response[executor.LLMResponse], error) {

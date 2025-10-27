@@ -27,7 +27,7 @@ func NewGrpcService(svc *executor.ExecutorService) *GrpcService {
 	}
 }
 
-func (s *GrpcService) ScrapeWV(
+func (s *GrpcService) ScrapeRecursive(
 	ctx context.Context,
 	rpcRequest *connect.Request[executorapi.RecursiveExecutorRequest],
 ) (*connect.Response[executorapi.RecursiveExecutorResponse], error) {
@@ -44,7 +44,7 @@ func (s *GrpcService) ScrapeWV(
 		}
 	}
 
-	result, err := s.service.GetWebVerificationRequest(ctx, request)
+	result, err := s.service.GetRecursiveRequest(ctx, request)
 	if err != nil {
 		return nil, err
 	}

@@ -87,7 +87,7 @@ func (c *RobotsTxtChecker) tryCache(
 func (c *RobotsTxtChecker) CheckRobotsTxt(
 	ctx context.Context,
 	url *url.URL,
-	header string,
+	agent string,
 ) (*RobotsCheckResult, error) {
 	var result RobotsCheckResult
 	if c.skipCheck {
@@ -127,7 +127,7 @@ func (c *RobotsTxtChecker) CheckRobotsTxt(
 		}
 	}
 
-	if grp := result.Data.FindGroup(header); grp != nil && !grp.Test(url.Path) {
+	if grp := result.Data.FindGroup(agent); grp != nil && !grp.Test(url.Path) {
 		return &result, ErrDisallowed
 	}
 	return &result, nil

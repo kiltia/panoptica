@@ -20,10 +20,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ExecutorService_Parse_FullMethodName     = "/executor.ExecutorService/Parse"
-	ExecutorService_Scrape_FullMethodName    = "/executor.ExecutorService/Scrape"
-	ExecutorService_ScrapeWV_FullMethodName  = "/executor.ExecutorService/ScrapeWV"
-	ExecutorService_ScrapeLLM_FullMethodName = "/executor.ExecutorService/ScrapeLLM"
+	ExecutorService_Parse_FullMethodName           = "/executor.ExecutorService/Parse"
+	ExecutorService_Scrape_FullMethodName          = "/executor.ExecutorService/Scrape"
+	ExecutorService_ScrapeRecursive_FullMethodName = "/executor.ExecutorService/ScrapeRecursive"
+	ExecutorService_ScrapeLLM_FullMethodName       = "/executor.ExecutorService/ScrapeLLM"
 )
 
 // ExecutorServiceClient is the client API for ExecutorService service.
@@ -41,7 +41,7 @@ type ExecutorServiceClient interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(ctx context.Context, in *ExecutorRequest, opts ...grpc.CallOption) (*scraper.ScrapeResponse, error)
 	// This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
-	ScrapeWV(ctx context.Context, in *RecursiveExecutorRequest, opts ...grpc.CallOption) (*RecursiveExecutorResponse, error)
+	ScrapeRecursive(ctx context.Context, in *RecursiveExecutorRequest, opts ...grpc.CallOption) (*RecursiveExecutorResponse, error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
 	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(ctx context.Context, in *LLMRequest, opts ...grpc.CallOption) (*LLMResponse, error)
@@ -76,10 +76,10 @@ func (c *executorServiceClient) Scrape(ctx context.Context, in *ExecutorRequest,
 	return out, nil
 }
 
-func (c *executorServiceClient) ScrapeWV(ctx context.Context, in *RecursiveExecutorRequest, opts ...grpc.CallOption) (*RecursiveExecutorResponse, error) {
+func (c *executorServiceClient) ScrapeRecursive(ctx context.Context, in *RecursiveExecutorRequest, opts ...grpc.CallOption) (*RecursiveExecutorResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RecursiveExecutorResponse)
-	err := c.cc.Invoke(ctx, ExecutorService_ScrapeWV_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, ExecutorService_ScrapeRecursive_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +111,7 @@ type ExecutorServiceServer interface {
 	// This endpoint proxies incoming request to the Web Scraper, collects data and return response.
 	Scrape(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error)
 	// This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
-	ScrapeWV(context.Context, *RecursiveExecutorRequest) (*RecursiveExecutorResponse, error)
+	ScrapeRecursive(context.Context, *RecursiveExecutorRequest) (*RecursiveExecutorResponse, error)
 	// This endpoint is experimental extension of the Orb Web Crawler.
 	// It uses LLM for smart URL selection, executing data mining and reducing results.
 	ScrapeLLM(context.Context, *LLMRequest) (*LLMResponse, error)
@@ -130,8 +130,8 @@ func (UnimplementedExecutorServiceServer) Parse(context.Context, *ParseExecutorR
 func (UnimplementedExecutorServiceServer) Scrape(context.Context, *ExecutorRequest) (*scraper.ScrapeResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Scrape not implemented")
 }
-func (UnimplementedExecutorServiceServer) ScrapeWV(context.Context, *RecursiveExecutorRequest) (*RecursiveExecutorResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ScrapeWV not implemented")
+func (UnimplementedExecutorServiceServer) ScrapeRecursive(context.Context, *RecursiveExecutorRequest) (*RecursiveExecutorResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ScrapeRecursive not implemented")
 }
 func (UnimplementedExecutorServiceServer) ScrapeLLM(context.Context, *LLMRequest) (*LLMResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ScrapeLLM not implemented")
@@ -192,20 +192,20 @@ func _ExecutorService_Scrape_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ExecutorService_ScrapeWV_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _ExecutorService_ScrapeRecursive_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RecursiveExecutorRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ExecutorServiceServer).ScrapeWV(ctx, in)
+		return srv.(ExecutorServiceServer).ScrapeRecursive(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ExecutorService_ScrapeWV_FullMethodName,
+		FullMethod: ExecutorService_ScrapeRecursive_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).ScrapeWV(ctx, req.(*RecursiveExecutorRequest))
+		return srv.(ExecutorServiceServer).ScrapeRecursive(ctx, req.(*RecursiveExecutorRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -244,8 +244,8 @@ var ExecutorService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ExecutorService_Scrape_Handler,
 		},
 		{
-			MethodName: "ScrapeWV",
-			Handler:    _ExecutorService_ScrapeWV_Handler,
+			MethodName: "ScrapeRecursive",
+			Handler:    _ExecutorService_ScrapeRecursive_Handler,
 		},
 		{
 			MethodName: "ScrapeLLM",

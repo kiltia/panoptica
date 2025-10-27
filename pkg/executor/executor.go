@@ -20,9 +20,9 @@ type (
 
 // enum strategy
 const (
-	ExecutionModeSingle ExecutionMode = "single"
-	ExecutionModeWV     ExecutionMode = "wv"
-	ExecutionModeLLM    ExecutionMode = "llm"
+	ExecutionModeSingle    ExecutionMode = "single"
+	ExecutionModeRecursive ExecutionMode = "recursive"
+	ExecutionModeLLM       ExecutionMode = "llm"
 )
 
 type ExecutorResponse struct {

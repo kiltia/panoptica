@@ -12,6 +12,7 @@ type FetcherConfig struct{}
 type SimpleConfig struct {
 	Timeout      time.Duration `env:"TIMEOUT, default=30s"`
 	MaxRedirects int           `env:"MAX_REDIRECTS, default=10"`
+	UserAgent    string        `env:"USER_AGENT"`
 }
 
 type HeadlessConfig struct {

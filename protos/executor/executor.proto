@@ -58,7 +58,7 @@ service ExecutorService {
     };
   }
   // This endpoint collects information from domain recursively detecting useful URLs using simple heuristics.
-  rpc ScrapeWV(RecursiveExecutorRequest) returns (RecursiveExecutorResponse) {
+  rpc ScrapeRecursive(RecursiveExecutorRequest) returns (RecursiveExecutorResponse) {
     option (google.api.http) = {
       get: "/recursive"
     };

@@ -43,7 +43,7 @@ func (s *ExecutorService) GetSingleRequest(
 	return &r.Responses[0], nil
 }
 
-func (s *ExecutorService) GetWebVerificationRequest(
+func (s *ExecutorService) GetRecursiveRequest(
 	ctx context.Context,
 	in *executor.RecursiveExecutorRequest,
 ) (*executor.ExecutorResponse, error) {
@@ -51,7 +51,7 @@ func (s *ExecutorService) GetWebVerificationRequest(
 		Ctx(ctx).
 		Debugw("Handling new WV scrape request", "request", in)
 
-	in.ExecutionMode = executor.ExecutionModeWV
+	in.ExecutionMode = executor.ExecutionModeRecursive
 
 	return s.submitAndWait(ctx, in)
 }
@@ -104,61 +104,3 @@ func (s *ExecutorService) submitAndWait(
 		}, nil
 	}
 }
-
-// func ConvertToSingleRequest(in *api.ExecutorRequest) *executor.ExecutorRequest {
-// 	return &executor.ExecutorRequest{
-// 		ScrapeRequest:    *scraper.ConvertToServiceRequest(in.Request),
-// 		ExecutionMode:    executor.StrategySingle,
-// 		Polite:           in.Polite,
-// 		EnableCrawlDelay: in.EnableCrawlDelay,
-// 		EnableDomainLock: in.EnableDomainLock,
-// 		Debug:            in.Debug,
-// 	}
-// }
-
-// func ConvertToWebVerifier(in *api.WebVerifierRequest) *executor.WebVerifierRequest {
-// 	return &executor.WebVerifierRequest{
-// 		ExecutorRequest: executor.ExecutorRequest{
-// 			ScrapeRequest:    *scraper.ConvertToServiceRequest(in.Request),
-// 			ExecutionMode:    executor.StrategyWV,
-// 			Polite:           in.Polite,
-// 			EnableCrawlDelay: in.EnableCrawlDelay,
-// 			EnableDomainLock: in.EnableDomainLock,
-// 			Debug:            in.Debug,
-// 		},
-// 		MaxUsefulUrls: int(in.MaxUsefulUrls),
-// 		Depth:         int(in.Depth),
-// 		StableURLs:    in.StableUrls,
-// 	}
-// }
-
-// func ConvertToLLMRequest(in *api.LLMRequest) *executor.LLMExecutorRequest {
-// 	return &executor.LLMExecutorRequest{
-// 		BaseMapReduceRequest: executor.BaseMapReduceRequest{
-// 			ExecutorRequest: executor.ExecutorRequest{
-// 				ScrapeRequest:    *scraper.ConvertToServiceRequest(in.Request),
-// 				ExecutionMode:    executor.StrategyLLM,
-// 				Polite:           in.Polite,
-// 				EnableCrawlDelay: in.EnableCrawlDelay,
-// 				EnableDomainLock: in.EnableDomainLock,
-// 				Debug:            in.Debug,
-// 			},
-// 			MaxUsefulUrls: int(in.MaxUsefulUrls),
-// 			Depth:         int(in.Depth),
-// 			StableURLs:    in.StableUrls,
-// 		},
-// 		LLMExecutionOptions: executor.LLMExecutionOptions{
-// 			URLSelectionOptions:     executor.TaskOptions{},
-// 			PageProcessingOptions:   executor.TaskOptions{},
-// 			ResultProcessingOptions: executor.TaskOptions{},
-// 			Model:                   in.Options.Model,
-// 			GroupingStrategy:        executor.GroupingStrategy(in.Options.GroupingStrategy),
-// 			ChunkSize: func() int {
-// 				if in.Options.ChunkSize != nil {
-// 					return int(*in.Options.ChunkSize)
-// 				}
-// 				return 0
-// 			}(),
-// 		},
-// 	}
-// }

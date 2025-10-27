@@ -29,7 +29,7 @@ func TestPolite(t *testing.T) {
 		"RUNTIME_STATE_PROVIDER",
 		"redis",
 		"REDIS_SERVICE_HOST",
-		"orb-redis",
+		RedisName,
 	)
 
 	urls := []string{
@@ -145,7 +145,7 @@ func TestRude(t *testing.T) {
 		"RUNTIME_STATE_PROVIDER",
 		"redis",
 		"REDIS_SERVICE_HOST",
-		"orb-redis",
+		RedisName,
 	)
 
 	urls := []string{

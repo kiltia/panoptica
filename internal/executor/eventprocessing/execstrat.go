@@ -46,8 +46,8 @@ func GetHandler(
 	switch mode {
 	case executor.ExecutionModeSingle:
 		return singleHandler, nil
-	case executor.ExecutionModeWV:
-		return webVerificationHandler, nil
+	case executor.ExecutionModeRecursive:
+		return recursiveHandler, nil
 	case executor.ExecutionModeLLM:
 		return llmHandler, nil
 	default:
@@ -151,7 +151,7 @@ func singleHandler(
 
 // NOTE(nrydanov): This function should only be called on event with
 // MapReduceExecutorRequest type inside as it does type assertion
-func webVerificationHandler(
+func recursiveHandler(
 	ep *EventProcessor,
 	ctx context.Context,
 	cfg EventProcessorConfig,
@@ -159,7 +159,7 @@ func webVerificationHandler(
 	robots *robotstxt.RobotsData,
 ) executor.ExecutorResponse {
 	tracer := otel.Tracer("executor.handlers")
-	ctx, span := tracer.Start(ctx, "webVerificationHandler",
+	ctx, span := tracer.Start(ctx, "recursiveHandler",
 		trace.WithAttributes(
 			attribute.String("request_id", ev.RequestID.String()),
 			attribute.String("url", ev.Request.GetBaseRequest().URL),
@@ -172,9 +172,9 @@ func webVerificationHandler(
 		attribute.Int("depth", request.Depth),
 		attribute.Int("max_useful_urls", request.MaxUsefulUrls),
 	)
-	otelzap.Ctx(ctx).Debug("Handling web verification request")
+	otelzap.Ctx(ctx).Debug("Handling recursive request")
 
-	strat := NewWebVerificationStrategy(request.MaxUsefulUrls)
+	strat := NewRecursiveStrategy(request.MaxUsefulUrls)
 	config := TraversalConfig{
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
