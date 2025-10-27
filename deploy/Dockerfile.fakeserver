@@ -1,8 +1,0 @@
-FROM nginx:latest
-
-COPY test/testdata/html /var/html/
-COPY test/testdata/nginx /etc/nginx
-
-EXPOSE 80
-
-CMD ["nginx", "-g", "daemon off;"]
