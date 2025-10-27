@@ -6,7 +6,6 @@ import (
 	"net/url"
 
 	"crawler/pkg/executor/debug"
-	"crawler/pkg/headers"
 	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
 	"crawler/pkg/util/functools"
@@ -70,20 +69,6 @@ func (f *BaseScraperFilter) Filter(
 			return ok
 		},
 		func(mainPage *url.URL, u urls.ScrapedURL) bool {
-			robotsOk, err := checkRobotsTxt(
-				f.robots,
-				u.Resolved,
-				f.strategy,
-			)
-			ok := robotsOk && err == nil
-			if !ok {
-				otelzap.S().
-					Debugw("URL is robot", "url", u.Resolved, "err", err)
-				f.debugCollector.Add(depth, debug.KeyRobots, u)
-			}
-			return ok
-		},
-		func(mainPage *url.URL, u urls.ScrapedURL) bool {
 			_, exists := traversedPages[u.Resolved]
 			if exists {
 				otelzap.S().Debugw("URL is traversed", "url", u.Resolved)
@@ -131,30 +116,30 @@ func (f *BaseScraperFilter) filter(
 	return result, nil
 }
 
-func checkRobotsTxt(
-	robotsData robotstxt.RobotsData,
-	requestURL string,
-	headlessStrategy scraper.HeadlessMode,
-) (bool, error) {
-	var path string
-	link, err := urls.ParseRawURL(requestURL)
-	if err != nil {
-		return false, err
-	}
-	path = link.Path
-	simpleGroup := robotsData.FindGroup(headers.SimpleUserAgent)
-	headlessGroup := robotsData.FindGroup(headers.HeadlessUserAgent)
+// func checkRobotsTxt(
+// 	robotsData robotstxt.RobotsData,
+// 	requestURL string,
+// 	headlessStrategy scraper.HeadlessMode,
+// ) (bool, error) {
+// 	var path string
+// 	link, err := urls.ParseRawURL(requestURL)
+// 	if err != nil {
+// 		return false, err
+// 	}
+// 	path = link.Path
+// 	simpleGroup := robotsData.FindGroup(headers.SimpleUserAgent)
+// 	headlessGroup := robotsData.FindGroup(headers.HeadlessUserAgent)
 
-	headlessAllowed := headlessGroup == nil || headlessGroup.Test(path)
-	simpleAllowed := simpleGroup == nil || simpleGroup.Test(path)
-	switch headlessStrategy {
-	case scraper.ModeSmart:
-		return simpleAllowed && headlessAllowed, nil
-	case scraper.ModeHeadless:
-		return headlessAllowed, nil
-	case scraper.ModeSimple:
-		return simpleAllowed, nil
-	default:
-		panic(fmt.Errorf("unexpected headless strategy: %d", headlessStrategy))
-	}
-}
+// 	headlessAllowed := headlessGroup == nil || headlessGroup.Test(path)
+// 	simpleAllowed := simpleGroup == nil || simpleGroup.Test(path)
+// 	switch headlessStrategy {
+// 	case scraper.ModeSmart:
+// 		return simpleAllowed && headlessAllowed, nil
+// 	case scraper.ModeHeadless:
+// 		return headlessAllowed, nil
+// 	case scraper.ModeSimple:
+// 		return simpleAllowed, nil
+// 	default:
+// 		panic(fmt.Errorf("unexpected headless strategy: %d", headlessStrategy))
+// 	}
+// }
