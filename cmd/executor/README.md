@@ -41,8 +41,8 @@ These abstractions customize scraping behavior:
     - [x] `InMemoryPubSubProvider` - implements in-memory pubsub logic via Golang channels
 - `RequestHandler` — request processing logic:
     - [x] Single handler — handles single request
-    - [x] WV handler — Web Verification logic
-    - [ ] CE handler — Contact Extraction logic
+    - [x] Recursive handler — Recursive logic
+    - [x] LLM handler — Custom LLM logic
 
 ### Interaction with Executor service
 

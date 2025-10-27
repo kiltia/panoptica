@@ -49,7 +49,7 @@ func (s *ExecutorService) GetRecursiveRequest(
 ) (*executor.ExecutorResponse, error) {
 	otelzap.S().
 		Ctx(ctx).
-		Debugw("Handling new WV scrape request", "request", in)
+		Debugw("Handling new recursive request", "request", in)
 
 	in.ExecutionMode = executor.ExecutionModeRecursive
 
