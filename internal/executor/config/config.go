@@ -91,7 +91,6 @@ type ExecutorConfig struct {
 	SimpleTimeout    time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
 	HeadlessTimeout  time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
 	RobotsTxtTimeout time.Duration `env:"ROBOTS_TXT_TIMEOUT, default=5s"`
-	RequestTimeout   time.Duration `env:"REQUEST_TIMEOUT, default=60s"`
 	UrlsHardLimit    int           `env:"HARD_URL_LIMIT, default=200"`
 }
 

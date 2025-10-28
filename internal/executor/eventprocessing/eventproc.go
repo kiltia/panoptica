@@ -31,7 +31,8 @@ type ConcurrencyConfig struct {
 type TaskExecutorConfig struct {
 	SimpleAddress   string
 	HeadlessAddress string
-	RequestTimeout  time.Duration
+	SimpleTimeout   time.Duration
+	HeadlessTimeout time.Duration
 	UrlsHardLimit   int
 }
 
@@ -103,7 +104,8 @@ func CreateEventProcessorConfig(
 		TaskExecutor: TaskExecutorConfig{
 			SimpleAddress:   execCfg.GetSimpleAddress(),
 			HeadlessAddress: execCfg.GetHeadlessAddress(),
-			RequestTimeout:  execCfg.RequestTimeout,
+			SimpleTimeout:   execCfg.SimpleTimeout,
+			HeadlessTimeout: execCfg.HeadlessTimeout,
 			UrlsHardLimit:   execCfg.UrlsHardLimit,
 		},
 	}

@@ -163,15 +163,10 @@ func (ep *EventProcessor) PerformRequest(
 	body scraper.ScrapeRequest,
 ) ([]byte, error) {
 	execCfg := ep.config
-	requestCtx, cancel := context.WithTimeout(
-		ctx,
-		execCfg.TaskExecutor.RequestTimeout,
-	)
-	defer cancel()
 	domain := r.Domain
 
 	go taskexecutor.StartHeartbeat(
-		requestCtx,
+		ctx,
 		1*time.Second,
 		ep.state,
 		domain,
@@ -188,7 +183,12 @@ func (ep *EventProcessor) PerformRequest(
 
 	case scraper.ModeSmart:
 		var err error
-		headlessNeeded, err = ep.testHeadless(requestCtx, body)
+		ctx, cancel := context.WithTimeout(
+			ctx,
+			execCfg.TaskExecutor.HeadlessTimeout,
+		)
+		defer cancel()
+		headlessNeeded, err = ep.testHeadless(ctx, body)
 		if err != nil {
 			return nil, fmt.Errorf("testing headless: %w", err)
 		}
@@ -198,17 +198,22 @@ func (ep *EventProcessor) PerformRequest(
 
 	var waitTime time.Duration
 	var addr string
+	var timeout time.Duration
 	if headlessNeeded {
 		waitTime = r.HeadlessWait
 		addr = execCfg.TaskExecutor.HeadlessAddress
+		timeout = execCfg.TaskExecutor.HeadlessTimeout
 	} else {
 		waitTime = r.SimpleWait
 		addr = execCfg.TaskExecutor.SimpleAddress
+		timeout = execCfg.TaskExecutor.SimpleTimeout
 	}
 
 	<-time.After(waitTime * time.Second)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	return ep.taskExecutor.ExecuteRequest(
-		requestCtx,
+		ctx,
 		addr,
 		body,
 	)
