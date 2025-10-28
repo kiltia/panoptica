@@ -11,6 +11,7 @@ import (
 )
 
 const APIKeyHeader = "x-api-key"
+const APIKeyArg = "api_key"
 
 type AuthInterceptor struct {
 	allowedKeys []string
@@ -84,7 +85,7 @@ func HTTPAuthMiddleware(next http.Handler) http.Handler {
 		queryParams := r.URL.Query()
 
 		key, ok := queryParams[APIKeyHeader]
-		delete(queryParams, APIKeyHeader)
+		delete(queryParams, APIKeyArg)
 
 		if ok {
 			if key[0] != "" {
