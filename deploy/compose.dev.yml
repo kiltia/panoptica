@@ -1,0 +1,13 @@
+name: crawler
+services:
+  crawler:
+    pull_policy: never
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.crawler
+      tags:
+        - crawler:latest
+        - crawler:${RELEASE}
+      args:
+        - RELEASE=${RELEASE}
+    image: crawler:latest
