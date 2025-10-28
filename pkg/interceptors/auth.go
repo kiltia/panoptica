@@ -10,8 +10,10 @@ import (
 	"connectrpc.com/connect"
 )
 
-const APIKeyHeader = "x-api-key"
-const APIKeyArg = "api_key"
+const (
+	APIKeyHeader = "x-api-key"
+	APIKeyArg    = "api_key"
+)
 
 type AuthInterceptor struct {
 	allowedKeys []string
