@@ -124,6 +124,7 @@ func (ep *EventProcessor) createResponseStream(
 				BaseEvent: messaging.BaseEvent{
 					RequestID: newUUID,
 					Domain:    domain,
+					Context:   ctx,
 				},
 				Request:    &newRequest,
 				CallbackCh: chs[i],
