@@ -113,6 +113,9 @@ func initEventProcessor(
 	return eventProcessor
 }
 
+const MaxReadSize = 1024 * 1024 * 500
+const MaxSendSize = 1024 * 1024 * 500
+
 func main() {
 	var sharedCfg pubconfig.Config
 	var cfg config.Config
@@ -130,6 +133,8 @@ func main() {
 			NewGrpcService(
 				executor.NewExecutorService(initEventProcessor(ctx, cfg, wg)),
 			),
+			connect.WithReadMaxBytes(MaxReadSize),
+			connect.WithSendMaxBytes(MaxSendSize),
 			connect.WithInterceptors(validate.NewInterceptor()),
 			connectproto.WithJSON(
 				protojson.MarshalOptions{

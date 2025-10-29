@@ -31,6 +31,9 @@ import (
 	"go.uber.org/zap"
 )
 
+const MaxReadSize = 1024 * 1024 * 500
+const MaxSendSize = 1024 * 1024 * 500
+
 func main() {
 	var sharedCfg pubconfig.Config
 	var cfg config.Config
@@ -70,6 +73,8 @@ func main() {
 		}
 		path, handler := apiconnect.NewScraperServiceHandler(
 			&GrpcService{ScraperService: svc},
+			connect.WithReadMaxBytes(MaxReadSize),
+			connect.WithSendMaxBytes(MaxSendSize),
 
 			connect.WithInterceptors(
 				mws...,
