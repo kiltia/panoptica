@@ -126,7 +126,9 @@ func (ep *EventProcessor) Listen(ctx context.Context) {
 					)
 					return
 				}
-				go processEvent(ctx, &ev, ep.handleScraperRequest)
+				handlerCtx, cancel := context.WithCancel(ev.Context)
+				context.AfterFunc(ctx, cancel)
+				go processEvent(handlerCtx, &ev, ep.handleScraperRequest)
 			case ev, ok := <-ep.Channels.ScraperResponses:
 				otelzap.Ctx(ctx).Debug("Handling ScraperResponseEvent")
 				if !ok {
@@ -135,6 +137,8 @@ func (ep *EventProcessor) Listen(ctx context.Context) {
 					)
 					return
 				}
+				handlerCtx, cancel := context.WithCancel(ev.Context)
+				context.AfterFunc(handlerCtx, cancel)
 				go processEvent(ctx, &ev, ep.handleScraperResponse)
 			case ev, ok := <-ep.Channels.IncomingRequests:
 				otelzap.Ctx(ctx).Debug("Handling IncomingRequestEvent")
@@ -144,7 +148,9 @@ func (ep *EventProcessor) Listen(ctx context.Context) {
 					)
 					return
 				}
-				go processEvent(ctx, &ev, ep.handleIncomingRequest)
+				handlerCtx, cancel := context.WithCancel(ev.Context)
+				context.AfterFunc(ctx, cancel)
+				go processEvent(handlerCtx, &ev, ep.handleIncomingRequest)
 			}
 
 		}

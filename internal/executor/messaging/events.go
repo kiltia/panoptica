@@ -2,6 +2,7 @@
 package messaging
 
 import (
+	"context"
 	"time"
 
 	"crawler/pkg/executor"
@@ -24,6 +25,11 @@ type Event interface {
 type BaseEvent struct {
 	RequestID uuid.UUID `json:"request_id"`
 	Domain    string    `json:"domain"`
+	// This context is passed from RPC handler to ensure resource release
+	// when context is cancelled.
+	// It breaks a bit idea of using some external event provider as this
+	// won't be available in event provider.
+	Context context.Context `json:"-"`
 }
 
 func (b *BaseEvent) GetBase() *BaseEvent {

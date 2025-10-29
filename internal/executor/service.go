@@ -68,7 +68,7 @@ func (s *ExecutorService) PostLLMRequest(
 }
 
 func (s *ExecutorService) submitAndWait(
-	c context.Context,
+	ctx context.Context,
 	request executor.Request,
 ) (*executor.ExecutorResponse, error) {
 	callbackCh := make(chan executor.ExecutorResponse)
@@ -85,19 +85,20 @@ func (s *ExecutorService) submitAndWait(
 		CallbackCh: callbackCh,
 		BaseEvent: messaging.BaseEvent{
 			RequestID: uuid.New(),
+			Context:   ctx,
 		},
 	}
-	otelzap.Ctx(c).Debug("Request via HTTP is sent to channel")
+	otelzap.Ctx(ctx).Debug("Request via HTTP is sent to channel")
 
 	select {
 	case r := <-callbackCh:
 		return &r, nil
-	case <-c.Done():
+	case <-ctx.Done():
 		err := errors.New(
 			errors.ErrorTypeUnexpected,
 			"handler context is done",
 			errors.WithErrorCode(errors.ErrorCodeExecutorTimeout),
-			errors.WithInner(c.Err()),
+			errors.WithInner(ctx.Err()),
 		)
 		return &executor.ExecutorResponse{
 			Error: err,

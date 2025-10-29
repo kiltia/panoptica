@@ -339,6 +339,7 @@ func (ep *EventProcessor) handleScraperRequest(
 			BaseEvent: messaging.BaseEvent{
 				RequestID: event.RequestID,
 				Domain:    event.Domain,
+				Context:   event.Context,
 			},
 		},
 	); err != nil {

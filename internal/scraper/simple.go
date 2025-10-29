@@ -155,7 +155,7 @@ func (f *SimpleFetcher) scrape(
 			Debugw("Performing HTTP request", "url", url.String())
 		resp, err := httpClient.
 			R().
-			SetContext(ctx).
+			WithContext(ctx).
 			Get(url.String())
 		if err != nil {
 			httpSpan.RecordError(err)

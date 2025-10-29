@@ -118,6 +118,7 @@ func singleHandler(
 		BaseEvent: messaging.BaseEvent{
 			RequestID: ev.RequestID,
 			Domain:    ev.Domain,
+			Context:   ev.Context,
 		},
 	}
 
@@ -203,7 +204,11 @@ func recursiveHandler(
 		strat,
 	)
 
-	result := traverser.TraversePages(ctx, config)
+	traverseCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	context.AfterFunc(ctx, cancel)
+	context.AfterFunc(ev.Context, cancel)
+	result := traverser.TraversePages(traverseCtx, config)
 
 	if result.Error != nil {
 		span.RecordError(result.Error)
