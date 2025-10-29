@@ -13,7 +13,6 @@ import (
 	"crawler/pkg/executor"
 	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
-	stderrors "errors"
 
 	"github.com/google/uuid"
 	"github.com/temoto/robotstxt"
@@ -27,7 +26,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 	requestID uuid.UUID,
 ) (*scraper.ScrapeResponse, error) {
 	type message struct {
-		Error string
+		Error *errors.CrawlerError
 	}
 	var r message
 	otelzap.S().
@@ -42,11 +41,11 @@ func (ep *EventProcessor) handlePubsubMessage(
 		)
 	}
 
-	if r.Error != "" {
+	if r.Error != nil {
 		return nil, errors.New(
 			errors.ErrorTypeComponent,
 			"request handler got error from pubsub",
-			errors.WithInner(stderrors.New(r.Error)),
+			errors.WithInner(r.Error),
 		)
 	}
 
@@ -232,12 +231,8 @@ func (ep *EventProcessor) handleScraperRequest(
 
 	var opErr *errors.CrawlerError
 	defer func() {
-		var errorMessage string
-		if opErr != nil {
-			errorMessage = opErr.Error()
-		}
 		payload := map[string]any{
-			"error": errorMessage,
+			"error": opErr,
 		}
 		jsonPayload, merr := json.Marshal(payload)
 		if merr != nil {
