@@ -88,8 +88,8 @@ type ExecutorConfig struct {
 	SimplePort       string        `env:"SIMPLE_PORT, default=8080"`
 	HeadlessHost     string        `env:"HEADLESS_HOST, default=127.0.0.1"`
 	HeadlessPort     string        `env:"HEADLESS_PORT, default=8080"`
-	SimpleTimeout    time.Duration `env:"SIMPLE_TIMEOUT, default=30s"`
-	HeadlessTimeout  time.Duration `env:"HEADLESS_TIMEOUT, default=45s"`
+	SimpleTimeout    time.Duration `env:"SIMPLE_TIMEOUT, default=260s"`
+	HeadlessTimeout  time.Duration `env:"HEADLESS_TIMEOUT, default=600s"`
 	RobotsTxtTimeout time.Duration `env:"ROBOTS_TXT_TIMEOUT, default=5s"`
 	UrlsHardLimit    int           `env:"HARD_URL_LIMIT, default=200"`
 }
