@@ -113,8 +113,10 @@ func initEventProcessor(
 	return eventProcessor
 }
 
-const MaxReadSize = 1024 * 1024 * 500
-const MaxSendSize = 1024 * 1024 * 500
+const (
+	MaxReadSize = 1024 * 1024 * 500
+	MaxSendSize = 1024 * 1024 * 500
+)
 
 func main() {
 	var sharedCfg pubconfig.Config

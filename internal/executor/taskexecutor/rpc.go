@@ -56,8 +56,10 @@ func (e *RPCExecutor) getClient(addr string) (api.ScraperServiceClient, error) {
 	return client, nil
 }
 
-const MaxRecvSize = 1024 * 1024 * 500
-const MaxSendSize = 1024 * 1024 * 500
+const (
+	MaxRecvSize = 1024 * 1024 * 500
+	MaxSendSize = 1024 * 1024 * 500
+)
 
 func (e *RPCExecutor) ExecuteRequest(
 	ctx context.Context,
