@@ -56,6 +56,9 @@ func (e *RPCExecutor) getClient(addr string) (api.ScraperServiceClient, error) {
 	return client, nil
 }
 
+const MaxRecvSize = 1024 * 1024 * 500
+const MaxSendSize = 1024 * 1024 * 500
+
 func (e *RPCExecutor) ExecuteRequest(
 	ctx context.Context,
 	addr string,
@@ -69,7 +72,12 @@ func (e *RPCExecutor) ExecuteRequest(
 	md := metadata.MD{
 		"x-api-key": []string{request.Header.Get("x-api-key")},
 	}
-	resp, err := client.Parse(metadata.NewOutgoingContext(ctx, md), r)
+	resp, err := client.Parse(
+		metadata.NewOutgoingContext(ctx, md),
+		r,
+		grpc.MaxCallRecvMsgSize(MaxRecvSize),
+		grpc.MaxCallSendMsgSize(MaxSendSize),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("calling RPC endpoint: %w", err)
 	}
