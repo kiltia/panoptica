@@ -1,7 +1,9 @@
-// Package scraper contains shared conversion functions for scraper proto/service conversions
-package scraper
+// Package converters contains shared conversion functions for scraper proto/service conversions
+package converters
 
 import (
+	"fmt"
+
 	scraperapi "crawler/gen/protos/scraper"
 	"crawler/pkg/cache"
 	"crawler/pkg/cert"
@@ -12,32 +14,33 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// ConvertScrapeRequest converts proto ScrapeRequest to service ScrapeRequest
-func ConvertScrapeRequest(
+// ConvertReqFromProto converts proto ScrapeRequest to service ScrapeRequest
+func ConvertReqFromProto(
 	in *scraperapi.ScrapeRequest,
-) scraper.ScrapeRequest {
-	return scraper.ScrapeRequest{
+) (*scraper.ScrapeRequest, error) {
+	if in == nil {
+		return nil, fmt.Errorf("cannot convert nil ScrapeRequest")
+	}
+	return &scraper.ScrapeRequest{
 		URL:             in.Url,
-		Mode:            scraper.HeadlessMode(in.HeadlessMode),
+		HeadlessMode:    scraper.HeadlessMode(in.HeadlessMode),
 		ForceRefresh:    in.ForceRefresh,
 		SkipRobotsCheck: in.SkipRobotsCheck,
-		Fields:          in.Field,
 		ParseMarkdown:   in.ParseMarkdown,
 		ParseEmails:     in.ParseEmails,
 		DebugSleep:      int(in.DebugSleep),
-	}
+	}, nil
 }
 
-// ConvertScrapeRequestToProto converts service ScrapeRequest to proto ScrapeRequest
-func ConvertScrapeRequestToProto(
+// ConvertReqToProto converts service ScrapeRequest to proto ScrapeRequest
+func ConvertReqToProto(
 	in *scraper.ScrapeRequest,
 ) *scraperapi.ScrapeRequest {
 	return &scraperapi.ScrapeRequest{
 		Url:             in.URL,
-		HeadlessMode:    scraperapi.HeadlessMode(in.Mode),
+		HeadlessMode:    scraperapi.HeadlessMode(in.HeadlessMode),
 		ForceRefresh:    in.ForceRefresh,
 		SkipRobotsCheck: in.SkipRobotsCheck,
-		Field:           in.Fields,
 		ParseMarkdown:   in.ParseMarkdown,
 		ParseEmails:     in.ParseEmails,
 		DebugSleep:      int32(in.DebugSleep),
@@ -301,8 +304,8 @@ func ConvertHtmlDataFromProto(in *scraperapi.HtmlData) scraper.HTMLData {
 	return htmlData
 }
 
-// ConvertScrapeResponse converts service ScrapeResponse to proto ScrapeResponse
-func ConvertScrapeResponse(
+// ConvertRespToProto converts service ScrapeResponse to proto ScrapeResponse
+func ConvertRespToProto(
 	in *scraper.ScrapeResponse,
 	request *scraperapi.ScrapeRequest,
 ) *scraperapi.ScrapeResponse {
@@ -335,8 +338,8 @@ func ConvertScrapeResponse(
 	}
 }
 
-// ConvertScrapeResponseFromProto converts proto ScrapeResponse to service ScrapeResponse
-func ConvertScrapeResponseFromProto(
+// ConvertRespFromProto converts proto ScrapeResponse to service ScrapeResponse
+func ConvertRespFromProto(
 	in *scraperapi.ScrapeResponse,
 ) *scraper.ScrapeResponse {
 	response := &scraper.ScrapeResponse{
@@ -378,10 +381,9 @@ func ConvertScrapeResponseFromProto(
 	if in.Request != nil {
 		response.Request = scraper.ScrapeRequest{
 			URL:             in.Request.Url,
-			Mode:            scraper.HeadlessMode(in.Request.HeadlessMode),
+			HeadlessMode:    scraper.HeadlessMode(in.Request.HeadlessMode),
 			ForceRefresh:    in.Request.ForceRefresh,
 			SkipRobotsCheck: in.Request.SkipRobotsCheck,
-			Fields:          in.Request.Field,
 			ParseMarkdown:   in.Request.ParseMarkdown,
 			ParseEmails:     in.Request.ParseEmails,
 			DebugSleep:      int(in.Request.DebugSleep),
