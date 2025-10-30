@@ -47,8 +47,7 @@ func (s *HeadlessMode) UnmarshalJSON(data []byte) error {
 
 type ScrapeRequest struct {
 	URL             string       `query:"url"               json:"url"`
-	Fields          []string     `query:"field"             json:"fields"`
-	Mode            HeadlessMode `query:"headless_mode"     json:"headless_mode"`
+	HeadlessMode    HeadlessMode `query:"headless_mode"     json:"headless_mode"`
 	SkipRobotsCheck bool         `query:"skip_robots_check" json:"skip_robots_check"`
 	ForceRefresh    bool         `query:"force_refresh"     json:"force_refresh"`
 	ParseMarkdown   bool         `query:"parse_markdown"    json:"parse_markdown"`

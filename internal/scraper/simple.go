@@ -309,10 +309,6 @@ func (f *SimpleFetcher) Do(
 	scraper.FetchResult,
 	error,
 ) {
-	type opResult struct {
-		result scraper.FetchResult
-		err    error
-	}
 	var err error
 
 	tracer := otel.Tracer("scraper.fetcher")
@@ -334,6 +330,10 @@ func (f *SimpleFetcher) Do(
 		"url":  originalURL,
 	}
 
+	type opResult struct {
+		result scraper.FetchResult
+		err    error
+	}
 	resultCh := make(chan opResult)
 
 	go func(url url.URL) {

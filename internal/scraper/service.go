@@ -178,7 +178,7 @@ func (s *ScraperService) ScrapePage(
 	ctx, span := tracer.Start(ctx, "ScrapePage",
 		trace.WithAttributes(
 			attribute.String("url", in.URL),
-			attribute.String("headless_strategy", fmt.Sprint(in.Mode)),
+			attribute.String("headless_strategy", fmt.Sprint(in.HeadlessMode)),
 		),
 	)
 	defer span.End()
@@ -193,7 +193,7 @@ func (s *ScraperService) ScrapePage(
 
 	fetchOptions := scraper.FetchOptions{
 		URL:             in.URL,
-		Strat:           in.Mode,
+		Strat:           in.HeadlessMode,
 		ForceRefresh:    in.ForceRefresh,
 		SkipRobotsCheck: in.SkipRobotsCheck,
 	}

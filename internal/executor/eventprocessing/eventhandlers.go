@@ -122,7 +122,7 @@ func (ep *EventProcessor) testHeadless(
 ) (bool, error) {
 	headlessNeeded := false
 
-	request.Mode = scraper.ModeSimple
+	request.HeadlessMode = scraper.ModeSimple
 
 	body, err := ep.taskExecutor.ExecuteRequest(
 		ctx,
@@ -173,7 +173,7 @@ func (ep *EventProcessor) PerformRequest(
 
 	var headlessNeeded bool
 
-	switch body.Mode {
+	switch body.HeadlessMode {
 	case scraper.ModeSimple:
 		headlessNeeded = false
 

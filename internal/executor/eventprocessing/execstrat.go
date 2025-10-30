@@ -182,7 +182,7 @@ func recursiveHandler(
 		Depth:            request.Depth,
 		StableURLs:       request.StableURLs,
 		URLHardLimit:     cfg.TaskExecutor.UrlsHardLimit,
-		HeadlessStrategy: request.Mode,
+		HeadlessStrategy: request.HeadlessMode,
 		Request:          request,
 		EnableDebug:      request.Debug,
 	}
@@ -257,7 +257,7 @@ func llmHandler(
 		Depth:            request.Depth,
 		StableURLs:       request.StableURLs,
 		URLHardLimit:     cfg.TaskExecutor.UrlsHardLimit,
-		HeadlessStrategy: request.Mode,
+		HeadlessStrategy: request.HeadlessMode,
 		Request:          request,
 		EnableDebug:      request.Debug,
 	}

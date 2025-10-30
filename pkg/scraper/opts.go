@@ -6,9 +6,8 @@ type ParseOptions struct {
 }
 
 type FetchOptions struct {
-	URL                   string
-	Strat                 HeadlessMode
-	HeadlessRandomPercent int
-	ForceRefresh          bool
-	SkipRobotsCheck       bool
+	URL             string
+	Strat           HeadlessMode
+	ForceRefresh    bool
+	SkipRobotsCheck bool
 }
