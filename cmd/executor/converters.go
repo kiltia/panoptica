@@ -9,9 +9,23 @@ import (
 	conv "crawler/pkg/converters"
 	"crawler/pkg/errors"
 	pkgexecutor "crawler/pkg/executor"
-
-	"google.golang.org/protobuf/types/known/anypb"
 )
+
+func ConvertTaskOptionsFromProto(
+	r *executorapi.TaskOptions,
+) (*pkgexecutor.TaskOptions, error) {
+	if r == nil {
+		return nil, nil
+	}
+	config, err := r.Config.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return &pkgexecutor.TaskOptions{
+		Prompt: r.Prompt,
+		Config: config,
+	}, nil
+}
 
 func ConvertLLMRequestFromProto(
 	r *executorapi.LLMRequest,
@@ -37,6 +51,32 @@ func ConvertLLMRequestFromProto(
 
 	if r.Options == nil {
 		return nil, fmt.Errorf("options are not set")
+	}
+
+	urlSelection, err := ConvertTaskOptionsFromProto(r.Options.UrlSelection)
+	if err != nil {
+		return nil, fmt.Errorf("converting url selection options: %w", err)
+	}
+	pageProcessing, err := ConvertTaskOptionsFromProto(r.Options.PageProcessing)
+	if err != nil {
+		return nil, fmt.Errorf("converting page processing options: %w", err)
+	}
+	resultProcessing, err := ConvertTaskOptionsFromProto(
+		r.Options.ResultProcessing,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("converting result processing options: %w", err)
+	}
+
+	request.LLMExecutionOptions = pkgexecutor.LLMExecutionOptions{
+		URLSelection:     *urlSelection,
+		PageProcessing:   *pageProcessing,
+		ResultProcessing: *resultProcessing,
+		Model:            r.Options.Model,
+		GroupingStrategy: pkgexecutor.GroupingStrategy(
+			r.Options.GroupingStrategy,
+		),
+		ChunkSize: int(*r.Options.ChunkSize),
 	}
 
 	return request, nil
@@ -111,9 +151,7 @@ func ConvertRecursiveResponseToProto(
 		}
 	}
 
-	if len(r.DebugInfo) > 0 {
-		response.DebugInfo = &anypb.Any{}
-	}
+	// response.DebugInfo.UnmarshalJSON(r.DebugInfo)
 
 	return response
 }
@@ -122,7 +160,7 @@ func ConvertRecursiveResponseToProto(
 func ConvertLLMResponseToProto(
 	r pkgexecutor.ExecutorResponse,
 	request *scraperapi.ScrapeRequest,
-) *executorapi.LLMResponse {
+) (*executorapi.LLMResponse, error) {
 	response := &executorapi.LLMResponse{}
 
 	// Convert responses
@@ -139,10 +177,18 @@ func ConvertLLMResponseToProto(
 		}
 	}
 
-	// Convert debug info if present - for now leave as nil since structure is unstable
-	if len(r.DebugInfo) > 0 {
-		response.DebugInfo = &anypb.Any{}
+	var err error
+	response.ExecutionResult, err = conv.ConvExecutionResultToProto(
+		r.ExecutionResult,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("converting execution result: %w", err)
 	}
 
-	return response
+	// // Convert debug info if present - for now leave as nil since structure is unstable
+	// if len(r.DebugInfo) > 0 {
+	// 	response.DebugInfo = &anypb.Any{}
+	// }
+
+	return response, nil
 }

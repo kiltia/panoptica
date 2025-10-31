@@ -25,3 +25,7 @@ func (r *RecursiveRequest) ConvertToSingleRequest() ExecutorRequest {
 	baseRequest.SkipRobotsCheck = true
 	return baseRequest
 }
+
+func (r *RecursiveRequest) GetRecursiveRequest() *RecursiveRequest {
+	return r
+}

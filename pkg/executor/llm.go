@@ -1,12 +1,12 @@
 package executor
 
 type LLMExecutionOptions struct {
-	URLSelectionOptions     TaskOptions      `json:"url_selection_options"     `
-	PageProcessingOptions   TaskOptions      `json:"page_processing_options"   `
-	ResultProcessingOptions TaskOptions      `json:"result_processing_options" `
-	Model                   string           `json:"model"                     `
-	GroupingStrategy        GroupingStrategy `json:"grouping_strategy"         `
-	ChunkSize               int              `json:"chunk_size"                `
+	URLSelection     TaskOptions      `json:"url_selection"     `
+	PageProcessing   TaskOptions      `json:"page_processing"   `
+	ResultProcessing TaskOptions      `json:"result_processing" `
+	Model            string           `json:"model"                     `
+	GroupingStrategy GroupingStrategy `json:"grouping_strategy"         `
+	ChunkSize        int              `json:"chunk_size"                `
 }
 
 type LLMExecutorRequest struct {

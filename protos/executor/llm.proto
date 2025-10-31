@@ -9,14 +9,13 @@ import "openapiv3/annotations.proto";
 import "protos/scraper/common.proto";
 import "protos/scraper/scrape.proto";
 import "proto/protovalidate/buf/validate/validate.proto";
-import "google/protobuf/any.proto";
+import "google/protobuf/struct.proto";
 
 // Task result represents input task result for single page.
 message TaskResult {
   string source_url = 1 [json_name = "source_url"];
-  string original_url = 2 [json_name = "original_url"];
   // Task result structure depends on your generation options.
-  google.protobuf.Any result = 3 [json_name = "result"];
+  google.protobuf.Struct analysis = 3 [json_name = "analysis"];
   // If task failed, this field contains error with more details.
   scraper.CrawlerError error = 4 [json_name = "error"];
 }
@@ -35,7 +34,7 @@ message TaskOptions {
   // For example, you can control output structure here.
   // See https://ai.google.dev/api/generate-content#v1beta.GenerationConfig
   // for available options for Gemini/Vertex API.
-  google.protobuf.Any options = 2 [json_name = "options"];
+  google.protobuf.Struct config = 2 [json_name = "config"];
 }
 
 // You can group results by page or limit one task iteration by some length.
@@ -46,15 +45,44 @@ enum GroupingStrategy {
 
 message LLMExecutionOptions {
   // Options for URL selection.
-  TaskOptions url_selection = 1 [json_name = "url_selection_options"];
+  TaskOptions url_selection = 1 [json_name = "url_selection"];
   // Options for single page processing.
-  TaskOptions page_processing = 2 [json_name = "page_processing_options"];
+  TaskOptions page_processing = 2 [json_name = "page_processing"];
   // Options for reducing results of page processing stage.
-  TaskOptions result_processing = 3 [json_name = "result_processing_options"];
+  TaskOptions result_processing = 3 [json_name = "result_processing"];
   // Model name to use for LLM execution. Should be one of models supported by Gemini/Vertex API.
   string model = 4 [json_name = "model"];
   // Grouping strategy for results of page processing stage.
   GroupingStrategy grouping_strategy = 5 [json_name = "grouping_strategy"];
   // Chunk size for results of page processing stage. Ignored until grouping strategy is set to GROUP_BY_LENGTH.
   optional int32 chunk_size = 6 [json_name = "chunk_size"];
+}
+
+message LLMRequest {
+  scraper.ScrapeRequest request = 1 [json_name = "request"];
+  // This flag is just shortcut for:
+  // enable_crawl_delay = true
+  // enable_domain_lock = true
+  // skip_robots_check = false
+  // If some of these also provided, polite flag takes precedence over others.
+  bool polite = 2 [json_name = "polite"];
+  // Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
+  bool enable_crawl_delay = 3 [json_name = "enable_crawl_delay"];
+  // This flag enables domain locking. If enabled, request is counted and, if there's any
+  // other active requests for the same domain, it will be blocked until the first request is finished.
+  bool enable_domain_lock = 4 [json_name = "enable_domain_lock"];
+  // This flag collects some debug information about URL selection.
+  bool debug = 5 [json_name = "debug"];
+  int32 max_useful_urls = 6 [json_name = "max_useful_urls"];
+  int32 depth = 7 [json_name = "depth"];
+  bool stable_urls = 8 [json_name = "stable_urls"];
+  // Options contain additional parameters for LLM execution.
+  executor.LLMExecutionOptions options = 9 [json_name = "options"];
+}
+
+message LLMResponse {
+  repeated scraper.ScrapeResponse responses = 1 [json_name = "responses"];
+  scraper.CrawlerError error = 2 [json_name = "error"];
+  ExecutionResult execution_result = 4 [json_name = "execution_result"];
+  google.protobuf.Struct debug_info = 3 [json_name = "debug_info"];
 }

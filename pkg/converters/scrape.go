@@ -4,12 +4,15 @@ package converters
 import (
 	"fmt"
 
+	executorapi "crawler/gen/protos/executor"
 	scraperapi "crawler/gen/protos/scraper"
 	"crawler/pkg/cache"
 	"crawler/pkg/cert"
 	"crawler/pkg/errors"
+	"crawler/pkg/executor"
 	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
+	"crawler/pkg/util/functools"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -336,6 +339,31 @@ func ConvertRespToProto(
 		}(),
 		HtmlData: ConvertHtmlDataToProto(&in.HtmlData),
 	}
+}
+
+func ConvertTaskResultToProto(in executor.TaskResult) *executorapi.TaskResult {
+	tr := &executorapi.TaskResult{
+		SourceUrl: in.SourceURL,
+	}
+
+	_ = tr.Analysis.UnmarshalJSON(in.Analysis)
+
+	return tr
+}
+
+func ConvExecutionResultToProto(
+	in *executor.ExecutionResult,
+) (*executorapi.ExecutionResult, error) {
+	if in == nil {
+		return nil, errors.New(
+			errors.ErrorTypeUnexpected,
+			"unexpected nil execution result",
+		)
+	}
+	return &executorapi.ExecutionResult{
+		Results:       functools.Map(in.Results, ConvertTaskResultToProto),
+		ReducedResult: ConvertTaskResultToProto(in.ReducedResult),
+	}, nil
 }
 
 // ConvertRespFromProto converts proto ScrapeResponse to service ScrapeResponse

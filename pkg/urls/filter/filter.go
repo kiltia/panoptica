@@ -63,7 +63,6 @@ func (f *BaseScraperFilter) Filter(
 		func(mainPage *url.URL, u urls.ScrapedURL) bool {
 			ok := urls.IsUseful(u, *mainPage)
 			if !ok {
-				otelzap.S().Debugw("URL is useless", "url", u.Resolved)
 				f.debugCollector.Add(depth, debug.KeyUseless, u)
 			}
 			return ok
