@@ -10,8 +10,12 @@ type LLMExecutionOptions struct {
 }
 
 type LLMExecutorRequest struct {
-	BaseMapReduceRequest
+	RecursiveRequest
 	/* LLM Mode */
 	// These options controls LLM mode behaviour
 	LLMExecutionOptions
+}
+
+func (r *LLMExecutorRequest) GetRecursiveRequest() *RecursiveRequest {
+	return &r.RecursiveRequest
 }

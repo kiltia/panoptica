@@ -29,9 +29,12 @@ func (s *ExecutorService) GetSingleRequest(
 ) (*pkgscraper.ScrapeResponse, error) {
 	otelzap.Ctx(c).Debug("Handling new parse request")
 
-	in.ExecutionMode = executor.ExecutionModeSingle
+	req := executor.RecursiveRequest{
+		ExecutorRequest: *in,
+		Depth:           1,
+	}
 
-	r, err := s.submitAndWait(c, in)
+	r, err := s.submitAndWait(c, &req)
 	if err != nil {
 		return nil, err
 	}
@@ -45,13 +48,11 @@ func (s *ExecutorService) GetSingleRequest(
 
 func (s *ExecutorService) GetRecursiveRequest(
 	ctx context.Context,
-	in *executor.RecursiveExecutorRequest,
+	in *executor.RecursiveRequest,
 ) (*executor.ExecutorResponse, error) {
 	otelzap.S().
 		Ctx(ctx).
 		Debugw("Handling new WV scrape request", "request", in)
-
-	in.ExecutionMode = executor.ExecutionModeRecursive
 
 	return s.submitAndWait(ctx, in)
 }
@@ -61,8 +62,6 @@ func (s *ExecutorService) PostLLMRequest(
 	in *executor.LLMExecutorRequest,
 ) (*executor.ExecutorResponse, error) {
 	otelzap.Ctx(ctx).Debug("Handling new LLM scrape request")
-
-	in.ExecutionMode = executor.ExecutionModeLLM
 
 	return s.submitAndWait(ctx, in)
 }

@@ -9,12 +9,12 @@ import (
 
 func ConvertRecursiveRequestFromProto(
 	r *executorapi.RecursiveExecutorRequest,
-) (*pkgexecutor.RecursiveExecutorRequest, error) {
+) (*pkgexecutor.RecursiveRequest, error) {
 	req, err := ConvertReqFromProto(r.Request)
 	if err != nil {
 		return nil, err
 	}
-	return &pkgexecutor.BaseMapReduceRequest{
+	return &pkgexecutor.RecursiveRequest{
 		ExecutorRequest: pkgexecutor.ExecutorRequest{
 			ScrapeRequest:    *req,
 			EnableCrawlDelay: r.EnableCrawlDelay,
