@@ -8,10 +8,10 @@ import "google/protobuf/timestamp.proto";
 import "openapiv3/annotations.proto";
 import "protos/scraper/common.proto";
 import "protos/scraper/scrape.proto";
-import "protos/executor/common.proto";
+import "protos/executor/llm.proto";
 import "proto/protovalidate/buf/validate/validate.proto";
 import "google/api/annotations.proto";
-import "google/protobuf/any.proto";
+import "google/protobuf/struct.proto";
 
 option (openapi.v3.document) = {
   info: {
@@ -29,7 +29,6 @@ option (openapi.v3.document) = {
     }
   ]
 };
-
 
 // ExecutorService is a service that orchestrates the Web Scraper requests
 // to achieve the desired result.
@@ -182,37 +181,9 @@ message RecursiveExecutorRequest {
   bool stable_urls = 8 [json_name = "stable_urls"];
 }
 
-message LLMRequest {
-  scraper.ScrapeRequest request = 1 [json_name = "request"];
-  // This flag is just shortcut for:
-  // enable_crawl_delay = true
-  // enable_domain_lock = true
-  // skip_robots_check = false
-  // If some of these also provided, polite flag takes precedence over others.
-  bool polite = 2 [json_name = "polite"];
-  // Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
-  bool enable_crawl_delay = 3 [json_name = "enable_crawl_delay"];
-  // This flag enables domain locking. If enabled, request is counted and, if there's any
-  // other active requests for the same domain, it will be blocked until the first request is finished.
-  bool enable_domain_lock = 4 [json_name = "enable_domain_lock"];
-  // This flag collects some debug information about URL selection.
-  bool debug = 5 [json_name = "debug"];
-  int32 max_useful_urls = 6 [json_name = "max_useful_urls"];
-  int32 depth = 7 [json_name = "depth"];
-  bool stable_urls = 8 [json_name = "stable_urls"];
-  // Options contain additional parameters for LLM execution.
-  executor.LLMExecutionOptions options = 9 [json_name = "options"];
-}
-
 message RecursiveExecutorResponse {
   repeated scraper.ScrapeResponse responses = 1;
   scraper.CrawlerError error = 2;
   // Debug info structure currently is not guaranteed to be stable, do not rely on it.
-  google.protobuf.Any debug_info = 3 [json_name = "debug_info"];
-}
-
-message LLMResponse {
-  repeated scraper.ScrapeResponse responses = 1 [json_name = "responses"];
-  scraper.CrawlerError error = 2 [json_name = "error"];
-  google.protobuf.Any debug_info = 3 [json_name = "debug_info"];
+  google.protobuf.Struct debug_info = 3 [json_name = "debug_info"];
 }

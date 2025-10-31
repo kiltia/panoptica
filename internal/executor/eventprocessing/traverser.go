@@ -450,7 +450,8 @@ func (wv *RecursiveStrategy) SelectURLs(
 type LLMStrategy struct {
 	BaseURLSelectionStrategy
 	llmProcessor   LLMProcessor
-	request        *executor.LLMExecutorRequest
+	options        executor.TaskOptions
+	model          string
 	maxUsefulUrls  int
 	debugCollector *urlfilter.DebugCollector
 }
@@ -458,10 +459,14 @@ type LLMStrategy struct {
 func NewLLMStrategy(
 	llmProcessor LLMProcessor,
 	maxUsefulUrls int,
+	options executor.TaskOptions,
+	model string,
 ) *LLMStrategy {
 	return &LLMStrategy{
 		llmProcessor:  llmProcessor,
 		maxUsefulUrls: maxUsefulUrls,
+		options:       options,
+		model:         model,
 	}
 }
 
@@ -482,9 +487,9 @@ func (llm *LLMStrategy) SelectURLs(
 	// Apply LLM-based URL selection
 	selectedURLs, prompt, err := llm.llmProcessor.ExtractUsefulUrls(
 		ctx,
-		llm.request.URLSelectionOptions.Prompt,
-		llm.request.Model,
-		llm.request.URLSelectionOptions.Config,
+		llm.options.Prompt,
+		llm.model,
+		llm.options.Config,
 		filteredURLs,
 	)
 	if err != nil {

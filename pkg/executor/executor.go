@@ -14,7 +14,12 @@ import (
 type LLMResponse = json.RawMessage
 
 type (
-	GroupingStrategy string
+	GroupingStrategy int
+)
+
+const (
+	GroupingStrategyPage GroupingStrategy = iota
+	GroupingStrategyChunk
 )
 
 type ExecutorResponse struct {
@@ -44,6 +49,7 @@ var (
 type MapReduceRequest interface {
 	Request
 	ConvertToSingleRequest() ExecutorRequest
+	GetRecursiveRequest() *RecursiveRequest
 }
 
 var (

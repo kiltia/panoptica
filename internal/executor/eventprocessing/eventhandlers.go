@@ -367,6 +367,8 @@ func (ep *EventProcessor) handleIncomingRequest(
 			return NewLLMStrategy(
 				ep.llmProcessor,
 				request.MaxUsefulUrls,
+				request.URLSelection,
+				request.Model,
 			), nil
 		case *executor.ExecutorRequest:
 			return nil, nil

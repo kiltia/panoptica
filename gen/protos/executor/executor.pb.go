@@ -13,7 +13,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	anypb "google.golang.org/protobuf/types/known/anypb"
+	structpb "google.golang.org/protobuf/types/known/structpb"
 	_ "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -424,137 +424,19 @@ func (x *RecursiveExecutorRequest) GetStableUrls() bool {
 	return false
 }
 
-type LLMRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Request *scraper.ScrapeRequest `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
-	// This flag is just shortcut for:
-	// enable_crawl_delay = true
-	// enable_domain_lock = true
-	// skip_robots_check = false
-	// If some of these also provided, polite flag takes precedence over others.
-	Polite bool `protobuf:"varint,2,opt,name=polite,proto3" json:"polite,omitempty"`
-	// Enabling this flag will force Executor to wait for specified amount of time before starting to scrape.
-	EnableCrawlDelay bool `protobuf:"varint,3,opt,name=enable_crawl_delay,proto3" json:"enable_crawl_delay,omitempty"`
-	// This flag enables domain locking. If enabled, request is counted and, if there's any
-	// other active requests for the same domain, it will be blocked until the first request is finished.
-	EnableDomainLock bool `protobuf:"varint,4,opt,name=enable_domain_lock,proto3" json:"enable_domain_lock,omitempty"`
-	// This flag collects some debug information about URL selection.
-	Debug         bool  `protobuf:"varint,5,opt,name=debug,proto3" json:"debug,omitempty"`
-	MaxUsefulUrls int32 `protobuf:"varint,6,opt,name=max_useful_urls,proto3" json:"max_useful_urls,omitempty"`
-	Depth         int32 `protobuf:"varint,7,opt,name=depth,proto3" json:"depth,omitempty"`
-	StableUrls    bool  `protobuf:"varint,8,opt,name=stable_urls,proto3" json:"stable_urls,omitempty"`
-	// Options contain additional parameters for LLM execution.
-	Options       *LLMExecutionOptions `protobuf:"bytes,9,opt,name=options,proto3" json:"options,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LLMRequest) Reset() {
-	*x = LLMRequest{}
-	mi := &file_protos_executor_executor_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LLMRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LLMRequest) ProtoMessage() {}
-
-func (x *LLMRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_executor_executor_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LLMRequest.ProtoReflect.Descriptor instead.
-func (*LLMRequest) Descriptor() ([]byte, []int) {
-	return file_protos_executor_executor_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *LLMRequest) GetRequest() *scraper.ScrapeRequest {
-	if x != nil {
-		return x.Request
-	}
-	return nil
-}
-
-func (x *LLMRequest) GetPolite() bool {
-	if x != nil {
-		return x.Polite
-	}
-	return false
-}
-
-func (x *LLMRequest) GetEnableCrawlDelay() bool {
-	if x != nil {
-		return x.EnableCrawlDelay
-	}
-	return false
-}
-
-func (x *LLMRequest) GetEnableDomainLock() bool {
-	if x != nil {
-		return x.EnableDomainLock
-	}
-	return false
-}
-
-func (x *LLMRequest) GetDebug() bool {
-	if x != nil {
-		return x.Debug
-	}
-	return false
-}
-
-func (x *LLMRequest) GetMaxUsefulUrls() int32 {
-	if x != nil {
-		return x.MaxUsefulUrls
-	}
-	return 0
-}
-
-func (x *LLMRequest) GetDepth() int32 {
-	if x != nil {
-		return x.Depth
-	}
-	return 0
-}
-
-func (x *LLMRequest) GetStableUrls() bool {
-	if x != nil {
-		return x.StableUrls
-	}
-	return false
-}
-
-func (x *LLMRequest) GetOptions() *LLMExecutionOptions {
-	if x != nil {
-		return x.Options
-	}
-	return nil
-}
-
 type RecursiveExecutorResponse struct {
 	state     protoimpl.MessageState    `protogen:"open.v1"`
 	Responses []*scraper.ScrapeResponse `protobuf:"bytes,1,rep,name=responses,proto3" json:"responses,omitempty"`
 	Error     *scraper.CrawlerError     `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
 	// Debug info structure currently is not guaranteed to be stable, do not rely on it.
-	DebugInfo     *anypb.Any `protobuf:"bytes,3,opt,name=debug_info,proto3" json:"debug_info,omitempty"`
+	DebugInfo     *structpb.Struct `protobuf:"bytes,3,opt,name=debug_info,proto3" json:"debug_info,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RecursiveExecutorResponse) Reset() {
 	*x = RecursiveExecutorResponse{}
-	mi := &file_protos_executor_executor_proto_msgTypes[4]
+	mi := &file_protos_executor_executor_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -566,7 +448,7 @@ func (x *RecursiveExecutorResponse) String() string {
 func (*RecursiveExecutorResponse) ProtoMessage() {}
 
 func (x *RecursiveExecutorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_executor_executor_proto_msgTypes[4]
+	mi := &file_protos_executor_executor_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -579,7 +461,7 @@ func (x *RecursiveExecutorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecursiveExecutorResponse.ProtoReflect.Descriptor instead.
 func (*RecursiveExecutorResponse) Descriptor() ([]byte, []int) {
-	return file_protos_executor_executor_proto_rawDescGZIP(), []int{4}
+	return file_protos_executor_executor_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RecursiveExecutorResponse) GetResponses() []*scraper.ScrapeResponse {
@@ -596,67 +478,7 @@ func (x *RecursiveExecutorResponse) GetError() *scraper.CrawlerError {
 	return nil
 }
 
-func (x *RecursiveExecutorResponse) GetDebugInfo() *anypb.Any {
-	if x != nil {
-		return x.DebugInfo
-	}
-	return nil
-}
-
-type LLMResponse struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Responses     []*scraper.ScrapeResponse `protobuf:"bytes,1,rep,name=responses,proto3" json:"responses,omitempty"`
-	Error         *scraper.CrawlerError     `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
-	DebugInfo     *anypb.Any                `protobuf:"bytes,3,opt,name=debug_info,proto3" json:"debug_info,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LLMResponse) Reset() {
-	*x = LLMResponse{}
-	mi := &file_protos_executor_executor_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LLMResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LLMResponse) ProtoMessage() {}
-
-func (x *LLMResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_protos_executor_executor_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LLMResponse.ProtoReflect.Descriptor instead.
-func (*LLMResponse) Descriptor() ([]byte, []int) {
-	return file_protos_executor_executor_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *LLMResponse) GetResponses() []*scraper.ScrapeResponse {
-	if x != nil {
-		return x.Responses
-	}
-	return nil
-}
-
-func (x *LLMResponse) GetError() *scraper.CrawlerError {
-	if x != nil {
-		return x.Error
-	}
-	return nil
-}
-
-func (x *LLMResponse) GetDebugInfo() *anypb.Any {
+func (x *RecursiveExecutorResponse) GetDebugInfo() *structpb.Struct {
 	if x != nil {
 		return x.DebugInfo
 	}
@@ -667,7 +489,7 @@ var File_protos_executor_executor_proto protoreflect.FileDescriptor
 
 const file_protos_executor_executor_proto_rawDesc = "" +
 	"\n" +
-	"\x1eprotos/executor/executor.proto\x12\bexecutor\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bopenapiv3/annotations.proto\x1a\x1bprotos/scraper/common.proto\x1a\x1bprotos/scraper/scrape.proto\x1a\x1cprotos/executor/common.proto\x1a/proto/protovalidate/buf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/protobuf/any.proto\"\xf8\x04\n" +
+	"\x1eprotos/executor/executor.proto\x12\bexecutor\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bopenapiv3/annotations.proto\x1a\x1bprotos/scraper/common.proto\x1a\x1bprotos/scraper/scrape.proto\x1a\x19protos/executor/llm.proto\x1a/proto/protovalidate/buf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xf8\x04\n" +
 	"\x14ParseExecutorRequest\x12\x19\n" +
 	"\x03url\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x03url\x12H\n" +
 	"\x10headless_browser\x18\x02 \x01(\x0e2\x18.scraper.HeadlessBrowserB\x02\x18\x01R\x10headless_browser\x12,\n" +
@@ -703,29 +525,12 @@ const file_protos_executor_executor_proto_rawDesc = "" +
 	"\x05debug\x18\x05 \x01(\bR\x05debug\x12(\n" +
 	"\x0fmax_useful_urls\x18\x06 \x01(\x05R\x0fmax_useful_urls\x12\x14\n" +
 	"\x05depth\x18\a \x01(\x05R\x05depth\x12 \n" +
-	"\vstable_urls\x18\b \x01(\bR\vstable_urls\"\xe7\x02\n" +
-	"\n" +
-	"LLMRequest\x120\n" +
-	"\arequest\x18\x01 \x01(\v2\x16.scraper.ScrapeRequestR\arequest\x12\x16\n" +
-	"\x06polite\x18\x02 \x01(\bR\x06polite\x12.\n" +
-	"\x12enable_crawl_delay\x18\x03 \x01(\bR\x12enable_crawl_delay\x12.\n" +
-	"\x12enable_domain_lock\x18\x04 \x01(\bR\x12enable_domain_lock\x12\x14\n" +
-	"\x05debug\x18\x05 \x01(\bR\x05debug\x12(\n" +
-	"\x0fmax_useful_urls\x18\x06 \x01(\x05R\x0fmax_useful_urls\x12\x14\n" +
-	"\x05depth\x18\a \x01(\x05R\x05depth\x12 \n" +
-	"\vstable_urls\x18\b \x01(\bR\vstable_urls\x127\n" +
-	"\aoptions\x18\t \x01(\v2\x1d.executor.LLMExecutionOptionsR\aoptions\"\xb5\x01\n" +
+	"\vstable_urls\x18\b \x01(\bR\vstable_urls\"\xb8\x01\n" +
 	"\x19RecursiveExecutorResponse\x125\n" +
 	"\tresponses\x18\x01 \x03(\v2\x17.scraper.ScrapeResponseR\tresponses\x12+\n" +
-	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x124\n" +
+	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x127\n" +
 	"\n" +
-	"debug_info\x18\x03 \x01(\v2\x14.google.protobuf.AnyR\n" +
-	"debug_info\"\xa7\x01\n" +
-	"\vLLMResponse\x125\n" +
-	"\tresponses\x18\x01 \x03(\v2\x17.scraper.ScrapeResponseR\tresponses\x12+\n" +
-	"\x05error\x18\x02 \x01(\v2\x15.scraper.CrawlerErrorR\x05error\x124\n" +
-	"\n" +
-	"debug_info\x18\x03 \x01(\v2\x14.google.protobuf.AnyR\n" +
+	"debug_info\x18\x03 \x01(\v2\x17.google.protobuf.StructR\n" +
 	"debug_info2\xd6\x03\n" +
 	"\x0fExecutorService\x12l\n" +
 	"\x05Parse\x12\x1e.executor.ParseExecutorRequest\x1a\x17.scraper.ScrapeResponse\"*\xbaG\x13\x12\x11Single Request V1\x82\xd3\xe4\x93\x02\b\x12\x06/parse\x88\x02\x01\x90\x02\x01\x12f\n" +
@@ -749,48 +554,42 @@ func file_protos_executor_executor_proto_rawDescGZIP() []byte {
 	return file_protos_executor_executor_proto_rawDescData
 }
 
-var file_protos_executor_executor_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_protos_executor_executor_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_protos_executor_executor_proto_goTypes = []any{
 	(*ParseExecutorRequest)(nil),      // 0: executor.ParseExecutorRequest
 	(*ExecutorRequest)(nil),           // 1: executor.ExecutorRequest
 	(*RecursiveExecutorRequest)(nil),  // 2: executor.RecursiveExecutorRequest
-	(*LLMRequest)(nil),                // 3: executor.LLMRequest
-	(*RecursiveExecutorResponse)(nil), // 4: executor.RecursiveExecutorResponse
-	(*LLMResponse)(nil),               // 5: executor.LLMResponse
-	(scraper.HeadlessBrowser)(0),      // 6: scraper.HeadlessBrowser
-	(scraper.HeadlessMode)(0),         // 7: scraper.HeadlessMode
-	(*scraper.ScrapeRequest)(nil),     // 8: scraper.ScrapeRequest
-	(*LLMExecutionOptions)(nil),       // 9: executor.LLMExecutionOptions
-	(*scraper.ScrapeResponse)(nil),    // 10: scraper.ScrapeResponse
-	(*scraper.CrawlerError)(nil),      // 11: scraper.CrawlerError
-	(*anypb.Any)(nil),                 // 12: google.protobuf.Any
+	(*RecursiveExecutorResponse)(nil), // 3: executor.RecursiveExecutorResponse
+	(scraper.HeadlessBrowser)(0),      // 4: scraper.HeadlessBrowser
+	(scraper.HeadlessMode)(0),         // 5: scraper.HeadlessMode
+	(*scraper.ScrapeRequest)(nil),     // 6: scraper.ScrapeRequest
+	(*scraper.ScrapeResponse)(nil),    // 7: scraper.ScrapeResponse
+	(*scraper.CrawlerError)(nil),      // 8: scraper.CrawlerError
+	(*structpb.Struct)(nil),           // 9: google.protobuf.Struct
+	(*LLMRequest)(nil),                // 10: executor.LLMRequest
+	(*LLMResponse)(nil),               // 11: executor.LLMResponse
 }
 var file_protos_executor_executor_proto_depIdxs = []int32{
-	6,  // 0: executor.ParseExecutorRequest.headless_browser:type_name -> scraper.HeadlessBrowser
-	7,  // 1: executor.ParseExecutorRequest.headless_mode:type_name -> scraper.HeadlessMode
-	8,  // 2: executor.ExecutorRequest.request:type_name -> scraper.ScrapeRequest
-	8,  // 3: executor.RecursiveExecutorRequest.request:type_name -> scraper.ScrapeRequest
-	8,  // 4: executor.LLMRequest.request:type_name -> scraper.ScrapeRequest
-	9,  // 5: executor.LLMRequest.options:type_name -> executor.LLMExecutionOptions
-	10, // 6: executor.RecursiveExecutorResponse.responses:type_name -> scraper.ScrapeResponse
-	11, // 7: executor.RecursiveExecutorResponse.error:type_name -> scraper.CrawlerError
-	12, // 8: executor.RecursiveExecutorResponse.debug_info:type_name -> google.protobuf.Any
-	10, // 9: executor.LLMResponse.responses:type_name -> scraper.ScrapeResponse
-	11, // 10: executor.LLMResponse.error:type_name -> scraper.CrawlerError
-	12, // 11: executor.LLMResponse.debug_info:type_name -> google.protobuf.Any
-	0,  // 12: executor.ExecutorService.Parse:input_type -> executor.ParseExecutorRequest
-	1,  // 13: executor.ExecutorService.Scrape:input_type -> executor.ExecutorRequest
-	2,  // 14: executor.ExecutorService.ScrapeRecursive:input_type -> executor.RecursiveExecutorRequest
-	3,  // 15: executor.ExecutorService.ScrapeLLM:input_type -> executor.LLMRequest
-	10, // 16: executor.ExecutorService.Parse:output_type -> scraper.ScrapeResponse
-	10, // 17: executor.ExecutorService.Scrape:output_type -> scraper.ScrapeResponse
-	4,  // 18: executor.ExecutorService.ScrapeRecursive:output_type -> executor.RecursiveExecutorResponse
-	5,  // 19: executor.ExecutorService.ScrapeLLM:output_type -> executor.LLMResponse
-	16, // [16:20] is the sub-list for method output_type
-	12, // [12:16] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	4,  // 0: executor.ParseExecutorRequest.headless_browser:type_name -> scraper.HeadlessBrowser
+	5,  // 1: executor.ParseExecutorRequest.headless_mode:type_name -> scraper.HeadlessMode
+	6,  // 2: executor.ExecutorRequest.request:type_name -> scraper.ScrapeRequest
+	6,  // 3: executor.RecursiveExecutorRequest.request:type_name -> scraper.ScrapeRequest
+	7,  // 4: executor.RecursiveExecutorResponse.responses:type_name -> scraper.ScrapeResponse
+	8,  // 5: executor.RecursiveExecutorResponse.error:type_name -> scraper.CrawlerError
+	9,  // 6: executor.RecursiveExecutorResponse.debug_info:type_name -> google.protobuf.Struct
+	0,  // 7: executor.ExecutorService.Parse:input_type -> executor.ParseExecutorRequest
+	1,  // 8: executor.ExecutorService.Scrape:input_type -> executor.ExecutorRequest
+	2,  // 9: executor.ExecutorService.ScrapeRecursive:input_type -> executor.RecursiveExecutorRequest
+	10, // 10: executor.ExecutorService.ScrapeLLM:input_type -> executor.LLMRequest
+	7,  // 11: executor.ExecutorService.Parse:output_type -> scraper.ScrapeResponse
+	7,  // 12: executor.ExecutorService.Scrape:output_type -> scraper.ScrapeResponse
+	3,  // 13: executor.ExecutorService.ScrapeRecursive:output_type -> executor.RecursiveExecutorResponse
+	11, // 14: executor.ExecutorService.ScrapeLLM:output_type -> executor.LLMResponse
+	11, // [11:15] is the sub-list for method output_type
+	7,  // [7:11] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_protos_executor_executor_proto_init() }
@@ -798,7 +597,7 @@ func file_protos_executor_executor_proto_init() {
 	if File_protos_executor_executor_proto != nil {
 		return
 	}
-	file_protos_executor_common_proto_init()
+	file_protos_executor_llm_proto_init()
 	file_protos_executor_executor_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -806,7 +605,7 @@ func file_protos_executor_executor_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protos_executor_executor_proto_rawDesc), len(file_protos_executor_executor_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

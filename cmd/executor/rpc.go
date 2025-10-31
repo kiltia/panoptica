@@ -94,7 +94,10 @@ func (s *GrpcService) ScrapeLLM(
 		return nil, fmt.Errorf("perfoming LLM request: %w", err)
 	}
 
-	out := ConvertLLMResponseToProto(*resp, rpcRequest.Msg.Request)
+	out, err := ConvertLLMResponseToProto(*resp, rpcRequest.Msg.Request)
+	if err != nil {
+		return nil, fmt.Errorf("converting LLM response to proto: %w", err)
+	}
 	return &connect.Response[executorapi.LLMResponse]{
 		Msg: out,
 	}, nil

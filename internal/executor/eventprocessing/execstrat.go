@@ -171,9 +171,9 @@ func LLMExecutor(
 	}
 	selectedUrls, _, err := ep.llmProcessor.ExtractUsefulUrls(
 		ctx,
-		request.URLSelectionOptions.Prompt,
+		request.URLSelection.Prompt,
 		request.Model,
-		request.URLSelectionOptions.Config,
+		request.URLSelection.Config,
 		functools.Map(successURLs, func(u string) urls.ScrapedURL {
 			return urls.ScrapedURL{Resolved: u}
 		}),
@@ -205,6 +205,9 @@ func LLMExecutor(
 		}
 	}
 
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Processing results with LLM", "selected_urls_count", len(selected))
 	result.ExecutionResult, err = llmProcessingStep(
 		ctx,
 		ep,
@@ -212,6 +215,9 @@ func LLMExecutor(
 		selected,
 		ep.config,
 	)
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Processed results with LLM", "selected_urls_count", len(selected))
 	if err != nil {
 		span.RecordError(err)
 	}
@@ -236,7 +242,7 @@ func RecursiveExecutor(
 	)
 	defer span.End()
 
-	request := ev.Request.(*executor.RecursiveRequest)
+	request := ev.Request.(executor.MapReduceRequest).GetRecursiveRequest()
 	config := TraversalConfig{
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
@@ -292,9 +298,9 @@ func llmProcessingStep(
 	ctx, span := tracer.Start(ctx, "llmProcessingStep",
 		trace.WithAttributes(
 			attribute.Int("responses_count", len(responses)),
-			attribute.String(
+			attribute.Int(
 				"grouping_strategy",
-				string(request.GroupingStrategy),
+				int(request.GroupingStrategy),
 			),
 			attribute.String("model", request.Model),
 		),
@@ -425,9 +431,9 @@ func processChunk(
 
 	resp, _, err := ep.llmProcessor.Process(
 		ctx,
-		request.PageProcessingOptions.Prompt,
+		request.PageProcessing.Prompt,
 		request.Model,
-		request.PageProcessingOptions.Config,
+		request.PageProcessing.Config,
 		chunk.ChunkData,
 	)
 	if err != nil {
@@ -488,9 +494,9 @@ func combineResults(
 
 	analysis, _, err := ep.llmProcessor.Process(
 		ctx,
-		request.ResultProcessingOptions.Prompt,
+		request.ResultProcessing.Prompt,
 		request.Model,
-		request.ResultProcessingOptions.Config,
+		request.ResultProcessing.Config,
 		combinedContent,
 	)
 	if err != nil {
