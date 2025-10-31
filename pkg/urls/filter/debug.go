@@ -14,8 +14,8 @@ type DebugCollector struct {
 }
 
 // NewDebugCollector construct new DebugCollector
-func NewDebugCollector(collect bool, depth int) DebugCollector {
-	steps := make([]debug.DebugStep, depth)
+func NewDebugCollector(collect bool, maxDepth int) DebugCollector {
+	steps := make([]debug.DebugStep, maxDepth)
 	for i := range steps {
 		steps[i] = make(map[debug.DebugKey]any)
 	}
@@ -34,6 +34,9 @@ func (r *DebugCollector) Add(
 	key debug.DebugKey,
 	urls ...urls.ScrapedURL,
 ) {
+	if r == nil {
+		return
+	}
 	if !r.collect {
 		return
 	}
@@ -42,6 +45,9 @@ func (r *DebugCollector) Add(
 }
 
 func (r *DebugCollector) AddLLMData(depth int, selectPrompt string) {
+	if r == nil {
+		return
+	}
 	if !r.collect {
 		return
 	}

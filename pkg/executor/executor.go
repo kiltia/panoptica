@@ -14,15 +14,7 @@ import (
 type LLMResponse = json.RawMessage
 
 type (
-	ExecutionMode    string
 	GroupingStrategy string
-)
-
-// enum strategy
-const (
-	ExecutionModeSingle    ExecutionMode = "single"
-	ExecutionModeRecursive ExecutionMode = "recursive"
-	ExecutionModeLLM       ExecutionMode = "llm"
 )
 
 type ExecutorResponse struct {
@@ -30,7 +22,7 @@ type ExecutorResponse struct {
 	// Should only be set in case of internal executor error as error handling
 	// relies on this invariant.
 	Error           error             `json:"error"`
-	ExecutionResult ExecutionResult   `json:"result,omitzero"`
+	ExecutionResult *ExecutionResult  `json:"result,omitzero"`
 	DebugInfo       []debug.DebugStep `json:"debug,omitzero"`
 }
 
@@ -45,7 +37,7 @@ type Request interface {
 
 var (
 	_ Request = (*ExecutorRequest)(nil)
-	_ Request = (*BaseMapReduceRequest)(nil)
+	_ Request = (*RecursiveRequest)(nil)
 	_ Request = (*LLMExecutorRequest)(nil)
 )
 
@@ -55,13 +47,12 @@ type MapReduceRequest interface {
 }
 
 var (
-	_ MapReduceRequest = (*BaseMapReduceRequest)(nil)
+	_ MapReduceRequest = (*RecursiveRequest)(nil)
 	_ MapReduceRequest = (*LLMExecutorRequest)(nil)
 )
 
 type ExecutorRequest struct {
 	scraper.ScrapeRequest
-	ExecutionMode    ExecutionMode
 	EnableCrawlDelay bool
 	EnableDomainLock bool
 	Polite           bool
@@ -87,6 +78,6 @@ func (r ExecutorRequest) ShouldSkipRobotsCheck() bool {
 	return r.SkipRobotsCheck
 }
 
-func (r *ExecutorRequest) GetBaseRequest() *ExecutorRequest {
-	return r
+func (r ExecutorRequest) GetBaseRequest() *ExecutorRequest {
+	return &r
 }

@@ -30,6 +30,17 @@ type URLSelectionStrategy interface {
 		filteredURLs []urls.ScrapedURL,
 		traversedPages TraversedPages,
 	) ([]urls.ScrapedURL, error)
+	AttachDebugCollector(debugCollector *urlfilter.DebugCollector)
+}
+
+type BaseURLSelectionStrategy struct {
+	debugCollector *urlfilter.DebugCollector
+}
+
+func (s *BaseURLSelectionStrategy) AttachDebugCollector(
+	debugCollector *urlfilter.DebugCollector,
+) {
+	s.debugCollector = debugCollector
 }
 
 // PageTraverser handles the common logic of traversing pages with different URL selection strategies
@@ -411,6 +422,7 @@ func (pt *PageTraverser) handleMainPage(
 
 // RecursiveStrategy implements URLSelectionStrategy for web verification
 type RecursiveStrategy struct {
+	BaseURLSelectionStrategy
 	maxUsefulUrls int
 }
 
@@ -436,26 +448,20 @@ func (wv *RecursiveStrategy) SelectURLs(
 
 // LLMStrategy implements URLSelectionStrategy for LLM-based selection
 type LLMStrategy struct {
+	BaseURLSelectionStrategy
 	llmProcessor   LLMProcessor
 	request        *executor.LLMExecutorRequest
 	maxUsefulUrls  int
 	debugCollector *urlfilter.DebugCollector
-	filter         *urlfilter.BaseScraperFilter
 }
 
 func NewLLMStrategy(
 	llmProcessor LLMProcessor,
-	request *executor.LLMExecutorRequest,
 	maxUsefulUrls int,
-	debugCollector *urlfilter.DebugCollector,
-	filter *urlfilter.BaseScraperFilter,
 ) *LLMStrategy {
 	return &LLMStrategy{
-		llmProcessor:   llmProcessor,
-		request:        request,
-		maxUsefulUrls:  maxUsefulUrls,
-		debugCollector: debugCollector,
-		filter:         filter,
+		llmProcessor:  llmProcessor,
+		maxUsefulUrls: maxUsefulUrls,
 	}
 }
 
@@ -488,21 +494,7 @@ func (llm *LLMStrategy) SelectURLs(
 	llm.debugCollector.AddLLMData(depth, prompt)
 	llm.debugCollector.Add(depth, debug.KeySelected, selectedURLs...)
 
-	// Apply post-LLM filtering to ensure LLM didn't add unexpected URLs
-	selectedURLs, err = llm.filter.Filter(
-		depth,
-		selectedURLs,
-		traversedPages,
-	)
-	if err != nil {
-		return nil, errors.New(
-			errors.ErrorTypeUnexpected,
-			"post-LLM filtering URLs",
-			errors.WithInner(err),
-		)
-	}
-
-	// Apply maxUsefulUrls limit for LLM strategy
+	// // Apply maxUsefulUrls limit for LLM strategy
 	if len(selectedURLs) > llm.maxUsefulUrls {
 		selectedURLs = selectedURLs[:llm.maxUsefulUrls]
 	}

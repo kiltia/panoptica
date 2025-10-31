@@ -13,10 +13,9 @@ type TaskOptions struct {
 }
 
 type TaskResult struct {
-	SourceURL   string          `json:"source_url"`
-	OriginalURL string          `json:"original_url"`
-	Result      json.RawMessage `json:"result"`
-	Error       error           `json:"error"`
+	SourceURL string          `json:"source_url"`
+	Analysis  json.RawMessage `json:"analysis"`
+	Error     error           `json:"error"`
 }
 
 type ExecutionResult struct {

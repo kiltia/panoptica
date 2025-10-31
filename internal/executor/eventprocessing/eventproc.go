@@ -2,15 +2,19 @@ package eventprocessing
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"crawler/internal/discoverer"
 	"crawler/internal/executor/config"
 	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
+	"crawler/pkg/errors"
+	"crawler/pkg/scraper"
 
 	"golang.org/x/sync/semaphore"
 
+	"github.com/google/uuid"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -182,4 +186,49 @@ func processEvent[T messaging.Event](
 			"error", err,
 		)
 	}
+}
+
+func (ep *EventProcessor) handlePubsubMessage(
+	ctx context.Context,
+	msg []byte,
+	requestID uuid.UUID,
+) (*scraper.ScrapeResponse, error) {
+	type message struct {
+		Error *errors.CrawlerError
+	}
+	var r message
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Got message from pubsub", "message", string(msg))
+
+	if err := json.Unmarshal(msg, &r); err != nil {
+		return nil, errors.New(
+			errors.ErrorTypeUnexpected,
+			"unmarshalling message",
+			errors.WithInner(err),
+		)
+	}
+
+	if r.Error != nil {
+		return nil, errors.New(
+			errors.ErrorTypeComponent,
+			"request handler got error from pubsub",
+			errors.WithInner(r.Error),
+		)
+	}
+
+	body, err := ep.storage.GetResponse(ctx, requestID)
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Got response from storage provider", "body_size", len(body))
+	if err != nil {
+		return nil, errors.New(
+			errors.ErrorTypeComponent,
+			"getting response",
+			errors.WithErrorCode(errors.ErrorCodeStorageError),
+		)
+	}
+	otelzap.Ctx(ctx).Debug("Handler got response from storage provider")
+
+	return ep.taskExecutor.DecodeResponse(ctx, body)
 }

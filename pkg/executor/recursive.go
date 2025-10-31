@@ -1,6 +1,6 @@
 package executor
 
-type BaseMapReduceRequest struct {
+type RecursiveRequest struct {
 	ExecutorRequest
 
 	// Selects max number of URs will be scraped from domain
@@ -11,20 +11,17 @@ type BaseMapReduceRequest struct {
 	StableURLs bool `query:"stable_urls" `
 }
 
-type RecursiveExecutorRequest = BaseMapReduceRequest
-
-func (r *BaseMapReduceRequest) GetBaseRequest() *ExecutorRequest {
+func (r *RecursiveRequest) GetBaseRequest() *ExecutorRequest {
 	return &r.ExecutorRequest
 }
 
-var _ Request = (*BaseMapReduceRequest)(nil)
+var _ Request = (*RecursiveRequest)(nil)
 
-func (r *BaseMapReduceRequest) ConvertToSingleRequest() ExecutorRequest {
-	request := r.ExecutorRequest
+func (r *RecursiveRequest) ConvertToSingleRequest() ExecutorRequest {
+	baseRequest := r.ExecutorRequest
 	// NOTE(nrydanov): Only single requests are supposed to be used for now
-	request.ExecutionMode = ExecutionModeSingle
 	// NOTE(nrydanov): If request is proxied via Executor, then robots will
 	// be checked by him
-	request.SkipRobotsCheck = true
-	return request
+	baseRequest.SkipRobotsCheck = true
+	return baseRequest
 }

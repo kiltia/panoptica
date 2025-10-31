@@ -20,51 +20,6 @@ import (
 	"go.uber.org/zap"
 )
 
-func (ep *EventProcessor) handlePubsubMessage(
-	ctx context.Context,
-	msg []byte,
-	requestID uuid.UUID,
-) (*scraper.ScrapeResponse, error) {
-	type message struct {
-		Error *errors.CrawlerError
-	}
-	var r message
-	otelzap.S().
-		Ctx(ctx).
-		Debugw("Got message from pubsub", "message", string(msg))
-
-	if err := json.Unmarshal(msg, &r); err != nil {
-		return nil, errors.New(
-			errors.ErrorTypeUnexpected,
-			"unmarshalling message",
-			errors.WithInner(err),
-		)
-	}
-
-	if r.Error != nil {
-		return nil, errors.New(
-			errors.ErrorTypeComponent,
-			"request handler got error from pubsub",
-			errors.WithInner(r.Error),
-		)
-	}
-
-	body, err := ep.storage.GetResponse(ctx, requestID)
-	otelzap.S().
-		Ctx(ctx).
-		Debugw("Got response from storage provider", "body_size", len(body))
-	if err != nil {
-		return nil, errors.New(
-			errors.ErrorTypeComponent,
-			"getting response",
-			errors.WithErrorCode(errors.ErrorCodeStorageError),
-		)
-	}
-	otelzap.Ctx(ctx).Debug("Handler got response from storage provider")
-
-	return ep.taskExecutor.DecodeResponse(ctx, body)
-}
-
 func (ep *EventProcessor) handleScraperResponse(
 	ctx context.Context,
 	event *messaging.ScraperResponseEvent,
@@ -394,18 +349,47 @@ func (ep *EventProcessor) handleIncomingRequest(
 	}
 
 	robots := &robotstxt.RobotsData{}
-	handlerFunc, err := GetHandler(baseRequest.ExecutionMode)
+	handlerFunc, err := GetExecutionHandler(event.Request)
 	if err != nil {
-		r = executor.ExecutorResponse{Error: err}
+		r = executor.ExecutorResponse{
+			Error: fmt.Errorf("getting execution handler: %w", err),
+		}
+		return nil
+	}
+
+	strat, err := func() (URLSelectionStrategy, error) {
+		switch event.Request.(type) {
+		case *executor.RecursiveRequest:
+			request := event.Request.(*executor.RecursiveRequest)
+			return NewRecursiveStrategy(request.MaxUsefulUrls), nil
+		case *executor.LLMExecutorRequest:
+			request := event.Request.(*executor.LLMExecutorRequest)
+			return NewLLMStrategy(
+				ep.llmProcessor,
+				request.MaxUsefulUrls,
+			), nil
+		case *executor.ExecutorRequest:
+			return nil, nil
+		default:
+			return nil, errors.New(
+				errors.ErrorTypeUnexpected,
+				"Unexpected execution mode",
+			)
+		}
+	}()
+	if err != nil {
+		r = executor.ExecutorResponse{
+			Error: fmt.Errorf("getting url selection strategy: %w", err),
+		}
 		return nil
 	}
 
 	r = handlerFunc(
-		ep,
 		ctx,
-		ep.config,
+		ep,
 		*event,
 		robots,
+		strat,
 	)
 	otelzap.L().Ctx(ctx).Debug("Request is handled")
 	return nil
