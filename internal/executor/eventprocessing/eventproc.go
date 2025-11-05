@@ -191,7 +191,7 @@ func (ep *EventProcessor) handlePubsubMessage(
 	ctx context.Context,
 	msg []byte,
 	requestID uuid.UUID,
-) (*scraper.ScrapeResponse, error) {
+) (*scraper.ScrapeResponse, *errors.CrawlerError) {
 	type message struct {
 		Error *errors.CrawlerError
 	}
@@ -229,5 +229,15 @@ func (ep *EventProcessor) handlePubsubMessage(
 	}
 	otelzap.Ctx(ctx).Debug("Handler got response from storage provider")
 
-	return ep.taskExecutor.DecodeResponse(ctx, body)
+	decoded, err := ep.taskExecutor.DecodeResponse(ctx, body)
+	if err != nil {
+		return nil, errors.New(
+			errors.ErrorTypeComponent,
+			"decoding response",
+			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodeTaskExecutorError),
+		)
+	}
+
+	return decoded, nil
 }

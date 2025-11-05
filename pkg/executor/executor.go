@@ -7,6 +7,7 @@ import (
 
 	"github.com/goccy/go-json"
 
+	"crawler/pkg/errors"
 	"crawler/pkg/executor/debug"
 	"crawler/pkg/scraper"
 )
@@ -26,9 +27,9 @@ type ExecutorResponse struct {
 	Responses []scraper.ScrapeResponse `json:"responses"`
 	// Should only be set in case of internal executor error as error handling
 	// relies on this invariant.
-	Error           error             `json:"error"`
-	ExecutionResult *ExecutionResult  `json:"result,omitzero"`
-	DebugInfo       []debug.DebugStep `json:"debug,omitzero"`
+	Error           *errors.CrawlerError `json:"error"`
+	ExecutionResult *ExecutionResult     `json:"result,omitzero"`
+	DebugInfo       []debug.DebugStep    `json:"debug,omitzero"`
 }
 
 // Request is an interface that represents some Executor request (mode).

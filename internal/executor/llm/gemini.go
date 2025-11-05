@@ -151,15 +151,12 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	var response []string
 	// TODO(nrydanov): Handle this situation better
 	if err = json.Unmarshal(text, &response); err != nil {
-		otelzap.S().Ctx(ctx).Warnw(
-			"Error while unmarshalling response, no URLs will be returned",
-			"error", err,
-		)
 		return []urls.ScrapedURL{}, processed, errors.New(
 			errors.ErrorTypeComponent,
 			"LLM response is not valid JSON",
 			errors.WithDebugInfo(map[string]any{"response": string(text)}),
 			errors.WithErrorCode(errors.ErrorCodeLLMError),
+			errors.WithInner(err),
 		)
 	}
 

@@ -25,7 +25,7 @@ func (ep *EventProcessor) scheduleScraperRequest(
 	ctx context.Context,
 	requestEvent messaging.ScraperRequestEvent,
 	domainLock bool,
-) error {
+) *errors.CrawlerError {
 	tracer := otel.Tracer("executor.handlers")
 	ctx, span := tracer.Start(ctx, "scheduleScraperRequest")
 	defer span.End()

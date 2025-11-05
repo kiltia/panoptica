@@ -7,7 +7,6 @@ import (
 	scraperapi "crawler/gen/protos/scraper"
 
 	conv "crawler/pkg/converters"
-	"crawler/pkg/errors"
 	pkgexecutor "crawler/pkg/executor"
 )
 
@@ -73,10 +72,23 @@ func ConvertLLMRequestFromProto(
 		PageProcessing:   *pageProcessing,
 		ResultProcessing: *resultProcessing,
 		Model:            r.Options.Model,
-		GroupingStrategy: pkgexecutor.GroupingStrategy(
-			r.Options.GroupingStrategy,
-		),
-		ChunkSize: int(*r.Options.ChunkSize),
+		GroupingStrategy: func() pkgexecutor.GroupingStrategy {
+			switch r.Options.GroupingStrategy {
+			case executorapi.GroupingStrategy_GROUP_BY_LENGTH:
+				return pkgexecutor.GroupingStrategyChunk
+			case executorapi.GroupingStrategy_GROUP_BY_PAGE:
+				return pkgexecutor.GroupingStrategyPage
+			default:
+				panic("unknown grouping strategy")
+			}
+		}(),
+		ChunkSize: func() int {
+			if r.Options.ChunkSize == nil {
+				return 0
+			} else {
+				return int(*r.Options.ChunkSize)
+			}
+		}(),
 	}
 
 	return request, nil
@@ -142,13 +154,7 @@ func ConvertRecursiveResponseToProto(
 	}
 
 	if r.Error != nil {
-		if ce, ok := r.Error.(*errors.CrawlerError); ok {
-			response.Error = conv.ConvertCrawlerErrorToProto(ce)
-		} else {
-			response.Error = &scraperapi.CrawlerError{
-				Reason: r.Error.Error(),
-			}
-		}
+		response.Error = conv.ConvertCrawlerErrorToProto(r.Error)
 	}
 
 	// response.DebugInfo.UnmarshalJSON(r.DebugInfo)
@@ -170,14 +176,8 @@ func ConvertLLMResponseToProto(
 	}
 
 	if r.Error != nil {
-	}
-
-	if ce, ok := r.Error.(*errors.CrawlerError); ok {
-		response.Error = conv.ConvertCrawlerErrorToProto(ce)
-	} else {
-		response.Error = &scraperapi.CrawlerError{
-			Reason: r.Error.Error(),
-		}
+		response.Error = conv.ConvertCrawlerErrorToProto(r.Error)
+		return response, nil
 	}
 
 	var err error
