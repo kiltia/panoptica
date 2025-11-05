@@ -14,12 +14,12 @@ import (
 type LLMResponse = json.RawMessage
 
 type (
-	GroupingStrategy int
+	GroupingStrategy string
 )
 
 const (
-	GroupingStrategyPage GroupingStrategy = iota
-	GroupingStrategyChunk
+	GroupingStrategyPage  GroupingStrategy = "page"
+	GroupingStrategyChunk                  = "chunk"
 )
 
 type ExecutorResponse struct {

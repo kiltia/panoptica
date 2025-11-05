@@ -1,7 +1,7 @@
 # Sanity checks
 
 host := '127.0.0.1'
-port := '8080'
+port := '8012'
 url := 'apple.com'
 force_refresh := 'true'
 headless_browser := 'false'
@@ -22,22 +22,22 @@ single-test:
     http GET "http://{{host}}:{{port}}/parse" \
     url=='{{url}}' \
 
-wv-test:
-    http GET {{host}}:{{port}}/parse-wv \
-        url=='{{url}}' \
-        headless_browser=={{headless_browser}} \
-        force_refresh=={{force_refresh}} \
+recursive-test:
+    http GET {{host}}:{{port}}/recursive \
+        request.url=='{{url}}' \
+        request.headless_browser=={{headless_browser}} \
+        request.force_refresh=={{force_refresh}} \
         polite=={{polite}} \
         max_useful_urls==20 \
         stable_urls==true \
-        depth==3
+        depth==2
 
 
 llm-test:
-    http POST {{host}}:{{port}}/parse-llm \
-        url=='{{url}}' \
-        headless_browser=={{headless_browser}} \
-        force_refresh=={{force_refresh}} \
+    http POST {{host}}:{{port}}/llm \
+        request.url=='{{url}}' \
+        request.headless_browser=={{headless_browser}} \
+        request.force_refresh=={{force_refresh}} \
         max_useful_urls==20 \
         depth==3 \
         stable_urls==true \

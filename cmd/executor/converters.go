@@ -169,6 +169,9 @@ func ConvertLLMResponseToProto(
 		response.Responses = append(response.Responses, protoResp)
 	}
 
+	if r.Error != nil {
+	}
+
 	if ce, ok := r.Error.(*errors.CrawlerError); ok {
 		response.Error = conv.ConvertCrawlerErrorToProto(ce)
 	} else {

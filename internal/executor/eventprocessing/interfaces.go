@@ -3,6 +3,7 @@ package eventprocessing
 
 import (
 	"context"
+	"encoding/json"
 	"sync"
 
 	"crawler/internal/executor/messaging"
@@ -123,7 +124,7 @@ type EventProvider interface {
 	// StartMessageRelay starts provider-specific workers that relay messages to Go channels
 	StartMessageRelay(
 		ctx context.Context,
-		channels *ChannelState,
+		channels *messaging.ChannelState,
 		wg *sync.WaitGroup,
 	) error
 }
@@ -132,18 +133,17 @@ type LLMProvider interface {
 	ExtractUsefulUrls(
 		ctx context.Context,
 		prompt string,
+		model string,
+		generateConfig json.RawMessage,
 		urls []urls.ScrapedURL,
-	) ([]string, error)
-	ProcessPage(
+	) ([]urls.ScrapedURL, string, error)
+	Process(
 		ctx context.Context,
 		prompt string,
+		model string,
+		generateConfig json.RawMessage,
 		content string,
-	) (string, error)
-	ProcessResponse(
-		ctx context.Context,
-		prompt string,
-		content string,
-	) (string, error)
+	) (json.RawMessage, string, error)
 }
 
 type TaskExecutor interface {

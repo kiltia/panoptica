@@ -178,10 +178,6 @@ func LLMExecutor(
 			return urls.ScrapedURL{Resolved: u}
 		}),
 	)
-
-	otelzap.S().
-		Ctx(ctx).
-		Debugw("Extracted useful urls", "count", len(selectedUrls))
 	if err != nil {
 		span.RecordError(err)
 		result.Error = err
@@ -210,10 +206,9 @@ func LLMExecutor(
 		Debugw("Processing results with LLM", "selected_urls_count", len(selected))
 	result.ExecutionResult, err = llmProcessingStep(
 		ctx,
-		ep,
+		ep.llmProcessor,
 		request,
 		selected,
-		ep.config,
 	)
 	otelzap.S().
 		Ctx(ctx).
@@ -232,7 +227,6 @@ func RecursiveExecutor(
 	robots *robotstxt.RobotsData,
 	strat URLSelectionStrategy,
 ) executor.ExecutorResponse {
-	cfg := ep.config
 	tracer := otel.Tracer("executor.handlers")
 	ctx, span := tracer.Start(ctx, "llmHandler",
 		trace.WithAttributes(
@@ -247,7 +241,7 @@ func RecursiveExecutor(
 		Domain:           ev.Domain,
 		Depth:            request.Depth,
 		StableURLs:       request.StableURLs,
-		URLHardLimit:     cfg.TaskExecutor.UrlsHardLimit,
+		URLHardLimit:     200,
 		HeadlessStrategy: request.HeadlessMode,
 		Request:          request,
 		EnableDebug:      request.Debug,
@@ -256,7 +250,7 @@ func RecursiveExecutor(
 		config.EnableDebug,
 		config.Depth,
 	)
-	strat.AttachDebugCollector(&debugCollector)
+	strat.AttachDebugCollector(debugCollector)
 	filter := urlfilter.NewBaseScraperFilter(
 		*robots,
 		config.HeadlessStrategy,
@@ -264,17 +258,20 @@ func RecursiveExecutor(
 	)
 
 	traverser := NewPageTraverser(
-		ep,
 		config,
-		robots,
-		&debugCollector,
-		&filter,
+		ep.state,
+		ep.eventProvider,
+		debugCollector,
+		filter,
 		strat,
 	)
 
-	result := traverser.TraversePages(ctx, config)
-	if result.Error != nil {
-		span.RecordError(result.Error)
+	result, err := traverser.TraversePages(ctx, config)
+	if err != nil {
+		span.RecordError(err)
+		return executor.ExecutorResponse{
+			Error: fmt.Errorf("traversing pages: %w", err),
+		}
 	}
 	span.SetAttributes(
 		attribute.Int("traversed_pages_count", len(result.TraversedPages)),
@@ -282,25 +279,24 @@ func RecursiveExecutor(
 
 	return executor.ExecutorResponse{
 		Responses: convertTraversedPages(result.TraversedPages),
-		Error:     result.Error,
+		Error:     nil,
 		DebugInfo: result.DebugSteps,
 	}
 }
 
 func llmProcessingStep(
 	ctx context.Context,
-	ep *EventProcessor,
+	llmProvider LLMProvider,
 	request *executor.LLMExecutorRequest,
 	responses []scraper.ScrapeResponse,
-	cfg EventProcessorConfig,
 ) (*executor.ExecutionResult, error) {
 	tracer := otel.Tracer("executor.llm")
 	ctx, span := tracer.Start(ctx, "llmProcessingStep",
 		trace.WithAttributes(
 			attribute.Int("responses_count", len(responses)),
-			attribute.Int(
+			attribute.String(
 				"grouping_strategy",
-				int(request.GroupingStrategy),
+				string(request.GroupingStrategy),
 			),
 			attribute.String("model", request.Model),
 		),
@@ -322,7 +318,7 @@ func llmProcessingStep(
 		chunks = channels.Map(
 			ctx,
 			channels.Stream(ctx, responses),
-			cfg.Concurrency.LLMTaskParallelism,
+			8,
 			func(r scraper.ScrapeResponse) chunk {
 				return chunk{
 					FinalURL:  r.FinalURL,
@@ -338,9 +334,9 @@ func llmProcessingStep(
 	processed := channels.Map(
 		ctx,
 		chunks,
-		cfg.Concurrency.LLMTaskParallelism,
+		8,
 		func(chunk chunk) executor.TaskResult {
-			return processChunk(ctx, ep, request, chunk)
+			return processChunk(ctx, llmProvider, request, chunk)
 		},
 	)
 
@@ -360,10 +356,7 @@ func llmProcessingStep(
 	}
 
 	// Combine results for final analysis
-	finalResult, err := combineResults(ctx, ep, request, results)
-	if err != nil {
-		span.RecordError(err)
-	}
+	finalResult := combineResults(ctx, llmProvider, request, results)
 	return &executor.ExecutionResult{
 		Results:       results,
 		ReducedResult: finalResult,
@@ -389,10 +382,12 @@ func createTextChunks(
 				end := min(i+chunkSize, len(text))
 				chunkData := text[i:end]
 
-				if strings.TrimSpace(chunkData) != "" {
+				trimmed := strings.TrimSpace(chunkData)
+
+				if trimmed != "" {
 					out <- chunk{
 						FinalURL:  r.FinalURL,
-						ChunkData: chunkData,
+						ChunkData: trimmed,
 					}
 				}
 			}
@@ -404,7 +399,7 @@ func createTextChunks(
 // processChunk processes a single chunk through LLM
 func processChunk(
 	ctx context.Context,
-	ep *EventProcessor,
+	llmProvider LLMProvider,
 	request *executor.LLMExecutorRequest,
 	chunk chunk,
 ) executor.TaskResult {
@@ -429,18 +424,28 @@ func processChunk(
 		}
 	}
 
-	resp, _, err := ep.llmProcessor.Process(
+	otelzap.S().Debugw(
+		"Processing chunk with LLM provider",
+		"prompt",
+		request.PageProcessing.Prompt,
+		"config",
+		string(request.PageProcessing.Config),
+	)
+
+	resp, _, err := llmProvider.Process(
 		ctx,
 		request.PageProcessing.Prompt,
 		request.Model,
 		request.PageProcessing.Config,
 		chunk.ChunkData,
 	)
+
+	otelzap.S().Debugw("Chunk LLM response", "response", string(resp))
 	if err != nil {
 		span.RecordError(err)
 		return executor.TaskResult{
 			SourceURL: chunk.FinalURL,
-			Error:     fmt.Errorf("LLM processing failed: %w", err),
+			Error:     fmt.Errorf("processing with llm provider: %w", err),
 		}
 	}
 
@@ -453,10 +458,10 @@ func processChunk(
 // combineResults combines individual chunk results into final analysis
 func combineResults(
 	ctx context.Context,
-	ep *EventProcessor,
+	llmProvider LLMProvider,
 	request *executor.LLMExecutorRequest,
 	results []executor.TaskResult,
-) (executor.TaskResult, error) {
+) executor.TaskResult {
 	tracer := otel.Tracer("executor.llm")
 	ctx, span := tracer.Start(ctx, "combineResults",
 		trace.WithAttributes(
@@ -478,10 +483,10 @@ func combineResults(
 	if len(validResults) == 0 {
 		return executor.TaskResult{
 			Error: errors.New(
-				errors.ErrorTypeComponent,
+				errors.ErrorTypeUnexpected,
 				"no valid results for final analysis",
 			),
-		}, nil
+		}
 	}
 
 	// Combine results with better separator
@@ -492,7 +497,14 @@ func combineResults(
 		"\n---\n",
 	)
 
-	analysis, _, err := ep.llmProcessor.Process(
+	otelzap.S().Debugw(
+		"Processing combined results with LLM provider",
+		"prompt",
+		request.ResultProcessing.Prompt,
+		"config",
+		string(request.ResultProcessing.Config),
+	)
+	analysis, _, err := llmProvider.Process(
 		ctx,
 		request.ResultProcessing.Prompt,
 		request.Model,
@@ -502,11 +514,17 @@ func combineResults(
 	if err != nil {
 		span.RecordError(err)
 		return executor.TaskResult{
-			Error: fmt.Errorf("final analysis failed: %w", err),
-		}, nil
+			Error: errors.New(
+				errors.ErrorTypeUnexpected,
+				"performing final analysis",
+				errors.WithErrorCode(errors.ErrorCodeLLMError),
+				errors.WithInner(err),
+			),
+		}
 	}
+	otelzap.S().Debugw("LLM final analysis", "response", string(analysis))
 
-	return executor.TaskResult{Analysis: analysis}, nil
+	return executor.TaskResult{Analysis: analysis}
 }
 
 func convertTraversedPages(

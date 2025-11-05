@@ -15,12 +15,6 @@ import (
 	"go.opentelemetry.io/otel"
 )
 
-type ChannelState struct {
-	IncomingRequests chan messaging.IncomingRequestEvent
-	ScraperRequests  chan messaging.ScraperRequestEvent
-	ScraperResponses chan messaging.ScraperResponseEvent
-}
-
 // scheduleScraperRequest manages domain-level concurrency control and schedules scraper requests.
 // It implements the following logic:
 // 1. If domainLock is enabled, tries to acquire an exclusive lock for the domain
@@ -85,9 +79,11 @@ func (ep *EventProcessor) scheduleScraperRequest(
 // 2. Saves each request to state storage with unique UUID
 // 3. Creates response channels and fires IncomingRequestEvent for each URL
 // 4. Returns a fan-in channel that streams all responses
-func (ep *EventProcessor) createResponseStream(
+func CreateResponseStream(
 	ctx context.Context,
 	urls []urls.ScrapedURL,
+	stateProvider RequestStateProvider,
+	eventProvider EventProvider,
 	r executor.MapReduceRequest,
 	domain string,
 ) (<-chan executor.ExecutorResponse, error) {
@@ -105,7 +101,7 @@ func (ep *EventProcessor) createResponseStream(
 		if err != nil {
 			return nil, err
 		}
-		if err = ep.state.SaveRequestBody(
+		if err = stateProvider.SaveRequestBody(
 			ctx,
 			newUUID,
 			serializedBody,
@@ -119,7 +115,7 @@ func (ep *EventProcessor) createResponseStream(
 			)
 		}
 
-		if err := ep.eventProvider.Fire(ctx,
+		if err := eventProvider.Fire(ctx,
 			&messaging.IncomingRequestEvent{
 				BaseEvent: messaging.BaseEvent{
 					RequestID: newUUID,
