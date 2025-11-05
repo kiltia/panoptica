@@ -6,7 +6,6 @@ import (
 	"sync"
 	"time"
 
-	"crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
 
@@ -67,7 +66,7 @@ func (p BareEventProvider) Fire(
 
 func (p BareEventProvider) StartMessageRelay(
 	ctx context.Context,
-	channels *eventprocessing.ChannelState,
+	channels *messaging.ChannelState,
 	wg *sync.WaitGroup,
 ) error {
 	// BareEventProvider doesn't need message relay workers

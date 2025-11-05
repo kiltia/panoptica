@@ -57,3 +57,9 @@ func (r *ScraperRequestEvent) AddExternalData(
 ) {
 	r.BaseEvent = external.BaseEvent
 }
+
+type ChannelState struct {
+	IncomingRequests chan IncomingRequestEvent
+	ScraperRequests  chan ScraperRequestEvent
+	ScraperResponses chan ScraperResponseEvent
+}

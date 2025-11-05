@@ -61,7 +61,7 @@ func (r *InMemoryPubSub) Subscribe(
 ) error {
 	ch := r.startListening(channel)
 	otelzap.S().Ctx(ctx).
-		Debugw("Started listening for a new Redis pubsub channel", "channel", channel)
+		Debugw("Started listening for a new pubsub channel", "channel", channel)
 	go func() {
 		defer func() {
 			err := r.stopListening(channel)

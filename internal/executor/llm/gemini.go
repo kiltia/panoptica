@@ -125,8 +125,6 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 
 	processed := result.String()
 
-	otelzap.S().Ctx(ctx).Debugw("Processed template", "processed", processed)
-
 	ctx, cancel := context.WithTimeout(ctx, gp.timeout)
 	defer cancel()
 
@@ -147,6 +145,8 @@ func (gp *GeminiProcessor) ExtractUsefulUrls(
 	for _, parts := range r.Candidates[0].Content.Parts {
 		text = append(text, parts.Text...)
 	}
+
+	otelzap.S().Ctx(ctx).Debugw("Gemini response", "response", string(text))
 
 	var response []string
 	// TODO(nrydanov): Handle this situation better
@@ -193,16 +193,12 @@ func (gp *GeminiProcessor) Process(
 	tmpl, err := template.New("prompt").Parse(prompt)
 	if err != nil {
 		span.RecordError(err)
-		otelzap.S().Ctx(ctx).
-			Errorw("Error while parsing prompt into Go template", "error", err)
 		return executor.LLMResponse{}, "", err
 	}
 
 	parsedConfig, err := gp.deserializeConfig(generateConfig)
 	if err != nil {
 		span.RecordError(err)
-		otelzap.S().Ctx(ctx).
-			Errorw("Error while deserializing schema to genai.Schema", "error", err)
 		return nil, "", errors.New(
 			errors.ErrorTypeBadRequest,
 			"Error while deserializing schema to genai.Schema, you should probably check input schemas",
@@ -233,15 +229,17 @@ func (gp *GeminiProcessor) Process(
 		parsedConfig,
 	)
 	if err != nil {
-		otelzap.S().Ctx(ctx).
-			Errorw("Error while generating content using Gemini", "error", err)
-		return executor.LLMResponse{}, processed, err
+		return executor.LLMResponse{}, processed, fmt.Errorf(
+			"generating content using gemini: %w",
+			err,
+		)
 	}
 
 	var text []byte
 	for _, parts := range r.Candidates[0].Content.Parts {
 		text = append(text, parts.Text...)
 	}
+	otelzap.S().Debugw("Gemini response", "response", string(text))
 	if json.Valid(text) {
 		return executor.LLMResponse(text), processed, nil
 	} else {

@@ -29,15 +29,15 @@ type BaseScraperFilter struct {
 func NewBaseScraperFilter(
 	robots robotstxt.RobotsData,
 	strategy scraper.HeadlessMode,
-	debugCollector DebugCollector,
-) BaseScraperFilter {
+	debugCollector *DebugCollector,
+) *BaseScraperFilter {
 	bloomFilter := bloom.NewWithEstimates(100000, 0.01)
-	return BaseScraperFilter{
+	return &BaseScraperFilter{
 		bloomFilter:    bloomFilter,
 		robots:         robots,
 		strategy:       strategy,
 		debugInfo:      make(map[debug.DebugKey]any),
-		debugCollector: debugCollector,
+		debugCollector: *debugCollector,
 	}
 }
 
@@ -63,6 +63,8 @@ func (f *BaseScraperFilter) Filter(
 		func(mainPage *url.URL, u urls.ScrapedURL) bool {
 			ok := urls.IsUseful(u, *mainPage)
 			if !ok {
+				otelzap.S().
+					Debugw("URL is useless", "url", u.Resolved, "main_page_url", mainPage.String())
 				f.debugCollector.Add(depth, debug.KeyUseless, u)
 			}
 			return ok

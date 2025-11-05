@@ -7,6 +7,7 @@ import (
 	"crawler/internal/executor/config"
 	ep "crawler/internal/executor/eventprocessing"
 	eprovider "crawler/internal/executor/eventprovider"
+	"crawler/internal/executor/messaging"
 	"crawler/internal/executor/pubsub"
 	"crawler/internal/executor/state"
 	"crawler/internal/executor/storage"
@@ -112,7 +113,7 @@ func initKafkaConsumer(
 func initEventProvider(
 	ctx context.Context,
 	cfg *config.Config,
-	channels *ep.ChannelState,
+	channels *messaging.ChannelState,
 ) ep.EventProvider {
 	switch cfg.Runtime.EventProvider {
 	case config.EventProviderKafka:

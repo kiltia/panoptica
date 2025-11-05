@@ -14,12 +14,12 @@ type DebugCollector struct {
 }
 
 // NewDebugCollector construct new DebugCollector
-func NewDebugCollector(collect bool, maxDepth int) DebugCollector {
+func NewDebugCollector(collect bool, maxDepth int) *DebugCollector {
 	steps := make([]debug.DebugStep, maxDepth)
 	for i := range steps {
 		steps[i] = make(map[debug.DebugKey]any)
 	}
-	return DebugCollector{
+	return &DebugCollector{
 		steps:   steps,
 		collect: collect,
 	}

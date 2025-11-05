@@ -41,7 +41,7 @@ func initEventProcessor(
 	cfg config.Config,
 	wg *sync.WaitGroup,
 ) *ep.EventProcessor {
-	channels := ep.ChannelState{
+	channels := messaging.ChannelState{
 		IncomingRequests: make(
 			chan messaging.IncomingRequestEvent,
 		),

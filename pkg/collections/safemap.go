@@ -4,7 +4,7 @@ package collections
 import "sync"
 
 type SafeMap[K comparable, V any] struct {
-	mu   sync.Mutex
+	mu   *sync.Mutex
 	data map[K]V
 }
 
@@ -33,5 +33,6 @@ func (m *SafeMap[K, V]) Delete(key K) {
 func New[K comparable, V any]() *SafeMap[K, V] {
 	return &SafeMap[K, V]{
 		data: make(map[K]V),
+		mu:   &sync.Mutex{},
 	}
 }

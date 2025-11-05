@@ -15,7 +15,6 @@ import (
 	"crawler/pkg/urls"
 	urlfilter "crawler/pkg/urls/filter"
 
-	"github.com/temoto/robotstxt"
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -45,10 +44,10 @@ func (s *BaseURLSelectionStrategy) AttachDebugCollector(
 
 // PageTraverser handles the common logic of traversing pages with different URL selection strategies
 type PageTraverser struct {
-	eventProcessor *EventProcessor
-	robots         *robotstxt.RobotsData
-	config         TraversalConfig
-	strat          URLSelectionStrategy
+	stateProvider RequestStateProvider
+	eventProvider EventProvider
+	config        TraversalConfig
+	strat         URLSelectionStrategy
 
 	debug  *urlfilter.DebugCollector
 	filter *urlfilter.BaseScraperFilter
@@ -69,31 +68,30 @@ type TraversalConfig struct {
 type TraversalResult struct {
 	TraversedPages TraversedPages
 	DebugSteps     []debug.DebugStep
-	Error          error
 }
 
 func NewPageTraverser(
-	ep *EventProcessor,
 	config TraversalConfig,
-	robots *robotstxt.RobotsData,
+	stateProvider RequestStateProvider,
+	eventProvider EventProvider,
 	debugCollector *urlfilter.DebugCollector,
 	filter *urlfilter.BaseScraperFilter,
 	strat URLSelectionStrategy,
 ) *PageTraverser {
 	return &PageTraverser{
-		eventProcessor: ep,
-		robots:         robots,
-		config:         config,
-		debug:          debugCollector,
-		filter:         filter,
-		strat:          strat,
+		stateProvider: stateProvider,
+		eventProvider: eventProvider,
+		config:        config,
+		debug:         debugCollector,
+		filter:        filter,
+		strat:         strat,
 	}
 }
 
 func (pt *PageTraverser) TraversePages(
 	ctx context.Context,
 	config TraversalConfig,
-) TraversalResult {
+) (*TraversalResult, error) {
 	tracer := otel.Tracer("executor.traverser")
 	ctx, span := tracer.Start(ctx, "TraversePages",
 		trace.WithAttributes(
@@ -118,29 +116,24 @@ func (pt *PageTraverser) TraversePages(
 
 	// Main traversal loop
 	for d := range config.Depth {
-		result := pt.startIteration(
+		nextURLs, err := pt.startStage(
 			ctx,
 			d,
 			foundURLs,
 			traversedPages,
 		)
+		if err != nil {
+			return nil, fmt.Errorf("on iteration: %w", err)
+		}
 		otelzap.S().Ctx(ctx).Debugw(
 			"Iteration result",
 			"depth",
 			d,
 			"url_count",
-			len(result.NextURLs),
+			len(nextURLs),
 		)
 
-		if result.Error != nil {
-			return TraversalResult{
-				TraversedPages: traversedPages,
-				DebugSteps:     pt.debug.GetSteps(),
-				Error:          result.Error,
-			}
-		}
-
-		foundURLs = result.NextURLs
+		foundURLs = nextURLs
 
 		// Break if no more URLs to process
 		if len(foundURLs) == 0 {
@@ -148,23 +141,18 @@ func (pt *PageTraverser) TraversePages(
 		}
 	}
 
-	return TraversalResult{
+	return &TraversalResult{
 		TraversedPages: traversedPages,
 		DebugSteps:     pt.debug.GetSteps(),
-	}
+	}, nil
 }
 
-type stageResult struct {
-	NextURLs map[urls.RawURL]urls.ScrapedURL
-	Error    error
-}
-
-func (pt *PageTraverser) startIteration(
+func (pt *PageTraverser) startStage(
 	ctx context.Context,
 	depth int,
 	foundURLs map[urls.RawURL]urls.ScrapedURL,
 	traversedPages TraversedPages,
-) stageResult {
+) (map[urls.RawURL]urls.ScrapedURL, error) {
 	var err error
 	foundSlice := slices.Collect(maps.Keys(foundURLs))
 	availableURLs := slices.Collect(maps.Values(foundURLs))
@@ -196,7 +184,7 @@ func (pt *PageTraverser) startIteration(
 	)
 	pt.debug.Add(depth, debug.KeyPrefiltered, filteredURLs...)
 	if err != nil {
-		return stageResult{Error: err}
+		return nil, fmt.Errorf("filtering URLs: %w", err)
 	}
 
 	otelzap.S().Ctx(ctx).Debugw(
@@ -214,6 +202,16 @@ func (pt *PageTraverser) startIteration(
 		traversedPages,
 	)
 	otelzap.S().Ctx(ctx).Debugw(
+		"Selected URLs with strategy",
+		"depth",
+		depth,
+		"url_count",
+		len(selectedURLs),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("selecting URLs with strategy: %w", err)
+	}
+	otelzap.S().Ctx(ctx).Debugw(
 		"Postprocessing URLs",
 		"depth",
 		depth,
@@ -225,9 +223,6 @@ func (pt *PageTraverser) startIteration(
 		selectedURLs,
 	)
 	pt.debug.Add(depth, debug.KeySuggested, selectedURLs...)
-	if err != nil {
-		return stageResult{Error: err}
-	}
 	otelzap.S().Ctx(ctx).Debugw(
 		"Applying base filter after selection",
 		"depth",
@@ -248,14 +243,12 @@ func (pt *PageTraverser) startIteration(
 		len(selectedURLs),
 	)
 	if err != nil {
-		return stageResult{Error: err}
+		return nil, fmt.Errorf("selecting URLs for next iteration: %w", err)
 	}
 	pt.debug.Add(depth, debug.KeySelected, selectedURLs...)
 
 	if len(selectedURLs) == 0 {
-		return stageResult{
-			NextURLs: map[urls.RawURL]urls.ScrapedURL{},
-		}
+		return nil, nil
 	}
 
 	otelzap.S().Ctx(ctx).Debugw(
@@ -266,7 +259,7 @@ func (pt *PageTraverser) startIteration(
 
 	otelzap.S().Ctx(ctx).Debugw("Processing requests", "depth", depth)
 	// Emit requests and process responses
-	return pt.processRequests(
+	return pt.processNewRequests(
 		ctx,
 		depth,
 		selectedURLs,
@@ -336,37 +329,38 @@ func (pt *PageTraverser) postprocess(
 	return urlsList
 }
 
-func (pt *PageTraverser) processRequests(
+func (pt *PageTraverser) processNewRequests(
 	ctx context.Context,
 	depth int,
 	selectedURLs []urls.ScrapedURL,
 	traversedPages TraversedPages,
-) stageResult {
-	responses, err := pt.eventProcessor.createResponseStream(
+) (map[urls.RawURL]urls.ScrapedURL, error) {
+	responses, err := CreateResponseStream(
 		ctx,
 		selectedURLs,
+		pt.stateProvider,
+		pt.eventProvider,
 		pt.config.Request,
 		pt.config.Domain,
 	)
 	if err != nil {
-		return stageResult{Error: err}
+		return nil, fmt.Errorf("creating response stream: %w", err)
 	}
 
 	// Process responses
 	nextURLs := map[urls.RawURL]urls.ScrapedURL{}
 
 	for resp := range responses {
+		otelzap.S().Ctx(ctx).Debugw("Processing response", "depth", depth)
 		if resp.Error != nil {
-			return stageResult{Error: resp.Error}
+			return nil, fmt.Errorf("handling response: %w", resp.Error)
 		}
 
 		if len(resp.Responses) == 0 {
-			return stageResult{
-				Error: errors.New(
-					errors.ErrorTypeUnexpected,
-					"no responses from scraper with empty error",
-				),
-			}
+			return nil, errors.New(
+				errors.ErrorTypeUnexpected,
+				"no responses from scraper with empty error",
+			)
 		}
 
 		r := resp.Responses[0]
@@ -374,7 +368,7 @@ func (pt *PageTraverser) processRequests(
 		// Handle first depth specially
 		if depth == 0 && r.Error == nil {
 			if err := pt.handleMainPage(r.FinalURL); err != nil {
-				return stageResult{Error: err}
+				return nil, fmt.Errorf("handling main page: %w", err)
 			}
 			r.MainPage = true
 		}
@@ -398,10 +392,7 @@ func (pt *PageTraverser) processRequests(
 			len(nextURLs),
 		))
 
-	return stageResult{
-		NextURLs: nextURLs,
-		Error:    nil,
-	}
+	return nextURLs, nil
 }
 
 func (pt *PageTraverser) handleMainPage(
@@ -492,8 +483,11 @@ func (llm *LLMStrategy) SelectURLs(
 		llm.options.Config,
 		filteredURLs,
 	)
+	otelzap.S().
+		Ctx(ctx).
+		Debugw("Extracted useful urls", "count", len(selectedURLs))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("extracting useful urls: %w", err)
 	}
 
 	llm.debugCollector.AddLLMData(depth, prompt)

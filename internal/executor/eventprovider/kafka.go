@@ -6,7 +6,6 @@ import (
 	"sync"
 
 	"crawler/internal/executor/config"
-	"crawler/internal/executor/eventprocessing"
 	"crawler/internal/executor/messaging"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
@@ -82,7 +81,7 @@ func (k KafkaEventProvider) Fire(
 // StartMessageRelay starts Kafka consumer workers that relay messages to Go channels
 func (k KafkaEventProvider) StartMessageRelay(
 	ctx context.Context,
-	channels *eventprocessing.ChannelState,
+	channels *messaging.ChannelState,
 	wg *sync.WaitGroup,
 ) error {
 	workerCount := k.cfg.ConsumerWorkers
@@ -106,7 +105,7 @@ func (k KafkaEventProvider) StartMessageRelay(
 // messageRelayWorker reads messages from Kafka and relays them to Go channels
 func (k KafkaEventProvider) messageRelayWorker(
 	ctx context.Context,
-	channels *eventprocessing.ChannelState,
+	channels *messaging.ChannelState,
 ) {
 	for {
 		select {
@@ -135,7 +134,7 @@ func (k KafkaEventProvider) messageRelayWorker(
 // routeMessage routes Kafka messages to appropriate channels based on event type
 func (k KafkaEventProvider) routeMessage(
 	eventType messaging.EventType,
-	channels *eventprocessing.ChannelState,
+	channels *messaging.ChannelState,
 	m *kafka.Message,
 ) error {
 	switch eventType {

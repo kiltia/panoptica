@@ -7,7 +7,6 @@ import (
 
 	"crawler/internal/discoverer"
 	"crawler/internal/executor/config"
-	"crawler/internal/executor/llm"
 	"crawler/internal/executor/messaging"
 	"crawler/pkg/errors"
 	"crawler/pkg/scraper"
@@ -47,7 +46,7 @@ type EventProcessorConfig struct {
 }
 
 type EventProcessor struct {
-	Channels *ChannelState
+	Channels *messaging.ChannelState
 
 	state         RequestStateProvider
 	pubsub        PubSubProvider
@@ -55,7 +54,7 @@ type EventProcessor struct {
 	eventProvider EventProvider
 	taskExecutor  TaskExecutor
 	discoverer    *discoverer.Discoverer
-	llmProcessor  *llm.GeminiProcessor
+	llmProcessor  LLMProvider
 	config        EventProcessorConfig
 
 	scraperRequestSema  *semaphore.Weighted
@@ -68,9 +67,9 @@ func NewEventProcessor(
 	pubsubProvider PubSubProvider,
 	storageProvider StorageProvider,
 	taskExecutor TaskExecutor,
-	llmProcessor *llm.GeminiProcessor,
+	llmProcessor LLMProvider,
 	discoverer *discoverer.Discoverer,
-	channels *ChannelState,
+	channels *messaging.ChannelState,
 	config EventProcessorConfig,
 ) *EventProcessor {
 	return &EventProcessor{
