@@ -2,6 +2,7 @@
 package converters
 
 import (
+	"encoding/json"
 	"fmt"
 
 	executorapi "crawler/gen/protos/executor"
@@ -12,8 +13,9 @@ import (
 	"crawler/pkg/executor"
 	"crawler/pkg/scraper"
 	"crawler/pkg/urls"
-	"crawler/pkg/util/functools"
+	stderrors "errors"
 
+	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -341,14 +343,30 @@ func ConvertRespToProto(
 	}
 }
 
-func ConvertTaskResultToProto(in executor.TaskResult) *executorapi.TaskResult {
+func ConvertTaskResultToProto(in executor.TaskResult) (*executorapi.TaskResult, error) {
 	tr := &executorapi.TaskResult{
 		SourceUrl: in.SourceURL,
 	}
 
-	_ = tr.Analysis.UnmarshalJSON(in.Analysis)
+	m := make(map[string]any)
+	if err := json.Unmarshal(in.Analysis, &m); err != nil {
+		return nil, fmt.Errorf("unmarshalling analysis: %w", err)
+	}
 
-	return tr
+	if in.Analysis != nil {
+		var err error
+		tr.Analysis, err = structpb.NewStruct(m)
+		if err != nil {
+			return nil, fmt.Errorf("converting analysis to struct: %w", err)
+		}
+		// todo: convert analysis
+	}
+
+	if in.Error != nil {
+		tr.Error = &scraperapi.CrawlerError{Reason: in.Error.Error()}
+	}
+
+	return tr, nil
 }
 
 func ConvExecutionResultToProto(
@@ -360,10 +378,29 @@ func ConvExecutionResultToProto(
 			"unexpected nil execution result",
 		)
 	}
+
+	results := make([]*executorapi.TaskResult, len(in.Results))
+	var errs []error
+	for i, r := range in.Results {
+		var err error
+		results[i], err = ConvertTaskResultToProto(r)
+		if err != nil {
+			return nil, fmt.Errorf("converting task result: %w", err)
+		}
+		if err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	reducedResult, err := ConvertTaskResultToProto(in.ReducedResult)
+	if err != nil {
+		errs = append(errs, err)
+	}
+
 	return &executorapi.ExecutionResult{
-		Results:       functools.Map(in.Results, ConvertTaskResultToProto),
-		ReducedResult: ConvertTaskResultToProto(in.ReducedResult),
-	}, nil
+		Results:       results,
+		ReducedResult: reducedResult,
+	}, stderrors.Join(errs...)
 }
 
 // ConvertRespFromProto converts proto ScrapeResponse to service ScrapeResponse

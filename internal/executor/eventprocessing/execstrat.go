@@ -138,7 +138,7 @@ func SingleExecutor(
 	resp, ok := <-middlewareCh
 	if !ok {
 		return executor.ExecutorResponse{Error: errors.New(
-			errors.ErrorTypeComponent,
+			errors.ErrorTypeUnexpected,
 			"middleware channel closed without response",
 		)}
 	}
@@ -180,7 +180,12 @@ func LLMExecutor(
 	)
 	if err != nil {
 		span.RecordError(err)
-		result.Error = err
+		result.Error = errors.New(
+			errors.ErrorTypeComponent,
+			"performing final url selection",
+			errors.WithInner(err),
+			errors.WithErrorCode(errors.ErrorCodeLLMError),
+		)
 		return result
 
 	}
@@ -203,7 +208,11 @@ func LLMExecutor(
 
 	otelzap.S().
 		Ctx(ctx).
-		Debugw("Processing results with LLM", "selected_urls_count", len(selected))
+		Debugw(
+			"Processing results with LLM",
+			"selected_urls_count", len(selected),
+			"request", request,
+		)
 	result.ExecutionResult, err = llmProcessingStep(
 		ctx,
 		ep.llmProcessor,
@@ -214,6 +223,12 @@ func LLMExecutor(
 		Ctx(ctx).
 		Debugw("Processed results with LLM", "selected_urls_count", len(selected))
 	if err != nil {
+		result.Error = errors.New(
+			errors.ErrorTypeUnexpected,
+			"performing final analysis",
+			errors.WithErrorCode(errors.ErrorCodeLLMError),
+			errors.WithInner(err),
+		)
 		span.RecordError(err)
 	}
 
@@ -270,7 +285,11 @@ func RecursiveExecutor(
 	if err != nil {
 		span.RecordError(err)
 		return executor.ExecutorResponse{
-			Error: fmt.Errorf("traversing pages: %w", err),
+			Error: errors.New(
+				errors.ErrorTypeUnexpected,
+				"traversing pages",
+				errors.WithInner(err),
+			),
 		}
 	}
 	span.SetAttributes(
@@ -355,11 +374,9 @@ func llmProcessingStep(
 		)
 	}
 
-	// Combine results for final analysis
-	finalResult := combineResults(ctx, llmProvider, request, results)
 	return &executor.ExecutionResult{
 		Results:       results,
-		ReducedResult: finalResult,
+		ReducedResult: combineResults(ctx, llmProvider, request, results),
 	}, nil
 }
 

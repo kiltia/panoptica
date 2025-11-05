@@ -327,7 +327,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	baseRequest := event.Request.GetBaseRequest()
 	baseRequest.ParsedURL, err = urls.ParseRawURL(baseRequest.URL)
 	if err != nil {
-		r = executor.ExecutorResponse{Error: err}
+		r = executor.ExecutorResponse{Error: errors.New(errors.ErrorTypeUnexpected, "parsing input url", errors.WithInner(err))}
 		return nil
 	}
 
@@ -335,14 +335,14 @@ func (ep *EventProcessor) handleIncomingRequest(
 
 	serialized, err := json.Marshal(event.Request)
 	if err != nil {
-		r = executor.ExecutorResponse{Error: err}
+		r = executor.ExecutorResponse{Error: errors.New(errors.ErrorTypeUnexpected, "marshalling request", errors.WithInner(err))}
 		return nil
 	}
 
 	if err := ep.state.SaveRequestBody(
 		ctx, event.RequestID, serialized, event.Domain,
 	); err != nil {
-		r = executor.ExecutorResponse{Error: err}
+		r = executor.ExecutorResponse{Error: errors.New(errors.ErrorTypeComponent, "saving request body", errors.WithInner(err))}
 		return nil
 	} else {
 		otelzap.S().Ctx(ctx).Debugw("Request body is saved", "body_size", len(serialized))
@@ -352,7 +352,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	handlerFunc, err := GetExecutionHandler(event.Request)
 	if err != nil {
 		r = executor.ExecutorResponse{
-			Error: fmt.Errorf("getting execution handler: %w", err),
+			Error: errors.New(errors.ErrorTypeUnexpected, "getting execution handler", errors.WithInner(err)),
 		}
 		return nil
 	}
@@ -381,7 +381,7 @@ func (ep *EventProcessor) handleIncomingRequest(
 	}()
 	if err != nil {
 		r = executor.ExecutorResponse{
-			Error: fmt.Errorf("getting url selection strategy: %w", err),
+			Error: errors.New(errors.ErrorTypeUnexpected, "getting url selecction strategy", errors.WithInner(err)),
 		}
 		return nil
 	}

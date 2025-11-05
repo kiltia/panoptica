@@ -483,11 +483,12 @@ func (llm *LLMStrategy) SelectURLs(
 		llm.options.Config,
 		filteredURLs,
 	)
-	otelzap.S().
-		Ctx(ctx).
-		Debugw("Extracted useful urls", "count", len(selectedURLs))
 	if err != nil {
 		return nil, fmt.Errorf("extracting useful urls: %w", err)
+	} else {
+		otelzap.S().
+			Ctx(ctx).
+			Debugw("Extracted useful urls", "count", len(selectedURLs))
 	}
 
 	llm.debugCollector.AddLLMData(depth, prompt)
