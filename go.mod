@@ -22,7 +22,7 @@ require (
 	github.com/sethvargo/go-envconfig v1.3.0
 	github.com/stretchr/testify v1.11.1
 	github.com/temoto/robotstxt v1.1.2
-	github.com/testcontainers/testcontainers-go v0.39.0
+	github.com/testcontainers/testcontainers-go v0.40.0
 	github.com/uptrace/opentelemetry-go-extra/otelzap v0.3.2
 	go.akshayshah.org/connectproto v0.6.0
 	go.mongodb.org/mongo-driver/v2 v2.4.0
