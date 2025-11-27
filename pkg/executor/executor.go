@@ -20,7 +20,7 @@ type (
 
 const (
 	GroupingStrategyPage  GroupingStrategy = "page"
-	GroupingStrategyChunk                  = "chunk"
+	GroupingStrategyChunk GroupingStrategy = "chunk"
 )
 
 type ExecutorResponse struct {
