@@ -3,9 +3,9 @@
   "options": {
     "chunk_size": 5000,
     "grouping_strategy": "page",
-    "model": "gemini-2.0-flash-lite",
+    "model": "model",
     "page_processing": {
-      "prompt": "Your goal is to extract all information about employees and leadership of the company with contact information.\nPlease do not include people that are not working in the company, but anyway mentioned in the website. In other words exclude testimonials and feedback contact data from your output. Consider full_name and title fields as non-null mandatory and phone and email as nullable optional fields. Consider that the website maybe in swedish language and your response should contain full names and titles exactly as they in website using the original language of the website.\n\nBEGIN OUTPUT EXAMPLE\n{\n \"corporate_emails\": [\"info@company.com\", \"feedback@company.com\"],\n \"contacts\": [\n {\n \"full_name\": \"John Doe\",\n \"title\": \"Director of Engineering\",\n \"phone\": \"+380111234567\",\n \"email\": \"johndoe@company.com\"\n },\n {\n \"full_name\": \"Jane Doe\",\n \"title\": \"Senior Vice President\",\n \"phone\": \"+380117654321\",\n \"email\": \"janedoe@company.com\"\n }\n ]\n}\nEND OUTPUT EXAMPLE\n\nBEGIN NOTES\n+ conider corporate emails in header and footer\n+ add only people that somehow relevant to the company\n+ exclude testimonials, feedback, review, investor people\n+ respond stricly with valid JSON\nEND NOTES BEGIN CONTENT\n {{.Content}}\n END CONTENT",
+      "prompt": "Make page summary",
       "config": {
         "responseMimeType": "application/json",
         "responseSchema": {
@@ -50,7 +50,7 @@
       }
     },
     "result_processing": {
-      "prompt": "Deduplicate and merge all results (emails to emails, phones to phones) into single dictionary. BEGIN CONTENT\n {{.Content}}\n END CONTENT",
+      "prompt": "Make pages summary",
       "config": {
         "responseMimeType": "application/json",
         "responseSchema": {
@@ -95,7 +95,7 @@
       }
     },
     "url_selection": {
-      "prompt": "The goal is to find as many URLs as possible, which have high probability of containing information about the leadership and employees of the company and web contacts of the company itself and people from the company. Typical URLs examples are: our team, meet us, about us, leadership, board of directors, contacts, etc. Sort this URLs by priority from the most important to less. Also select diverse URLs and try to ignore URLs that a different only by language code. \n Here's list of urls you will be working on: \n{{.Urls}}",
+      "prompt": "Select useful URLs",
       "config": {
         "responseMimeType": "application/json",
         "responseSchema": {
