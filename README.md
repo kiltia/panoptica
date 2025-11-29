@@ -1,8 +1,10 @@
-# Orb Web Crawler
+# Panoptica Crawler
 
 ## Overview
 
-**Orb Web Crawler** is a service for collecting and parsing data from websites. It is designed to automate the process of web scraping, extracting information from HTML pages, and supporting various parsing scenarios extracting metadata, links, page content, certificate data and more.
+**Panoptica** is crawler with LLM onboard for intelligent data analysis. It is designed to automate the process of web scraping, extracting information from HTML pages, and supporting various parsing scenarios extracting metadata, links, page content, certificate data and more.
+
+**Note:** It's still in active development and may be too weak for production use.
 
 ### Main Components
 
