@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"os"
 	"testing"
-	"time"
+	// "time"
 
-	"crawler/internal/executor/llm"
+	// "crawler/internal/executor/llm"
 	"crawler/pkg/config"
 	"crawler/pkg/executor"
 	"crawler/pkg/log"
@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
-	"google.golang.org/genai"
+	// "google.golang.org/genai"
 )
 
 var UrlSelectionPrompt = `
@@ -143,21 +143,7 @@ func TestLLMProcessing(t *testing.T) {
 			Depth:         2,
 			StableURLs:    true,
 		},
-		LLMExecutionOptions: executor.LLMExecutionOptions{
-			URLSelection: executor.TaskOptions{
-				Prompt: "Select useful URLs",
-				Config: json.RawMessage{},
-			},
-			PageProcessing: executor.TaskOptions{
-				Prompt: "Make page summary",
-				Config: json.RawMessage{},
-			},
-			ResultProcessing: executor.TaskOptions{
-				Prompt: "Make pages summary",
-				Config: json.RawMessage{},
-			},
-			Model: "model",
-		},
+		LLMExecutionOptions: prepareOptions(t),
 	}
 	responses := prepareResponses(t)
 
@@ -169,29 +155,29 @@ func TestLLMProcessing(t *testing.T) {
 }
 
 // NOTE(nrydanov): Uncomment this to run with real LLM provider
-func TestRealLLMProcessing(t *testing.T) {
-	log.Init(&config.LogConfig{Level: zap.NewAtomicLevelAt(zap.DebugLevel)})
-	ctx := context.Background()
-	client, err := genai.NewClient(ctx, &genai.ClientConfig{
-		APIKey: os.Getenv("GEMINI_API_KEY"),
-	})
-	require.NoError(t, err)
+// func TestRealLLMProcessing(t *testing.T) {
+// 	log.Init(&config.LogConfig{Level: zap.NewAtomicLevelAt(zap.DebugLevel)})
+// 	ctx := context.Background()
+// 	client, err := genai.NewClient(ctx, &genai.ClientConfig{
+// 		APIKey: os.Getenv("GEMINI_API_KEY"),
+// 	})
+// 	require.NoError(t, err)
 
-	llmProvider := llm.NewGeminiProcessor(client, time.Second*10)
+// 	llmProvider := llm.NewGeminiProcessor(client, time.Second*10)
 
-	request := &executor.LLMExecutorRequest{
-		RecursiveRequest: executor.RecursiveRequest{
-			MaxUsefulUrls: 20,
-			Depth:         2,
-			StableURLs:    true,
-		},
-		LLMExecutionOptions: prepareOptions(t),
-	}
-	responses := prepareResponses(t)
+// 	request := &executor.LLMExecutorRequest{
+// 		RecursiveRequest: executor.RecursiveRequest{
+// 			MaxUsefulUrls: 20,
+// 			Depth:         2,
+// 			StableURLs:    true,
+// 		},
+// 		LLMExecutionOptions: prepareOptions(t),
+// 	}
+// 	responses := prepareResponses(t)
 
-	result, err := llmProcessingStep(ctx, llmProvider, request, responses)
-	require.NoError(t, err)
-	require.NotNil(t, result)
+// 	result, err := llmProcessingStep(ctx, llmProvider, request, responses)
+// 	require.NoError(t, err)
+// 	require.NotNil(t, result)
 
-	zap.S().Infow("Result", "result", result)
-}
+// 	zap.S().Infow("Result", "result", result)
+// }
